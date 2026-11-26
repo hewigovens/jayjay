@@ -96,9 +96,6 @@ every-snapshot-of-a-change-over = チェンジのスナップショットを時�
 # Undo anything
 undo-anything = どんな操作も、元に戻せる
 
-# Every abandon, rebase, and split is an operation. Click the last one in the status bar, or press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd>, to open the operation log and restore the repository to any earlier point.
-every-abandon-rebase-and-split-is = 破棄もリベースも分割も、すべて操作として記録されます。ステータスバーの最後の操作をクリックするか <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd> を押すと操作ログが開き、リポジトリを過去の好きな時点に復元できます。
-
 # Also in the app
 also-in-the-app = ほかにもこんな機能
 
@@ -420,12 +417,6 @@ toggle-theme = テーマを切り替え
 # JayJay in action
 jayjay-in-action = JayJay のデモ
 
-# Side-by-side tree diff
-side-by-side-tree-diff = ファイルツリー付きの左右並べての差分
-
-# Working-copy review with a reviewed hunk and inline note
-working-copy-review-with-a-reviewed = レビュー済みのハンクとインラインメモがある作業コピーのレビュー
-
 # Diff edit — split selected lines into a new change
 diff-edit-split-selected-lines-into = 差分編集 — 選択した行を新しいチェンジに分割
 
@@ -437,9 +428,6 @@ built-in-merge-editor = 内蔵のマージエディタ
 
 # Change evolution log
 change-evolution-log = チェンジの変遷ログ
-
-# Abandon a change, then restore it from the operation log
-abandon-a-change-then-restore-it = チェンジを破棄し、操作ログから復元する
 
 # Select a change in the graph
 select-a-change-in-the-graph = グラフでチェンジを選択
@@ -480,12 +468,6 @@ one-pr-per-change = チェンジごとに 1 つの PR
 # Abandon a change
 abandon-a-change = チェンジを破棄
 
-# Open the operation log
-open-the-operation-log = 操作ログを開く
-
-# Restore the operation before it
-restore-the-operation-before-it = その直前の操作を復元
-
 # Space
 space = スペース
 
@@ -503,3 +485,51 @@ video-tutorial = 動画チュートリアル
 
 # <strong>JayJay Diff</strong> Review GitHub pull requests in your browser, with review marks that survive force-pushes.
 review-github-pull-requests-in-browser = <strong>JayJay Diff</strong> GitHub の Pull Request をブラウザでレビュー。レビュー済みの印は force-push 後も残ります。
+
+# Every abandon, rebase, and split is an operation. Press <kbd>⌘</kbd><kbd>Z</kbd> to undo the last one, or press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd> to open the operation log and restore the repository to any earlier point.
+every-abandon-rebase-and-split-is-2 = 破棄もリベースも分割も、すべて操作として記録されます。<kbd>⌘</kbd><kbd>Z</kbd> で直前の操作を取り消せます。<kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd> で操作ログを開けば、リポジトリを過去の好きな時点に復元できます。
+
+# Every file's diff in one scroll, then fold a file and switch to side by side
+every-files-diff-in-one-scroll = すべてのファイルの差分を 1 つのスクロールで読み、ファイルを折りたたみ、左右並べての表示に切り替える
+
+# Mark files reviewed in review mode, then squash an edit and only the edited file comes back
+mark-files-reviewed-in-review-mode = レビュー モードでファイルをレビュー済みにし、編集をスカッシュすると、変わったファイルだけが戻ってくる
+
+# Abandon a change, undo it with ⌘Z, then find the undo in the operation log
+abandon-a-change-undo-it-with = チェンジを破棄し、⌘Z で取り消してから、操作ログで取り消しを確認する
+
+# Read every file's diff in one scroll
+read-every-files-diff-in-one = すべてのファイルの差分を 1 つのスクロールで読む
+
+# Each file's header stays in view
+each-files-header-stays-in-view = ファイルのヘッダーは常に見える位置に
+
+# Fold a file
+fold-a-file = ファイルを折りたたむ
+
+# Switch to side by side
+switch-to-side-by-side = 左右並べての表示に切り替える
+
+# Turn on review mode
+turn-on-review-mode = レビュー モードをオンにする
+
+# Press Space to mark files reviewed
+press-space-to-mark-files-reviewed = Space でファイルをレビュー済みにする
+
+# Hide what you've reviewed
+hide-what-youve-reviewed = レビュー済みのファイルを隠す
+
+# Squash an edit into the change
+squash-an-edit-into-the-change = 編集をチェンジにスカッシュする
+
+# Only the edited file comes back
+only-the-edited-file-comes-back = 変わったファイルだけが戻ってくる
+
+# Describe the new change
+describe-the-new-change = 新しいチェンジの説明を書く
+
+# Press ⌘Z to undo it
+press-z-to-undo-it = ⌘Z で取り消す
+
+# Find the undo in the operation log
+find-the-undo-in-the-operation = 操作ログで取り消しを確認する

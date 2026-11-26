@@ -117,6 +117,12 @@ final class SceneTests: XCTestCase {
         XCTAssertThrowsError(try KeyCombo("cmd+"))
     }
 
+    func testKeyCombosPrintAsMenusDo() throws {
+        XCTAssertEqual(try KeyCombo("cmd+shift+z").symbol, "⇧⌘Z")
+        XCTAssertEqual(try KeyCombo("opt+ctrl+escape").symbol, "⌃⌥Esc")
+        XCTAssertEqual(try KeyCombo("cmd+down").symbol, "⌘↓")
+    }
+
     func testLaunchValuesQuoteEverythingButPlainTokens() {
         XCTAssertEqual(LaunchValue.string("dark").argument, "dark")
         XCTAssertEqual(LaunchValue.string("").argument, #""""#)

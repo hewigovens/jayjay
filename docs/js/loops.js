@@ -1,4 +1,4 @@
-// Plays a showcase loop only while it is on screen and in the current theme, drawing the pointer from the take's click cues and the step captions on its clock; under reduced motion the poster stands in.
+// Plays a showcase loop only while it is on screen and in the current theme, drawing the pointer from the take's click cues, a keycap from its key cues, and the step captions on its clock; under reduced motion the poster stands in.
 (function () {
   const loops = document.querySelectorAll('video.loop');
   if (!('IntersectionObserver' in window)) {
@@ -15,7 +15,7 @@
   }, { rootMargin: '600px' });
   loops.forEach(video => near.observe(video));
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const move = 0.5, lead = 0.08;
+  const move = 0.5, lead = 0.08, keyHold = 1.4;
   const ease = p => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
 
   function place(el, x, y) {
@@ -44,16 +44,21 @@
     };
   }
 
-  function attach(video, cursor, ripple, showCaption) {
-    const steps = video.dataset.cues.split(',').map(cue => {
-      const [t, x, y] = cue.trim().split(' ').map(Number);
-      return { t, x, y };
-    });
+  function attach(video, cursor, ripple, keycap, showCaption) {
+    const steps = [], keys = [];
+    for (const cue of video.dataset.cues.split(',')) {
+      const [t, x, y] = cue.trim().split(' ');
+      if (x === 'key') keys.push({ t: Number(t), text: y });
+      else steps.push({ t: Number(t), x: Number(x), y: Number(y) });
+    }
     let clicked = -1, last = 0, frame = 0;
 
     function render() {
       const t = video.currentTime;
       showCaption(t);
+      const key = keys.findLast(k => t >= k.t && t < k.t + keyHold);
+      keycap.textContent = key ? key.text : '';
+      keycap.classList.toggle('on', !!key);
       if (t < last) clicked = -1;
       last = t;
       let from = steps[steps.length - 1];
@@ -99,12 +104,12 @@
 
   document.querySelectorAll('.show-img[data-captions]').forEach(box => {
     const stage = box.querySelector('.loop-stage');
-    stage.insertAdjacentHTML('beforeend', '<span class="tour-ripple"></span><svg class="tour-cursor" viewBox="0 0 14 22" aria-hidden="true" style="visibility: hidden"><path d="M1 1v17.5l4.4-4.2 2.9 6.6 2.7-1.2-2.9-6.5H14z" fill="#000" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>');
-    const ripple = stage.querySelector('.tour-ripple'), cursor = stage.querySelector('.tour-cursor');
+    stage.insertAdjacentHTML('beforeend', '<span class="tour-ripple"></span><kbd class="loop-key" aria-hidden="true"></kbd><svg class="tour-cursor" viewBox="0 0 14 22" aria-hidden="true" style="visibility: hidden"><path d="M1 1v17.5l4.4-4.2 2.9 6.6 2.7-1.2-2.9-6.5H14z" fill="#000" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>');
+    const ripple = stage.querySelector('.tour-ripple'), cursor = stage.querySelector('.tour-cursor'), keycap = stage.querySelector('.loop-key');
     const showCaption = caption(box);
     showCaption(0);
     stage.querySelectorAll('video.loop').forEach(video => {
-      attach(video, cursor, ripple, showCaption);
+      attach(video, cursor, ripple, keycap, showCaption);
       visible.observe(video);
     });
   });

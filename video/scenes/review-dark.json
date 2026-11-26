@@ -1,0 +1,4 @@
+{
+  "extends": "review.json",
+  "defaults": { "jayjay.appearanceMode": "dark" }
+}

@@ -10,8 +10,11 @@ final class CueLog {
         self.start = start
     }
 
-    func add(_ label: String, at point: CGPoint?) {
+    func add(_ label: String, at point: CGPoint?, keys: String? = nil) {
         var entry: [String: Any] = ["t": Date().timeIntervalSince(start), "label": label]
+        if let keys {
+            entry["keys"] = keys
+        }
         if let point {
             entry["x"] = (point.x - clip.minX) / clip.width
             entry["y"] = (point.y - clip.minY) / clip.height

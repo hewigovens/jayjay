@@ -48,6 +48,14 @@ struct KeyCombo {
         Self.post(code: code, type: .keyUp, flags: flags)
     }
 
+    /// The combo as macOS menus print it, such as ⇧⌘Z.
+    var symbol: String {
+        let parts = text.lowercased().split(separator: "+", omittingEmptySubsequences: false).map(String.init)
+        let key = parts.last ?? ""
+        let held = Self.symbolOrder.filter { flags.contains($0.flag) }.map(\.symbol).joined()
+        return held + (Self.keySymbols[key] ?? key.uppercased())
+    }
+
     static func releaseModifiers() {
         for modifier in modifierKeys {
             post(code: modifier.code, type: .flagsChanged, flags: [])
@@ -64,6 +72,15 @@ struct KeyCombo {
 
     private static let modifierKeys: [(code: CGKeyCode, flag: CGEventFlags)] = [
         (55, .maskCommand), (56, .maskShift), (58, .maskAlternate), (59, .maskControl)
+    ]
+
+    private static let symbolOrder: [(flag: CGEventFlags, symbol: String)] = [
+        (.maskControl, "⌃"), (.maskAlternate, "⌥"), (.maskShift, "⇧"), (.maskCommand, "⌘")
+    ]
+
+    private static let keySymbols: [String: String] = [
+        "return": "↩", "enter": "↩", "tab": "⇥", "space": "Space", "delete": "⌫", "forwarddelete": "⌦", "escape": "Esc", "esc": "Esc",
+        "left": "←", "right": "→", "up": "↑", "down": "↓", "home": "↖", "end": "↘", "pageup": "⇞", "pagedown": "⇟"
     ]
 
     private static let modifiers: [String: CGEventFlags] = [

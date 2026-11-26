@@ -4,16 +4,16 @@
   const dialog = document.querySelector('.tour');
   const captions = dialog.dataset.captions.split('|');
   const steps = [
-    [0.79, 0.141, 0.430],
-    [2.07, 0.399, 0.185],
-    [4.34, 0.141, 0.213],
-    [5.63, 0.399, 0.326],
-    [7.41, 0.298, 0.326],
-    [9.18, 0.141, 0.322],
+    [0.98, 0.141, 0.542],
+    [2.28, 0.399, 0.326],
+    [4.55, 0.141, 0.215],
+    [5.87, 0.399, 0.538],
+    [7.65, 0.500, 0.538],
+    [9.42, 0.141, 0.432],
   ].map(([t, x, y], i) => ({ t, x, y, caption: captions[i] }));
   const clips = {
-    light: { src: 'https://media.hewig.dev/tour-7416ccff.mp4', poster: new URL('tour.webp', imgs).href },
-    dark: { src: 'https://media.hewig.dev/tour-dark-283eba50.mp4', poster: new URL('tour-dark.webp', imgs).href },
+    light: { src: 'https://media.hewig.dev/tour-44b7300f.mp4', poster: new URL('tour.webp', imgs).href },
+    dark: { src: 'https://media.hewig.dev/tour-dark-f802eba5.mp4', poster: new URL('tour-dark.webp', imgs).href },
   };
   const rest = { x: 0.55, y: 0.6 };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;

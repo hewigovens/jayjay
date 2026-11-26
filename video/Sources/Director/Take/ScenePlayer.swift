@@ -32,7 +32,7 @@ struct ScenePlayer {
                 try requireFocus()
                 TakeCleanup.shared.willPostKeys()
                 try combo.post(check: requireFocus)
-                cues.add(step.label ?? combo.text, at: nil)
+                cues.add(step.label ?? combo.text, at: nil, keys: combo.symbol)
             case let .paste(text):
                 try requireFocus()
                 TakeCleanup.shared.willPostKeys()

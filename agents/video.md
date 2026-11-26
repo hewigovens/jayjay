@@ -29,14 +29,14 @@ Record both with:
 just shell::record video/examples/hero.json video/examples/hero-dark.json
 ```
 
-`just shell::site-tour` publishes both takes from 1.0 s on: `director web` converts each to H.264, the recipe writes the first frame to `docs/imgs/tour*.webp`, and uploads the clip to the `jayjay-media` R2 bucket (served at `media.hewig.dev`) under a content-hashed name. Put the printed URLs and click cues into `docs/js/tour.js`.
+`just shell::site-clips [take…]` publishes the hero takes and the feature loops (all of them by default) from 1.0 s on: `director web` converts each to H.264, the recipe writes the first frame to `docs/imgs/tour*.webp` or `docs/imgs/loop-<take>.webp`, and uploads the clip to the `jayjay-media` R2 bucket (served at `media.hewig.dev`) under a content-hashed name. Put the printed URLs and cues into `docs/js/tour.js` for the hero, and into the loop's `<source>` and `data-cues` on every landing page for a feature loop. Cues print as `t x y label` for a click and `t key ⇧⌘Z` for a key press, which the landing loop shows as a keycap.
 
 ## Recording
 
 `just shell::record` builds the debug app and `director`, then records every scene in `video/scenes`, or the scene names and `.json` paths it is given. Each take writes to `build/recordings/`:
 
 - `<scene>.mov`: the window at the display's pixel scale in HEVC, constant 60 fps, without the pointer.
-- `<scene>.cues.jsonl`: the time of every click, key, and paste in seconds, and each click's position as fractions of the clip, for drawing the pointer in the edit.
+- `<scene>.cues.jsonl`: the time of every click, key, and paste in seconds, each click's position as fractions of the clip, for drawing the pointer in the edit, and each key press as menu symbols (`⌘Z`), for showing it as a keycap.
 - `<scene>.log`: the app's error output.
 
 A failed take is kept as `<scene>.failed.mov` and never replaces a good clip; `--no-capture` leaves every output alone. Ctrl-C stops after the current step and finishes the clip as `<scene>.failed.mov`, releases held modifiers, restores the clipboard, and quits the app; a second Ctrl-C quits at once and leaves an unfinished `<scene>.partial.mov`.
@@ -68,7 +68,7 @@ A step is one action plus an optional `label` (the cue name, on clicks, `menu`, 
 | `paste` | Put text on the pasteboard and press ⌘V; typing goes through the input method |
 | `wait`, `waitGone` | Wait until the target is on screen, or gone |
 | `beat` | Hold for the edit, in seconds |
-| `scroll` | Turn the wheel over the target's center, `lines` lines (default 10, at most 1000) toward the content's end, or toward its start when negative |
+| `scroll` | Turn the wheel over the target's center, `lines` lines (default 10, at most 1000) toward the content's end, or toward its start when negative, whatever the Mac's natural-scrolling setting |
 
 A target is a string (an accessibility identifier from `AID` in `shell/mac/Sources/JayJay/Shared/AccessibilityIdentifiers.swift`) or an object whose matchers must all hold: `id`, `idPrefix`, `label` (title, description, placeholder, or value), `role` (`button` or `AXButton`), `menuItem`, `row` (a graph row by subject), `lane` (an Overview lane by its head's text in the rows file: the subject, or a workspace name such as `default@` when the fixture writes working-copy names there; a divergent head has no lane name), `file` (a file-list row by path), and `index` for the nth match. `line` is a regular expression that picks the first matching line of the element's text, for clicks such as a diff gutter row.
 

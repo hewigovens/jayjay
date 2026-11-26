@@ -1,0 +1,4 @@
+{
+  "extends": "stacked-diffs.json",
+  "defaults": { "jayjay.appearanceMode": "dark" }
+}

@@ -178,9 +178,11 @@
       <p class="sec-sub">统一或并排视图、文件树、tree-sitter 高亮和行内变更，并为图片、Markdown、Notebook、CSV/TSV、SARIF 和二进制 plist 提供富预览。</p>
     </div>
     <div class="wrap wide spot">
-      <div class="show-img">
-        <img class="dark-only" src="../imgs/side-by-side-dark.webp" srcset="../imgs/side-by-side-dark-1100.webp 1100w, ../imgs/side-by-side-dark.webp 2200w" sizes="(max-width: 1280px) calc(100vw - 64px), 1216px" alt="带文件树的并排差异" width="2200" height="1400" loading="lazy">
-        <img class="light-only" src="../imgs/side-by-side.webp" srcset="../imgs/side-by-side-1100.webp 1100w, ../imgs/side-by-side.webp 2200w" sizes="(max-width: 1280px) calc(100vw - 64px), 1216px" alt="带文件树的并排差异" width="2200" height="1400" loading="lazy">
+      <div class="show-img" data-captions="0 在一个滚动视图中阅读所有文件的差异|2.5 每个文件的标题始终可见|4.8 折叠一个文件|6.6 切换到并排视图">
+          <div class="loop-stage">
+            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-diffs-dark.webp" width="2880" height="1800" aria-label="在一个滚动视图中阅读所有文件的差异，折叠一个文件，再切换到并排视图" data-cues="1.00 0.125 0.155, 2.81 0.759 0.504, 5.05 0.473 0.188, 6.83 0.880 0.132, 9.12 0.869 0.132, 10.42 0.473 0.259, 11.48 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-dark-b3db9af2.mp4" type="video/mp4"></video>
+            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-diffs.webp" width="2880" height="1800" aria-label="在一个滚动视图中阅读所有文件的差异，折叠一个文件，再切换到并排视图" data-cues="0.98 0.125 0.155, 2.81 0.759 0.504, 5.08 0.473 0.188, 6.84 0.880 0.132, 9.13 0.869 0.132, 10.43 0.473 0.259, 11.49 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-26ef5376.mp4" type="video/mp4"></video>
+          </div>
       </div>
     </div>
 
@@ -192,9 +194,11 @@
           <p>按<kbd>空格</kbd>键标记文件已评审，或点击差异块旁的色条，只标记那一部分。已评审的差异块在编辑和变基后依然有效，备注也始终跟着那一行。</p>
           <p class="note">编程智能体可以通过 <code>jayjay</code> CLI 读取你的备注并标记文件。用 <code>npx skills add hewigovens/jayjay --skill jayjay</code> 安装 <a href="https://github.com/hewigovens/jayjay/tree/main/skills/jayjay">JayJay 技能</a>，或在 macOS 上从“设置”&gt;“集成”安装。</p>
         </div>
-        <div class="show-img">
-          <img class="dark-only" src="../imgs/review-dark.webp" srcset="../imgs/review-dark-1100.webp 1100w, ../imgs/review-dark.webp 1658w" sizes="(max-width: 860px) 100vw, 580px" alt="带已评审差异块和行内备注的工作副本评审" width="1658" height="600" loading="lazy">
-          <img class="light-only" src="../imgs/review.webp" srcset="../imgs/review-1100.webp 1100w, ../imgs/review.webp 1658w" sizes="(max-width: 860px) 100vw, 580px" alt="带已评审差异块和行内备注的工作副本评审" width="1658" height="600" loading="lazy">
+        <div class="show-img" data-captions="0 打开评审模式|4.1 按 Space 把文件标记为已评审|7.6 隐藏已评审的文件|9.3 把一处修改压缩进变更|11.4 只有改过的文件重新出现">
+          <div class="loop-stage">
+            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-review-dark.webp" width="2880" height="1800" aria-label="在评审模式下把文件标记为已评审，压缩一处修改后，只有改过的文件重新出现" data-cues="0.97 0.125 0.234, 2.49 0.298 0.183, 4.28 0.355 0.236, 5.06 key Space, 5.73 key Space, 6.40 key Space, 7.75 0.348 0.183, 9.51 0.125 0.155, 10.78 0.212 0.261, 14.04 0.125 0.390"><source src="https://media.hewig.dev/review-dark-e24c55f2.mp4" type="video/mp4"></video>
+            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-review.webp" width="2880" height="1800" aria-label="在评审模式下把文件标记为已评审，压缩一处修改后，只有改过的文件重新出现" data-cues="0.96 0.125 0.234, 2.45 0.298 0.183, 4.23 0.355 0.236, 5.01 key Space, 5.67 key Space, 6.34 key Space, 7.69 0.348 0.183, 9.44 0.125 0.155, 10.70 0.212 0.261, 14.15 0.125 0.390"><source src="https://media.hewig.dev/review-3a4c8634.mp4" type="video/mp4"></video>
+          </div>
         </div>
       </div>
 
@@ -204,10 +208,10 @@
           <h3>想拆哪行，就拆哪行</h3>
           <p>从变更的任意文件里挑出差异块或单独的行，拆成一个干净的子变更或并行变更。</p>
         </div>
-        <div class="show-img" data-captions="0 在变更上打开“编辑差异”|1.8 在两个文件中挑选行|6.6 拆分到新变更">
+        <div class="show-img" data-captions="0 在变更上打开“编辑差异”|1.8 在两个文件中挑选行|7.5 为新变更写描述|11.2 拆分到新变更">
           <div class="loop-stage">
-            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines-dark.webp" width="2880" height="1800" aria-label="差异编辑 — 把所选行拆分到新变更" data-cues="0.48 0.961 0.217, 2.29 0.297 0.249, 3.58 0.277 0.157, 4.86 0.297 0.336, 5.54 0.297 0.358, 7.03 0.475 0.946, 8.71 0.636 0.946"><source src="https://media.hewig.dev/split-lines-dark-3bb22a3f.mp4" type="video/mp4"></video>
-            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines.webp" width="2880" height="1800" aria-label="差异编辑 — 把所选行拆分到新变更" data-cues="0.51 0.961 0.217, 2.34 0.297 0.249, 3.61 0.277 0.157, 4.90 0.297 0.336, 5.58 0.297 0.358, 7.07 0.475 0.946, 8.75 0.636 0.946"><source src="https://media.hewig.dev/split-lines-3d6f59a5.mp4" type="video/mp4"></video>
+            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines-dark.webp" width="2880" height="1800" aria-label="差异编辑 — 把所选行拆分到新变更" data-cues="0.97 0.930 0.162, 2.78 0.297 0.256, 4.05 0.274 0.161, 5.32 0.297 0.481, 6.38 0.354 0.493, 7.85 0.428 0.942, 8.45 0.500 0.303, 10.14 0.526 0.731, 11.45 0.574 0.942"><source src="https://media.hewig.dev/split-lines-dark-a62a1b47.mp4" type="video/mp4"></video>
+            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines.webp" width="2880" height="1800" aria-label="差异编辑 — 把所选行拆分到新变更" data-cues="0.96 0.930 0.162, 2.80 0.297 0.256, 4.07 0.274 0.161, 5.35 0.297 0.481, 6.43 0.354 0.493, 7.92 0.428 0.942, 8.56 0.500 0.303, 10.27 0.526 0.731, 11.62 0.574 0.942"><source src="https://media.hewig.dev/split-lines-5079eb7c.mp4" type="video/mp4"></video>
           </div>
         </div>
       </div>
@@ -231,10 +235,10 @@
           <p>右键点击线性堆叠的顶端，选择<strong>创建 / 更新堆叠 PR</strong>。JayJay 会为每个变更命名分支并推送，再为每个变更创建一个 GitHub PR、GitLab MR 或 Cursor Origin PR，并设置好相互依赖的基线。</p>
           <p class="note">可以在“设置”中登录 GitHub 和 GitLab，也可以使用现有的 CLI 登录或环境变量令牌。Cursor Origin 使用你的 <code>origin auth login</code> 凭据。</p>
         </div>
-        <div class="show-img" data-captions="0 右键点击堆叠顶端|4.7 为每个变更命名分支|8.2 每个变更一个 PR">
+        <div class="show-img" data-captions="0 右键点击堆叠顶端|5.2 为每个变更命名分支|8.7 每个变更一个 PR">
           <div class="loop-stage">
-            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs-dark.webp" width="2880" height="1800" aria-label="每个变更一个分支的堆叠 PR 预览" data-cues="0.44 0.125 0.234, 2.20 0.214 0.684, 5.17 0.519 0.404, 6.66 0.628 0.408, 8.45 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-dark-1cfb814a.mp4" type="video/mp4"></video>
-            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs.webp" width="2880" height="1800" aria-label="每个变更一个分支的堆叠 PR 预览" data-cues="0.47 0.125 0.234, 2.25 0.214 0.684, 5.25 0.519 0.404, 6.74 0.628 0.408, 8.53 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-bb4bb1b9.mp4" type="video/mp4"></video>
+            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs-dark.webp" width="2880" height="1800" aria-label="每个变更一个分支的堆叠 PR 预览" data-cues="0.96 0.125 0.234, 2.73 0.216 0.684, 5.70 0.524 0.404, 7.21 0.617 0.408, 9.01 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-dark-4963f4cf.mp4" type="video/mp4"></video>
+            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs.webp" width="2880" height="1800" aria-label="每个变更一个分支的堆叠 PR 预览" data-cues="0.98 0.125 0.234, 2.76 0.216 0.684, 5.70 0.524 0.404, 7.20 0.617 0.408, 8.99 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-00672d56.mp4" type="video/mp4"></video>
           </div>
         </div>
       </div>
@@ -267,12 +271,12 @@
         <div class="show-text">
           <div class="eyebrow">操作日志</div>
           <h3>什么都能撤销</h3>
-          <p>每次放弃、变基、拆分都会记录为一次操作。点击状态栏里最近的操作，或按 <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd>，打开操作日志，把仓库恢复到之前的任意时刻。</p>
+          <p>每次放弃、变基、拆分都会记录为一次操作。按 <kbd>⌘</kbd><kbd>Z</kbd> 撤销最近一次操作，或按 <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd> 打开操作日志，把仓库恢复到之前的任意时刻。</p>
         </div>
-        <div class="show-img" data-captions="0 放弃一个变更|6 打开操作日志|8.2 恢复到它之前的操作">
+        <div class="show-img" data-captions="0 放弃一个变更|4.3 按 ⌘Z 撤销|6.3 在操作日志中找到这次撤销">
           <div class="loop-stage">
-            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-undo-dark.webp" width="2880" height="1800" aria-label="放弃一个变更，再从操作日志中恢复" data-cues="0.44 0.125 0.234, 2.21 0.214 0.920, 4.39 0.527 0.604, 6.61 0.786 0.987, 8.78 0.365 0.348, 10.08 0.673 0.740, 12.28 0.125 0.312"><source src="https://media.hewig.dev/undo-dark-b1554907.mp4" type="video/mp4"></video>
-            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-undo.webp" width="2880" height="1800" aria-label="放弃一个变更，再从操作日志中恢复" data-cues="0.42 0.125 0.234, 2.18 0.214 0.920, 4.32 0.527 0.604, 6.49 0.786 0.987, 8.61 0.365 0.348, 9.92 0.673 0.740, 12.10 0.125 0.312"><source src="https://media.hewig.dev/undo-b5280b09.mp4" type="video/mp4"></video>
+            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-undo-dark.webp" width="2880" height="1800" aria-label="放弃一个变更，按 ⌘Z 撤销，再在操作日志中找到这次撤销" data-cues="0.97 0.125 0.234, 2.44 0.216 0.920, 4.53 key ⌘Z, 6.42 0.983 0.029, 6.97 0.649 0.591, 9.83 0.797 0.029, 11.18 0.125 0.312"><source src="https://media.hewig.dev/undo-dark-139995cd.mp4" type="video/mp4"></video>
+            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-undo.webp" width="2880" height="1800" aria-label="放弃一个变更，按 ⌘Z 撤销，再在操作日志中找到这次撤销" data-cues="0.96 0.125 0.234, 2.44 0.216 0.920, 4.57 key ⌘Z, 6.57 0.983 0.029, 6.98 0.649 0.591, 9.83 0.797 0.029, 11.35 0.125 0.312"><source src="https://media.hewig.dev/undo-d59658c5.mp4" type="video/mp4"></video>
           </div>
         </div>
       </div>

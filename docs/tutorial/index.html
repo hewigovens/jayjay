@@ -13,7 +13,7 @@
   <meta property="og:title" content="JayJay video tutorial — a 12-second tour and three jj workflows">
   <meta property="og:description" content="A 12-second tour of the change graph and diff, then short clips on splitting lines, stacked pull requests, and undo.">
   <meta property="og:image" content="https://jayjay.hewig.dev/imgs/home.png">
-  <meta property="og:video" content="https://media.hewig.dev/tour-7416ccff.mp4">
+  <meta property="og:video" content="https://media.hewig.dev/tour-44b7300f.mp4">
   <meta property="og:video:type" content="video/mp4">
 
   <script type="application/ld+json">
@@ -26,7 +26,7 @@
       "thumbnailUrl": "https://jayjay.hewig.dev/imgs/tour.webp",
       "uploadDate": "2026-10-01T12:49:38Z",
       "duration": "PT12S",
-      "contentUrl": "https://media.hewig.dev/tour-7416ccff.mp4"
+      "contentUrl": "https://media.hewig.dev/tour-44b7300f.mp4"
     },
     {
       "@context": "https://schema.org",
@@ -36,7 +36,7 @@
       "thumbnailUrl": "https://jayjay.hewig.dev/imgs/loop-split-lines.webp",
       "uploadDate": "2026-10-20T23:51:33Z",
       "duration": "PT12S",
-      "contentUrl": "https://media.hewig.dev/split-lines-3d6f59a5.mp4"
+      "contentUrl": "https://media.hewig.dev/split-lines-5079eb7c.mp4"
     },
     {
       "@context": "https://schema.org",
@@ -46,7 +46,7 @@
       "thumbnailUrl": "https://jayjay.hewig.dev/imgs/loop-stacked-prs.webp",
       "uploadDate": "2026-10-20T23:51:37Z",
       "duration": "PT11S",
-      "contentUrl": "https://media.hewig.dev/stacked-prs-bb4bb1b9.mp4"
+      "contentUrl": "https://media.hewig.dev/stacked-prs-00672d56.mp4"
     },
     {
       "@context": "https://schema.org",
@@ -56,7 +56,7 @@
       "thumbnailUrl": "https://jayjay.hewig.dev/imgs/loop-undo.webp",
       "uploadDate": "2026-10-20T23:51:40Z",
       "duration": "PT13S",
-      "contentUrl": "https://media.hewig.dev/undo-b5280b09.mp4"
+      "contentUrl": "https://media.hewig.dev/undo-d59658c5.mp4"
     }
   ]
   </script>
@@ -103,7 +103,7 @@
       </div>
       <div class="wrap wide">
         <div class="show-img watch">
-          <video controls playsinline preload="none" data-poster="../imgs/tour-1280.webp" src="https://media.hewig.dev/tour-7416ccff.mp4" data-dark="https://media.hewig.dev/tour-dark-283eba50.mp4" data-dark-poster="../imgs/tour-dark-1280.webp" width="2560" height="1300" aria-label="JayJay tour: the change graph and diff"></video>
+          <video controls playsinline preload="none" data-poster="../imgs/tour-1280.webp" src="https://media.hewig.dev/tour-44b7300f.mp4" data-dark="https://media.hewig.dev/tour-dark-f802eba5.mp4" data-dark-poster="../imgs/tour-dark-1280.webp" width="2560" height="1300" aria-label="JayJay tour: the change graph and diff"></video>
         </div>
       </div>
       <div class="wrap">
@@ -127,11 +127,12 @@
             <ol class="steps">
               <li>Open Edit Diff on a change</li>
               <li>Pick lines in two files</li>
+              <li>Describe the new change</li>
               <li>Split them into a new change</li>
             </ol>
           </div>
           <div class="show-img">
-            <video controls muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines.webp" src="https://media.hewig.dev/split-lines-3d6f59a5.mp4" data-dark="https://media.hewig.dev/split-lines-dark-3bb22a3f.mp4" data-dark-poster="../imgs/loop-split-lines-dark.webp" width="2880" height="1800" aria-label="Diff edit — split selected lines into a new change"></video>
+            <video controls muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines.webp" src="https://media.hewig.dev/split-lines-5079eb7c.mp4" data-dark="https://media.hewig.dev/split-lines-dark-a62a1b47.mp4" data-dark-poster="../imgs/loop-split-lines-dark.webp" width="2880" height="1800" aria-label="Diff edit — split selected lines into a new change"></video>
           </div>
         </div>
 
@@ -147,7 +148,7 @@
             </ol>
           </div>
           <div class="show-img">
-            <video controls muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs.webp" src="https://media.hewig.dev/stacked-prs-bb4bb1b9.mp4" data-dark="https://media.hewig.dev/stacked-prs-dark-1cfb814a.mp4" data-dark-poster="../imgs/loop-stacked-prs-dark.webp" width="2880" height="1800" aria-label="Stacked PRs preview with one branch per change"></video>
+            <video controls muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs.webp" src="https://media.hewig.dev/stacked-prs-00672d56.mp4" data-dark="https://media.hewig.dev/stacked-prs-dark-4963f4cf.mp4" data-dark-poster="../imgs/loop-stacked-prs-dark.webp" width="2880" height="1800" aria-label="Stacked PRs preview with one branch per change"></video>
           </div>
         </div>
 
@@ -155,15 +156,15 @@
           <div class="show-text">
             <div class="eyebrow"><span>O</span>peration log</div>
             <h2>Undo anything</h2>
-            <p>Every abandon, rebase, and split is an operation. Click the last one in the status bar, or press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd>, to open the operation log and restore the repository to any earlier point.</p>
+            <p>Every abandon, rebase, and split is an operation. Press <kbd>⌘</kbd><kbd>Z</kbd> to undo the last one, or press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd> to open the operation log and restore the repository to any earlier point.</p>
             <ol class="steps">
               <li>Abandon a change</li>
-              <li>Open the operation log</li>
-              <li>Restore the operation before it</li>
+              <li>Press ⌘Z to undo it</li>
+              <li>Find the undo in the operation log</li>
             </ol>
           </div>
           <div class="show-img">
-            <video controls muted loop playsinline preload="none" data-poster="../imgs/loop-undo.webp" src="https://media.hewig.dev/undo-b5280b09.mp4" data-dark="https://media.hewig.dev/undo-dark-b1554907.mp4" data-dark-poster="../imgs/loop-undo-dark.webp" width="2880" height="1800" aria-label="Abandon a change, then restore it from the operation log"></video>
+            <video controls muted loop playsinline preload="none" data-poster="../imgs/loop-undo.webp" src="https://media.hewig.dev/undo-d59658c5.mp4" data-dark="https://media.hewig.dev/undo-dark-139995cd.mp4" data-dark-poster="../imgs/loop-undo-dark.webp" width="2880" height="1800" aria-label="Abandon a change, undo it with ⌘Z, then find the undo in the operation log"></video>
           </div>
         </div>
 

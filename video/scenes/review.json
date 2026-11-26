@@ -1,0 +1,28 @@
+{
+  "extends": "_loop.json",
+  "setup": ["bash", "video/review-fixture.sh", "/Users/Shared/jayjay-example", "${app}"],
+  "steps": [
+    { "click": { "row": "validate stations and document routing" }, "label": "change" },
+    { "beat": 1.2 },
+    { "click": "file.reviewMode", "label": "Review Mode" },
+    { "wait": "file.agentReviewed.src/stations.rs" },
+    { "beat": 1.5 },
+    { "click": { "file": "README.md" } },
+    { "beat": 0.6 },
+    { "key": "space" },
+    { "beat": 0.6 },
+    { "key": "space" },
+    { "beat": 0.6 },
+    { "key": "space" },
+    { "beat": 1.2 },
+    { "click": "eye.slash", "label": "Hide Reviewed" },
+    { "beat": 1.5 },
+    { "rightClick": { "idPrefix": "dag.row.", "index": 0 }, "label": "working copy" },
+    { "beat": 1 },
+    { "menu": "Squash into Parent" },
+    { "wait": { "id": "file.review.README.md", "label": "Changed since review" } },
+    { "beat": 2.5 },
+    { "click": { "row": "include transfer time" }, "label": "back to start" },
+    { "beat": 1 }
+  ]
+}

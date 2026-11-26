@@ -20,7 +20,9 @@ enum Pointer {
     static func scroll(at point: CGPoint, lines: Int, check: () throws -> Void) async throws {
         post(.mouseMoved, at: point, button: .left)
         try? await Task.sleep(for: .milliseconds(120))
-        let step: Int32 = lines >= 0 ? -1 : 1
+        // The system flips synthesized wheel events too when natural scrolling is on.
+        let towardEnd: Int32 = naturalScrolling ? 1 : -1
+        let step = lines >= 0 ? towardEnd : -towardEnd
         for _ in 0 ..< abs(lines) {
             try check()
             guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: step, wheel2: 0, wheel3: 0) else { return }
@@ -28,6 +30,10 @@ enum Pointer {
             event.post(tap: .cghidEventTap)
             try? await Task.sleep(for: .milliseconds(30))
         }
+    }
+
+    private static var naturalScrolling: Bool {
+        UserDefaults.standard.object(forKey: "com.apple.swipescrolldirection") as? Bool ?? true
     }
 
     private static func post(_ type: CGEventType, at point: CGPoint, button: CGMouseButton, clickState: Int = 0) {

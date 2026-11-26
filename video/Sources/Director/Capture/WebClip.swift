@@ -89,8 +89,12 @@ struct WebClip {
     private func printCues(in url: URL) throws {
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { return }
         for line in text.split(separator: "\n") {
-            guard let cue = try? JSONDecoder().decode(Cue.self, from: Data(line.utf8)), cue.t >= from, let x = cue.x, let y = cue.y else { continue }
-            print(String(format: "%.2f %.3f %.3f %@", cue.t - from, x, y, cue.label))
+            guard let cue = try? JSONDecoder().decode(Cue.self, from: Data(line.utf8)), cue.t >= from else { continue }
+            if let x = cue.x, let y = cue.y {
+                print(String(format: "%.2f %.3f %.3f %@", cue.t - from, x, y, cue.label))
+            } else if let keys = cue.keys {
+                print(String(format: "%.2f key %@", cue.t - from, keys))
+            }
         }
     }
 
@@ -98,5 +102,6 @@ struct WebClip {
         let label: String
         let t: Double
         let x, y: Double?
+        let keys: String?
     }
 }

@@ -96,9 +96,6 @@ every-snapshot-of-a-change-over = 變更的每一個快照都依時間排好，�
 # Undo anything
 undo-anything = 什麼都能還原
 
-# Every abandon, rebase, and split is an operation. Click the last one in the status bar, or press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd>, to open the operation log and restore the repository to any earlier point.
-every-abandon-rebase-and-split-is = 每次捨棄、重定基底、分割都會記錄為一次操作。點選狀態列裡最近的操作，或按 <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd>，開啟操作記錄，把儲存庫恢復到之前的任一時刻。
-
 # Also in the app
 also-in-the-app = 還有這些功能
 
@@ -420,12 +417,6 @@ toggle-theme = 切換主題
 # JayJay in action
 jayjay-in-action = JayJay 示範
 
-# Side-by-side tree diff
-side-by-side-tree-diff = 具檔案樹的並排差異
-
-# Working-copy review with a reviewed hunk and inline note
-working-copy-review-with-a-reviewed = 具已審查差異區塊與行內審查備註的工作副本審查
-
 # Diff edit — split selected lines into a new change
 diff-edit-split-selected-lines-into = 差異編輯 — 把所選行分割到新變更
 
@@ -437,9 +428,6 @@ built-in-merge-editor = 內建合併編輯器
 
 # Change evolution log
 change-evolution-log = 變更演進記錄
-
-# Abandon a change, then restore it from the operation log
-abandon-a-change-then-restore-it = 捨棄一個變更，再從操作記錄中恢復
 
 # Select a change in the graph
 select-a-change-in-the-graph = 在圖中選取一個變更
@@ -480,12 +468,6 @@ one-pr-per-change = 每個變更一個 PR
 # Abandon a change
 abandon-a-change = 捨棄一個變更
 
-# Open the operation log
-open-the-operation-log = 開啟操作記錄
-
-# Restore the operation before it
-restore-the-operation-before-it = 恢復到它之前的操作
-
 # Space
 space = 空白鍵
 
@@ -503,3 +485,51 @@ video-tutorial = 影片教學
 
 # <strong>JayJay Diff</strong> Review GitHub pull requests in your browser, with review marks that survive force-pushes.
 review-github-pull-requests-in-browser = <strong>JayJay Diff</strong> 在瀏覽器裡審查 GitHub Pull Request，已審查標記在 force-push 之後依然保留。
+
+# Every abandon, rebase, and split is an operation. Press <kbd>⌘</kbd><kbd>Z</kbd> to undo the last one, or press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd> to open the operation log and restore the repository to any earlier point.
+every-abandon-rebase-and-split-is-2 = 每次捨棄、重定基底、分割都會記錄為一次操作。按 <kbd>⌘</kbd><kbd>Z</kbd> 還原最近一次操作，或按 <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd> 開啟操作記錄，把儲存庫恢復到之前的任一時刻。
+
+# Every file's diff in one scroll, then fold a file and switch to side by side
+every-files-diff-in-one-scroll = 在同一個捲動檢視中閱讀所有檔案的差異，摺疊一個檔案，再切換到並排檢視
+
+# Mark files reviewed in review mode, then squash an edit and only the edited file comes back
+mark-files-reviewed-in-review-mode = 在審查模式下把檔案標記為已審查，壓縮一處修改後，只有改過的檔案重新出現
+
+# Abandon a change, undo it with ⌘Z, then find the undo in the operation log
+abandon-a-change-undo-it-with = 捨棄一個變更，按 ⌘Z 還原，再在操作記錄中找到這次還原
+
+# Read every file's diff in one scroll
+read-every-files-diff-in-one = 在同一個捲動檢視中閱讀所有檔案的差異
+
+# Each file's header stays in view
+each-files-header-stays-in-view = 每個檔案的標題始終可見
+
+# Fold a file
+fold-a-file = 摺疊一個檔案
+
+# Switch to side by side
+switch-to-side-by-side = 切換到並排檢視
+
+# Turn on review mode
+turn-on-review-mode = 開啟審查模式
+
+# Press Space to mark files reviewed
+press-space-to-mark-files-reviewed = 按 Space 把檔案標記為已審查
+
+# Hide what you've reviewed
+hide-what-youve-reviewed = 隱藏已審查的檔案
+
+# Squash an edit into the change
+squash-an-edit-into-the-change = 把一處修改壓縮進變更
+
+# Only the edited file comes back
+only-the-edited-file-comes-back = 只有改過的檔案重新出現
+
+# Describe the new change
+describe-the-new-change = 為新變更寫描述
+
+# Press ⌘Z to undo it
+press-z-to-undo-it = 按 ⌘Z 還原
+
+# Find the undo in the operation log
+find-the-undo-in-the-operation = 在操作記錄中找到這次還原

@@ -1,0 +1,21 @@
+{
+  "extends": "_loop.json",
+  "defaults": { "jayjay.showAllFileDiffs": true },
+  "steps": [
+    { "click": { "idPrefix": "dag.row.", "index": 0 }, "label": "working copy" },
+    { "wait": "diff.fileToggle.docs/routing.md" },
+    { "beat": 1.5 },
+    { "scroll": { "id": "diff.text", "index": 1 }, "lines": 12, "label": "scroll" },
+    { "beat": 1.5 },
+    { "click": "diff.fileToggle.docs/routing.md", "label": "fold routing.md" },
+    { "beat": 1.5 },
+    { "click": "diff.layoutToggle", "label": "Side by Side" },
+    { "beat": 2 },
+    { "click": "diff.layoutToggle", "label": "Unified" },
+    { "beat": 1 },
+    { "click": "diff.fileToggle.docs/routing.md", "label": "unfold routing.md" },
+    { "beat": 0.8 },
+    { "click": { "row": "include transfer time" }, "label": "back to start" },
+    { "beat": 1 }
+  ]
+}
