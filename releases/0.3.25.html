@@ -1,0 +1,47 @@
+<p>This stable release brings together the improvements from four betas: a reworked window layout, stacked diffs, partial commits from Edit Diff, and review as a mode you turn on.</p>
+
+<h2>Window layout</h2>
+<ul>
+  <li>The Operation Log opens as a resizable pane at the window’s trailing edge instead of a sheet. Show it with its toolbar button, <strong>View → Show Operation Log</strong> (⇧⌘U), the last operation in the status bar, or the command palette. Restore an operation from its context menu, ⌃Return, or <strong>Edit → Restore Selected Operation</strong>.</li>
+  <li>The toolbar holds repository actions only. Settings and Show in Finder moved to the menus and the command palette, editor and terminal buttons show the configured app’s icon, and pull and push use a matching pair of tray icons.</li>
+  <li>The change header, with its title, byline, description and divergence and stale-note bars, spans the file list and the diff. It shows the commit ID beside the change ID, each with its unique prefix highlighted.</li>
+  <li>Change ID prefixes and bookmarks are magenta and commit ID prefixes are blue, as in <code>jj log</code>. The change list header counts divergent and conflicted changes; click a count to filter to them.</li>
+  <li><strong>View → Hide Status Bar</strong> hides the status bar. Interface and code fonts go down to 8 pt, and small controls such as disclosure arrows, review checkboxes and copy buttons are easier to click.</li>
+</ul>
+
+<h2>Read several files in one diff</h2>
+<ul>
+  <li>Select several files to scroll through their diffs together, or press ⌘A in the file list to select them all. Enable <strong>Show all files’ diffs in one list</strong> in Diff settings to start with the whole change.</li>
+  <li>Stacked diffs support unified and side-by-side layouts, keep the current file’s header visible, and let you fold individual files. Large diffs and unavailable previews take a single compact row.</li>
+  <li>File rows show the containing folder under the file name. An empty change shows <strong>No Files Changed</strong> once, and a change whose files are all filtered out says why and offers a link that undoes it.</li>
+  <li>Syntax highlighting adds Dart, Dockerfile, Just, Protobuf and R, and colors stay distinct in low-contrast themes. Large changes list their files while rename detection runs.</li>
+</ul>
+
+<h2>Commits and descriptions</h2>
+<ul>
+  <li>In <strong>Edit Diff</strong>, check the lines you want, add a description, and choose <strong>Commit Selected</strong>. The checked lines become a new parent change and the rest stay in your working copy.</li>
+  <li>The sidebar commit box appears only while the working copy has no description or holds an unsaved draft. A described working copy is edited from its change header, in a larger, resizable sheet that offers <strong>Save</strong>, <strong>Commit</strong> and message generation.</li>
+  <li>The layout switch and <strong>Edit Diff</strong> are in the change header, and a gutter stripe or its menu deselects a change group in Edit Diff.</li>
+</ul>
+
+<h2>Review</h2>
+<ul>
+  <li>A mutable change other than the working copy has its own review mode, turned on from the file list header, <strong>Repository → Review Mode</strong>, or the command palette. It starts on when the change already has review marks or notes.</li>
+  <li>With review mode on, each file row ends with a review checkbox, and a thin green bar under the file list tools fills as you mark files. Marking several files together saves their marks in one operation.</li>
+</ul>
+
+<h2>Working copies, Git and remotes</h2>
+<ul>
+  <li>Working-copy snapshots respect <code>snapshot.auto-track</code> and <code>snapshot.max-new-file-size</code>, and a notice says when an automatic snapshot failed. When a snapshot or another workspace’s operation blocks Undo, ⌘Z explains why and offers the Operation Log.</li>
+  <li>JayJay no longer manages Git submodules when you commit. The submodule sheet and automatic submodule commit are gone, and <strong>Show Git submodule changes</strong> in Diff settings only controls whether they are listed.</li>
+  <li>A failed pull shows Git’s own output, and Push says plainly when there is nothing to push. A disconnected SSH repository shows a <strong>Reconnect</strong> bar, and remote operations can find the desktop SSH agent.</li>
+  <li>JayJay has an AppleScript dictionary: scripts can open a repository, read and set its revset, select a change, show a file, and read the selection, with each command returning once the window has settled.</li>
+</ul>
+
+<h2>Fixes</h2>
+<ul>
+  <li>MacVim is a built-in editor choice and opens files at the selected diff line.</li>
+  <li>Launching JayJay with a repository path as its argument opens that repository.</li>
+  <li>The keyboard-selected file stays in view during fast key repeat, and long renames keep their destination visible.</li>
+  <li>Background rename detection preserves Edit Diff line selections, and folded files stay folded when the change is rewritten.</li>
+</ul>

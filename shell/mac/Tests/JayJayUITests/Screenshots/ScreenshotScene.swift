@@ -36,6 +36,7 @@ class ScreenshotScene: SceneBase {
         [
             "-jayjay.appearanceMode", appearance ?? "light",
             "-jayjay.tintWindowWithWallpaper", "NO",
+            "-AppleShowScrollBars", "WhenScrolling",
             "-jayjay.fontFamily", "system",
             "-jayjay.fontSize", "12",
             "-jayjay.interfaceFontFamily", "system",

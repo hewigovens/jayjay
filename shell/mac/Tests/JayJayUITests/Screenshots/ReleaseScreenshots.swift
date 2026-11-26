@@ -183,10 +183,12 @@ final class ReleaseScreenshots: ScreenshotScene {
 
     func testOperationLog() throws {
         let app = try XCTUnwrap(app)
-        // At this window width the pane only gets its default width with the sidebar out of the way.
-        keyStroke("s", modifiers: [.command, .control])
-        keyStroke("u", modifiers: [.command, .shift])
-        XCTAssertTrue(app.element(AID.Panel.operationLog).waitForExistence(timeout: 5), "Operation Log missing")
+        // Launch arguments pin the pane closed; hiding the sidebar gives it its default width.
+        app.terminate()
+        let pinned = ["-jayjay.showsOperationLog", "-jayjay.sidebarHidden"]
+        for index in app.launchArguments.indices where pinned.contains(app.launchArguments[index]) { app.launchArguments[index + 1] = "YES" }
+        app.launch()
+        XCTAssertTrue(app.element(AID.Panel.operationLog).waitForExistence(timeout: 15), "Operation Log missing")
         settle()
         capture("undo-operation-log", frame: mainFrame)
     }
@@ -209,7 +211,7 @@ final class ReleaseScreenshots: ScreenshotScene {
         let picker = app.dialogs.containing(.any, identifier: AID.Picker.row("repo-list")).firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 5), "Workspace picker missing")
         // Moving off the title button keeps its tooltip out of the capture.
-        row("add journey planning", in: app).hover()
+        mainWindow(app).coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.8)).hover()
         capture("workspaces", frame: picker.frame)
     }
 
