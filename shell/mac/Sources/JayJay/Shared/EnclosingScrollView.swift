@@ -22,7 +22,6 @@ struct EnclosingScrollView: NSViewRepresentable {
             anchor?.enclosingScrollView
         }
 
-        /// Whether the scroll view has scrolled past the top of the view this sits behind.
         var startsAboveVisibleRect: Bool {
             guard let anchor, let clip = scrollView?.contentView else { return false }
             return anchor.convert(anchor.bounds, to: clip).minY < clip.bounds.minY

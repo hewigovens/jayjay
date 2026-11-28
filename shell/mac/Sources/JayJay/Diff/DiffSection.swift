@@ -73,7 +73,7 @@ struct DiffSection: View {
                         content.opacity(fitsContent && Self.pinnedHeaderOffset(proxy, headerHeight: headerHeight) > 0 ? 1 : 0)
                     }
                 }
-                // A stacked file's header stays at the top of the list while its diff scrolls under it, until the file's end carries it away. Derived when drawn, since an offset stored from geometry callbacks went stale when a jump to the end delivered them out of order.
+                // A stacked file's header stays at the top of the list while its diff scrolls under it, until the file's end carries it away.
                 .visualEffect { [fitsContent, headerHeight] content, proxy in
                     content.offset(y: fitsContent ? Self.pinnedHeaderOffset(proxy, headerHeight: headerHeight) : 0)
                 }
@@ -115,7 +115,6 @@ struct DiffSection: View {
 
     nonisolated private static let sectionSpace = "DiffSection"
 
-    /// How far below its file's top the header is drawn to stay in view, from the geometry of any view inside the section.
     nonisolated private static func pinnedHeaderOffset(_ proxy: GeometryProxy, headerHeight: CGFloat) -> CGFloat {
         guard let visible = proxy.bounds(of: .scrollView), let section = proxy.bounds(of: .named(sectionSpace)) else { return 0 }
         return min(max(visible.minY - section.minY, 0), max(section.height - headerHeight, 0))
