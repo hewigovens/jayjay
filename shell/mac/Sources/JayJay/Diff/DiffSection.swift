@@ -49,7 +49,7 @@ struct DiffSection: View {
     @State var richPreviewSelection: DiffRichPreviewSelection?
     @State var compactHeader = false
     @State var fittedDiffHeight: CGFloat?
-    @State private var pinnedHeaderOffset: CGFloat = 0
+    @State private var scrollAnchor = EnclosingScrollView.Handle()
     @Environment(AppSettings.self) var settings
     @Environment(DiffCommands.self) private var diffCommands: DiffCommands?
     @Environment(\.jayjayTypography) private var typography
@@ -61,13 +61,22 @@ struct DiffSection: View {
     }
 
     var body: some View {
+        // Read here: by the time onChange runs, the scroll view has already closed up over a folded file.
+        let startsAboveVisibleRect = scrollAnchor.startsAboveVisibleRect
         VStack(alignment: .leading, spacing: 0) {
             diffHeader
                 .padding(.horizontal, PaneLayout.detailInset)
                 .frame(minHeight: headerHeight)
                 .background(pinnedHeaderBackground)
-                .overlay(alignment: .bottom) { Divider().opacity(pinnedHeaderOffset > 0 ? 1 : 0) }
-                .offset(y: pinnedHeaderOffset)
+                .overlay(alignment: .bottom) {
+                    Divider().visualEffect { [fitsContent, headerHeight] content, proxy in
+                        content.opacity(fitsContent && Self.pinnedHeaderOffset(proxy, headerHeight: headerHeight) > 0 ? 1 : 0)
+                    }
+                }
+                // A stacked file's header stays at the top of the list while its diff scrolls under it, until the file's end carries it away.
+                .visualEffect { [fitsContent, headerHeight] content, proxy in
+                    content.offset(y: fitsContent ? Self.pinnedHeaderOffset(proxy, headerHeight: headerHeight) : 0)
+                }
                 .zIndex(1)
             if !isCollapsed {
                 if let message = contextExpansionDisplay.errorMessage {
@@ -81,16 +90,17 @@ struct DiffSection: View {
                     .onChange(of: heightBasis) { _, basis in stackedHeights?.carry(hunk.path, to: basis) }
             }
         }
+        .coordinateSpace(.named(Self.sectionSpace))
+        .background(alignment: .top) {
+            if fitsContent {
+                EnclosingScrollView(handle: scrollAnchor).frame(height: 0)
+            }
+        }
         .onChange(of: isCollapsed) { _, collapsed in
-            if collapsed, pinnedHeaderOffset > 0 {
+            if collapsed, startsAboveVisibleRect {
                 onRevealHeader?()
             }
         }
-        // A stacked file's header stays at the top of the list while its diff scrolls under it, until the file's end carries it away.
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            guard fitsContent, let visible = proxy.bounds(of: .scrollView) else { return 0 }
-            return min(max(visible.minY, 0), max(proxy.size.height - headerHeight, 0))
-        } action: { pinnedHeaderOffset = $0 }
         .onChange(of: hunk.path) { _, _ in
             resetRichViewState()
         }
@@ -101,6 +111,13 @@ struct DiffSection: View {
             await computeDiffAsync()
         }
         .environment(\.diffTypography, typography.diffTypography)
+    }
+
+    nonisolated private static let sectionSpace = "DiffSection"
+
+    nonisolated private static func pinnedHeaderOffset(_ proxy: GeometryProxy, headerHeight: CGFloat) -> CGFloat {
+        guard let visible = proxy.bounds(of: .scrollView), let section = proxy.bounds(of: .named(sectionSpace)) else { return 0 }
+        return min(max(visible.minY - section.minY, 0), max(section.height - headerHeight, 0))
     }
 
     /// A tinted window has no reading background to cover the rows a pinned header sits over, so it takes a material.
