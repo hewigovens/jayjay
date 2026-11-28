@@ -56,6 +56,7 @@ final class AllFileDiffsScene: SceneBase {
         }
         XCTAssertTrue(rootToggle.waitForExistence(timeout: 10))
         XCTAssertTrue(diffText.waitForExistence(timeout: 10))
+        let top = rootToggle.frame.minY
 
         app.buttons[AID.Diff.collapseAllFiles].click()
         XCTAssertTrue(diffText.waitForNonExistence(timeout: 5), "Collapse All left a diff open")
@@ -75,6 +76,18 @@ final class AllFileDiffsScene: SceneBase {
         XCTAssertEqual(review.label, "Reviewed")
         review.click()
         XCTAssertTrue(isFolded(false), "An unreviewed file stayed folded")
+
+        let pinnedToggle = app.buttons[AID.Diff.fileToggle("config/environments/development.json")]
+        let isOnTop = { (state: String) in
+            let onTop = NSPredicate { _, _ in pinnedToggle.value as? String == state && abs(pinnedToggle.frame.minY - top) < 1 }
+            return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: onTop, object: nil)], timeout: 5) == .completed
+        }
+        let stack = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.6))
+        stack.hover()
+        stack.scroll(byDeltaX: 0, deltaY: -200)
+        XCTAssertTrue(isOnTop("expanded"), "The header of the file scrolled into did not stay at the top of the stack")
+        pinnedToggle.click()
+        XCTAssertTrue(isOnTop("collapsed"), "Folding a file from its pinned header moved the header away")
     }
 
     func testStackedSideBySideDiffsScrollWithTheList() throws {
