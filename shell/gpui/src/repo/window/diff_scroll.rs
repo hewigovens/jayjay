@@ -50,7 +50,7 @@ impl RepoWindow {
             .shown
             .diff()
             .map(|diff| {
-                let view_mode = vm.effective_view_mode();
+                let view_mode = vm.effective_view_mode(cx);
                 let label_cols = self.diff.wrap_cache.borrow_mut().moved_label_cols(diff, cx);
                 if view_mode == DiffViewMode::Unified {
                     let cols = wrap_cols_from_bounds(self.diff.unified_bounds.get(), advance);

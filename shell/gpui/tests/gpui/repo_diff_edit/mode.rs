@@ -1,6 +1,6 @@
 use gpui::{Modifiers, TestAppContext};
 use jayjay_core::DiffEditDestination;
-use jayjay_gpui::diff::DiffViewMode;
+use jayjay_gpui::app::config;
 use jj_test::{run_git, run_jj_in};
 
 use super::fixtures::*;
@@ -9,27 +9,18 @@ use super::harness::*;
 #[gpui::test]
 fn button_cancel_and_escape_preserve_view_mode(cx: &mut TestAppContext) {
     let (_fixture, view, cx) = open_changed_repo(cx);
-    view.update_in(cx, |view, _, cx| {
-        view.view_model()
-            .update(cx, |vm, _| vm.view_mode = DiffViewMode::SideBySide)
-    });
+    view.update_in(cx, |view, _, cx| view.toggle_view_mode(cx));
 
     let edit = cx.debug_bounds("edit-diff").expect("Edit Diff button");
     cx.simulate_click(edit.center(), Modifiers::default());
     settle_visual(cx);
     assert!(view.read_with(cx, |view, _| view.diff_edit_active()));
-    assert_eq!(
-        view.read_with(cx, |view, cx| view.view_model().read(cx).view_mode),
-        DiffViewMode::SideBySide
-    );
+    assert!(cx.read(|cx| config::current(cx).diff.side_by_side));
 
     let cancel = cx.debug_bounds("diff-edit-cancel").expect("Cancel button");
     cx.simulate_click(cancel.center(), Modifiers::default());
     assert!(!view.read_with(cx, |view, _| view.diff_edit_active()));
-    assert_eq!(
-        view.read_with(cx, |view, cx| view.view_model().read(cx).view_mode),
-        DiffViewMode::SideBySide
-    );
+    assert!(cx.read(|cx| config::current(cx).diff.side_by_side));
 
     view.update_in(cx, |view, _, cx| view.enter_diff_edit(cx));
     cx.simulate_keystrokes("escape");

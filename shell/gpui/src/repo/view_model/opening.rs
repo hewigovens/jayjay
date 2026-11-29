@@ -3,7 +3,7 @@ use super::{
     StatsState,
 };
 use crate::app::{config, recent_revsets};
-use crate::diff::{DetailMode, DiffViewMode};
+use crate::diff::DetailMode;
 use gpui::{AppContext, Context, SharedString};
 use jayjay_core::dag::{DagLayout, OrderedSelection};
 use jayjay_core::{
@@ -170,7 +170,6 @@ impl RepoViewModel {
             restoring_operation: false,
             operations: None,
             committing: false,
-            view_mode: DiffViewMode::Unified,
             ignore_whitespace: false,
             language: None,
             can_load_more: default_revset_depth(&revset_filter.revset)
@@ -231,7 +230,6 @@ impl RepoViewModel {
             restoring_operation: false,
             operations: None,
             committing: false,
-            view_mode: DiffViewMode::Unified,
             ignore_whitespace: false,
             language: None,
             revset_filter: RevsetFilterState::new(&default_revset_preset().revset),

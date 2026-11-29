@@ -64,7 +64,7 @@ pub(crate) fn detail_pane(
             .into_any_element();
     }
 
-    let view_mode = vm.effective_view_mode();
+    let view_mode = vm.effective_view_mode(cx);
     let detail_mode = vm.detail_mode;
     let annotation = vm.annotation.clone();
     let loading_annotate = vm.loading.annotate;
@@ -198,7 +198,7 @@ pub(crate) fn change_header(
         return None;
     }
     let diff_actions = DiffActions {
-        view_mode: vm.selected_hunk().map(|_| vm.effective_view_mode()),
+        view_mode: vm.selected_hunk().map(|_| vm.effective_view_mode(cx)),
         can_edit_diff,
         shows_stack: view.shows_diff_stack(),
     };

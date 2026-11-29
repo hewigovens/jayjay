@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct DiffConfig {
-    pub(crate) side_by_side: bool,
+    pub side_by_side: bool,
     pub(crate) ignore_whitespace: bool,
     pub hide_git_lfs: bool,
     #[serde(rename = "enable_git_submodule_support")]
