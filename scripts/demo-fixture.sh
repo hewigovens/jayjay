@@ -3,12 +3,14 @@
 #
 # Usage: demo-fixture.sh [root]   (default /tmp/jayjay-demo)
 # JAYJAY_BIN is the app binary that serves `review` commands (default: jayjay on PATH).
+# JAYJAY_DEMO_COMPACT=1 leaves out the bus-feed workspace and the comfort and route-experiment lanes, so Repo Overview fits the window the release screenshot pins.
 set -euo pipefail
 
 root="${1:-/tmp/jayjay-demo}"
 repo="$root/flightdeck"
 fares="$root/flightdeck-fares"
 jayjay="${JAYJAY_BIN:-jayjay}"
+compact="${JAYJAY_DEMO_COMPACT:-}"
 export JJ_USER="JayJay CI" JJ_EMAIL="ci@jayjay.local"
 # The app shows these marks and notes only when launched with the same store, as `just shell::demo` does.
 export JAYJAY_REVIEW_STORE_PATH="$root/review-store.json"
@@ -123,6 +125,11 @@ jj edit "$wc"
 git update-ref refs/remotes/origin/main "$(jj log --no-graph -r main -T commit_id)"
 jj bookmark track main@origin
 
+if [ -n "$compact" ]; then
+  jj workspace forget route-experiment
+  rm -rf "$root/flightdeck-route-experiment"
+  jj abandon 'description(glob:"wip: try weighted routing*") | description(glob:"experiment: score routes by comfort*")'
+else
 (
   export JJ_TIMESTAMP="$(ago 5H)"
   jj workspace add --name bus-feed -r main-- -m "feat: load timetables from the bus feed" "$root/flightdeck-bus-feed"
@@ -149,6 +156,7 @@ fn unknown_stops_have_no_departures() {
 RS
   jj st >/dev/null
 )
+fi
 
 # A finished agent leaves an empty, undescribed checkout above its work, which Overview flags.
 (

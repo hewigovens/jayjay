@@ -44,7 +44,8 @@ class ScreenshotScene: SceneBase {
             "-jayjay.treeFileList", "NO",
             "-jayjay.sideBySideDiff", "NO",
             "-jayjay.hasCompletedOnboarding", "YES",
-            "-jayjay.windowFrame.repo-window", "\"{{80, 600}, {1100, 700}}\"",
+            "-jayjay.windowFrame.repo-window", windowFrame(width: 1100, height: 700),
+            "-jayjay.windowFrame.overview-window", windowFrame(width: 1400, height: 760),
             "-jayjay.sidebarWidth", "270",
             "-jayjay.showsOperationLog", "NO",
             "-jayjay.showsStatusBar", "YES",
@@ -53,6 +54,14 @@ class ScreenshotScene: SceneBase {
             "-jayjay.sidebarHidden", "NO",
             "-commandPalette.frameOrigin", "\"{0, 0}\""
         ]
+    }
+
+    /// Fits the 1440x900 UI-test VM screen too, where AppKit would otherwise move and shrink a window that crosses the menu bar.
+    private static func windowFrame(width: Int, height: Int) -> String {
+        let screen = NSScreen.screens.first?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 1320)
+        let originX = max(0, min(80, (Int(screen.width) - width) / 2))
+        let originY = max(Int(screen.minY), min(600, Int(screen.maxY) - 20 - height))
+        return "\"{{\(originX), \(originY)}, {\(width), \(height)}}\""
     }
 
     override func setUpWithError() throws {
@@ -120,10 +129,18 @@ class ScreenshotScene: SceneBase {
     }
 
     private func attach(_ name: String, image: NSImage) {
-        let suffix = Self.appearance == "dark" ? "-dark" : ""
+        let name = Self.appearance == "dark" ? "\(name)-dark" : name
         let attachment = XCTAttachment(image: image)
-        attachment.name = "\(name)\(suffix)"
+        attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+        if let png = image.pngData { save(png, as: "\(name).png") }
+    }
+}
+
+private extension NSImage {
+    var pngData: Data? {
+        cgImage(forProposedRect: nil, context: nil, hints: nil)
+            .flatMap { NSBitmapImageRep(cgImage: $0).representation(using: .png, properties: [:]) }
     }
 }

@@ -316,7 +316,7 @@ class SceneBase: XCTestCase {
     }
 
     /// A run without Xcode has no result bundle, so its launcher names a directory the sandboxed runner can write.
-    private func save(_ data: @autoclosure () -> Data, as fileName: String) {
+    func save(_ data: @autoclosure () -> Data, as fileName: String) {
         guard let artifacts = ProcessInfo.processInfo.environment["JAYJAY_UI_TEST_ARTIFACTS"] else { return }
         let test = name.trimmingCharacters(in: CharacterSet(charactersIn: "-[]")).replacingOccurrences(of: " ", with: "/")
         let directory = URL(fileURLWithPath: artifacts, isDirectory: true).appendingPathComponent(test, isDirectory: true)
