@@ -27,7 +27,8 @@ pub(crate) struct DiffWrapCache {
     rows: Option<RowsEntry>,
     review: Option<ReviewEntry>,
     visible: Option<VisibleRows>,
-    pinned: Option<RowAnchor>,
+    /// With the rows the pin last followed.
+    pinned: Option<(RowAnchor, VisibleRows)>,
     moved_label: Option<MovedLabelMeasure>,
 }
 
@@ -137,9 +138,16 @@ impl DiffWrapCache {
             .get_or_init(|| FileSizeFormatter::new(&crate::platform::numeric_locale()))
     }
 
-    /// Records the rows a diff body is showing; returns the row to scroll to when a pinned source line was waiting for this reflow.
+    /// Records the rows a diff body is showing; returns the row to scroll to while a pinned source line follows a reflow. The pin lasts until a render repeats the rows it last followed, since a font change wraps them again a frame later, once the gutter has its new width.
     pub(crate) fn show(&mut self, rows: VisibleRows) -> Option<f32> {
-        let row = self.pinned.take().and_then(|anchor| rows.row(&anchor));
+        let row = match self.pinned.take() {
+            Some((anchor, followed)) if !followed.same(&rows) => {
+                let row = rows.row(&anchor);
+                self.pinned = Some((anchor, rows.clone()));
+                row
+            }
+            _ => None,
+        };
         self.visible = Some(rows);
         row
     }
@@ -149,7 +157,10 @@ impl DiffWrapCache {
     }
 
     pub(crate) fn pin_row(&mut self, row: f32) {
-        self.pinned = self.visible.as_ref().and_then(|rows| rows.anchor(row));
+        self.pinned = self
+            .visible
+            .as_ref()
+            .and_then(|rows| Some((rows.anchor(row)?, rows.clone())));
     }
 
     pub(crate) fn review_rows(&mut self, fd: &Arc<FileDiff>) -> Arc<ReviewRowMap> {

@@ -249,6 +249,11 @@ fn pinned_source_line_survives_reflow_in_both_layouts() {
     let mut fd = file_diff();
     Arc::make_mut(&mut fd).lines = vec![line(&long), line("short"), line(&long), line(&long)];
     let mut cache = DiffWrapCache::default();
+    // As the diff view does on every render.
+    let render = |cache: &mut DiffWrapCache, rows| {
+        cache.hide();
+        cache.show(rows)
+    };
     let unified = |cache: &mut DiffWrapCache, cols| VisibleRows::Unified {
         diff: fd.clone(),
         lines: cache.unified(&fd, cols, 0),
@@ -263,15 +268,28 @@ fn pinned_source_line_survives_reflow_in_both_layouts() {
     };
 
     let wide = unified(&mut cache, 40);
-    assert_eq!(cache.show(wide), None);
+    assert_eq!(render(&mut cache, wide), None);
     let pinned = first_row_of(&mut cache, 40, 3) + 1;
     cache.pin_row(pinned as f32);
     let narrow = unified(&mut cache, 20);
     let expected = first_row_of(&mut cache, 20, 3) + 1;
     assert_eq!(
-        cache.show(narrow).map(|row| row as usize),
+        render(&mut cache, narrow).map(|row| row as usize),
         Some(expected),
         "a third into the line stays a third into it"
+    );
+    let narrower = unified(&mut cache, 10);
+    assert!(
+        render(&mut cache, narrower).is_some(),
+        "the pin holds through a second reflow"
+    );
+    let settled = unified(&mut cache, 10);
+    assert_eq!(render(&mut cache, settled), None);
+    let wide = unified(&mut cache, 40);
+    assert_eq!(
+        render(&mut cache, wide),
+        None,
+        "the pin ended once the rows settled"
     );
 
     let sbs = |cache: &mut DiffWrapCache, cols| VisibleRows::SideBySide {
@@ -279,7 +297,7 @@ fn pinned_source_line_survives_reflow_in_both_layouts() {
         rows: cache.side_by_side(&fd, cols, cols, 0),
     };
     let wide = sbs(&mut cache, 40);
-    cache.show(wide);
+    render(&mut cache, wide);
     let row_ix = cache
         .side_by_side(&fd, 40, 40, 0)
         .iter()
@@ -292,7 +310,10 @@ fn pinned_source_line_survives_reflow_in_both_layouts() {
         .iter()
         .position(|row| row.row_ix == 2)
         .unwrap();
-    assert_eq!(cache.show(narrow), Some(start as f32 + 0.5 * 5. / 3.));
+    assert_eq!(
+        render(&mut cache, narrow),
+        Some(start as f32 + 0.5 * 5. / 3.)
+    );
 }
 
 #[test]
