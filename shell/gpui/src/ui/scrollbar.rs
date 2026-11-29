@@ -11,7 +11,7 @@ use crate::app::theme::Theme;
 
 pub type ScrollbarBoundsSlot = Rc<Cell<Option<Bounds<Pixels>>>>;
 
-const TRACK_WIDTH: f32 = 10.;
+pub(crate) const SCROLLBAR_WIDTH: f32 = 10.;
 const THUMB_WIDTH: f32 = 4.;
 const THUMB_INSET: f32 = 3.;
 const MIN_THUMB_HEIGHT: f32 = 32.;
@@ -29,40 +29,30 @@ struct ScrollMetrics {
     scroll_y: f32,
 }
 
-/// Scrollbar for `uniform_list` row content, whose total height is known up front (row count × row height) rather than measured off a tracked handle.
+/// Scrollbar for `uniform_list` row content, whose total height is known up front (row count × row height) rather than measured off a tracked handle. `None` while the content fits.
 pub(crate) fn vertical_uniform_scrollbar<T: 'static>(
     scroll: UniformListScrollHandle,
     bounds: ScrollbarBoundsSlot,
     content_height: Pixels,
     theme: &Theme,
     cx: &mut Context<T>,
-) -> AnyElement {
-    let Some(metrics) = scroll_metrics(&scroll, &bounds, content_height) else {
-        return div().into_any_element();
-    };
-    let Some(geometry) = scrollbar_geometry(metrics) else {
-        return div().into_any_element();
-    };
+) -> Option<AnyElement> {
+    let geometry = scrollbar_geometry(scroll_metrics(&scroll, &bounds, content_height)?)?;
     let set_scroll_y = move |window_y: Pixels| {
         set_scroll_from_window_y(&scroll, &bounds, content_height, window_y);
     };
-    scrollbar_widget(geometry, theme, cx, set_scroll_y)
+    Some(scrollbar_widget(geometry, theme, cx, set_scroll_y))
 }
 
-/// Scrollbar for free-form `overflow_y_scroll` content tracked by a plain `ScrollHandle`, whose viewport bounds and scrolled extent come straight from the handle.
+/// Scrollbar for free-form `overflow_y_scroll` content tracked by a plain `ScrollHandle`, whose viewport bounds and scrolled extent come straight from the handle. `None` while the content fits.
 pub(crate) fn vertical_scrollbar<T: 'static>(
     scroll: ScrollHandle,
     theme: &Theme,
     cx: &Context<T>,
-) -> AnyElement {
-    let Some(metrics) = handle_metrics(&scroll) else {
-        return div().into_any_element();
-    };
-    let Some(geometry) = scrollbar_geometry(metrics) else {
-        return div().into_any_element();
-    };
+) -> Option<AnyElement> {
+    let geometry = scrollbar_geometry(handle_metrics(&scroll)?)?;
     let set_scroll_y = move |window_y: Pixels| set_handle_scroll_from_window_y(&scroll, window_y);
-    scrollbar_widget(geometry, theme, cx, set_scroll_y)
+    Some(scrollbar_widget(geometry, theme, cx, set_scroll_y))
 }
 
 fn scrollbar_widget<T: 'static>(
@@ -80,7 +70,7 @@ fn scrollbar_widget<T: 'static>(
         .absolute()
         .top(px(0.))
         .right(px(0.))
-        .w(px(TRACK_WIDTH))
+        .w(px(SCROLLBAR_WIDTH))
         .h_full()
         .cursor_pointer()
         .on_mouse_down(

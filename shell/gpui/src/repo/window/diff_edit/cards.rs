@@ -46,7 +46,7 @@ pub(super) fn diff_edit_body(
         .min_h_0()
         .child(bounds_capture(bounds.clone()))
         .child(list.h_full())
-        .child(vertical_uniform_scrollbar(
+        .children(vertical_uniform_scrollbar(
             scroll,
             bounds,
             px(count as f32 * t.code_line_height()),

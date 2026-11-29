@@ -10,7 +10,7 @@ use crate::diff::{
 };
 use crate::repo::window::{RepoWindow, hunk_supports_file_editor};
 use crate::ui::loading::loading_status;
-use crate::ui::scrollbar::vertical_scrollbar;
+use crate::ui::scrollbar::{SCROLLBAR_WIDTH, vertical_scrollbar};
 
 pub(crate) fn diff_stack(
     view: &RepoWindow,
@@ -48,6 +48,8 @@ pub(crate) fn diff_stack(
         )
     };
     let frame = StackPlan::frame_height(t);
+    let scrollbar = vertical_scrollbar(scroll.clone(), t, cx);
+    let scrollbar_gutter = scrollbar.as_ref().map_or(0., |_| SCROLLBAR_WIDTH);
 
     let mut list = div()
         .id("diff-stack")
@@ -219,7 +221,13 @@ pub(crate) fn diff_stack(
                     view.activate_stacked_file(hunk_ix, cx);
                 }))
                 .child(header)
-                .child(div().flex_none().h(px(*body_height)).child(content)),
+                .child(
+                    div()
+                        .flex_none()
+                        .h(px(*body_height))
+                        .pr(px(scrollbar_gutter))
+                        .child(content),
+                ),
         );
     }
     list = list.child(div().flex_none().h(px(plan.layout.total() - bottom)));
@@ -234,6 +242,6 @@ pub(crate) fn diff_stack(
         .bg(rgb(t.detail_bg))
         .child(list)
         .children(pinned)
-        .child(vertical_scrollbar(scroll, t, cx))
+        .children(scrollbar)
         .into_any_element()
 }
