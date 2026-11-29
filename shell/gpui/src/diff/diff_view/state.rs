@@ -21,6 +21,14 @@ pub enum DiffViewMode {
 }
 
 impl DiffViewMode {
+    pub(crate) fn configured(cx: &gpui::App) -> Self {
+        if crate::app::config::current(cx).diff.side_by_side {
+            Self::SideBySide
+        } else {
+            Self::Unified
+        }
+    }
+
     pub(crate) fn effective_for(self, shape: Option<DiffShape>) -> Self {
         if shape.is_some_and(|shape| !shape.side_by_side) {
             Self::Unified

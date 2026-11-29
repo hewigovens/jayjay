@@ -1,12 +1,16 @@
 use std::fs;
+use std::sync::Arc;
 
 use crate::harness::{
     ever, install_test_globals, load_selected_change_files, open_repo, rendered_height,
     select_file, selector, settle_visual, zoom_to_max,
 };
-use gpui::{Modifiers, TestAppContext, VisualTestContext, px, size};
+use gpui::{Modifiers, TestAppContext, VisualContext, VisualTestContext, px, size};
 use jayjay_core::DiffProjectionMode;
-use jayjay_gpui::app::{actions::ToggleIgnoreWhitespace, fonts, menus};
+use jayjay_gpui::app::{
+    actions::{ToggleIgnoreWhitespace, ToggleSideBySideDiff},
+    config, fonts, menus,
+};
 use jayjay_gpui::repo::RepoWindow;
 use jj_test::{FormatFixture, LinearFixture, run_jj_in};
 
@@ -955,4 +959,115 @@ fn annotate_shows_why_blame_failed_to_load(cx: &mut TestAppContext) {
         cx.debug_bounds("annotate-error").is_some(),
         "a failed blame must show its error, not the generic unavailable note"
     );
+}
+
+#[gpui::test]
+fn side_by_side_config_drives_initial_render_header_toggle_and_one_sided_diff(
+    cx: &mut TestAppContext,
+) {
+    let fixture = LinearFixture::build();
+    fs::write(fixture.path.join("README.md"), "changed\n").expect("write README.md");
+    fs::write(fixture.path.join("added.txt"), "brand new\n").expect("write added.txt");
+    install_test_globals(cx);
+    cx.update(|cx| config::update(cx, |c| c.diff.side_by_side = true));
+    let (view, cx) = cx.add_window_view(|_, cx| RepoWindow::new(fixture.path.clone(), cx));
+    let cx: &mut VisualTestContext = cx;
+    load_selected_change_files(&view, cx);
+    settle_visual(cx);
+
+    select_file(&view, "README.md", cx);
+    assert!(
+        cx.debug_bounds("sbs-new-gutter-row-0").is_some(),
+        "newly opened window with side_by_side = true should render two-sided diff side by side"
+    );
+
+    select_file(&view, "added.txt", cx);
+    assert!(
+        cx.debug_bounds("sbs-new-gutter-row-0").is_none(),
+        "added-only diff should render unified even when side_by_side = true"
+    );
+    assert!(
+        cx.read(|cx| config::current(cx).diff.side_by_side),
+        "rendering a one-sided diff must not turn off side_by_side"
+    );
+
+    select_file(&view, "README.md", cx);
+    let (selected_change, selected_file, diff_before, stats_before) =
+        view.read_with(cx, |view, cx| {
+            let vm = view.view_model().read(cx);
+            (
+                vm.selected,
+                vm.selected_file_ix,
+                vm.shown.diff().expect("loaded diff").clone(),
+                vm.stats.per_file.clone(),
+            )
+        });
+
+    let toggle = cx.debug_bounds("toggle-mode").expect("mode toggle button");
+    cx.simulate_click(toggle.center(), Modifiers::default());
+    settle_visual(cx);
+
+    assert!(
+        !cx.read(|cx| config::current(cx).diff.side_by_side),
+        "header layout toggle must persist side_by_side = false"
+    );
+    assert!(
+        cx.debug_bounds("sbs-new-gutter-row-0").is_none(),
+        "header layout toggle must switch the diff to unified"
+    );
+    view.read_with(cx, |view, cx| {
+        let vm = view.view_model().read(cx);
+        assert_eq!(vm.selected, selected_change);
+        assert_eq!(vm.selected_file_ix, selected_file);
+        assert!(Arc::ptr_eq(
+            vm.shown.diff().expect("loaded diff"),
+            &diff_before
+        ));
+        assert!(Arc::ptr_eq(&vm.stats.per_file, &stats_before));
+    });
+}
+
+#[gpui::test]
+fn side_by_side_config_updates_all_open_windows_live(cx: &mut TestAppContext) {
+    let open_changed = |cx: &mut TestAppContext| {
+        let fixture = LinearFixture::build();
+        fs::write(fixture.path.join("README.md"), "changed\n").expect("write README.md");
+        let (view, view_cx) = cx.add_window_view(|_, cx| RepoWindow::new(fixture.path.clone(), cx));
+        let handle = view_cx.window_handle();
+        load_selected_change_files(&view, view_cx);
+        settle_visual(view_cx);
+        select_file(&view, "README.md", view_cx);
+        assert!(view_cx.debug_bounds("sbs-new-gutter-row-0").is_none());
+        (fixture, handle)
+    };
+
+    install_test_globals(cx);
+    cx.update(menus::install);
+    let (_first_fixture, first_window) = open_changed(cx);
+    let (_second_fixture, second_window) = open_changed(cx);
+
+    cx.update(|cx| cx.dispatch_action(&ToggleSideBySideDiff));
+    for (window, label) in [(first_window, "first"), (second_window, "second")] {
+        let mut window_cx = VisualTestContext::from_window(window, cx);
+        settle_visual(&mut window_cx);
+        assert!(
+            window_cx.debug_bounds("sbs-new-gutter-row-0").is_some(),
+            "ToggleSideBySideDiff should switch the {label} open window to side-by-side"
+        );
+    }
+
+    let mut first_cx = VisualTestContext::from_window(first_window, cx);
+    let toggle = first_cx
+        .debug_bounds("toggle-mode")
+        .expect("mode toggle button");
+    first_cx.simulate_click(toggle.center(), Modifiers::default());
+    for (window, label) in [(first_window, "first"), (second_window, "second")] {
+        let mut window_cx = VisualTestContext::from_window(window, cx);
+        settle_visual(&mut window_cx);
+        assert!(
+            window_cx.debug_bounds("sbs-new-gutter-row-0").is_none(),
+            "toggling in one window should switch the {label} open window back to unified"
+        );
+    }
+    assert!(!cx.read(|cx| config::current(cx).diff.side_by_side));
 }

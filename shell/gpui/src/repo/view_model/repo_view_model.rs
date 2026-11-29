@@ -38,7 +38,6 @@ pub struct RepoViewModel {
     /// `None` until the first refresh lands.
     pub(crate) operations: Option<Arc<RecentOperations>>,
     pub(crate) committing: bool,
-    pub view_mode: DiffViewMode,
     pub(crate) ignore_whitespace: bool,
     pub(crate) language: Option<String>,
     pub revset_filter: RevsetFilterState,
@@ -116,8 +115,8 @@ impl RepoViewModel {
             .is_some_and(|shape| shape.has_conflict_lines)
     }
 
-    pub(crate) fn effective_view_mode(&self) -> DiffViewMode {
-        self.view_mode.effective_for(self.shown.shape())
+    pub(crate) fn effective_view_mode(&self, cx: &gpui::App) -> DiffViewMode {
+        DiffViewMode::configured(cx).effective_for(self.shown.shape())
     }
 
     pub(crate) fn clear_diff_cache_state(&mut self) {

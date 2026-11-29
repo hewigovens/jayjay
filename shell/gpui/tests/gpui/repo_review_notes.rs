@@ -10,8 +10,9 @@ use jayjay_core::diff::DiffSpanStyle;
 use jayjay_core::mock::diff_projection;
 use jayjay_core::{DiffHunk, DiffProjectionMode};
 use jayjay_gpui::app::actions::SaveNoteComposer;
+use jayjay_gpui::app::config;
 use jayjay_gpui::app::fs_watcher::FsEvent;
-use jayjay_gpui::diff::{DiffRenderRow, DiffViewMode, NoteDotKind};
+use jayjay_gpui::diff::{DiffRenderRow, NoteDotKind};
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::ui::context_menu::{ContextAction, ContextMenuItem};
 use jj_test::{LinearFixture, run_jj_in};
@@ -516,10 +517,7 @@ fn sbs_note_banner_absent_without_notes_present_and_flips_mode_with_notes(cx: &m
     settle_visual(cx);
     view.update_in(cx, |view, _, cx| view.toggle_view_mode(cx));
     settle_visual(cx);
-    assert_eq!(
-        view.read_with(cx, |view, cx| view.view_model().read(cx).view_mode),
-        DiffViewMode::SideBySide
-    );
+    assert!(cx.read(|cx| config::current(cx).diff.side_by_side));
     assert!(
         cx.debug_bounds("sbs-notes-banner").is_none(),
         "no banner without an active note on this file"
@@ -538,10 +536,9 @@ fn sbs_note_banner_absent_without_notes_present_and_flips_mode_with_notes(cx: &m
     cx.simulate_click(show_unified.center(), Modifiers::default());
     settle_visual(cx);
 
-    assert_eq!(
-        view.read_with(cx, |view, cx| view.view_model().read(cx).view_mode),
-        DiffViewMode::Unified,
-        "\"Show in Unified\" must flip the view mode back"
+    assert!(
+        !cx.read(|cx| config::current(cx).diff.side_by_side),
+        "\"Show in Unified\" must flip the side-by-side setting off"
     );
 }
 

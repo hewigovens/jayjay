@@ -621,8 +621,7 @@ impl RepoWindow {
     }
 
     pub fn toggle_view_mode(&mut self, cx: &mut Context<Self>) {
-        let vm = self.vm.clone();
-        vm.update(cx, |vm, cx| vm.toggle_view_mode(cx));
+        crate::app::config::update(cx, |c| c.diff.side_by_side ^= true);
     }
 
     pub fn toggle_projection_rich_preview(&mut self, cx: &mut Context<Self>) {

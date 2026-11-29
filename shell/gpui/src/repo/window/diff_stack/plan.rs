@@ -364,7 +364,7 @@ impl RepoWindow {
                 shape
             }
         };
-        let view_mode = vm.view_mode.effective_for(Some(shape));
+        let view_mode = DiffViewMode::configured(cx).effective_for(Some(shape));
         let notes = self.notes_for_hunk(hunk, cx);
         let wrap = stack.wraps.entry(hunk.path.clone()).or_default().clone();
         let rows = StackedRows {

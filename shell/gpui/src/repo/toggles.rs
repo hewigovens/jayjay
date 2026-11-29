@@ -6,17 +6,9 @@ use jayjay_core::{DEFAULT_REVSET_DEPTH, build_default_revset};
 
 use super::view_model::RepoViewModel;
 use crate::app::config;
-use crate::diff::{DetailMode, DiffViewMode};
+use crate::diff::DetailMode;
 
 impl RepoViewModel {
-    pub(crate) fn toggle_view_mode(&mut self, cx: &mut Context<Self>) {
-        self.view_mode = match self.view_mode {
-            DiffViewMode::Unified => DiffViewMode::SideBySide,
-            DiffViewMode::SideBySide => DiffViewMode::Unified,
-        };
-        cx.notify();
-    }
-
     /// Loaded diffs carry localized separator text, so a language change reloads them too.
     pub(crate) fn sync_diff_settings(&mut self, cx: &mut Context<Self>) {
         let cfg = config::current(cx);
