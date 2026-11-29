@@ -3,8 +3,8 @@ use std::fs;
 use jayjay_core::diff::{ConflictLineKind, compute_file_diff_full};
 use jayjay_core::{OpLogEntry, RecentOperations, Repo};
 use jj_test::{
-    change_by_description, changed_paths, current_op_id, git_stdout, init_jj_repo, run_git, run_jj,
-    run_jj_in,
+    DestinationPlacement, MoveFixture, change_by_description, changed_paths, current_op_id,
+    find_change, git_stdout, init_jj_repo, run_git, run_jj, run_jj_in,
 };
 
 #[test]
@@ -658,6 +658,122 @@ fn move_to_working_copy_abandons_an_emptied_source_and_keeps_its_message() {
     let head = &repo.log("@").expect("log")[0];
     assert_eq!(head.description.trim(), "on top\ninitial change");
     assert!(!head.is_empty);
+    assert_eq!(
+        repo.current_operation_description(),
+        "move files to working copy"
+    );
+}
+
+#[test]
+fn move_files_into_an_ancestor_descendant_or_unrelated_change() {
+    for placement in DestinationPlacement::ALL {
+        let fixture = MoveFixture::build(
+            placement,
+            &[("move.txt", "moved\n"), ("keep.txt", "kept\n")],
+            &[("dest.txt", "dest\n")],
+        );
+        let MoveFixture {
+            repo, source, dest, ..
+        } = &fixture;
+
+        repo.move_files(source, dest, &["move.txt".to_owned()])
+            .expect("move files");
+
+        assert_eq!(
+            changed_paths(repo, dest),
+            ["dest.txt", "move.txt"],
+            "{placement:?}"
+        );
+        assert_eq!(changed_paths(repo, source), ["keep.txt"], "{placement:?}");
+        assert_eq!(
+            repo.file_content(dest, "move.txt").expect("moved content"),
+            "moved\n"
+        );
+        assert_eq!(repo.current_operation_description(), "move files");
+
+        let undo_id = repo.undo_state().operation_id;
+        repo.undo(&undo_id).expect("undo");
+        assert_eq!(changed_paths(repo, dest), ["dest.txt"], "{placement:?}");
+        assert_eq!(
+            changed_paths(repo, source),
+            ["keep.txt", "move.txt"],
+            "{placement:?}"
+        );
+    }
+}
+
+#[test]
+fn move_files_out_of_the_working_copy_abandons_it_once_emptied() {
+    let temp_dir = init_jj_repo();
+    let repo_path = temp_dir.path().join("repo");
+    let repo = Repo::open(&repo_path).expect("open repo");
+    repo.new_change("@", "dest").expect("new dest");
+    let dest_id = find_change(&repo, "dest").change_id.id;
+    run_jj_in(&repo_path, &["new", "@-", "-m", "wc"]);
+    fs::write(repo_path.join("moved.txt"), "from wc\n").expect("write moved");
+
+    repo.move_files("@", &dest_id, &["moved.txt".to_owned()])
+        .expect("move out of @");
+
+    assert_eq!(find_change(&repo, "dest\nwc").change_id.id, dest_id);
+    assert_eq!(changed_paths(&repo, &dest_id), ["moved.txt"]);
+    repo.refresh_working_copy().expect("the new @ is valid");
+    let head = &repo.log("@").expect("log @")[0];
+    assert!(
+        head.is_empty && head.description.is_empty(),
+        "a new empty @ replaces the abandoned one"
+    );
+    assert!(!repo_path.join("moved.txt").exists());
+}
+
+#[test]
+fn move_files_records_a_conflict_at_the_destination() {
+    let fixture = MoveFixture::build(
+        DestinationPlacement::Unrelated,
+        &[("hello.txt", "source edit\n"), ("keep.txt", "keep\n")],
+        &[("hello.txt", "dest edit\n")],
+    );
+    let MoveFixture {
+        repo, source, dest, ..
+    } = &fixture;
+
+    repo.move_files(source, dest, &["hello.txt".to_owned()])
+        .expect("a conflicting move succeeds");
+
+    assert_eq!(repo.resolve_list(dest).expect("conflicts"), ["hello.txt"]);
+    assert_eq!(changed_paths(repo, source), ["keep.txt"]);
+}
+
+#[test]
+fn move_files_refuses_immutable_changes_and_a_move_into_itself() {
+    let fixture = MoveFixture::build(
+        DestinationPlacement::Unrelated,
+        &[("source.txt", "source\n")],
+        &[],
+    );
+    let MoveFixture {
+        path,
+        repo,
+        source,
+        dest,
+        ..
+    } = &fixture;
+    let frozen = "root()+";
+    run_jj_in(path, &["tag", "set", "release", "-r", frozen]);
+    repo.refresh_working_copy().expect("reload");
+    let ops_before = repo.op_log().expect("op log").len();
+
+    for (from, into, refusal) in [
+        (frozen, dest.as_str(), "immutable"),
+        (source.as_str(), frozen, "immutable"),
+        (source.as_str(), source.as_str(), "into itself"),
+    ] {
+        let err = repo
+            .move_files(from, into, &["hello.txt".to_owned()])
+            .expect_err(refusal);
+        assert!(err.to_string().contains(refusal), "{err}");
+    }
+    assert_eq!(repo.op_log().expect("op log").len(), ops_before);
 }
 
 #[test]

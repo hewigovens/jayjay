@@ -41,6 +41,12 @@ impl Repo {
             .map_err(|error| JayError::internal(format!("load working-copy commit: {error}")))
     }
 
+    pub(crate) fn is_working_copy_commit(&self, repo: &ReadonlyRepo, commit: &Commit) -> bool {
+        repo.view()
+            .get_wc_commit_id(self.workspace_name.as_ref())
+            .is_some_and(|id| id == commit.id())
+    }
+
     pub(super) fn commit_transaction(
         &self,
         mut tx: Transaction,

@@ -3,8 +3,8 @@ use std::path::PathBuf;
 
 use jayjay_core::{DiffEditDestination, JayError, Repo};
 use jj_test::{
-    init_colocated, init_jj_repo, run_jj_in, selection_for_lines, setup_source_change_with_child,
-    whole_file_selection,
+    DestinationPlacement, MoveFixture, init_colocated, init_jj_repo, run_jj_in,
+    selection_for_lines, setup_source_change_with_child, whole_file_selection,
 };
 use tempfile::TempDir;
 
@@ -285,4 +285,44 @@ fn diffedit_removed_file_selection_passes_guard_and_restores_file() {
         current.diff.iter().all(|hunk| hunk.path != "hello.txt"),
         "the deletion should no longer be part of the source change"
     );
+}
+
+#[test]
+fn move_diff_selection_refuses_immutable_changes_a_move_into_itself_and_an_empty_selection() {
+    let fixture = MoveFixture::build(
+        DestinationPlacement::Unrelated,
+        &[("notes.md", "a\nb\n")],
+        &[],
+    );
+    let MoveFixture {
+        path,
+        repo,
+        source,
+        dest,
+        ..
+    } = &fixture;
+    let frozen = "root()+";
+    run_jj_in(path, &["tag", "set", "release", "-r", frozen]);
+    repo.refresh_working_copy().expect("reload");
+    let frozen_file = [whole_file_selection(repo, frozen, "hello.txt")];
+    let notes = [whole_file_selection(repo, source, "notes.md")];
+    let ops_before = repo.op_log().expect("op log").len();
+
+    for (from, into, selections, refusal) in [
+        (frozen, dest.as_str(), &frozen_file[..], "immutable"),
+        (source.as_str(), frozen, &notes[..], "immutable"),
+        (source.as_str(), source.as_str(), &notes[..], "into itself"),
+        (
+            source.as_str(),
+            dest.as_str(),
+            &notes[..0],
+            "no changes selected",
+        ),
+    ] {
+        let err = repo
+            .move_diff_selection(from, into, selections, false)
+            .expect_err(refusal);
+        assert!(err.to_string().contains(refusal), "{err}");
+    }
+    assert_eq!(repo.op_log().expect("op log").len(), ops_before);
 }
