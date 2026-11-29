@@ -32,6 +32,7 @@ struct DiffSection: View {
     /// Set in a stack of files, where a large diff folds to a row that opens it alone.
     var onShowAlone: (() -> Void)?
     var stackedHeights: StackedDiffHeights?
+    var stackPlace: ScrollPlaceKeeper?
     var isCollapsed = false
     var onToggleCollapse: (() -> Void)?
     /// Called when the file folds while its header is pinned, since the rows that held it in view are gone.
@@ -91,15 +92,22 @@ struct DiffSection: View {
             }
         }
         .coordinateSpace(.named(Self.sectionSpace))
+        .onGeometryChange(for: CGFloat.self) { [fitsContent] proxy in
+            fitsContent ? proxy.frame(in: .named(ScrollPlaceKeeper.contentSpace)).minY : 0
+        } action: { old, top in
+            stackPlace?.moved(hunk.path, by: top - old)
+        }
         .background(alignment: .top) {
             if fitsContent {
                 EnclosingScrollView(handle: scrollAnchor).frame(height: 0)
             }
         }
         .onChange(of: isCollapsed) { _, collapsed in
-            if collapsed, startsAboveVisibleRect {
+            guard collapsed else { return }
+            if startsAboveVisibleRect {
                 onRevealHeader?()
             }
+            stackPlace?.hold(hunk.path, in: scrollAnchor.scrollView)
         }
         .onChange(of: hunk.path) { _, _ in
             resetRichViewState()

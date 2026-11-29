@@ -46,6 +46,7 @@ struct ChangeDetailView: View {
     @State var stackScrollEdge: VerticalEdge?
     @State var stackScroll = EnclosingScrollView.Handle()
     @State var stackedHeights = StackedDiffHeights()
+    @State var stackPlace = ScrollPlaceKeeper()
     @State var contextMenuRequest: SelectionContextMenuRequest?
     @State var collapsedDirs: Set<String> = []
     @State var collapsedFiles: Set<String> = []

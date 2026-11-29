@@ -79,6 +79,7 @@ extension ChangeDetailView {
                 showsSharedActions: false,
                 onShowAlone: stacked ? { selectSingleFile(hunk.path) } : nil,
                 stackedHeights: stacked ? stackedHeights : nil,
+                stackPlace: stacked ? stackPlace : nil,
                 isCollapsed: stacked && collapsedFiles.contains(hunk.path),
                 onToggleCollapse: stacked ? { collapsedFiles.formSymmetricDifference([hunk.path]) } : nil,
                 onRevealHeader: { proxy?.scrollTo(hunk.path, anchor: .top) }
@@ -130,6 +131,7 @@ extension ChangeDetailView {
                                 Divider()
                             }
                         }
+                        .coordinateSpace(.named(ScrollPlaceKeeper.contentSpace))
                         .background(EnclosingScrollView(handle: stackScroll))
                     }
                     // The stack only estimates the height of files it has not shown, so the jump repeats until the files it lands on stop resizing it.
