@@ -422,3 +422,45 @@ fn stacked_image_diff_keeps_its_preview_height(cx: &mut TestAppContext) {
         "the 180 pt icon should render at its natural size"
     );
 }
+
+#[gpui::test]
+fn folding_the_file_at_the_end_brings_the_files_above_it_into_view(cx: &mut TestAppContext) {
+    let (_fixture, _view, cx) = open_stack_with(cx, |fixture| {
+        let lines =
+            |count: usize| -> String { (0..count).map(|line| format!("line {line}\n")).collect() };
+        std::fs::write(fixture.path.join("feature.txt"), lines(600)).expect("write a long file");
+        // Taller than what the stack builds past its edges, so the file above it is only built for where the view ends up.
+        std::fs::write(fixture.path.join("wip1.txt"), lines(24)).expect("write a medium file");
+        std::fs::write(fixture.path.join("wip2.txt"), lines(600)).expect("write a long file");
+    });
+    let stack = cx.debug_bounds("diff-stack").expect("stack");
+    scroll_wheel(cx, stack.center(), px(-100_000.));
+    settle_visual(cx);
+    let pinned = cx
+        .debug_bounds("stack-pinned-header")
+        .expect("pinned header");
+    assert_eq!(
+        pinned.top(),
+        stack.top(),
+        "the last file lost its header at the end of the stack"
+    );
+
+    let chevron = cx
+        .debug_bounds("stack-file-chevron-wip2.txt")
+        .expect("chevron");
+    cx.simulate_click(
+        point(chevron.center().x, pinned.center().y),
+        Modifiers::default(),
+    );
+    settle_visual(cx);
+
+    let folded = cx.debug_bounds("stack-file-wip2.txt").expect("folded file");
+    assert_eq!(folded.bottom(), stack.bottom());
+    let above = cx
+        .debug_bounds("stack-file-feature.txt")
+        .expect("the file above the folded ones");
+    assert!(
+        above.top() <= stack.top() && above.bottom() > stack.top(),
+        "folding at the end left a gap at the top of the stack"
+    );
+}
