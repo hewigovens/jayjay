@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
     MouseUpEvent, ParentElement, Pixels, Styled, div, px, rgb, rgba,
@@ -25,7 +26,7 @@ use crate::diff::line::{
 use crate::diff::wrap::{selection_cols_in_fragment, wrap_cols_from_bounds};
 use crate::diff::{DiffSelection, GutterLineSelection, SbsSide};
 use crate::repo::window::{DiffWrapCacheSlot, PanelBoundsSlot, RepoWindow};
-use crate::ui::scrollbar::vertical_uniform_scrollbar;
+use crate::ui::scrollbar::{SCROLLBAR_WIDTH, vertical_uniform_scrollbar};
 
 pub(super) struct UnifiedBodyState<'a> {
     pub(super) file_diff: &'a Arc<FileDiff>,
@@ -150,7 +151,7 @@ pub(super) fn unified_body(
         }),
     );
 
-    let scrollbar = placement.scroll().map(|scroll| {
+    let scrollbar = placement.scroll().and_then(|scroll| {
         vertical_uniform_scrollbar(
             scroll.clone(),
             bounds.clone(),
@@ -160,10 +161,12 @@ pub(super) fn unified_body(
         )
     });
     div()
+        .relative()
         .flex()
         .flex_row()
         .h_full()
         .min_h_0()
+        .when(scrollbar.is_some(), |body| body.pr(px(SCROLLBAR_WIDTH)))
         .child(
             gutter_column(theme.as_ref(), widths, shows_review)
                 .debug_selector(|| "diff-gutter".to_owned())
@@ -183,9 +186,9 @@ pub(super) fn unified_body(
                         v.finish_diff_selection(cx);
                     }),
                 )
-                .child(content)
-                .children(scrollbar),
+                .child(content),
         )
+        .children(scrollbar)
         .into_any_element()
 }
 

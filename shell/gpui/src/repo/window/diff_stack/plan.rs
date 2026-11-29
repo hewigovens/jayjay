@@ -185,10 +185,8 @@ impl RepoWindow {
             let rows = (offset - plan.header_height).max(0.) / plan.line_height * line_height;
             Some((block, offset.min(header_height) + rows))
         });
-        let viewport = match f32::from(stack.scroll.bounds().size.height) {
-            height if height > 0. => height,
-            _ => 1200.,
-        };
+        let viewport =
+            Some(f32::from(stack.scroll.bounds().size.height)).filter(|height| *height > 0.);
 
         let mut planned = None;
         for _ in 0..4 {
@@ -199,7 +197,10 @@ impl RepoWindow {
                 }
                 None => scroll_y,
             };
-            let range = layout.blocks_between(top - OVERDRAW, top + viewport + OVERDRAW);
+            // The view stops at the end of the stack, so what is built has to stop there too: a file folding at the end leaves the files above it to fill the view.
+            let top = viewport.map_or(top, |viewport| top.min((layout.total() - viewport).max(0.)));
+            let range =
+                layout.blocks_between(top - OVERDRAW, top + viewport.unwrap_or(1200.) + OVERDRAW);
             let blocks: Vec<StackBlock> = range
                 .clone()
                 .map(|block| self.stack_block(order[block], &files[order[block]], stack, cx))

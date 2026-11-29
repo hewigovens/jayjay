@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseUpEvent, ParentElement,
     Pixels, Styled, div, px, rgb,
@@ -22,7 +23,7 @@ use crate::diff::line::{GutterWidths, REVIEW_STRIPE_WIDTH};
 use crate::diff::side_by_side::{sbs_new_content, sbs_new_gutter, sbs_old_content, sbs_old_gutter};
 use crate::diff::wrap::{selection_cols_in_fragment, wrap_cols_from_bounds};
 use crate::repo::window::{DiffWrapCacheSlot, PanelBoundsSlot, RepoWindow};
-use crate::ui::scrollbar::vertical_uniform_scrollbar;
+use crate::ui::scrollbar::{SCROLLBAR_WIDTH, vertical_uniform_scrollbar};
 
 pub(super) struct SideBySideBodyState<'a> {
     pub(super) file_diff: &'a Arc<FileDiff>,
@@ -182,64 +183,51 @@ pub(super) fn side_by_side_body(
             .border_color(rgb(theme.border))
             .child(list)
     };
-    let content_panel = |list: AnyElement,
-                         bounds: PanelBoundsSlot,
-                         side: SbsSide,
-                         show_scrollbar: bool,
-                         cx: &mut Context<RepoWindow>| {
-        let mut panel = div()
-            .relative()
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .bg(rgb(theme.diff_context_bg))
-            .child(placement.bounds_capture(bounds.clone()))
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(move |v, _: &MouseUpEvent, _, cx| {
-                    if v.diff
-                        .selection
-                        .is_some_and(|s| s.side == side && s.dragging)
-                    {
-                        v.finish_diff_selection(cx);
-                    }
-                }),
-            )
-            .child(list);
-        if show_scrollbar && let Some(scroll) = placement.scroll() {
-            panel = panel.child(vertical_uniform_scrollbar(
-                scroll.clone(),
-                bounds,
-                px(count as f32 * theme.code_line_height()),
-                theme.as_ref(),
-                cx,
-            ));
-        }
-        panel
-    };
+    let content_panel =
+        |list: AnyElement, bounds: PanelBoundsSlot, side: SbsSide, cx: &mut Context<RepoWindow>| {
+            div()
+                .relative()
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .bg(rgb(theme.diff_context_bg))
+                .child(placement.bounds_capture(bounds))
+                .on_mouse_up(
+                    MouseButton::Left,
+                    cx.listener(move |v, _: &MouseUpEvent, _, cx| {
+                        if v.diff
+                            .selection
+                            .is_some_and(|s| s.side == side && s.dragging)
+                        {
+                            v.finish_diff_selection(cx);
+                        }
+                    }),
+                )
+                .child(list)
+        };
+    let scrollbar = placement.scroll().and_then(|scroll| {
+        vertical_uniform_scrollbar(
+            scroll.clone(),
+            new_bounds.clone(),
+            px(count as f32 * theme.code_line_height()),
+            theme.as_ref(),
+            cx,
+        )
+    });
 
     div()
+        .relative()
         .flex()
         .flex_row()
         .h_full()
         .min_h_0()
+        .when(scrollbar.is_some(), |body| body.pr(px(SCROLLBAR_WIDTH)))
         .child(gutter_panel(old_gutter, old_gutter_width))
-        .child(content_panel(
-            old_content,
-            old_bounds,
-            SbsSide::Old,
-            false,
-            cx,
-        ))
+        .child(content_panel(old_content, old_bounds, SbsSide::Old, cx))
         .child(div().flex_none().w(px(1.)).h_full().bg(rgb(theme.border)))
         .child(gutter_panel(new_gutter, widths.number))
-        .child(content_panel(
-            new_content,
-            new_bounds,
-            SbsSide::New,
-            true,
-            cx,
-        ))
+        .child(content_panel(new_content, new_bounds, SbsSide::New, cx))
+        .children(scrollbar)
         .into_any_element()
 }
 

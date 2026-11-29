@@ -67,7 +67,8 @@ pub(crate) fn collapse_chevron(
         .h(px(height))
         .my(px((glyph_height - height) / 2.))
         .cursor_pointer()
-        .child(icons::icon(glyph_str, GLYPH, t.fg_faint))
+        // Icon fonts sit high, like the file icon beside it.
+        .child(icons::icon(glyph_str, GLYPH, t.fg_faint).relative().top(px(1.)))
 }
 
 pub(crate) fn file_collapse_buttons(

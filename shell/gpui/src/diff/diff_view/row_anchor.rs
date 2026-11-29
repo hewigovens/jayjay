@@ -6,6 +6,7 @@ use jayjay_core::diff::{FileDiff, WrappedDiffLine};
 use super::rows::{DiffRenderRow, DiffRenderRows};
 use super::wrap_cache::CachedSbsRows;
 
+#[derive(Clone)]
 pub(crate) enum VisibleRows {
     Unified {
         diff: Arc<FileDiff>,
@@ -29,6 +30,25 @@ impl VisibleRows {
     fn diff(&self) -> &Arc<FileDiff> {
         match self {
             Self::Unified { diff, .. } | Self::SideBySide { diff, .. } => diff,
+        }
+    }
+
+    pub(super) fn same(&self, other: &Self) -> bool {
+        match (self, other) {
+            (
+                Self::Unified {
+                    lines, rendered, ..
+                },
+                Self::Unified {
+                    lines: other_lines,
+                    rendered: other_rendered,
+                    ..
+                },
+            ) => Arc::ptr_eq(lines, other_lines) && Arc::ptr_eq(rendered, other_rendered),
+            (Self::SideBySide { rows, .. }, Self::SideBySide { rows: other, .. }) => {
+                Arc::ptr_eq(rows, other)
+            }
+            _ => false,
         }
     }
 

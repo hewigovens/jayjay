@@ -101,7 +101,7 @@ fn markdown_viewer(
     chrome
         .child(scroller)
         .child(bounds_capture(state.bounds.clone()))
-        .child(vertical_scrollbar(state.scroll.clone(), t, cx))
+        .children(vertical_scrollbar(state.scroll.clone(), t, cx))
         .into_any_element()
 }
 
