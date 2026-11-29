@@ -273,6 +273,19 @@ fn pinned_source_line_survives_reflow_in_both_layouts() {
         Some(expected),
         "a third into the line stays a third into it"
     );
+    let narrower = unified(&mut cache, 10);
+    assert!(
+        cache.show(narrower).is_some(),
+        "the pin holds through a second reflow"
+    );
+    let settled = unified(&mut cache, 10);
+    assert_eq!(cache.show(settled), None);
+    let wide = unified(&mut cache, 40);
+    assert_eq!(
+        cache.show(wide),
+        None,
+        "the pin ended once the rows settled"
+    );
 
     let sbs = |cache: &mut DiffWrapCache, cols| VisibleRows::SideBySide {
         diff: fd.clone(),

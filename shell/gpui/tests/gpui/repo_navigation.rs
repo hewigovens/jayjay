@@ -490,6 +490,10 @@ fn zooming_keeps_the_same_source_line_at_the_top_of_a_wrapped_diff(cx: &mut Test
     });
     settle_visual(cx);
 
+    // The larger font also widens the gutter, so the rows wrap once more a frame later.
+    view.update(cx, |_, cx| cx.notify());
+    settle_visual(cx);
+
     let after = view.read_with(cx, rows_per_line);
     assert!(after > before, "a larger font wraps into more rows");
     let line_height = cx

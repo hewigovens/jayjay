@@ -137,9 +137,13 @@ impl DiffWrapCache {
             .get_or_init(|| FileSizeFormatter::new(&crate::platform::numeric_locale()))
     }
 
-    /// Records the rows a diff body is showing; returns the row to scroll to when a pinned source line was waiting for this reflow.
+    /// Records the rows a diff body is showing; returns the row to scroll to while a pinned source line follows a reflow. The pin lasts until the rows stop changing, since a font change wraps them again a frame later, once the gutter has its new width.
     pub(crate) fn show(&mut self, rows: VisibleRows) -> Option<f32> {
-        let row = self.pinned.take().and_then(|anchor| rows.row(&anchor));
+        if self.visible.as_ref().is_some_and(|shown| shown.same(&rows)) {
+            self.pinned = None;
+            return None;
+        }
+        let row = self.pinned.as_ref().and_then(|anchor| rows.row(anchor));
         self.visible = Some(rows);
         row
     }

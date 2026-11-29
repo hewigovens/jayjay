@@ -32,6 +32,25 @@ impl VisibleRows {
         }
     }
 
+    pub(super) fn same(&self, other: &Self) -> bool {
+        match (self, other) {
+            (
+                Self::Unified {
+                    lines, rendered, ..
+                },
+                Self::Unified {
+                    lines: other_lines,
+                    rendered: other_rendered,
+                    ..
+                },
+            ) => Arc::ptr_eq(lines, other_lines) && Arc::ptr_eq(rendered, other_rendered),
+            (Self::SideBySide { rows, .. }, Self::SideBySide { rows: other, .. }) => {
+                Arc::ptr_eq(rows, other)
+            }
+            _ => false,
+        }
+    }
+
     /// Note rows belong to the line above them.
     fn sources(&self) -> Vec<u32> {
         match self {
