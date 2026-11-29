@@ -5,6 +5,7 @@ mod file_column;
 pub(crate) mod file_status;
 mod image_diff;
 mod image_diff_split;
+mod image_zoom;
 pub(crate) mod line;
 mod line_stats;
 mod markdown_diff;

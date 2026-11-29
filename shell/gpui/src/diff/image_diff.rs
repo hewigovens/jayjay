@@ -1,16 +1,15 @@
 use std::path::Path;
 
 use gpui::{
-    AnyElement, App, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, Window,
-    rgb,
+    AnyElement, App, Entity, InteractiveElement, IntoElement, ParentElement, SharedString, Styled,
+    Window, rgb,
 };
 use jayjay_core::{DiffHunk, DiffPreview, HunkType};
 
 use super::image_diff_split::ImageDiffSplit;
+use super::image_zoom::{ImageZoom, zoomable_image};
 use crate::app::theme::Theme;
-use crate::diff::media_diff::{
-    format_size, media_diff_layout, media_frame, media_image, media_pane,
-};
+use crate::diff::media_diff::{format_size, media_diff_layout, media_frame, media_pane};
 use jayjay_core::diff::DiffSide;
 
 pub fn hunk_is_image(hunk: &DiffHunk) -> bool {
@@ -26,66 +25,55 @@ pub fn image_diff_view(
 ) -> AnyElement {
     let old_path = image_path(hunk.old.preview.as_ref());
     let new_path = image_path(hunk.new.preview.as_ref());
-    if hunk.hunk_type == HunkType::Modified {
-        return ImageDiffSplit::render(
-            &hunk.path,
-            pane(
-                old_path,
-                jayjay_i18n::diff::before().into(),
-                t.tag_removed_bg,
-                t.tag_removed_fg,
-                true,
-                t,
-            ),
-            pane(
-                new_path,
-                jayjay_i18n::diff::after().into(),
-                t.tag_added_bg,
-                t.tag_added_fg,
-                true,
-                t,
-            ),
-            t,
-            window,
-            cx,
-        );
+    let zoom = ImageZoom::state(
+        &hunk.path,
+        old_path.as_deref(),
+        new_path.as_deref(),
+        window,
+        cx,
+    );
+    let pane = |side, label, label_bg, label_fg, show_label, t: &Theme| {
+        let path = match side {
+            DiffSide::Old => old_path.clone(),
+            DiffSide::New => new_path.clone(),
+        };
+        let meta = metadata_line(path.as_deref(), t);
+        let viewer = image_viewer(path, side, &zoom, t, cx);
+        media_pane(label, label_bg, label_fg, show_label, viewer, Some(meta))
+    };
+    if hunk.hunk_type != HunkType::Modified {
+        return media_diff_layout(hunk.hunk_type, t, pane);
     }
-    media_diff_layout(
-        hunk.hunk_type,
+    let before = pane(
+        DiffSide::Old,
+        jayjay_i18n::diff::before().into(),
+        t.tag_removed_bg,
+        t.tag_removed_fg,
+        true,
         t,
-        |side, label, label_bg, label_fg, show_label, t| {
-            let path = match side {
-                DiffSide::Old => old_path.clone(),
-                DiffSide::New => new_path.clone(),
-            };
-            pane(path, label, label_bg, label_fg, show_label, t)
-        },
-    )
+    );
+    let after = pane(
+        DiffSide::New,
+        jayjay_i18n::diff::after().into(),
+        t.tag_added_bg,
+        t.tag_added_fg,
+        true,
+        t,
+    );
+    ImageDiffSplit::render(&hunk.path, before, after, t, window, cx)
 }
 
-fn pane(
+fn image_viewer(
     path: Option<String>,
-    label: SharedString,
-    label_bg: u32,
-    label_fg: u32,
-    show_label: bool,
+    side: DiffSide,
+    zoom: &Entity<ImageZoom>,
     t: &Theme,
+    cx: &App,
 ) -> AnyElement {
-    let meta = metadata_line(path.as_deref(), t);
-    let viewer = image_viewer(path, t);
-    media_pane(label, label_bg, label_fg, show_label, viewer, Some(meta))
-}
-
-fn image_viewer(path: Option<String>, t: &Theme) -> AnyElement {
     let frame = media_frame(t).debug_selector(|| "image-preview-pane".to_owned());
 
     match path {
-        Some(p) if Path::new(&p).exists() => frame
-            .child(
-                media_image(std::path::PathBuf::from(p))
-                    .debug_selector(|| "image-preview-image".to_owned()),
-            )
-            .into_any_element(),
+        Some(p) if Path::new(&p).exists() => zoomable_image(frame, p.into(), side, zoom, cx),
         Some(_) => frame
             .text_color(rgb(t.fg_dim))
             .child(jayjay_i18n::diff::file_unavailable())

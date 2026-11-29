@@ -1,6 +1,6 @@
 use gpui::{
     AnyElement, App, Div, ImageSource, Img, InteractiveElement, IntoElement, ObjectFit,
-    ParentElement, SharedString, Styled, StyledImage, div, img, px, rgb,
+    ParentElement, Pixels, SharedString, Size, Styled, StyledImage, div, img, px, rgb, size,
 };
 use jayjay_core::HunkType;
 use jayjay_core::diff::DiffSide;
@@ -211,4 +211,13 @@ pub(crate) fn format_size(bytes: u64) -> String {
     } else {
         format!("{:.1} MB", b / MB)
     }
+}
+
+pub(crate) fn image_size(reader: impl std::io::BufRead + std::io::Seek) -> Option<Size<Pixels>> {
+    let (width, height) = image::ImageReader::new(reader)
+        .with_guessed_format()
+        .ok()?
+        .into_dimensions()
+        .ok()?;
+    (width > 0 && height > 0).then(|| size(px(width as f32), px(height as f32)))
 }

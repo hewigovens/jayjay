@@ -152,7 +152,11 @@ pub(crate) fn diff_stack(
                     cx,
                 )
             }
-            StackBody::Image => image_diff_view(hunk, t, window, cx),
+            StackBody::Image => div()
+                .flex()
+                .size_full()
+                .child(image_diff_view(hunk, t, window, cx))
+                .into_any_element(),
             StackBody::Loading => div()
                 .debug_selector(|| "stack-loading".to_owned())
                 .size_full()

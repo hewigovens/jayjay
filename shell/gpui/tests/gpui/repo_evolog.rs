@@ -232,12 +232,10 @@ fn evolog_modifier_selection_diffs_at_most_two_versions(cx: &mut TestAppContext)
         .expect("read endpoint selection");
 }
 
-#[gpui::test]
-fn evolog_image_comparison_resizes_and_resets(cx: &mut TestAppContext) {
+fn open_image_comparison(cx: &mut TestAppContext) -> (LinearFixture, VisualTestContext) {
     let fixture = LinearFixture::build();
     snapshot_image(&fixture, "docs/apple-touch-icon.png");
     snapshot_image(&fixture, "docs/imgs/home.png");
-
     let mut evolog_cx = open_evolog(&fixture, cx);
     let evolog = evolog_window(&evolog_cx);
     evolog
@@ -246,6 +244,12 @@ fn evolog_image_comparison_resizes_and_resets(cx: &mut TestAppContext) {
         })
         .expect("select image version");
     settle_visual(&mut evolog_cx);
+    (fixture, evolog_cx)
+}
+
+#[gpui::test]
+fn evolog_image_comparison_resizes_and_resets(cx: &mut TestAppContext) {
+    let (_fixture, mut evolog_cx) = open_image_comparison(cx);
 
     assert!(
         evolog_cx.debug_bounds("image-preview-pane").is_some(),
@@ -301,6 +305,70 @@ fn evolog_image_comparison_resizes_and_resets(cx: &mut TestAppContext) {
     let wide = pane_width(&mut evolog_cx, "image-before-column");
     let narrow = pane_width(&mut evolog_cx, "image-after-column");
     assert!((wide / (wide + narrow) - 0.9).abs() < 0.01);
+}
+
+#[gpui::test]
+fn image_comparison_zooms_and_pans_both_panes_together(cx: &mut TestAppContext) {
+    let (_fixture, mut evolog_cx) = open_image_comparison(cx);
+
+    let fit_old = evolog_cx.debug_bounds("image-zoom-old").unwrap();
+    let fit_new = evolog_cx.debug_bounds("image-zoom-new").unwrap();
+    let double_click = |cx: &mut VisualTestContext, position| {
+        cx.simulate_event(gpui::MouseDownEvent {
+            position,
+            button: MouseButton::Left,
+            click_count: 2,
+            ..Default::default()
+        });
+        cx.simulate_event(gpui::MouseUpEvent {
+            position,
+            button: MouseButton::Left,
+            click_count: 2,
+            ..Default::default()
+        });
+        settle_visual(cx);
+    };
+    double_click(&mut evolog_cx, fit_old.center());
+    let zoomed_old = evolog_cx.debug_bounds("image-zoom-old").unwrap();
+    let zoomed_new = evolog_cx.debug_bounds("image-zoom-new").unwrap();
+    assert!(
+        (zoomed_old.size.width / fit_old.size.width - 2.).abs() < 0.01,
+        "{zoomed_old:?}"
+    );
+    assert!(
+        (zoomed_new.size.width / fit_new.size.width - 2.).abs() < 0.01,
+        "{zoomed_new:?}"
+    );
+
+    scroll_wheel(&mut evolog_cx, fit_old.center(), gpui::px(-40.));
+    let panned_old = evolog_cx.debug_bounds("image-zoom-old").unwrap();
+    let panned_new = evolog_cx.debug_bounds("image-zoom-new").unwrap();
+    assert!(panned_old.origin.y < zoomed_old.origin.y);
+    assert!(
+        ((panned_old.origin.y - zoomed_old.origin.y) - (panned_new.origin.y - zoomed_new.origin.y))
+            .abs()
+            < gpui::px(1.)
+    );
+
+    let outside = gpui::point(panned_old.center().x, fit_old.origin.y - gpui::px(20.));
+    evolog_cx.simulate_mouse_down(outside, MouseButton::Left, Modifiers::default());
+    for dy in [30., 60.] {
+        evolog_cx.simulate_mouse_move(
+            gpui::point(outside.x, outside.y - gpui::px(dy)),
+            MouseButton::Left,
+            Modifiers::default(),
+        );
+    }
+    evolog_cx.simulate_mouse_up(outside, MouseButton::Left, Modifiers::default());
+    settle_visual(&mut evolog_cx);
+    assert_eq!(
+        evolog_cx.debug_bounds("image-zoom-old").unwrap(),
+        panned_old
+    );
+
+    double_click(&mut evolog_cx, fit_new.center());
+    assert_eq!(evolog_cx.debug_bounds("image-zoom-old").unwrap(), fit_old);
+    assert_eq!(evolog_cx.debug_bounds("image-zoom-new").unwrap(), fit_new);
 }
 
 #[gpui::test]

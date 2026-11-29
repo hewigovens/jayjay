@@ -5,8 +5,10 @@ use std::rc::Rc;
 use std::sync::{Arc, Weak};
 
 use base64::Engine as _;
-use gpui::{Image, ImageFormat, ImageSource, Pixels, Size, px, size};
+use gpui::{Image, ImageFormat, ImageSource, Pixels, Size};
 use jayjay_markdown::{MarkdownDocument, MarkdownImageSource};
+
+use crate::diff::media_diff::image_size;
 
 pub(crate) type MarkdownImageCacheSlot = Rc<RefCell<MarkdownImageCache>>;
 
@@ -106,13 +108,4 @@ fn resolve_image(repo_path: &str, document_path: &str, source: &str) -> Option<R
             })
         }
     }
-}
-
-fn image_size(reader: impl std::io::BufRead + std::io::Seek) -> Option<Size<Pixels>> {
-    let (width, height) = image::ImageReader::new(reader)
-        .with_guessed_format()
-        .ok()?
-        .into_dimensions()
-        .ok()?;
-    (width > 0 && height > 0).then(|| size(px(width as f32), px(height as f32)))
 }

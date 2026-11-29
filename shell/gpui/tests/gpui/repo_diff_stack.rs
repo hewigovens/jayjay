@@ -405,3 +405,20 @@ fn the_stack_scrolls_through_a_folded_file(cx: &mut TestAppContext) {
         .expect("folded file");
     assert_eq!(folded.top(), stack.top() - px(20.));
 }
+
+#[gpui::test]
+fn stacked_image_diff_keeps_its_preview_height(cx: &mut TestAppContext) {
+    let (_fixture, _view, cx) = open_stack_with(cx, |fixture| {
+        let icon = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../docs/apple-touch-icon.png");
+        std::fs::copy(icon, fixture.path.join("icon.png")).expect("copy image");
+    });
+    let pane = cx.debug_bounds("image-preview-pane").expect("image pane");
+    let image = cx.debug_bounds("image-preview-image").expect("image");
+    assert!(pane.size.height > px(180.), "{pane:?}");
+    assert_eq!(
+        image.size.height,
+        px(180.),
+        "the 180 pt icon should render at its natural size"
+    );
+}

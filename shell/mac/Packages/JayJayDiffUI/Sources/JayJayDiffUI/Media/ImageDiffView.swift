@@ -19,6 +19,7 @@ public struct ImageDiffView: View {
     @State private var oldImage: NSImage?
     @State private var newImage: NSImage?
     @State private var splitFraction: CGFloat = 0.5
+    @State private var zoomSync = ImageZoomSync()
 
     public init(oldPath: String?, newPath: String?, hunkType: HunkType) {
         self.oldPath = oldPath
@@ -107,14 +108,11 @@ public struct ImageDiffView: View {
             ZStack {
                 CheckerboardBackground()
                 if let image {
-                    // Clamp to natural size so small icons render 1:1 instead of upscaling.
-                    Image(nsImage: image)
-                        .resizable()
-                        .interpolation(.high)
-                        .scaledToFit()
-                        .accessibilityLabel(Localized.Diff.imageLabel(side: label))
-                        .frame(maxWidth: image.size.width, maxHeight: image.size.height)
-                        .padding(8)
+                    ZoomableImage(
+                        image: image,
+                        accessibilityLabel: Localized.Diff.imageLabel(side: label),
+                        sync: hunkType == .modified ? zoomSync : nil
+                    )
                 } else if path == nil {
                     Text("—")
                         .foregroundStyle(.secondary)
