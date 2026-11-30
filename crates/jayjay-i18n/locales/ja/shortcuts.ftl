@@ -49,3 +49,7 @@ shortcuts-unsupported-modifier = この修飾キーは使用できません。
 shortcuts-conflict = { $actions } と競合しています。
 shortcuts-locked-conflict = 変更できないショートカットと競合しています：{ $actions }。
 shortcuts-customize = ショートカットをカスタマイズ
+shortcuts-move-files-to-change = ファイルを別の変更へ移動
+shortcuts-drag-file-to-change = ファイルを変更へドラッグ
+shortcuts-move-lines-to-change = 選択した行を別の変更へ移動
+shortcuts-drag-diff-edit-to-change = 差分編集ハンドルを変更へドラッグ

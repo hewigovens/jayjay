@@ -71,6 +71,7 @@ repo-sources = Sources
 repo-use-a-complete-side-as-the = Use a complete side as the starting point for the result.
 repo-no-file-selected = No file selected
 repo-editor-could-not-be-opened = Editor could not be opened
+repo-move-cancelled-the-changes-were-rewritten = Move cancelled: the changes were rewritten meanwhile
 repo-rebase-cancelled-the-changes-moved-while = Rebase cancelled: the changes moved while confirming
 repo-moved-working-copy = Moved working copy
 repo-snapshot-out-of-date = Working-copy changes may be out of date.
@@ -673,3 +674,16 @@ repo-deleted-files =
 repo-abandon-change-named = Abandon { $change } “{ $description }”?
 repo-abandon-change-id = Abandon { $change }?
 repo-working-copy-moved-nothing-committed = The working copy changed before the commit; nothing was committed.
+repo-drag-to-change = Drag to Change
+repo-no-destination-changes = No other mutable changes
+repo-moved-file-into = Moved { $file } into { $destination }.
+repo-moved-files-into =
+    { $count ->
+        [one] Moved { $count } file into { $destination }.
+       *[other] Moved { $count } files into { $destination }.
+    }
+repo-moved-lines-into =
+    { $count ->
+        [one] Moved { $count } line into { $destination }.
+       *[other] Moved { $count } lines into { $destination }.
+    }

@@ -23,6 +23,7 @@ impl ContextAction {
             Self::FileBatch(action) => match action.as_ref() {
                 FileBatchAction::SetReviewed { .. } => Some('r'),
                 FileBatchAction::Split(_) => Some('s'),
+                FileBatchAction::MoveIntoChange(_) => Some('m'),
                 _ => None,
             },
             _ => None,

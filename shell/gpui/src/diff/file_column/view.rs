@@ -13,6 +13,7 @@ use super::header::{FileHeaderState, file_column_divider, file_column_header, fi
 use super::tree::{TreeBodyState, tree_body};
 use crate::app::config;
 use crate::app::theme::theme;
+use crate::repo::window::dag_drag::DagDrag;
 use crate::repo::window::{FileTreeCacheSlot, FocusStop, RepoWindow};
 use crate::ui::input::LineInput;
 use crate::ui::loading::loading_status;
@@ -28,12 +29,20 @@ pub(crate) fn file_name_container(name: impl IntoElement) -> impl IntoElement {
         .child(name)
 }
 
+#[derive(Clone)]
+pub(crate) struct FileDragSource {
+    pub(crate) source_commit_id: String,
+    pub(crate) source_rev: String,
+    pub(crate) selection_drag: Option<DagDrag>,
+}
+
 pub struct FileColumnState<'a> {
     pub(crate) menu_anchor: crate::repo::window::PanelBoundsSlot,
     pub(crate) hunks: Option<Arc<Vec<DiffHunk>>>,
     pub(crate) selected_ix: Option<usize>,
     /// Hunk indices in the multi-selection; highlighted like the primary row and targeted by batch context-menu actions.
     pub(crate) multi_selected: Arc<HashSet<usize>>,
+    pub(crate) drag_source: Option<FileDragSource>,
     pub(crate) loading: bool,
     pub(crate) collapsed_dirs: &'a HashSet<String>,
     pub(crate) scroll: UniformListScrollHandle,
@@ -66,6 +75,7 @@ pub fn file_column(state: FileColumnState<'_>, cx: &mut Context<RepoWindow>) -> 
         hunks,
         selected_ix,
         multi_selected,
+        drag_source,
         loading,
         collapsed_dirs,
         scroll,
@@ -156,6 +166,7 @@ pub fn file_column(state: FileColumnState<'_>, cx: &mut Context<RepoWindow>) -> 
                 tree,
                 selected_ix,
                 multi_selected,
+                drag_source,
                 collapsed: collapsed_dirs.clone(),
                 theme: t.clone(),
                 scroll: tree_scroll,
@@ -177,6 +188,7 @@ pub fn file_column(state: FileColumnState<'_>, cx: &mut Context<RepoWindow>) -> 
                 visible_indices: visible_indices.clone(),
                 selected_ix,
                 multi_selected,
+                drag_source,
                 theme: t.clone(),
                 scroll,
                 change_id: change_id.clone(),

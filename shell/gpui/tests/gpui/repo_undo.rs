@@ -3,6 +3,7 @@ use std::sync::Arc;
 use crate::harness::*;
 use gpui::{Entity, TestAppContext, VisualContext, VisualTestContext};
 use jayjay_gpui::app::actions::{RedoOperation, UndoOperation};
+use jayjay_gpui::app::rating_prompt::{RatingPromptState, RatingPromptStore};
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::repo::window::ChangeAction;
 use jayjay_gpui::ui::context_menu::ContextAction;
@@ -111,6 +112,26 @@ fn undo_shortcut_in_a_focused_input_edits_its_text(cx: &mut TestAppContext) {
     );
 
     assert_eq!(current_op_id(&fixture.path), operation);
+}
+
+#[gpui::test]
+fn an_undo_toast_stays_below_the_rating_prompt_its_action_raised(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let (view, cx) = open_fixture(&fixture, cx);
+    cx.update(|_, cx| {
+        cx.set_global(RatingPromptStore::in_memory(RatingPromptState {
+            next_prompt_at: 0,
+            ..RatingPromptState::default()
+        }))
+    });
+    duplicate_hello(&view, cx);
+
+    let prompt = cx.debug_bounds("rating-prompt").expect("rating prompt");
+    let undo = cx.debug_bounds("toast-undo").expect("undo toast");
+    assert!(
+        undo.top() >= prompt.bottom(),
+        "{undo:?} overlaps {prompt:?}"
+    );
 }
 
 #[gpui::test]

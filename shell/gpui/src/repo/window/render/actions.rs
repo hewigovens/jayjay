@@ -169,6 +169,7 @@ impl RepoWindow {
                 if view.handle_revset_popup_key(ev, cx)
                     || view.handle_bookmark_picker_key(ev, cx)
                     || view.handle_repo_switcher_key(ev, cx)
+                    || view.handle_move_picker_key(ev, cx)
                 {
                     return;
                 }

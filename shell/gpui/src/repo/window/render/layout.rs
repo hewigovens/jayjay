@@ -2,6 +2,7 @@ use gpui::{AnyElement, Context, InteractiveElement, IntoElement, ParentElement, 
 
 use crate::app::theme::Theme;
 use crate::diff::{FileColumnState, file_column};
+use crate::repo::window::file_actions_batch::hunks_for_paths;
 use crate::repo::window::{ActivePane, DragTarget, RepoWindow};
 
 pub(super) fn resize_handle(
@@ -69,6 +70,29 @@ pub(super) fn file_column_wrapper(
     });
     let hide_reviewed = show_marks && view.file_column.hide_reviewed;
     let notes_only = show_review && view.file_column.notes_only;
+    let drag_source = vm
+        .selected_change_for_file_ops()
+        .filter(|change| !change.is_immutable)
+        .map(|change| {
+            let source_commit_id = change.commit_id.id.clone();
+            let source_rev = change.selection_revision().to_owned();
+            let selection_drag = (multi_selected.len() > 1)
+                .then(|| {
+                    let paths = view.multi_selected_file_paths(cx);
+                    let selected = hunks_for_paths(files.as_deref().map(Vec::as_slice), &paths);
+                    crate::repo::window::dag_drag::DagDrag::for_files(
+                        source_commit_id.clone(),
+                        source_rev.clone(),
+                        &selected,
+                    )
+                })
+                .flatten();
+            crate::diff::FileDragSource {
+                source_commit_id,
+                source_rev,
+                selection_drag,
+            }
+        });
     div()
         .debug_selector(|| "file-column".to_owned())
         .w(px(width))
@@ -79,6 +103,7 @@ pub(super) fn file_column_wrapper(
                 hunks: files,
                 selected_ix: selected_file_ix,
                 multi_selected,
+                drag_source,
                 loading: loading_files,
                 collapsed_dirs: &collapsed,
                 scroll,

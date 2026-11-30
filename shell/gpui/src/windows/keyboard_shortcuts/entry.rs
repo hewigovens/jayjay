@@ -11,6 +11,10 @@ use jayjay_core::shortcuts::{EffectiveBindings, ShortcutCommand};
 pub(super) enum ShortcutEntry {
     Command(ShortcutCommand),
     Dismiss,
+    Hint {
+        title: fn() -> String,
+        gesture: fn() -> String,
+    },
 }
 
 impl ShortcutEntry {
@@ -18,30 +22,34 @@ impl ShortcutEntry {
         match self {
             Self::Command(command) => command.title(),
             Self::Dismiss => jayjay_i18n::shortcuts::cancel_drag(),
+            Self::Hint { title, .. } => title(),
         }
     }
 
     pub(super) fn is_visible(&self, bindings: &EffectiveBindings) -> bool {
         match self {
             Self::Command(command) => bindings.entry(*command).chords().next().is_some(),
-            Self::Dismiss => true,
+            Self::Dismiss | Self::Hint { .. } => true,
         }
     }
 
     fn key_caps(&self, bindings: &EffectiveBindings, cx: &App) -> Vec<String> {
-        let Self::Command(command) = self else {
-            return KeyCaps::for_action(&Dismiss, cx)
-                .map(|caps| caps.caps().to_vec())
-                .unwrap_or_default();
-        };
-        let mut caps = Vec::new();
-        for chord in bindings.entry(*command).chords() {
-            if !caps.is_empty() {
-                caps.push("/".to_owned());
+        match self {
+            Self::Command(command) => {
+                let mut caps = Vec::new();
+                for chord in bindings.entry(*command).chords() {
+                    if !caps.is_empty() {
+                        caps.push("/".to_owned());
+                    }
+                    caps.extend(chord.symbols(bindings.platform()));
+                }
+                caps
             }
-            caps.extend(chord.symbols(bindings.platform()));
+            Self::Dismiss => KeyCaps::for_action(&Dismiss, cx)
+                .map(|caps| caps.caps().to_vec())
+                .unwrap_or_default(),
+            Self::Hint { gesture, .. } => vec![gesture()],
         }
-        caps
     }
 
     pub(super) fn render(

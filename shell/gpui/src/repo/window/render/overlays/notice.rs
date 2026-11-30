@@ -47,7 +47,12 @@ pub(crate) fn error_overlay(
         .into_any_element()
 }
 
-pub(crate) fn toast_overlay(toast: Toast, t: &Theme, cx: &mut Context<RepoWindow>) -> AnyElement {
+pub(crate) fn toast_overlay(
+    toast: Toast,
+    modal_open: bool,
+    t: &Theme,
+    cx: &mut Context<RepoWindow>,
+) -> AnyElement {
     let mut card = div()
         .flex()
         .flex_row()
@@ -74,16 +79,19 @@ pub(crate) fn toast_overlay(toast: Toast, t: &Theme, cx: &mut Context<RepoWindow
                 })),
         );
     }
-    div()
+    let layer = div()
         .absolute()
         .top_0()
         .left_0()
         .right_0()
         .bottom_0()
         .flex()
-        .items_center()
         .justify_center()
-        .px(ui_size(24.))
-        .child(card)
-        .into_any_element()
+        .px(ui_size(24.));
+    let layer = if modal_open {
+        layer.items_end().pb(ui_size(24.))
+    } else {
+        layer.items_center()
+    };
+    layer.child(card).into_any_element()
 }

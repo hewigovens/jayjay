@@ -6,7 +6,9 @@ use jayjay_core::{ChangeInfo, DiffHunk};
 use jayjay_review::{ReviewFileRollup, ReviewFileSnapshot};
 
 use super::RepoWindow;
+use super::dag_drag::{DagDrag, MoveFilesPayload};
 use super::file_actions::SelectedFilesRequest;
+use super::move_picker::MovePickerSource;
 use crate::diff::file_status;
 use crate::ui::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::glyph;
@@ -21,6 +23,7 @@ pub enum FileBatchAction {
     Split(Arc<SelectedFilesRequest>),
     Commit(Arc<SelectedFilesRequest>),
     MoveToWorkingCopy(Arc<SelectedFilesRequest>),
+    MoveIntoChange(Arc<MoveFilesPayload>),
     /// `rev` is always the selected change (the restore target); `from` names one parent of a merge as the content source and must never be passed as the rev, or the parent itself gets rewritten.
     Restore {
         rev: String,
@@ -86,6 +89,20 @@ impl RepoWindow {
                     batch(FileBatchAction::MoveToWorkingCopy(request)),
                 ));
             }
+            items.push(ContextMenuItem::new(
+                jayjay_i18n::menu::move_files_into_change(paths.len()),
+                glyph::ARROW_CIRCLE_RIGHT,
+                batch(FileBatchAction::MoveIntoChange(Arc::new(
+                    MoveFilesPayload {
+                        source_commit_id: change.commit_id.id.clone(),
+                        source_rev: change.selection_revision().to_owned(),
+                        paths: changed_paths.clone(),
+                        file_count: paths.len(),
+                        single_name: (paths.len() == 1)
+                            .then(|| MoveFilesPayload::basename(&paths[0])),
+                    },
+                ))),
+            ));
         }
         // Restore rewrites the selected change, so immutable changes must not offer it (same gate as the change menu's Abandon); the remaining actions touch only the disk, .gitignore/@, or the review layer.
         if !change.is_immutable {
@@ -266,6 +283,9 @@ impl RepoWindow {
                     vm.move_files_to_working_copy(request.rev.clone(), request.paths.clone(), cx)
                 })
                 .detach(),
+            FileBatchAction::MoveIntoChange(payload) => {
+                self.open_move_picker(MovePickerSource::Files(payload.clone()), cx)
+            }
             // No review-store cleanup after restore: marks and notes key on content identity, so a restored file's stale mark can never match again (SwiftUI likewise does nothing).
             FileBatchAction::Restore { rev, from, paths } => {
                 let message = jayjay_i18n::repo::restored_files(paths.len());
@@ -286,6 +306,44 @@ impl RepoWindow {
                 .update(cx, |vm, cx| vm.ignore_and_untrack(paths.clone(), cx))
                 .detach(),
         }
+    }
+
+    pub(crate) fn move_files_into_change(
+        &mut self,
+        payload: &MoveFilesPayload,
+        destination: &ChangeInfo,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.move_ends_shown(&payload.source_commit_id, destination, cx) {
+            self.show_toast(
+                jayjay_i18n::repo::move_cancelled_the_changes_were_rewritten(),
+                cx,
+            );
+            return;
+        }
+        let dest_label = DagDrag::label_for_change(destination);
+        let message = match payload.single_name.as_deref() {
+            Some(name) => jayjay_i18n::repo::moved_file_into(name, &dest_label),
+            None => jayjay_i18n::repo::moved_files_into(payload.file_count, &dest_label),
+        };
+        let into = destination.selection_revision().to_owned();
+        let task = self.vm.update(cx, |vm, cx| {
+            vm.move_files(payload.source_rev.clone(), into, payload.paths.clone(), cx)
+        });
+        self.notify_rewrite(task, move |_| message, cx);
+    }
+
+    /// A move acts on what was rendered, so a source or destination rewritten since must cancel it.
+    pub(crate) fn move_ends_shown(
+        &self,
+        source_commit_id: &str,
+        destination: &ChangeInfo,
+        cx: &App,
+    ) -> bool {
+        let changes = &self.vm.read(cx).graph.changes;
+        [source_commit_id, destination.commit_id.id.as_str()]
+            .into_iter()
+            .all(|id| changes.iter().any(|change| change.commit_id.id == id))
     }
 }
 
@@ -331,7 +389,10 @@ fn restore_items(
     )]
 }
 
-fn hunks_for_paths<'a>(files: Option<&'a [DiffHunk]>, paths: &[String]) -> Vec<&'a DiffHunk> {
+pub(crate) fn hunks_for_paths<'a>(
+    files: Option<&'a [DiffHunk]>,
+    paths: &[String],
+) -> Vec<&'a DiffHunk> {
     let path_set: HashSet<&str> = paths.iter().map(String::as_str).collect();
     files
         .unwrap_or_default()

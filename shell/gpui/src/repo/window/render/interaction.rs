@@ -61,7 +61,7 @@ impl RepoWindow {
             || self.revset_popup.is_some()
             || matches!(
                 self.modal,
-                Some(RepoModal::StackedPr(_) | RepoModal::Converge(_))
+                Some(RepoModal::StackedPr(_) | RepoModal::Converge(_) | RepoModal::MovePicker(_))
             )
             || self.bookmark_picker.is_some()
             || self.repo_switcher.is_some()

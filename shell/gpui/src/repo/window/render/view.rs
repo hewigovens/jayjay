@@ -400,7 +400,7 @@ impl Render for RepoWindow {
             root = root.children(self.modal_overlay(&t, window, cx));
         }
         if let Some(toast) = self.feedback.toast.clone() {
-            root = root.child(toast_overlay(toast, &t, cx));
+            root = root.child(toast_overlay(toast, self.modal.is_some(), &t, cx));
         }
         if let Some(message) = runtime_error {
             root = root.child(error_overlay(message, &t, cx));
@@ -497,6 +497,7 @@ impl RepoWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
+        let modal_overlay_open = self.modal_overlay_open();
         Some(match self.modal.as_mut()? {
             RepoModal::Text(modal) => {
                 modal.prompt.take_focus(window, cx);
@@ -510,6 +511,26 @@ impl RepoWindow {
             }
             RepoModal::Confirmation(confirmation) => confirmation_overlay(confirmation, t, cx),
             RepoModal::Rebase(request) => rebase_confirmation_overlay(request, t, cx),
+            RepoModal::MovePicker(state) => {
+                window.focus(&self.focus_handle, cx);
+                let ime_focus = if modal_overlay_open {
+                    None
+                } else {
+                    window.focused(cx)
+                };
+                let (changes, bookmarks) = {
+                    let vm = self.vm.read(cx);
+                    (vm.graph.changes.clone(), vm.graph.bookmarks.clone())
+                };
+                super::super::move_picker::render_move_picker(
+                    state,
+                    &changes,
+                    &bookmarks,
+                    t,
+                    &cx.entity(),
+                    ime_focus,
+                )
+            }
             RepoModal::StackedPr(state) => stacked_pr_overlay(state, t, cx),
             RepoModal::Converge(sheet) => {
                 converge_overlay(sheet, &self.focus_handle, &self.vm, t, window, cx)

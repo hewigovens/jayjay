@@ -6,7 +6,8 @@ mod payload;
 mod selection;
 mod state;
 
-pub(super) use ghost::DagDragGhost;
-pub(super) use payload::DagDrag;
+pub(crate) use ghost::DagDragGhost;
+pub(crate) use payload::DagDrag;
+pub(super) use payload::MoveFilesPayload;
 pub(super) use selection::DagDragSelection;
 pub(super) use state::DagRebaseRequest;

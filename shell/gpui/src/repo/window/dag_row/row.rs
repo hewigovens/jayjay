@@ -120,13 +120,12 @@ where
         .on_click(on_click)
         .on_mouse_down(MouseButton::Right, on_right_click)
         .drag_over::<DagDrag>(move |style, drag, _, _| {
-            if !drag.can_drop_on(&drop_target) {
-                return style;
-            }
-            let color = if matches!(drag, DagDrag::WorkingCopy) && drop_target.is_immutable {
+            let color = if drag.is_refused_by(&drop_target) {
                 refused_drop
-            } else {
+            } else if drag.can_drop_on(&drop_target) {
                 drop_ring
+            } else {
+                return style;
             };
             style.bg(gpui::rgba(((color as u64) << 8) as u32 | 0x44))
         })

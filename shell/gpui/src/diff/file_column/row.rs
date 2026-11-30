@@ -1,14 +1,18 @@
+use std::collections::HashSet;
+
 use gpui::{
-    AnyElement, App, ClickEvent, Div, InteractiveElement, IntoElement, ParentElement, Rgba,
-    SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px, rgb, rgba,
+    AnyElement, App, AppContext, ClickEvent, Div, InteractiveElement, IntoElement, ParentElement,
+    Rgba, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px, rgb, rgba,
 };
 use jayjay_core::DiffHunk;
 use jayjay_core::theme::mix;
 use jayjay_review::ReviewFileRollup;
 
+use super::view::FileDragSource;
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, ui_size, with_alpha};
 use crate::diff::file_status;
+use crate::repo::window::dag_drag::{DagDrag, DagDragGhost};
 use crate::ui::icons::{self, glyph};
 use crate::ui::primitives::{CheckSquareState, HelpTag, check_square};
 
@@ -28,9 +32,36 @@ pub(super) struct FileRowState<'a> {
 
 pub(super) struct FileRowHandlers<F, FR, FRev> {
     pub(super) menu_anchor: Option<crate::repo::window::PanelBoundsSlot>,
+    pub(super) drag: Option<DagDrag>,
     pub(super) on_click: F,
     pub(super) on_right_click: FR,
     pub(super) on_review_click: FRev,
+}
+
+pub(super) fn file_row_drag(
+    drag_source: Option<&FileDragSource>,
+    hunk: &DiffHunk,
+    multi_selected: &HashSet<usize>,
+    hunk_ix: usize,
+) -> Option<DagDrag> {
+    let source = drag_source?;
+    if multi_selected.len() > 1 && multi_selected.contains(&hunk_ix) {
+        return source.selection_drag.clone();
+    }
+    DagDrag::for_files(
+        source.source_commit_id.clone(),
+        source.source_rev.clone(),
+        &[hunk],
+    )
+}
+
+pub(super) fn attach_file_drag(row: Stateful<Div>, drag: Option<DagDrag>) -> Stateful<Div> {
+    match drag {
+        Some(drag) => row.on_drag(drag, |drag: &DagDrag, _offset, _window, cx| {
+            cx.new(|_| DagDragGhost::new(drag.clone()))
+        }),
+        None => row,
+    }
 }
 
 pub(super) fn row_bg(is_selected: bool, pane_active: bool, t: &Theme) -> Rgba {
@@ -193,11 +224,12 @@ pub(super) fn row_separator(inset: f32, t: &Theme) -> AnyElement {
 fn status_indicator(hunk: &DiffHunk, has_conflict: bool, t: &Theme) -> Stateful<Div> {
     let block = div()
         .id(SharedString::from(format!("file-status-{}", hunk.path)))
-        .flex_none()
-        .h(px(file_text_block_height(t)))
-        .flex()
-        .flex_col()
-        .items_start();
+        .flex_none();
+    let block = if hunk.path_detail().is_some() {
+        block.h(px(file_text_block_height(t)))
+    } else {
+        block
+    };
     let block = if has_conflict {
         block.child(icons::icon(glyph::WARNING, 11., t.file_removed_color))
     } else {

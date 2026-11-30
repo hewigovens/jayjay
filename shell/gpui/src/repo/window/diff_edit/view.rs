@@ -1,6 +1,6 @@
 use gpui::{
-    AnyElement, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, div, px, rgb,
+    AnyElement, AppContext, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement,
+    SharedString, StatefulInteractiveElement, Styled, div, px, rgb,
 };
 use jayjay_core::DiffEditDestination;
 
@@ -8,6 +8,7 @@ use super::cards::diff_edit_body;
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, ui_size};
 use crate::repo::window::RepoWindow;
+use crate::repo::window::dag_drag::{DagDrag, DagDragGhost};
 use crate::ui::icons::{glyph, icon};
 use crate::ui::primitives::{button, divider_h};
 
@@ -102,6 +103,29 @@ fn header(view: &RepoWindow, t: &Theme, cx: &mut Context<RepoWindow>) -> AnyElem
 fn action_bar(view: &RepoWindow, t: &Theme, cx: &mut Context<RepoWindow>) -> AnyElement {
     let working_copy = view.diff_edit.working_copy;
     let summary = view.diff_edit_selection_text();
+    let drag_handle = view.diff_edit_drag(cx).map(|drag| {
+        div()
+            .id("diff-edit-drag-handle")
+            .debug_selector(|| "diff-edit-drag-handle".to_owned())
+            .h(px(t.scaled_control_height(28., 11.)))
+            .px(ui_size(8.))
+            .flex()
+            .items_center()
+            .gap(ui_size(5.))
+            .rounded_md()
+            .border_1()
+            .border_color(rgb(t.border))
+            .bg(rgb(t.toggle_inactive_bg))
+            .text_color(rgb(t.fg))
+            .text_size(ui_size(11.))
+            .cursor_move()
+            .hover(|s| s.bg(rgb(t.row_alt_bg)))
+            .on_drag(drag, |drag: &DagDrag, _offset, _window, cx| {
+                cx.new(|_| DagDragGhost::new(drag.clone()))
+            })
+            .child(icon(glyph::ARROW_CIRCLE_RIGHT, 12., t.fg_dim))
+            .child(jayjay_i18n::repo::drag_to_change())
+    });
     let mut row = div()
         .flex()
         .items_center()
@@ -115,6 +139,7 @@ fn action_bar(view: &RepoWindow, t: &Theme, cx: &mut Context<RepoWindow>) -> Any
                 .font_weight(gpui::FontWeight::MEDIUM)
                 .child(summary),
         )
+        .children(drag_handle)
         .child(div().flex_1());
     let description = view
         .diff_edit
@@ -183,14 +208,25 @@ fn action_bar(view: &RepoWindow, t: &Theme, cx: &mut Context<RepoWindow>) -> Any
             cx,
         ))
     };
-    row = row.child(destination_button(
-        "diff-edit-done",
-        jayjay_i18n::repo::done(),
-        DiffEditDestination::RemoveFromSource,
-        false,
-        t,
-        cx,
-    ));
+    row = row
+        .child(
+            button(
+                "diff-edit-move-into-change",
+                jayjay_i18n::menu::move_into_change(),
+                t,
+                false,
+            )
+            .debug_selector(|| "diff-edit-move-into-change".to_owned())
+            .on_click(cx.listener(|view, _, _, cx| view.open_move_diff_edit_picker(cx))),
+        )
+        .child(destination_button(
+            "diff-edit-done",
+            jayjay_i18n::repo::done(),
+            DiffEditDestination::RemoveFromSource,
+            false,
+            t,
+            cx,
+        ));
     div()
         .flex()
         .flex_col()

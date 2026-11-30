@@ -72,4 +72,18 @@ impl RepoViewModel {
             |vm, cx| vm.refresh_selecting_revision(None, cx),
         )
     }
+
+    pub(crate) fn move_files(
+        &mut self,
+        from: String,
+        into: String,
+        paths: Vec<String>,
+        cx: &mut Context<Self>,
+    ) -> gpui::Task<JayResult<Rewrite<()>>> {
+        self.repo_rewrite_task(
+            cx,
+            move |repo| repo.move_files(&from, &into, &paths),
+            |vm, _, cx| vm.refresh(false, cx),
+        )
+    }
 }

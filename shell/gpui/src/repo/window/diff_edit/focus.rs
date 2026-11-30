@@ -39,8 +39,10 @@ impl RepoWindow {
                 "left" | "h" => return self.set_focused_diff_edit_collapsed(true, cx),
                 "right" | "l" => return self.set_focused_diff_edit_collapsed(false, cx),
                 "space" => {
-                    // Consumed even unfocused; falling through would toggle the hidden file column's review mark.
-                    if let Some(path) = self.diff_edit_focused() {
+                    // Consumed even unfocused; falling through would toggle the hidden file column's review mark. A drag in flight already carries the selection.
+                    if !cx.has_active_drag()
+                        && let Some(path) = self.diff_edit_focused()
+                    {
                         self.toggle_diff_edit_file(&path, cx);
                     }
                     return true;

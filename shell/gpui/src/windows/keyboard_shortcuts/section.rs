@@ -110,7 +110,17 @@ const SECTIONS: &[ShortcutSection] = &[
     ShortcutSection {
         id: "drag-drop",
         title: jayjay_i18n::shortcuts::drag_drop,
-        entries: &[ShortcutEntry::Dismiss],
+        entries: &[
+            ShortcutEntry::Hint {
+                title: jayjay_i18n::shortcuts::move_files_to_change,
+                gesture: jayjay_i18n::shortcuts::drag_file_to_change,
+            },
+            ShortcutEntry::Hint {
+                title: jayjay_i18n::shortcuts::move_lines_to_change,
+                gesture: jayjay_i18n::shortcuts::drag_diff_edit_to_change,
+            },
+            ShortcutEntry::Dismiss,
+        ],
     },
 ];
 
