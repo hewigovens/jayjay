@@ -9,6 +9,7 @@ struct DAGViewModel {
     let compareFromId: String?
     let rebaseDrag: DAGRebaseDragState?
     let bookmarkDrag: BookmarkDragState?
+    var moveDrag: MoveToChangeDragState?
     let colorScheme: ColorScheme
     let layout: DAGLayout
     let capabilities: DAGSelectionCapabilities
@@ -82,6 +83,7 @@ struct DAGViewModel {
             rebasePreviewText: rebasePreviewText,
             bookmarkDrag: bookmarkDrag,
             bookmarkPreviewText: bookmarkPreviewText,
+            moveDrag: moveDrag,
             colorScheme: colorScheme,
             isActivePane: isActivePane,
             bisect: bisect,

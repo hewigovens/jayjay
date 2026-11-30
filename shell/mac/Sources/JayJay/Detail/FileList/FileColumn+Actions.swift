@@ -42,6 +42,16 @@ extension ChangeDetailView {
                     actions?.moveToWorkingCopy(rev: detailRevision, paths: changedPaths)
                 }
             }
+            if let movePayload = MoveFilesPayload.make(
+                source: detail.info,
+                isCompareMode: isCompareMode,
+                hunks: contextHunks
+            ) {
+                Button(Localized.Menu.moveFilesIntoChange(count: movePayload.fileCount)) {
+                    moveCoordinator?.openPicker(payload: .files(movePayload))
+                }
+                .keyboardShortcut("m", modifiers: [])
+            }
             restoreActions(cardPaths: contextPaths, paths: changedPaths)
             if detail.info.isWorkingCopy {
                 Button(deleteActionLabel(for: contextPaths), role: .destructive) {
@@ -103,6 +113,18 @@ extension ChangeDetailView {
                 actions?.restoreFiles(rev: detailRevision, paths: paths)
             }
         }
+    }
+
+    func moveFilesPayload(for path: String) -> MoveFilesPayload? {
+        let contextPaths = contextSelectionPaths(for: path)
+        let contextHunks = contextPaths.compactMap { contextPath in
+            detail.diff.first(where: { $0.path == contextPath })
+        }
+        return MoveFilesPayload.make(
+            source: detail.info,
+            isCompareMode: isCompareMode,
+            hunks: contextHunks
+        )
     }
 
     func canEditWorkingCopyFile(_ hunk: DiffHunk) -> Bool {
@@ -205,5 +227,45 @@ extension ChangeDetailView {
                 conflictedPaths = Set(paths)
             }
         }
+    }
+}
+
+struct FileMoveDragModifier: ViewModifier {
+    let isEnabled: Bool
+    let fileName: String
+    let makePayload: () -> MoveFilesPayload?
+    let coordinator: MoveToChangeCoordinator?
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.onDrag {
+                guard let payload = makePayload() else {
+                    return NSItemProvider()
+                }
+                coordinator?.beginDrag(payload: .files(payload))
+                return MoveToChangeCoordinator.makeItemProvider()
+            } preview: {
+                FileMoveDragPreview(
+                    coordinator: coordinator,
+                    fileName: fileName,
+                    makePayload: makePayload
+                )
+            }
+        } else {
+            content
+        }
+    }
+}
+
+private struct FileMoveDragPreview: View {
+    let coordinator: MoveToChangeCoordinator?
+    let fileName: String
+    let makePayload: () -> MoveFilesPayload?
+
+    var body: some View {
+        let content = coordinator?.dragState?.payload.ghostContent
+            ?? makePayload().map { MoveToChangePayload.files($0).ghostContent }
+            ?? .forFiles(count: 1, singleFileName: fileName)
+        MoveToChangeGhost(content)
     }
 }

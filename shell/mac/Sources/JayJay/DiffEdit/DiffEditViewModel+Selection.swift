@@ -32,6 +32,19 @@ extension DiffEditViewModel {
         toggleBulkSelection()
     }
 
+    func moveSelectionPayload() -> MoveDiffSelectionPayload? {
+        guard !detail.info.isImmutable, core.hasSelection(), selectedLineCount > 0 else { return nil }
+        let selections = core.selections(paths: cardPaths, destination: .moveToWorkingCopy)
+        guard !selections.isEmpty else { return nil }
+        return MoveDiffSelectionPayload(
+            sourceCommitId: sessionCommit,
+            sourceRev: detailRevision,
+            selections: selections,
+            lineCount: selectedLineCount,
+            ignoreWhitespace: settings.ignoreWhitespace
+        )
+    }
+
     func apply(_ destination: DiffEditDestination) {
         guard core.hasSelection() else {
             showEmptySelectionAlert = true

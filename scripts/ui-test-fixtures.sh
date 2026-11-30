@@ -187,6 +187,15 @@ fixture_mutating_scenes() {
     printf '%s\n' one two three four five SIX > lines.txt
     jj st
   )
+  copy_fixture simple move-to-change
+  (
+    cd "$fixtures/move-to-change"
+    jj config set --repo 'revset-aliases."immutable_heads()"' 'description(substring:"initial")'
+    printf 'line one\nline two\n' > drag-file.txt
+    printf 'second drag\n' > drag-file-2.txt
+    printf 'menu line\n' > menu-file.txt
+    jj st
+  )
 }
 
 # Pull stays in flight until canceled: jj's git subprocess is a script that never returns.

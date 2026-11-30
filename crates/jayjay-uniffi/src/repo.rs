@@ -731,6 +731,10 @@ impl JayJayRepo {
         self.inner.restore_version(&rev, &version)
     }
 
+    fn move_files(&self, from: String, into: String, paths: Vec<String>) -> Result<(), JayError> {
+        self.inner.move_files(&from, &into, &paths)
+    }
+
     fn move_to_working_copy(&self, rev: String, paths: Vec<String>) -> Result<(), JayError> {
         self.inner.move_to_working_copy(&rev, &paths)
     }
@@ -1063,6 +1067,17 @@ impl JayJayRepo {
         ignore_whitespace: bool,
     ) -> FileDiff {
         diff::compute_file_diff_full(&path, &old_content, &new_content, ignore_whitespace)
+    }
+
+    fn move_diff_selection(
+        &self,
+        from: String,
+        into: String,
+        selections: Vec<DiffEditFileSelection>,
+        ignore_whitespace: bool,
+    ) -> Result<(), JayError> {
+        self.inner
+            .move_diff_selection(&from, &into, &selections, ignore_whitespace)
     }
 
     fn apply_diff_selection(

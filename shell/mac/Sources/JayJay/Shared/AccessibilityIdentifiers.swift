@@ -60,6 +60,7 @@ enum AID {
     }
 
     enum Picker {
+        static let searchField = "picker.searchField"
         static let overview = "picker.overview"
         static let filterByWorkspace = "picker.filterByWorkspace"
 
@@ -392,5 +393,7 @@ enum AID {
         static let open = "diffEdit.open"
         static let cancel = "diffEdit.cancel"
         static let description = "diffEdit.description"
+        static let dragHandle = "diffEdit.dragHandle"
+        static let moveIntoChange = "diffEdit.moveIntoChange"
     }
 }

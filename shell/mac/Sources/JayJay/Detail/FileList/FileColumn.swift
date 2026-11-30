@@ -213,6 +213,12 @@ extension ChangeDetailView {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AID.FileList.row(hunk.path))
         .accessibilityAddTraits(fileSelection.paths.contains(hunk.path) ? .isSelected : [])
+        .modifier(FileMoveDragModifier(
+            isEnabled: !isCompareMode && !detail.info.isImmutable && !hunk.isSubmodulePlaceholder,
+            fileName: hunk.path.split(separator: "/").last.map(String.init) ?? hunk.path,
+            makePayload: { moveFilesPayload(for: hunk.path) },
+            coordinator: moveCoordinator
+        ))
         .onTapGesture {
             activePane = .fileColumn
             NSApp.keyWindow?.makeFirstResponder(nil)

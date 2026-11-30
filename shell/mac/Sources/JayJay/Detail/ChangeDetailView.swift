@@ -80,6 +80,7 @@ struct ChangeDetailView: View {
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.appThemes) var appThemes
     @Environment(KeyboardFocus.self) var keyboardFocus: KeyboardFocus?
+    @Environment(MoveToChangeCoordinator.self) var moveCoordinator: MoveToChangeCoordinator?
     @Environment(RepoWindowManager.self) var windowManager: RepoWindowManager?
 
     var descriptionExpanded: Binding<Bool> {

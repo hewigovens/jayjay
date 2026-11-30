@@ -1,6 +1,7 @@
 import AppKit
 import JayJayCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct DAGView: View {
     let entries: [GraphEntry]
@@ -33,6 +34,7 @@ struct DAGView: View {
     @State private var contextMenuRequest: SelectionContextMenuRequest?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(KeyboardFocus.self) private var keyboardFocus: KeyboardFocus?
+    @Environment(MoveToChangeCoordinator.self) private var moveCoordinator: MoveToChangeCoordinator?
 
     init(
         entries: [GraphEntry],
@@ -88,6 +90,7 @@ struct DAGView: View {
             compareFromId: compareFromId,
             rebaseDrag: rebaseDrag.state,
             bookmarkDrag: bookmarkDrag.state,
+            moveDrag: moveCoordinator?.dragState,
             colorScheme: colorScheme,
             layout: layout,
             capabilities: capabilities,
@@ -149,6 +152,13 @@ struct DAGView: View {
                                     rowContextMenu(entry: entry, viewModel: viewModel)
                                 }
                                 .simultaneousGesture(rebaseGesture(for: entry, layout: viewModel.layout))
+                                .onDrop(
+                                    of: [UTType.jayjayMoveToChange],
+                                    delegate: MoveToChangeDropDelegate(
+                                        coordinator: moveCoordinator,
+                                        change: entry.change
+                                    )
+                                )
                             }
                             if actions?.canLoadMore == true {
                                 Button {
@@ -210,6 +220,7 @@ struct DAGView: View {
                 rebaseDrag.end()
             }
             bookmarkDrag.end()
+            moveCoordinator?.handleGraphChange(entries: entries)
         }
     }
 
