@@ -185,6 +185,7 @@ api! {
         fn restore_version(rev: Text, version: Text) -> ();
         fn delete_files(paths: Strings) -> ();
         fn ignore_and_untrack(paths: Strings) -> ();
+        fn move_files(from: Text, into: Text, paths: Strings) -> ();
         fn move_to_working_copy(rev: Text, paths: Strings) -> ();
         fn list_bookmarks() -> Vec<BookmarkInfo>;
         fn create_bookmark(name: Text, rev: Text) -> ();
@@ -256,6 +257,7 @@ api! {
         fn upload(revision: Text, sync: Sync) -> String;
         fn update_from_gerrit(revision: Text, sync: Sync) -> String;
         fn git_pull_bookmark(bookmark: Text, sync: Sync) -> FetchResult;
+        fn move_diff_selection(from: Text, into: Text, selections: Selections, ignore_whitespace: bool) -> ();
         fn apply_diff_selection(rev: Text, destination: DiffEditDestination, selections: Selections, message: Text, ignore_whitespace: bool) -> ();
     }
     values {

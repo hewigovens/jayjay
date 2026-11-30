@@ -35,6 +35,19 @@ impl TreeSide {
 }
 
 impl Repo {
+    pub fn move_diff_selection(
+        &self,
+        from: &str,
+        into: &str,
+        selections: &[DiffEditFileSelection],
+        ignore_whitespace: bool,
+    ) -> JayResult<()> {
+        let _write = self.write_guard()?;
+        // Snapshot disk edits first so the post-rewrite checkout can't clobber un-snapshotted edits.
+        self.refresh_working_copy()?;
+        self.squash_diff_selection(from, into, selections, ignore_whitespace)
+    }
+
     pub fn apply_diff_selection(
         &self,
         rev: &str,
@@ -51,7 +64,7 @@ impl Repo {
                 self.remove_diff_selection_from_source(rev, selections, ignore_whitespace)
             }
             DiffEditDestination::MoveToWorkingCopy => {
-                self.move_diff_selection_to_working_copy(rev, selections, ignore_whitespace)
+                self.squash_diff_selection(rev, "@", selections, ignore_whitespace)
             }
             DiffEditDestination::NewParent => {
                 self.commit_diff_selection(rev, selections, message, ignore_whitespace)
@@ -104,20 +117,21 @@ impl Repo {
         )
     }
 
-    fn move_diff_selection_to_working_copy(
+    fn squash_diff_selection(
         &self,
-        rev: &str,
+        from: &str,
+        into: &str,
         selections: &[DiffEditFileSelection],
         ignore_whitespace: bool,
     ) -> JayResult<()> {
         let repo = self.get_repo();
-        let source = self.resolve_current_commit(&repo, rev)?;
-        self.ensure_commit_mutable(&repo, &source, rev)?;
-        let destination = self.resolve_commit(&repo, "@")?;
-        self.ensure_commit_mutable(&repo, &destination, "@")?;
+        let source = self.resolve_current_commit(&repo, from)?;
+        self.ensure_commit_mutable(&repo, &source, from)?;
+        let destination = self.resolve_current_commit(&repo, into)?;
+        self.ensure_commit_mutable(&repo, &destination, into)?;
         if source.id() == destination.id() {
             return Err(JayError::Internal {
-                message: "cannot move selected changes from @ to @".to_owned(),
+                message: "cannot move selected changes from a change into itself".to_owned(),
             });
         }
         let parent_tree = self.load_parent_tree(&repo, &source, "load parent tree")?;
@@ -128,7 +142,7 @@ impl Repo {
         let source_selection =
             self.build_commit_selection(&repo, &source, parent_tree, &partitions)?;
         let squashed = block_on_result(
-            "move selected changes to working copy",
+            "move selected changes",
             squash_commits(tx.repo_mut(), &[source_selection], &destination, true),
         )?;
         let Some(squashed) = squashed else {
@@ -140,8 +154,13 @@ impl Repo {
             .commit_builder
             .set_description(destination.description())
             .write();
-        block_on_result("write working-copy change", write)?;
-        self.commit_transaction_rebase(tx, "move selected changes to working copy")
+        block_on_result("write destination change", write)?;
+        let op_description = if self.is_working_copy_commit(&repo, &destination) {
+            "move selected changes to working copy"
+        } else {
+            "move selected changes"
+        };
+        self.commit_transaction_rebase(tx, op_description)
     }
 
     /// Splits the current working-copy change into a parent containing the selection and a new working-copy change containing the remainder.

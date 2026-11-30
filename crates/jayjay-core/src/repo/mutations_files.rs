@@ -128,17 +128,19 @@ impl Repo {
         self.untrack_paths(&self.parse_repo_paths(paths)?)
     }
 
-    /// `jj squash --from rev --into @ -- paths`: the named files' changes move to the working copy; a source left empty is abandoned and its description joins `@`'s.
-    pub fn move_to_working_copy(&self, rev: &str, paths: &[String]) -> JayResult<()> {
+    /// `jj squash --from from --into into -- paths`: the named files' changes move from `from` to `into`; a source left empty is abandoned and its description joins `into`'s.
+    pub fn move_files(&self, from: &str, into: &str, paths: &[String]) -> JayResult<()> {
         let _write = self.write_guard()?;
         self.refresh_working_copy()?;
         let repo = self.get_repo();
-        let source = self.resolve_current_commit(&repo, rev)?;
-        self.ensure_commit_mutable(&repo, &source, rev)?;
-        let destination = self.working_copy_commit(&repo)?;
-        self.ensure_commit_mutable(&repo, &destination, "@")?;
+        let source = self.resolve_current_commit(&repo, from)?;
+        self.ensure_commit_mutable(&repo, &source, from)?;
+        let destination = self.resolve_current_commit(&repo, into)?;
+        self.ensure_commit_mutable(&repo, &destination, into)?;
         if source.id() == destination.id() {
-            return Err(JayError::internal("cannot move files from @ to @"));
+            return Err(JayError::internal(
+                "cannot move files from a change into itself",
+            ));
         }
         let repo_paths = self.parse_repo_paths(paths)?;
         let matcher = FilesMatcher::new(repo_paths.iter().map(|path| path.as_ref()));
@@ -166,7 +168,7 @@ impl Repo {
         };
         let mut tx = repo.start_transaction();
         let squashed = block_on_result(
-            "move files to working copy",
+            "move files",
             squash_commits(tx.repo_mut(), &[selection], &destination, false),
         )?;
         let Some(squashed) = squashed else {
@@ -180,7 +182,16 @@ impl Repo {
             combined_description(destination.description(), source.description())
         };
         let write = squashed.commit_builder.set_description(description).write();
-        block_on_result("write working-copy change", write)?;
-        self.commit_transaction_rebase(tx, "move files to working copy")
+        block_on_result("write destination change", write)?;
+        let op_description = if self.is_working_copy_commit(&repo, &destination) {
+            "move files to working copy"
+        } else {
+            "move files"
+        };
+        self.commit_transaction_rebase(tx, op_description)
+    }
+
+    pub fn move_to_working_copy(&self, rev: &str, paths: &[String]) -> JayResult<()> {
+        self.move_files(rev, "@", paths)
     }
 }

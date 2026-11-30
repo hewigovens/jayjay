@@ -5,6 +5,7 @@ pub mod cmd;
 pub mod env;
 pub mod formats;
 pub mod linear;
+pub mod move_fixture;
 pub mod repo;
 mod template;
 
@@ -16,6 +17,7 @@ pub use cmd::{
 pub use env::{review_store_env, scoped_env};
 pub use formats::FormatFixture;
 pub use linear::LinearFixture;
+pub use move_fixture::{DestinationPlacement, MoveFixture};
 pub use repo::{
     add_two_group_edit, change_by_description, changed_paths, current_op_id, find_bookmark,
     find_change, first_change, init_jj_repo, repo_with_remote, selection_for_lines,

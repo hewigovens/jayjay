@@ -1,9 +1,7 @@
 use std::path::Path;
-use std::sync::Arc;
 
 use futures::StreamExt as _;
 use jj_lib::backend::{MergedTreeValueExt as _, TreeValue};
-use jj_lib::commit::Commit;
 use jj_lib::conflicts::{
     MaterializedTreeValue, choose_materialized_conflict_marker_len,
     materialize_merge_result_to_bytes, materialize_tree_value, update_from_content,
@@ -12,7 +10,7 @@ use jj_lib::dsl_util::format_string;
 use jj_lib::hex_util::encode_reverse_hex;
 use jj_lib::merged_tree_builder::MergedTreeBuilder;
 use jj_lib::object_id::ObjectId as _;
-use jj_lib::repo::{ReadonlyRepo, Repo as _};
+use jj_lib::repo::Repo as _;
 use jj_lib::settings::UserSettings;
 
 use super::Repo;
@@ -258,10 +256,6 @@ impl Repo {
             "rewrite conflict resolution",
             |_, _| Ok(new_tree),
         )
-    }
-
-    fn is_working_copy_commit(&self, repo: &Arc<ReadonlyRepo>, commit: &Commit) -> bool {
-        repo.view().get_wc_commit_id(self.workspace_name.as_ref()) == Some(commit.id())
     }
 
     /// Resolve a file by accepting "ours" (side #1).

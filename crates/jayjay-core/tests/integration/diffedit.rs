@@ -2,8 +2,8 @@ use std::fs;
 
 use jayjay_core::{DiffEditDestination, Repo};
 use jj_test::{
-    current_op_id, init_jj_repo, run_jj, run_jj_in, selection_for_lines,
-    setup_source_change_with_child, whole_file_selection,
+    DestinationPlacement, MoveFixture, changed_paths, current_op_id, find_change, init_jj_repo,
+    run_jj, run_jj_in, selection_for_lines, setup_source_change_with_child, whole_file_selection,
 };
 
 #[test]
@@ -213,6 +213,10 @@ fn diffedit_move_to_working_copy_moves_selected_file() {
         notes.new.content.as_deref(),
         Some("# moved content\n\nline for diffedit\n")
     );
+    assert_eq!(
+        repo.current_operation_description(),
+        "move selected changes to working copy"
+    );
 }
 #[test]
 fn diffedit_new_child_extracts_selected_file_between_source_and_working_copy() {
@@ -406,4 +410,68 @@ fn diffedit_remove_from_source_follows_a_divergent_working_copy_rewritten_by_the
         current.iter().any(|hunk| hunk.path == "work.txt"),
         "the freshly snapshotted edit must stay in @"
     );
+}
+
+#[test]
+fn move_diff_selection_into_an_ancestor_descendant_or_unrelated_change() {
+    for placement in DestinationPlacement::ALL {
+        let fixture = MoveFixture::build(
+            placement,
+            &[("hello.txt", "first\nhello from jayjay\nsecond\n")],
+            &[("dest.txt", "dest\n")],
+        );
+        let MoveFixture {
+            repo, source, dest, ..
+        } = &fixture;
+        let added_lines = |rev: &str| {
+            let hunk = repo.show_file(rev, "hello.txt").expect("hello.txt diff");
+            let old = hunk.old.content.unwrap_or_default();
+            let new = hunk.new.content.unwrap_or_default();
+            new.lines()
+                .filter(|line| !old.lines().any(|kept| kept == *line))
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
+        let first_line = selection_for_lines(repo, source, "hello.txt", &[(1, 1)]);
+
+        repo.move_diff_selection(source, dest, &[first_line], false)
+            .expect("move selection");
+
+        assert_eq!(added_lines(dest), ["first"], "{placement:?}");
+        assert_eq!(added_lines(source), ["second"], "{placement:?}");
+        assert_eq!(
+            changed_paths(repo, dest),
+            ["dest.txt", "hello.txt"],
+            "{placement:?}"
+        );
+        assert_eq!(
+            repo.current_operation_description(),
+            "move selected changes"
+        );
+
+        let undo_id = repo.undo_state().operation_id;
+        repo.undo(&undo_id).expect("undo");
+        assert_eq!(changed_paths(repo, dest), ["dest.txt"], "{placement:?}");
+        assert_eq!(added_lines(source), ["first", "second"], "{placement:?}");
+    }
+}
+
+#[test]
+fn move_diff_selection_keeps_an_emptied_source_and_records_a_conflict() {
+    let fixture = MoveFixture::build(
+        DestinationPlacement::Unrelated,
+        &[("hello.txt", "source edit\n")],
+        &[("hello.txt", "dest edit\n")],
+    );
+    let MoveFixture {
+        repo, source, dest, ..
+    } = &fixture;
+    let whole_file = whole_file_selection(repo, source, "hello.txt");
+
+    repo.move_diff_selection(source, dest, &[whole_file], false)
+        .expect("a conflicting move succeeds");
+
+    assert_eq!(repo.resolve_list(dest).expect("conflicts"), ["hello.txt"]);
+    assert!(find_change(repo, "source").is_empty);
+    assert_eq!(find_change(repo, "dest").change_id.id, *dest);
 }
