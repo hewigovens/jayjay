@@ -32,7 +32,7 @@ resvg = "0.50"
 font-kit = "0.14"
 hex = "0.4"
 log = "0.4"
-notify = "8"
+notify = "9"
 open = "5"
 sys-locale = { workspace = true }
 flume = "0.12"
