@@ -107,6 +107,7 @@ diff-includes-agent-marks = { $label }、エージェント マークを含む
 diff-mode-changed = モード
 diff-edit-commit-selected = 選択部分をコミット
 diff-edit-commit-selected-help = 選択した行を、作業コピーの下の新しいチェンジとしてコミットします
+diff-edit-move-ellipsis = 移動…
 diff-edit-keep-selected = 選択部分を残す
 diff-edit-keep-selected-help = このチェンジには選択した行だけを残し、ほかの行は破棄します
 diff-edit-discards = { $count } 行を破棄します

@@ -103,6 +103,7 @@ diff-includes-agent-marks = { $label }，包含智能体标记
 diff-mode-changed = 权限
 diff-edit-commit-selected = 提交所选
 diff-edit-commit-selected-help = 将所选的行提交为工作副本下方的新变更
+diff-edit-move-ellipsis = 移动…
 diff-edit-keep-selected = 保留所选
 diff-edit-keep-selected-help = 此变更中只保留所选的行，其余的行将被丢弃
 diff-edit-discards = 将丢弃 { $count } 行
