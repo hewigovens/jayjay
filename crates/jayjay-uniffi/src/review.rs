@@ -82,16 +82,9 @@ impl ReviewSession {
         paths: Vec<String>,
         identities: Vec<String>,
     ) -> Result<Vec<String>, JayError> {
-        let store = self.store()?;
-        Ok(paths
-            .into_iter()
-            .zip(identities)
-            .filter_map(|(path, identity)| {
-                store
-                    .is_reviewed(&change_id, &path, &identity)
-                    .then_some(path)
-            })
-            .collect())
+        Ok(self
+            .store()?
+            .reviewed_paths(&change_id, &paths, &identities))
     }
 
     fn is_hunk_reviewed(

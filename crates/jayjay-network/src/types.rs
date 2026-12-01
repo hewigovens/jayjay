@@ -121,7 +121,12 @@ impl Response {
         }
     }
 
-    pub fn into_bytes(mut self, max_bytes: u32) -> Result<Vec<u8>, NetError> {
+    pub fn capped(mut self, max_bytes: u32) -> Self {
+        self.body.truncate(max_bytes as usize);
+        self
+    }
+
+    pub fn into_bytes(self, max_bytes: u32) -> Result<Vec<u8>, NetError> {
         if !self.is_success() {
             return Err(match self.status {
                 404 => NetError::NotFound,
@@ -129,8 +134,7 @@ impl Response {
             });
         }
 
-        self.body.truncate(max_bytes as usize);
-        Ok(self.body)
+        Ok(self.capped(max_bytes).body)
     }
 
     pub fn into_text(self, max_bytes: u32) -> Result<String, NetError> {

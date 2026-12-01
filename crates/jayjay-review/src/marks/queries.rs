@@ -72,6 +72,20 @@ impl ReviewStore {
         paths
     }
 
+    pub fn reviewed_paths(
+        &self,
+        change_id: &str,
+        paths: &[String],
+        identities: &[String],
+    ) -> Vec<String> {
+        paths
+            .iter()
+            .zip(identities)
+            .filter(|(path, identity)| self.is_reviewed(change_id, path, identity))
+            .map(|(path, _)| path.clone())
+            .collect()
+    }
+
     pub fn is_reviewed(&self, change_id: &str, path: &str, identity: &str) -> bool {
         self.file_review_state(change_id, path, identity, None)
             .is_fully_reviewed()

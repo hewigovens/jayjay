@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock};
 
+#[cfg(target_os = "macos")]
+use apple_native_keyring_store::{keychain, protected};
 use keyring_core::{CredentialStore, Entry, Result};
 
 static SYSTEM: LazyLock<Result<SignInStore>> = LazyLock::new(|| {
@@ -30,8 +32,6 @@ impl SignInStore {
 
     #[cfg(target_os = "macos")]
     fn platform() -> Result<Self> {
-        use apple_native_keyring_store::{keychain, protected};
-
         // Scoped to team and bundle ID, so a differently signed build never prompts.
         let protected = Self {
             store: protected::Store::new()?,

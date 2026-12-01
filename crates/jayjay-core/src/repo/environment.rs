@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 #[cfg(unix)]
 use std::ffi::CStr;
+#[cfg(unix)]
+use std::mem::MaybeUninit;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 use std::sync::OnceLock;
@@ -227,8 +229,6 @@ pub fn login_shell() -> String {
 
 #[cfg(unix)]
 fn login_shell_from_passwd() -> Option<String> {
-    use std::mem::MaybeUninit;
-
     // getpwuid_r is thread-safe; getpwuid returns a shared static and races other callers.
     let buf_size = match unsafe { libc::sysconf(libc::_SC_GETPW_R_SIZE_MAX) } {
         n if n > 0 => n as usize,
@@ -368,6 +368,11 @@ pub fn check_jj_environment() -> CliStatus {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    use std::io::Write;
+    #[cfg(unix)]
+    use std::os::unix::fs::PermissionsExt;
+
     use super::*;
 
     #[test]
@@ -508,9 +513,6 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn find_existing_candidate_requires_executable_bit() {
-        use std::io::Write;
-        use std::os::unix::fs::PermissionsExt;
-
         let dir = tempfile::tempdir().unwrap();
         let non_exec = dir.path().join("jj-nonexec");
         let exec = dir.path().join("jj-exec");

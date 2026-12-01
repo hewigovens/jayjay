@@ -1,5 +1,7 @@
 use std::borrow::Cow;
 
+use pulldown_cmark::Event;
+
 use crate::MarkdownImageAlign;
 use crate::text::{character_reference, escape_html, url_scheme};
 
@@ -40,8 +42,7 @@ struct Wrapper {
     matched: bool,
 }
 
-pub(crate) fn keeps_raw_image_wrapper(event: &pulldown_cmark::Event<'_>) -> bool {
-    use pulldown_cmark::Event;
+pub(crate) fn keeps_raw_image_wrapper(event: &Event<'_>) -> bool {
     match event {
         Event::Html(_) | Event::InlineHtml(_) | Event::SoftBreak => true,
         Event::Text(text) => text.trim().is_empty(),

@@ -4,7 +4,7 @@ use super::model::{
     MarkdownBlock, MarkdownImageAlign, MarkdownListItem, MarkdownTableRow, block_text,
 };
 use crate::images::{MarkdownImages, RawHtml, RawImageParagraphs, keeps_raw_image_wrapper};
-use crate::markdown_options;
+use crate::render::markdown_options;
 
 pub fn parse_markdown_blocks(markdown: &str) -> Vec<MarkdownBlock> {
     let mut parser = BlockParser::default();

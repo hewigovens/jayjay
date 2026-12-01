@@ -57,13 +57,13 @@ fn registry_string(root: HKEY, key: &str, value: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use windows_sys::Win32::System::Registry::{REG_EXPAND_SZ, RegDeleteKeyW, RegSetKeyValueW};
+
     use super::super::system_root;
     use super::*;
 
     #[test]
     fn registry_string_expands_a_value_longer_than_its_first_buffer() {
-        use windows_sys::Win32::System::Registry::{REG_EXPAND_SZ, RegDeleteKeyW, RegSetKeyValueW};
-
         let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
         let key = format!(r"Software\JayJayTest-{}", std::process::id());
         let tail = "x".repeat(1500);
