@@ -18,6 +18,8 @@ use jayjay_core::{FileDiffStats, SetiGlyph};
 #[cfg(feature = "desktop")]
 use jayjay_core::JayError;
 
+use crate::lock_or_recover::LockOrRecover;
+
 #[derive(uniffi::Record)]
 pub struct SetiIcon {
     pub glyph: String,
@@ -171,18 +173,14 @@ impl ContextExpansionAttempt {
 
     fn needs_source(&self) -> bool {
         self.inner
-            .lock()
-            .ok()
-            .and_then(|attempt| {
-                attempt
-                    .as_ref()
-                    .map(diff::ContextExpansionAttempt::needs_source)
-            })
+            .lock_or_recover()
+            .as_ref()
+            .map(diff::ContextExpansionAttempt::needs_source)
             .unwrap_or(true)
     }
 
     fn run(&self, source: Option<ContextExpansionSource>) -> Option<Arc<ContextExpansionOutcome>> {
-        let attempt = self.inner.lock().ok()?.take()?;
+        let attempt = self.inner.lock_or_recover().take()?;
         let source = source.map(|source| diff::ContextExpansionSource {
             diff: source.diff,
             old_content: Arc::from(source.old_content),
@@ -216,7 +214,7 @@ impl ContextExpansionSession {
         basis: String,
         request: diff::ContextExpansionRequest,
     ) -> Option<Arc<ContextExpansionAttempt>> {
-        let attempt = self.inner.lock().ok()?.begin(&basis, request)?;
+        let attempt = self.inner.lock_or_recover().begin(&basis, request)?;
         Some(Arc::new(ContextExpansionAttempt {
             generation: attempt.generation(),
             inner: Mutex::new(Some(attempt)),
@@ -228,25 +226,19 @@ impl ContextExpansionSession {
         basis: String,
         outcome: Arc<ContextExpansionOutcome>,
     ) -> diff::ContextExpansionFinish {
-        let Ok(mut session) = self.inner.lock() else {
-            return diff::ContextExpansionFinish::Discarded;
-        };
-        let Some(outcome) = outcome.inner.lock().ok().and_then(|mut slot| slot.take()) else {
+        let mut session = self.inner.lock_or_recover();
+        let Some(outcome) = outcome.inner.lock_or_recover().take() else {
             return diff::ContextExpansionFinish::Discarded;
         };
         session.finish(&basis, outcome)
     }
 
     fn is_current(&self, basis: String, generation: u64) -> bool {
-        self.inner
-            .lock()
-            .is_ok_and(|session| session.is_current(&basis, generation))
+        self.inner.lock_or_recover().is_current(&basis, generation)
     }
 
     fn reset(&self) {
-        if let Ok(mut session) = self.inner.lock() {
-            session.reset();
-        }
+        self.inner.lock_or_recover().reset();
     }
 }
 
@@ -291,13 +283,15 @@ fn diff_display_lines(lines: Vec<DiffLine>) -> Vec<DiffLine> {
 }
 
 #[uniffi::export]
-fn compute_file_diff(
+pub(crate) fn compute_file_diff(
     path: String,
     old_content: String,
     new_content: String,
     ignore_whitespace: bool,
 ) -> FileDiff {
-    diff::compute_file_diff(&path, &old_content, &new_content, ignore_whitespace)
+    let mut diff = diff::compute_file_diff(&path, &old_content, &new_content, ignore_whitespace);
+    diff.detect_moves(&old_content, &new_content);
+    diff
 }
 
 #[uniffi::export]

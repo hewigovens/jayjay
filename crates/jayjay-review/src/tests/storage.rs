@@ -1,5 +1,5 @@
 use std::process::Command;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use super::*;
 use crate::store::key;
@@ -59,6 +59,32 @@ fn refresh_if_stale_picks_up_external_writes_and_skips_when_unchanged() {
     long_lived.refresh_if_stale();
     assert!(long_lived.is_reviewed("c1", "b.txt", "id-v1"));
     assert!(long_lived.is_reviewed("c1", "a.txt", "id-v1"));
+}
+
+#[test]
+fn refresh_if_stale_detects_same_length_rewrite_within_one_timestamp_tick() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("review_store.json");
+    let mut writer = ReviewStore::load_from(path.clone());
+    writer.mark_reviewed("c1", "a.txt", "id-v1");
+    // A future mtime never settles, standing in for a stamp read in the same tick as the write.
+    let tick = SystemTime::now() + Duration::from_secs(3600);
+    let pin_mtime = || {
+        let file = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
+        file.set_modified(tick).unwrap();
+    };
+    pin_mtime();
+    let mut reader = ReviewStore::load_from(path.clone());
+
+    let rewritten = std::fs::read_to_string(&path)
+        .unwrap()
+        .replace("a.txt", "b.txt");
+    std::fs::write(&path, rewritten).unwrap();
+    pin_mtime();
+
+    reader.refresh_if_stale();
+    assert!(reader.is_reviewed("c1", "b.txt", "id-v1"));
+    assert!(!reader.is_reviewed("c1", "a.txt", "id-v1"));
 }
 
 #[test]

@@ -74,7 +74,7 @@ A target is a string (an accessibility identifier from `AID` in `shell/mac/Sourc
 
 ## Writing a Scene
 
-1. Write the steps you know, then play them without capture and leave the app open: `video/.build/release/director record --keep-open --no-capture <scene>.json`.
+1. Build `director` once (`swift build -c release --package-path video --product director`, or `just shell::record`), then write the steps you know and play them without capture leaving the app open: `video/.build/release/director record --keep-open --no-capture <scene>.json`.
 2. `video/.build/release/director inspect` prints the open app's elements with role, identifier, text, and frame.
 3. Add steps and repeat; record for real once the scene plays through.
 

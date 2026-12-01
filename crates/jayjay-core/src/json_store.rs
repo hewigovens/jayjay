@@ -1,21 +1,9 @@
 use std::fs;
-use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 
-use jayjay_primitives::AppDirs;
+use jayjay_primitives::{AppDirs, ContentsFingerprint};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-struct ContentsFingerprint(u64);
-
-impl ContentsFingerprint {
-    fn from_contents(contents: &[u8]) -> Self {
-        let mut hasher = DefaultHasher::new();
-        contents.hash(&mut hasher);
-        Self(hasher.finish())
-    }
-}
 
 /// A shared JSON document that reparses only when its contents changed and rereads before every atomic update, so separate JayJay processes keep each other's changes.
 pub(crate) struct JsonStore<T> {
@@ -98,7 +86,7 @@ impl<T: Clone + Default + Serialize + DeserializeOwned> JsonStore<T> {
                 return;
             }
         };
-        let fingerprint = contents.as_deref().map(ContentsFingerprint::from_contents);
+        let fingerprint = contents.as_deref().map(ContentsFingerprint::of);
         if !force && fingerprint == self.loaded_fingerprint {
             return;
         }
@@ -117,7 +105,7 @@ impl<T: Clone + Default + Serialize + DeserializeOwned> JsonStore<T> {
             .map_err(std::io::Error::from)
             .and_then(|contents| {
                 crate::write_atomically(path, &contents)?;
-                Ok(ContentsFingerprint::from_contents(&contents))
+                Ok(ContentsFingerprint::of(&contents))
             });
         match written {
             Ok(fingerprint) => {

@@ -1,6 +1,6 @@
 # Agent skills
 
-Skills for coding agents working alongside JayJay, in the [Agent Skills](https://agentskills.io) format.
+Skills for coding agents working alongside JayJay, in the [Agent Skills](https://agentskills.io) format. (This directory holds the user-facing skill embedded into the app binary; repository-contributor workflow skills live in `.agents/skills/`.)
 
 - [`jayjay`](jayjay/SKILL.md): read and resolve JayJay review notes, pre-mark straightforward files, leave notes for critical risks, and set JayJay up as jj's diff and merge tool.
 

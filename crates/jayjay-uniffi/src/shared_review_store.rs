@@ -9,6 +9,8 @@ use jayjay_primitives::{
 };
 use jayjay_review::{ReviewFileMarks, ReviewStore};
 
+use crate::lock_or_recover::LockOrRecover;
+
 #[derive(uniffi::Record)]
 pub struct ReviewFileQuery {
     pub path: String,
@@ -24,9 +26,7 @@ pub struct SharedReviewStore {
 
 impl SharedReviewStore {
     fn store(&self) -> MutexGuard<'_, ReviewStore> {
-        self.store
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.store.lock_or_recover()
     }
 
     fn fresh(&self) -> MutexGuard<'_, ReviewStore> {

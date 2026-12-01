@@ -33,4 +33,7 @@ shell/mac/Resources/JayJayHelpBook/Contents/Resources/help-icon.png
 !.agents/
 !.claude/
 .claude/settings.local.json
+.claude/worktrees/
+.codex/
+.delta/
 /shell/mac/JayJay.provisionprofile

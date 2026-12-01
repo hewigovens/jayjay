@@ -27,6 +27,7 @@ mod fonts;
 mod forge;
 mod fuzzy;
 mod l10n;
+mod lock_or_recover;
 #[cfg(feature = "desktop")]
 mod log_file;
 mod markdown;

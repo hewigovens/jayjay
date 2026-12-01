@@ -56,7 +56,7 @@ New features need focused unit coverage and UI flow coverage when behavior reach
 
 ## Pull requests
 
-Before publishing code changes, do the two cleanup rounds from [AGENTS.md](AGENTS.md) (dedupe, simplify, delete what the change left dead), then run `jj fix`, the tests relevant to your change, and `just lint`. For documentation-only changes, check the diff, local links, and command references; build the app only when verifying runtime presentation or bundled content. Write the change description as a concise summary, a blank line, and a body explaining what changed and why.
+Before publishing code changes, do the two cleanup rounds from [AGENTS.md](AGENTS.md) (dedupe, simplify, delete what the change left dead), then run the tests relevant to your change and `just lint` (after `web/` edits, `npm run format` first). For documentation-only changes, check the diff, local links, and command references; build the app only when verifying runtime presentation or bundled content. Write the change description as a concise summary, a blank line, and a body explaining what changed and why.
 
 Publish changes by pushing a jj bookmark. See the [pull request workflow](agents/pull-requests.md) for creating, updating, stacking, and landing GitHub pull requests.
 

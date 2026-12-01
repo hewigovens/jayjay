@@ -36,6 +36,7 @@ repository = [
     "dep:apple-native-keyring-store",
     "dep:security-framework",
     "dep:windows-native-keyring-store",
+    "dep:windows-sys",
     "dep:zbus-secret-service-keyring-store",
     "dep:libc",
     "dep:socket2",
@@ -112,7 +113,7 @@ zbus-secret-service-keyring-store = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.dependencies]
 windows-native-keyring-store = { workspace = true, optional = true }
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Console", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61.2", optional = true, features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Console", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
 
 [[bench]]
 name = "profile_refresh"

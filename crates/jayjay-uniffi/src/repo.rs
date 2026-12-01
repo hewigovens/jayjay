@@ -1053,10 +1053,7 @@ impl JayJayRepo {
         new_content: String,
         ignore_whitespace: bool,
     ) -> FileDiff {
-        let mut diff =
-            diff::compute_file_diff(&path, &old_content, &new_content, ignore_whitespace);
-        diff.detect_moves(&old_content, &new_content);
-        diff
+        crate::diff::compute_file_diff(path, old_content, new_content, ignore_whitespace)
     }
 
     fn compute_native_diff_full(

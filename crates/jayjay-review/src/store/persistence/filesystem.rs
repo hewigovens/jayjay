@@ -2,29 +2,49 @@ use std::fs::{self, File, OpenOptions};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
-use jayjay_primitives::AppDirs;
+use jayjay_primitives::{AppDirs, ContentsFingerprint};
 
 use super::super::models::StoredReviews;
 use super::super::persist::ReviewStore;
 
-/// (mtime, len) of the store file when its contents were loaded; a differing stamp means another process wrote since.
+/// (mtime, len) of the store file when its contents were loaded; a differing stamp means another process wrote since, and an equal one proves nothing until it is `settled`.
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct FileStamp {
     mtime: SystemTime,
     len: u64,
+    settled: bool,
+}
+
+impl FileStamp {
+    // File timestamps tick as coarsely as ~16 ms, so a stamp read sooner than this after the mtime cannot rule out a later rewrite in the same tick.
+    const SETTLE: Duration = Duration::from_millis(100);
+
+    fn read(path: &Path) -> Option<Self> {
+        let now = SystemTime::now();
+        let meta = fs::metadata(path).ok()?;
+        let mtime = meta.modified().ok()?;
+        Some(Self {
+            mtime,
+            len: meta.len(),
+            settled: now
+                .duration_since(mtime)
+                .is_ok_and(|age| age >= Self::SETTLE),
+        })
+    }
 }
 
 enum StoredFile {
     Missing,
-    Parsed(StoredReviews),
+    Parsed(StoredReviews, ContentsFingerprint),
     Corrupt(serde_json::Error),
 }
 
 pub(crate) struct Persistence {
     save_path: Option<PathBuf>,
     loaded_stamp: Option<FileStamp>,
+    loaded_fingerprint: Option<ContentsFingerprint>,
 }
 
 impl Persistence {
@@ -32,6 +52,7 @@ impl Persistence {
         Self {
             save_path: None,
             loaded_stamp: None,
+            loaded_fingerprint: None,
         }
     }
 
@@ -39,10 +60,10 @@ impl Persistence {
         self.save_path.is_some()
     }
 
-    fn at_path(save_path: PathBuf, loaded_stamp: Option<FileStamp>) -> Self {
+    fn at_path(save_path: PathBuf) -> Self {
         Self {
             save_path: Some(save_path),
-            loaded_stamp,
+            ..Self::in_memory()
         }
     }
 }
@@ -61,7 +82,7 @@ impl ReviewStore {
             Err(error) => {
                 eprintln!("[review_store] load: {error}");
                 let mut store = Self::in_memory();
-                store.persistence = Persistence::at_path(path, None);
+                store.persistence = Persistence::at_path(path);
                 store
             }
         }
@@ -75,7 +96,7 @@ impl ReviewStore {
 
     pub fn try_load_from(path: PathBuf) -> io::Result<Self> {
         let mut store = Self::in_memory();
-        store.persistence = Persistence::at_path(path.clone(), None);
+        store.persistence = Persistence::at_path(path.clone());
         store.reload()?;
         Ok(store)
     }
@@ -85,12 +106,13 @@ impl ReviewStore {
         let Some(path) = self.persistence.save_path.clone() else {
             return Ok(());
         };
-        let stamp = Self::stamp(&path);
+        let stamp = FileStamp::read(&path);
         match Self::read_path(&path)? {
             StoredFile::Missing => {}
-            StoredFile::Parsed(state) => {
+            StoredFile::Parsed(state, fingerprint) => {
                 self.state = state;
                 self.persistence.loaded_stamp = stamp;
+                self.persistence.loaded_fingerprint = Some(fingerprint);
             }
             StoredFile::Corrupt(_) => {
                 self.begin_mutation()?;
@@ -118,8 +140,13 @@ impl ReviewStore {
             .open(path.with_extension("json.lock"))?;
         lock.lock()?;
         match Self::read_path(&path)? {
-            StoredFile::Missing => {}
-            StoredFile::Parsed(state) => self.state = state,
+            StoredFile::Missing => {
+                self.persistence.loaded_fingerprint = None;
+            }
+            StoredFile::Parsed(state, fingerprint) => {
+                self.state = state;
+                self.persistence.loaded_fingerprint = Some(fingerprint);
+            }
             StoredFile::Corrupt(error) => {
                 let bad = path.with_extension("json.corrupt");
                 eprintln!(
@@ -129,32 +156,25 @@ impl ReviewStore {
                 );
                 fs::rename(&path, bad)?;
                 self.state = StoredReviews::default();
+                self.persistence.loaded_fingerprint = None;
             }
         }
-        self.persistence.loaded_stamp = Self::stamp(&path);
+        self.persistence.loaded_stamp = FileStamp::read(&path);
         Ok(Some(lock))
     }
 
-    fn stamp(path: &Path) -> Option<FileStamp> {
-        let meta = fs::metadata(path).ok()?;
-        Some(FileStamp {
-            mtime: meta.modified().ok()?,
-            len: meta.len(),
-        })
-    }
-
     fn read_path(path: &Path) -> io::Result<StoredFile> {
-        let text = match fs::read_to_string(path) {
-            Ok(text) => text,
+        let bytes = match fs::read(path) {
+            Ok(bytes) => bytes,
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
                 return Ok(StoredFile::Missing);
             }
             Err(error) => return Err(error),
         };
-        Ok(match serde_json::from_str::<StoredReviews>(&text) {
+        Ok(match serde_json::from_slice::<StoredReviews>(&bytes) {
             Ok(mut state) => {
                 state.extra.remove("review_baselines");
-                StoredFile::Parsed(state)
+                StoredFile::Parsed(state, ContentsFingerprint::of(&bytes))
             }
             Err(error) => StoredFile::Corrupt(error),
         })
@@ -166,16 +186,25 @@ impl ReviewStore {
         }
     }
 
-    /// Cheap staleness check for read/render paths; mutations still refresh unconditionally.
+    /// Staleness check for read/render paths: one stat while the settled stamp matches, a content comparison otherwise; mutations still refresh unconditionally.
     pub fn refresh_if_stale(&mut self) {
         let Some(path) = self.persistence.save_path.clone() else {
             return;
         };
-        let current = Self::stamp(&path);
-        if current.is_none() || current == self.persistence.loaded_stamp {
+        let Some(stamp) = FileStamp::read(&path) else {
+            return;
+        };
+        if stamp.settled && self.persistence.loaded_stamp == Some(stamp) {
             return;
         }
-        self.refresh_from_disk();
+        let unchanged = fs::read(&path).is_ok_and(|bytes| {
+            self.persistence.loaded_fingerprint == Some(ContentsFingerprint::of(&bytes))
+        });
+        if unchanged {
+            self.persistence.loaded_stamp = Some(stamp);
+        } else {
+            self.refresh_from_disk();
+        }
     }
 
     /// Canonical on-disk path shared by every shell.
@@ -192,19 +221,21 @@ impl ReviewStore {
         let Some(path) = self.persistence.save_path.clone() else {
             return Ok(());
         };
-        self.write_to(&path)?;
-        self.persistence.loaded_stamp = Self::stamp(&path);
+        let fingerprint = self.write_to(&path)?;
+        self.persistence.loaded_stamp = FileStamp::read(&path);
+        self.persistence.loaded_fingerprint = Some(fingerprint);
         Ok(())
     }
 
     /// Persist atomically with a unique sibling temp file so concurrent writers cannot observe or rename a half-written store.
-    pub(crate) fn write_to(&self, path: &Path) -> std::io::Result<()> {
+    pub(crate) fn write_to(&self, path: &Path) -> std::io::Result<ContentsFingerprint> {
         static WRITE_SEQ: AtomicU64 = AtomicU64::new(0);
 
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
         let text = serde_json::to_string(&self.state)?;
+        let fingerprint = ContentsFingerprint::of(text.as_bytes());
         let tmp = path.with_extension(format!(
             "json.tmp.{}.{}",
             std::process::id(),
@@ -216,6 +247,7 @@ impl ReviewStore {
         }
         fs::rename(&tmp, path).inspect_err(|_| {
             let _ = fs::remove_file(&tmp);
-        })
+        })?;
+        Ok(fingerprint)
     }
 }

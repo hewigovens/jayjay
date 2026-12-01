@@ -8,7 +8,7 @@ Load this file before changing SwiftUI file layout, view-model structure, diff r
 shell/mac/
 ├── Sources/JayJay/
 │   ├── App/            JayJayApp, AppDelegate, CLIInstaller, SparkleUpdater, LaunchArguments,
-│   │                   AppInfoCommands, HelpCommands; Config/, Watcher/, Window/
+│   │                   AppInfoCommands, HelpCommands; Config/, Scripting/, Watcher/, Window/
 │   ├── Repo/           RepoWindow, RepoMenuHandler, ActivePane, RepoPresentation, RepoToast,
 │   │   │               CommitBox, UndoView
 │   │   ├── ContentView/    RepoContentView (+Sidebar, +StatusBar, +Toolbar, +CommandPalette,
@@ -17,19 +17,28 @@ shell/mac/
 │   │   │                   DAGLayout, DAGGraphColumn, DAGRow (+Refs), DAGRowViewModel,
 │   │   │                   rebase and bookmark-drag models and gesture policies
 │   │   ├── Bookmarks/      BookmarkManagerView, BookmarkManagerRow, BookmarkPicker
+│   │   ├── Bisect/         Bisect panel and state
+│   │   ├── Converge/       Converge preview and apply UI
+│   │   ├── KeyboardFocus/  Pane focus and keyboard navigation
+│   │   ├── Revset/         Revset filter bar and completions
 │   │   ├── StackedPr/      StackedPrPanel (+Results), StackedPrNamer
+│   │   ├── Workspaces/     Workspace creation and management sheets
 │   │   └── ViewModel/
 │   │       ├── Core/       RepoViewModel, +Refresh, +Selection, +AsyncSupport, +WindowActivity, StatusBarSnapshot
 │   │       └── Actions/    +ChangeActions, +BookmarkActions, +FileActions, +GitActions, +Rebase,
 │   │                       +Evolog, +CommitMessage, +WorkspaceActions
 │   ├── Detail/         DetailView, ChangeDetailView (+PreviewColumn, +DiffActions, +State, +ReviewState),
-│   │   │               DetailHeader, DetailDescription, ReviewNotesSection, SplitSheet,
-│   │   │               AnnotateView, FileHistoryView
+│   │   │               DetailHeader, DetailDescription, ReviewNotesSection, SplitSheet, AnnotateView
+│   │   ├── FileHistory/    File history window and list
 │   │   ├── FileList/       FileColumn (+Actions, +Selection), FileRow, TreeFileList
 │   │   └── Evolog/         EvologView, EvologViewModel, EvologDisplay
 │   ├── Diff/           DiffSection (+Content, +ReviewActions, +NoteActions, +EditActions), DiffStore,
 │   │                   ReviewNoteSheet
 │   ├── DiffEdit/       DiffEditView, selection models
+│   ├── ExternalTool/   External diff/merge/split tool session views
+│   ├── FileEditor/     Inline file editor sheet
+│   ├── Flock/          Flock multi-repo workspace management
+│   ├── MergeEditor/    Three-way conflict merge editor
 │   ├── Overview/       OverviewWindow, OverviewViewModel, OverviewView, OverviewCanvas, OverviewLaneCard,
 │   │                   OverviewChangePanel (its own window; lanes and groups come from core's `overview`)
 │   ├── Onboarding/     OnboardingView, WelcomeView
@@ -37,7 +46,7 @@ shell/mac/
 │   ├── StatusBar/      StatusBarView and items
 │   └── Shared/         ReviewStore (+Notes), ChangeActions/DAGActions/BookmarkActions protocols,
 │       │               ChangeIdentity, ErrorMessages, HelpBook, HelpFeatureIndex, SheetContainer,
-│       │               CopyableRow, accessibility ids
+│       │               CopyableRow, accessibility ids; AI/, Picker/, SelectionContextMenu/, Shortcuts/
 │       └── CommandPalette/  CommandPaletteItem, CommandPalettePanel, PaletteRoot (+RawJJ),
 │                            CommandPaletteSupport
 ├── Packages/JayJayDiffUI/   AppKit diff rendering: NativeDiffView at the root, sources grouped

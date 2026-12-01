@@ -23,7 +23,7 @@ jj split <fileset> -m "summary" -m "body"
 
 ## Publish
 
-Identify the existing change to publish, its workspace, and the intended PR base. Work in that workspace and preserve the change as the publication target. For new implementation work, follow the [Feature Loop](../AGENTS.md#feature-loop) workspace recipe and fetch policy.
+Identify the existing change to publish, its workspace, and the intended PR base. Work in that workspace and preserve the change as the publication target. For new implementation work, follow the workspace recipe and fetch policy in [Version Control](version-control.md#workspace-policy).
 
 Apply the [commit and publication gates](../AGENTS.md#ready-to-commit-or-publish), including the two cleanup rounds. Select tests using [Testing](testing.md#running-tests); documentation-only changes use the documentation checks in the same policy. CI runs `swiftlint lint --strict`, so every SwiftLint warning that `just lint` prints fails the Lint Swift job; clear warnings, not just errors.
 

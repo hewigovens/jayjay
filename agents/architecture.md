@@ -21,6 +21,7 @@ Load this file before changing crate ownership, module boundaries, or cross-shel
 | `web/review` | Reusable React review UI, typed async backend contract, optional worker/IndexedDB adapter, and thin WASM bindings to `jj-diff`, `jayjay-review`, and the shared file-tree builder |
 | `web/review-host` | Browser test host for `@jayjay/review-web`: mounts the local backend on a fixture change for Playwright |
 | `web/diff` | JayJay Diff (diff.hewig.dev), the public GitHub pull request and comparison viewer: a Cloudflare Worker reads the GitHub API, the browser fetches file contents and reviews them with the local backend |
+| `infra/worker` | Rust Cloudflare Worker (`jayjay-worker`, D1 + R2) serving `/ping`, `/appcast.xml`, and `/winget/*` |
 
 Dependency direction (never invert): `primitives` is the leaf → `jj-diff` (may use `primitives`) → `jayjay-review` → `jayjay-core` → `jayjay-uniffi` / `shell/gpui`.
 `jayjay-i18n` is a leaf any crate may depend on.
@@ -77,7 +78,7 @@ Before scoping a cross-layer bug, trace the real path end to end: input or persi
 
 ## Core Modules
 
-Keep `jayjay-core` logic split by responsibility under `repo/` (one file or folder per operation family: `log`, `diff/`, `mutations`, `bookmarks`, `git/`, `working_copy`, `resolve/`, `conflicts`, `fix/`, `annotate`, `evolog`, `diffedit/`, `stacked_pr/`, `pull_requests`, `review_notes`, `undo`, `workspace`, `overview`). Top-level portable modules (`dag`, `overview` grouping, `file_tree`, `fuzzy`, `palette`, `theme`, `commit_message`) are repo-free helpers. The native-only `repositories` module owns the file-backed pin contract shared by both desktop shells, and the native-only `cli` module owns the shared app CLI dispatcher (`--version`, `config`, `review …`) that both shells adapt.
+Keep `jayjay-core` logic split by responsibility under `repo/` (one file or folder per operation family: `ai/`, `annotate`, `bisect/`, `bookmarks`, `conflicts`, `converge/`, `diff/`, `diffedit/`, `evolog`, `file_editor/`, `fix/`, `git/`, `log`, `mutations`, `overview`, `parallelize`, `pull_requests`, `resolve/`, `review_notes`, `stacked_pr/`, `tags`, `undo`, `working_copy`, `working_copy_review/`, `workspace`). Top-level portable modules (`dag`, `overview` grouping, `fuzzy`, `palette`, `theme`, `commit_message`, plus `file_tree` re-exported from `jayjay-primitives`) are repo-free helpers. The native-only `repositories` module owns the file-backed pin contract shared by both desktop shells, and the native-only `cli` module owns the shared app CLI dispatcher (`--version`, `config`, `import`, `review`, `workspace`, …) that both shells adapt.
 
 ## SSH Repository Sessions
 

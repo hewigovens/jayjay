@@ -32,14 +32,28 @@ Keep scratch output outside the workspace tree — temporary `HOME` directories,
 
 ## Workspace Policy
 
-The sibling-workspace rule and the `jj workspace add` recipe are in `AGENTS.md` (Feature Loop). Details that file leaves out:
+Implement in a **sibling jj workspace** unless the change is pure documentation. Otherwise stay in the current checkout only when you are already in a sibling created for this task, the user said to stay, or the edit is a one-line fix that does not need isolation.
+
+```bash
+jj --ignore-working-copy workspace list
+jj workspace add --name <topic> -r 'main@origin' ../<topic>
+```
+
+Make `../<topic>` the session's working root before editing. The destination is a sibling directory of the repo, named after the workspace — the same convention as JayJay's New Workspace action. Use `-r 'master@origin'` / `-r 'trunk@origin'` when that is the trunk bookmark. Do not `jj git fetch` first unless the user asked to start from latest origin.
 
 - Why a sibling: agent commands then snapshot that working copy, not the user's current `@`.
 - `git worktree`, Cursor git worktrees, and the Codex/Claude hidden-worktree pattern (`~/.codex/**`, `~/.claude/**`, or any other home-dir agent worktree) are all out; isolation belongs in a named sibling next to this repo.
 - Do not create a workspace merely to keep two edits separate inside one session — that is `jj new` / `jj split`.
 - Pin the new workspace to a specific change with `-r <rev>` when continuing existing work.
 - Sibling workspaces are not colocated (no `.git`), so `gh` cannot infer the repository there. Set `GH_REPO=hewigovens/jayjay` for `gh` commands and `just shell::publish` outside the main checkout.
-- Keep changes awaiting review in the default workspace or a registered sibling workspace. When the task's own sibling has nothing pending (empty `@`, changes in `main@origin`), run `jj workspace forget <topic>` and remove its directory without asking; otherwise forget it only when the user explicitly requests cleanup. Forgetting workspace metadata does not delete the directory, so remove it in the same step.
+- At task completion, describe the workspace's current change with `jj describe` when it has a meaningful diff. Do not use `jj commit` just to mark the task done; it creates a new empty working-copy change.
+- When the user explicitly asks for a review bookmark, point a local `review/<topic>` bookmark at the described change (`jj bookmark set review/<topic> -r @`) so a reviewer on another machine can fetch it (`jj git fetch --remote <host> --branch 'glob:review/*'`). Set it once; it follows later amends. Never push it.
+- Keep changes awaiting review in the default workspace or a registered sibling workspace; do not forget a sibling merely because the session ended. When the task's own sibling has nothing pending (empty `@`, changes in `main@origin`), run `jj workspace forget <topic>` and remove its directory and container volumes ([Testing](testing.md#gpui-tests)) without asking; otherwise forget it only when the user explicitly requests cleanup. Never remove another task's sibling. Delete a bookmark this task created once its change has landed on `main@origin`, including when squash-merged under a new commit.
+- After the last repository-fixture tests and any scratch-repository or workspace-directory removal, clean orphaned repo config (`jj config gc` has no `-y` flag in jj 0.47; `JJ_INTERACTIVE=1` lets it read the piped confirmation without a terminal; GC covers all missing paths and preserves existing repositories):
+
+```bash
+printf 'y\n' | JJ_INTERACTIVE=1 jj config gc
+```
 
 ## Workspace Build Isolation
 

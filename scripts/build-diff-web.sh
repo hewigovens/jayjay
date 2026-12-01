@@ -3,6 +3,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
+rm -rf web/review/src/wasm
 npm run themes
 cargo run --locked -p jj-diff-web --bin export-web-labels -- web/review/src/wasm/labels
 bindgen="${WASM_BINDGEN:-$root/target/web-tools/bin/wasm-bindgen}"

@@ -8,6 +8,7 @@ on:
       - "infra/worker.just"
       - "Cargo.toml"
       - "Cargo.lock"
+      - "clippy.toml"
       - ".github/workflows/worker-ci.yml"
   pull_request:
     paths:
@@ -15,6 +16,7 @@ on:
       - "infra/worker.just"
       - "Cargo.toml"
       - "Cargo.lock"
+      - "clippy.toml"
       - ".github/workflows/worker-ci.yml"
 
 permissions:
@@ -37,7 +39,7 @@ jobs:
         with:
           toolchain: stable
           targets: wasm32-unknown-unknown
-          components: rustfmt, clippy
+          components: clippy
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -51,7 +53,6 @@ jobs:
           npm install --global wrangler@4.100.0
       - name: Check Rust and migrations
         run: |
-          cargo fmt -p jayjay-worker -- --check
           cargo clippy -p jayjay-worker --locked --all-targets -- -D warnings
           cargo clippy -p jayjay-worker --locked --target wasm32-unknown-unknown -- -D warnings
           python3 scripts/verify_migrations.py
