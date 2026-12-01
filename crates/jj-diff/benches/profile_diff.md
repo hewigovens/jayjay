@@ -16,6 +16,7 @@ The first form reports p50/p95 timings and call counts per instrumented function
 - `expand`: prepare a collapsed diff, then reveal ten lines 100 times in the same region. This includes copying the growing result. The first reveal obtains shared cached highlights; later reveals reuse the session's retained highlights.
 - `wrap`: prepare a full highlighted diff, then wrap all 6,001 rows at 80 columns 100 times.
 - `sbs`: prepare the same full diff, then rebuild its 6,000 side-by-side rows and wrap them at changing widths (40 through 89 columns and back). This follows the Rust operations used by the macOS side-by-side resize handler, without Swift/UniFFI conversion or native text rendering.
+- `highlight`: syntax-highlight six small generated files (Rust, TypeScript, JSON, Markdown, Kotlin, SQL) instead of the fixed input, printing each one's first-call time, mean time over ten further calls, and throughput. It starts no profiler and is not run in CI; use the uninstrumented `cargo bench` form.
 
 Allocation counts cover Rust allocator traffic, not total process memory or native Tree-sitter allocations; capture timings and allocations in separate runs because tracking allocations affects timings. Enabling `hotpath-alloc` in another executable also requires installing the counting allocator there.
 

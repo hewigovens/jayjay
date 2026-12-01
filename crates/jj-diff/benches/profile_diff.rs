@@ -3,8 +3,8 @@ use std::time::Instant;
 
 use jj_diff::{
     ContextExpansion, DiffSpanStyle, ExpandableDiff, FileDiff, SyntaxToken,
-    build_side_by_side_rows, compute_file_diff, compute_file_diff_full, wrap_diff_lines,
-    wrap_sbs_rows,
+    build_side_by_side_rows, compute_file_diff, compute_file_diff_full, highlight_file,
+    wrap_diff_lines, wrap_sbs_rows,
 };
 
 #[cfg(feature = "hotpath-alloc")]
@@ -21,13 +21,18 @@ fn main() {
         [scenario]
             if matches!(
                 scenario.as_str(),
-                "cold" | "warm" | "edits" | "expand" | "wrap" | "sbs"
+                "cold" | "warm" | "edits" | "expand" | "wrap" | "sbs" | "highlight"
             ) =>
         {
             scenario.as_str()
         }
-        _ => panic!("usage: profile_diff [cold|warm|edits|expand|wrap|sbs]"),
+        _ => panic!("usage: profile_diff [cold|warm|edits|expand|wrap|sbs|highlight]"),
     };
+
+    if scenario == "highlight" {
+        run_highlight_bench();
+        return;
+    }
 
     let mut lines: Vec<_> = (0..6000)
         .map(|i| {
@@ -115,6 +120,73 @@ fn main() {
         _ => unreachable!(),
     }
     eprintln!("{scenario}: workload elapsed {:?}", started.elapsed());
+}
+
+fn run_highlight_bench() {
+    let cases = [
+        (
+            "sample.rs",
+            "pub fn compute(value: u32) -> u32 {\n    let doubled = value * 2;\n    // keep comment\n    doubled + 1\n}\n"
+                .repeat(200),
+        ),
+        (
+            "sample.ts",
+            "export function greet(name: string, count: number): string {\n  // note\n  return `${name}: ${count + 1}`;\n}\n"
+                .repeat(200),
+        ),
+        (
+            "sample.json",
+            format!(
+                "{{\n{}\n  \"end\": true\n}}\n",
+                (0..400)
+                    .map(|i| format!("  \"key_{i}\": {{ \"count\": {i}, \"ok\": true }},"))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            ),
+        ),
+        (
+            "README.md",
+            "# Heading\n\nRead **carefully** and run `jj st`.\n\n```rs\nfn demo(x: i32) -> i32 { x + 1 }\n```\n\n"
+                .repeat(120),
+        ),
+        (
+            "Main.kt",
+            "class Greeter(val name: String) {\n    // note\n    fun greet(n: Int): String = \"Hello $name #$n\"\n}\n"
+                .repeat(200),
+        ),
+        (
+            "query.sql",
+            "-- note\nSELECT u.id, u.name FROM users u WHERE u.active = TRUE AND u.score > 10;\n"
+                .repeat(200),
+        ),
+    ];
+
+    for (path, source) in &cases {
+        let cold_start = Instant::now();
+        let cold = highlight_file(path, source);
+        let cold_elapsed = cold_start.elapsed();
+        assert!(
+            cold.iter()
+                .flatten()
+                .any(|span| span.token != SyntaxToken::Plain),
+            "{path} produced no syntax tokens"
+        );
+
+        let iters = 10u32;
+        let warm_start = Instant::now();
+        for _ in 0..iters {
+            black_box(highlight_file(path, source));
+        }
+        let warm_per_file = warm_start.elapsed() / iters;
+        let mb_per_s = (source.len() as f64 / (1024.0 * 1024.0)) / warm_per_file.as_secs_f64();
+        eprintln!(
+            "{path:<12} {:>6} B | cold {:>7.2} ms | warm {:>7.2} ms | {:>6.2} MB/s",
+            source.len(),
+            cold_elapsed.as_secs_f64() * 1000.0,
+            warm_per_file.as_secs_f64() * 1000.0,
+            mb_per_s,
+        );
+    }
 }
 
 fn check_diff(diff: &FileDiff, edited_lines: usize) {
