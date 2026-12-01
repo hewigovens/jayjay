@@ -232,8 +232,11 @@ fn symlinked_directories_are_not_followed() {
     let (tx, rx) = flume::unbounded::<FsEvent>();
     let filter: IsRelevantWcChange = Arc::new(|_| true);
     let _watcher = RepoFsWatcher::new(&fixture.path, tx, filter).expect("start watcher");
-    std::thread::sleep(Duration::from_millis(500));
-    while rx.try_recv().is_ok() {}
+    // FSEvents reports the fixture's own writes late, and the debounce replays held events up to WC_DEBOUNCE after that.
+    while rx
+        .recv_timeout(WC_DEBOUNCE + Duration::from_millis(500))
+        .is_ok()
+    {}
 
     std::fs::write(outside.join("file.txt"), "outside").expect("write through link target");
     let seen: Vec<FsEvent> =
