@@ -46,14 +46,19 @@ pub enum SyntaxToken {
     Operator,
     Punctuation,
     Attribute,
+    Constant,
+    Property,
+    Escape,
+    Section,
+    Tag,
 }
 
 // Tree-sitter returns indices into this list, so names and tokens must stay aligned.
 const HIGHLIGHTS: &[(&str, SyntaxToken)] = &[
     ("attribute", SyntaxToken::Attribute),
     ("comment", SyntaxToken::Comment),
-    ("constant", SyntaxToken::Number),
-    ("constant.builtin", SyntaxToken::Number),
+    ("constant", SyntaxToken::Constant),
+    ("constant.builtin", SyntaxToken::Constant),
     ("constructor", SyntaxToken::Type),
     ("function", SyntaxToken::Function),
     ("function.builtin", SyntaxToken::Function),
@@ -62,7 +67,7 @@ const HIGHLIGHTS: &[(&str, SyntaxToken)] = &[
     ("keyword", SyntaxToken::Keyword),
     ("number", SyntaxToken::Number),
     ("operator", SyntaxToken::Operator),
-    ("property", SyntaxToken::Variable),
+    ("property", SyntaxToken::Property),
     ("punctuation", SyntaxToken::Punctuation),
     ("punctuation.bracket", SyntaxToken::Punctuation),
     ("punctuation.delimiter", SyntaxToken::Punctuation),
@@ -73,7 +78,7 @@ const HIGHLIGHTS: &[(&str, SyntaxToken)] = &[
     ("variable", SyntaxToken::Variable),
     ("variable.builtin", SyntaxToken::Variable),
     ("variable.parameter", SyntaxToken::Variable),
-    ("boolean", SyntaxToken::Number),
+    ("boolean", SyntaxToken::Constant),
     ("character", SyntaxToken::StringLit),
     ("conditional", SyntaxToken::Keyword),
     ("exception", SyntaxToken::Keyword),
@@ -87,21 +92,23 @@ const HIGHLIGHTS: &[(&str, SyntaxToken)] = &[
     ("parameter", SyntaxToken::Variable),
     ("punctuation.special", SyntaxToken::Punctuation),
     ("repeat", SyntaxToken::Keyword),
-    ("string.escape", SyntaxToken::StringLit),
-    ("string.regex", SyntaxToken::StringLit),
+    ("string.escape", SyntaxToken::Escape),
+    ("string.regex", SyntaxToken::Escape),
     ("module", SyntaxToken::Type),
     ("module.builtin", SyntaxToken::Type),
-    ("property.definition", SyntaxToken::Variable),
-    ("tag", SyntaxToken::Type),
+    ("property.definition", SyntaxToken::Property),
+    ("tag", SyntaxToken::Tag),
     ("text.emphasis", SyntaxToken::Attribute),
     ("text.literal", SyntaxToken::StringLit),
     ("text.reference", SyntaxToken::Attribute),
     ("text.strong", SyntaxToken::Keyword),
-    ("text.title", SyntaxToken::Type),
+    ("text.title", SyntaxToken::Section),
     ("text.uri", SyntaxToken::StringLit),
     ("tag.attribute", SyntaxToken::Attribute),
-    ("field", SyntaxToken::Variable),
+    ("field", SyntaxToken::Property),
     ("method", SyntaxToken::Function),
+    ("markup.heading", SyntaxToken::Section),
+    ("constant.character.escape", SyntaxToken::Escape),
 ];
 
 #[cfg(any(feature = "syntax", target_family = "wasm"))]
@@ -301,9 +308,11 @@ languages! {
     "lang-lua": "lua" => tree_sitter_lua::LANGUAGE, tree_sitter_lua::HIGHLIGHTS_QUERY;
     "lang-dart": "dart" => bundled::DART, bundled::DART_QUERY;
     "lang-dockerfile": "dockerfile" from "containerfile" => bundled::DOCKERFILE, bundled::DOCKERFILE_QUERY;
+    "lang-hcl": "hcl" => bundled::HCL, bundled::HCL_QUERY;
     "lang-just": "just" => bundled::JUST, bundled::JUST_QUERY;
     "lang-proto": "proto" => bundled::PROTO, bundled::PROTO_QUERY;
     "lang-r": "r" => bundled::R, bundled::R_QUERY;
+    "lang-scala": "scala" => bundled::SCALA, bundled::SCALA_QUERY;
 }
 
 /// The extension decides; a file it does not place is read by its shebang.
@@ -492,9 +501,11 @@ fn language_for_path(path: &str) -> &'static str {
         "mk" | "mak" => "make",
         "dart" => "dart",
         "dockerfile" | "containerfile" => "dockerfile",
+        "hcl" | "tf" | "tfvars" | "tofu" => "hcl",
         "just" | "justfile" => "just",
         "proto" => "proto",
         "r" => "r",
+        "scala" | "sc" | "sbt" => "scala",
         _ => "plaintext",
     }
 }

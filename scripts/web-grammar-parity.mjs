@@ -53,6 +53,10 @@ const samples = {
   justfile: '# note\nset shell := ["bash", "-c"]\nbuild:\n  cargo build\n',
   "api.proto": '// note\nsyntax = "proto3";\nmessage User { string name = 1; }\n',
   "analysis.R": '# note\nscore <- function(x) if (x > 0) "up" else "down"\n',
+  "main.tf":
+    '# note\nresource "aws_s3_bucket" "logs" {\n  bucket = "jayjay-logs"\n  enabled = true\n}\n',
+  "Main.scala":
+    '// note\nobject Greeter {\n  def greet(name: String): String = "Hello"\n}\n',
 };
 
 const native = JSON.parse(

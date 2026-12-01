@@ -28,10 +28,10 @@ struct WireTests {
     }
 
     @Test func everyTokenTheReviewSendsKeepsItsKind() throws {
-        let names = ["Plain", "Keyword", "StringLit", "Comment", "Number", "Type", "Function", "Variable", "Operator", "Punctuation", "Attribute", "Later"]
+        let names = ["Plain", "Keyword", "StringLit", "Comment", "Number", "Type", "Function", "Variable", "Operator", "Punctuation", "Attribute", "Constant", "Property", "Escape", "Section", "Tag", "Later"]
         let json = "[" + names.map { #"{"text":"","token":"\#($0)"}"# }.joined(separator: ",") + "]"
         let tokens = try JSONDecoder().decode([RenderedDiff.Span].self, from: Data(json.utf8)).map(\.token)
-        #expect(tokens == [.plain, .keyword, .stringLit, .comment, .number, .type, .function, .variable, .operator, .punctuation, .attribute, nil])
+        #expect(tokens == [.plain, .keyword, .stringLit, .comment, .number, .type, .function, .variable, .operator, .punctuation, .attribute, .constant, .property, .escape, .section, .tag, nil])
     }
 
     @Test func actionsEncodeAsReviewWebSpellsThem() throws {

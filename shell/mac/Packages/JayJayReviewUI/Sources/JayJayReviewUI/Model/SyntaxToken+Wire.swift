@@ -15,6 +15,11 @@ extension SyntaxToken {
             case "operator": self = .operator
             case "punctuation": self = .punctuation
             case "attribute": self = .attribute
+            case "constant": self = .constant
+            case "property": self = .property
+            case "escape": self = .escape
+            case "section": self = .section
+            case "tag": self = .tag
             default: return nil
         }
     }

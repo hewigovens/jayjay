@@ -356,3 +356,33 @@ test("one list unfolds a collapsed file to show a located note and keeps a draft
   await ready(page);
   await expect(draft).toHaveValue("Keep this draft");
 });
+
+test("a moved block's badge jumps to where its lines went", async ({ page }) => {
+  const block = "fn helper(x: i32) -> i32 {\n    let doubled = x * 2;\n    doubled + 1\n}\n";
+  const filler = Array.from({ length: 6 }, (_, i) => `fn keep_${i}() -> i32 { ${i} }\n`).join("");
+  await page.goto("/");
+  await ready(page);
+  await page.getByLabel("Import change", { exact: true }).setInputFiles({
+    name: "change.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        schemaVersion: 1,
+        repositoryId: "test/repository",
+        changeId: "stable-change",
+        title: "Moved",
+        files: [
+          {
+            path: "moved.rs",
+            reviewIdentity: "1",
+            before: `${block}\n${filler}`,
+            after: `${filler}\n${block}`,
+          },
+        ],
+      }),
+    ),
+  });
+  await ready(page);
+  await page.locator(".jj-moved-badge", { hasText: "→ L8" }).click();
+  await expect(page.locator('.jj-diff-cell[data-side="new"][data-line="8"]')).toBeFocused();
+});

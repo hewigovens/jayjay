@@ -98,6 +98,10 @@ fn catalog_color_themes_have_unique_ids_names_and_meet_contrast_thresholds() {
                 ("string", c.tok_string, bg, token_min),
                 ("number", c.tok_number, bg, token_min),
                 ("type", c.tok_type, bg, token_min),
+                ("constant", c.tok_constant, bg, token_min),
+                ("property", c.tok_property, bg, token_min),
+                ("escape", c.tok_escape, bg, token_min),
+                ("tag", c.tok_tag, bg, token_min),
                 ("comment", c.tok_comment, bg, comment_min),
             ]);
         }

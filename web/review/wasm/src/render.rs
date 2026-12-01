@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use jj_diff::{DiffSide, DiffSpan, DiffSpanStyle, RowSide};
+use jj_diff::{DiffSide, DiffSpan, DiffSpanStyle, MovedRow, RowSide};
 use serde_json::{Value, json};
 
 pub(super) fn diff(
@@ -16,7 +16,8 @@ pub(super) fn diff(
     } else {
         jj_diff::compute_file_diff
     };
-    let diff = compute(path, before, after, ignore_whitespace);
+    let mut diff = compute(path, before, after, ignore_whitespace);
+    diff.detect_moves(before, after);
     let display = jj_diff::build_diff_display_lines(&diff.lines);
     let groups = jj_diff::change_groups(&display);
     let mut group_by_line = HashMap::new();
@@ -56,6 +57,7 @@ pub(super) fn diff(
                     "style": style(line.style),
                     "spans": spans(&line.spans),
                     "noEofNewline": line.no_eof_newline,
+                    "moved": moved(line.moved),
                     "anchor": jj_diff::anchor_side_and_number(line).map(|(side, number)| anchor(side, number, &group_by_line)),
                 }], "fullWidth": false})
             })
@@ -83,7 +85,17 @@ fn side(side: &RowSide, eof_line: Option<&str>, groups: &HashMap<(DiffSide, u32)
         "style": style(side.style),
         "spans": spans(&side.spans),
         "noEofNewline": eof_line == Some(side.line_no.as_str()),
+        "moved": moved(side.moved),
         "anchor": source.zip(side.line_no.parse::<u32>().ok()).map(|(source, number)| anchor(source, number, groups)),
+    })
+}
+
+fn moved(moved: Option<MovedRow>) -> Option<Value> {
+    moved.map(|row| {
+        json!({
+            "counterpartLine": row.counterpart_line,
+            "startsBlock": row.starts_block,
+        })
     })
 }
 
@@ -159,5 +171,34 @@ mod tests {
                 .iter()
                 .all(|anchor| anchor["side"] == "old" && !anchor["group"].is_null())
         );
+    }
+
+    #[test]
+    fn moved_blocks_survive_the_browser_boundary_in_unified_and_split_views() {
+        let block = "fn helper(x: i32) -> i32 {\n    let doubled = x * 2;\n    doubled + 1\n}\n";
+        let filler = (0..6)
+            .map(|i| format!("fn keep_{i}() -> i32 {{ {i} }}\n"))
+            .collect::<String>();
+        let before = format!("{block}\n{filler}");
+        let after = format!("{filler}\n{block}");
+        for split in [false, true] {
+            let view = diff("moved.rs", &before, &after, false, false, split);
+            let moved_starts: Vec<_> = view["rows"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .flat_map(|row| row["cells"].as_array().unwrap())
+                .filter(|cell| cell["moved"]["startsBlock"] == true)
+                .map(|cell| {
+                    (
+                        cell["style"].as_str().unwrap().to_owned(),
+                        cell["moved"]["counterpartLine"].as_u64().unwrap(),
+                    )
+                })
+                .collect();
+            assert_eq!(moved_starts.len(), 2, "split={split}: {moved_starts:?}");
+            assert!(moved_starts.iter().any(|(style, _)| style == "removed"));
+            assert!(moved_starts.iter().any(|(style, _)| style == "added"));
+        }
     }
 }

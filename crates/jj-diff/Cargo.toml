@@ -29,6 +29,7 @@ all-languages = [
     "lang-fish",
     "lang-fluent",
     "lang-go",
+    "lang-hcl",
     "lang-html",
     "lang-ini",
     "lang-java",
@@ -47,6 +48,7 @@ all-languages = [
     "lang-r",
     "lang-ruby",
     "lang-rust",
+    "lang-scala",
     "lang-solidity",
     "lang-sql",
     "lang-swift",
@@ -68,6 +70,7 @@ lang-dockerfile = ["wasm-grammars"]
 lang-fish = ["dep:tree-sitter-fish", "syntax"]
 lang-fluent = ["dep:tree-sitter-fluent", "syntax"]
 lang-go = ["dep:tree-sitter-go", "syntax"]
+lang-hcl = ["wasm-grammars"]
 lang-html = ["dep:tree-sitter-html", "syntax"]
 lang-ini = ["dep:tree-sitter-ini", "syntax"]
 lang-java = ["dep:tree-sitter-java", "syntax"]
@@ -86,6 +89,7 @@ lang-python = ["dep:tree-sitter-python", "syntax"]
 lang-r = ["wasm-grammars"]
 lang-ruby = ["wasm-grammars"]
 lang-rust = ["dep:tree-sitter-rust", "syntax"]
+lang-scala = ["wasm-grammars"]
 lang-solidity = ["dep:tree-sitter-solidity", "syntax"]
 lang-sql = ["wasm-grammars"]
 lang-swift = ["dep:tree-sitter-swift", "syntax"]
@@ -123,6 +127,8 @@ tree-sitter-containerfile = { workspace = true }
 tree-sitter-dart = { workspace = true }
 tree-sitter-proto = { workspace = true }
 tree-sitter-r = { workspace = true }
+tree-sitter-hcl = { workspace = true }
+tree-sitter-scala = { workspace = true }
 
 # The web build links grammars into its engine at run time instead.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
@@ -157,6 +163,10 @@ tree-sitter-fluent = { workspace = true, optional = true }
 tree-sitter = { workspace = true, features = ["wasm"], optional = true }
 wasmtime = { workspace = true, optional = true }
 flate2 = { workspace = true, optional = true }
+
+# std's Instant panics on wasm32-unknown-unknown.
+[target.'cfg(target_family = "wasm")'.dependencies]
+web-time = { workspace = true }
 
 [lints]
 workspace = true

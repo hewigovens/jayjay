@@ -8,7 +8,7 @@ const files = {
     'export function App() {\n  return <main className="app">{1}</main>;\n}\n',
     "Keyword",
   ],
-  "README.md": ["# Title\n\nSome *emphasis* and `code`.\n", "Type"],
+  "README.md": ["# Title\n\nSome *emphasis* and `code`.\n", "Section"],
   "app/Main.kt": [
     'fun main() {\n    val greeting = "hello"\n    println(greeting)\n}\n',
     "Keyword",
@@ -147,7 +147,7 @@ for (const [served, response] of [
     await open(page, "src/greeting.rs");
     await open(page, "config/settings.json");
     await expect(notice(page)).toHaveCount(0);
-    await expect(page.locator(".jj-diff-cell .jj-token-Number").first()).toBeVisible();
+    await expect(page.locator(".jj-diff-cell .jj-token-Constant").first()).toBeVisible();
   });
 
 test("a grammar download cut off while its body arrives is tried again", async ({ page }) => {
@@ -173,7 +173,7 @@ test("a grammar download cut off while its body arrives is tried again", async (
   await open(page, "src/greeting.rs");
   await open(page, "config/settings.json");
   await expect(notice(page)).toHaveCount(0);
-  await expect(page.locator(".jj-diff-cell .jj-token-Number").first()).toBeVisible();
+  await expect(page.locator(".jj-diff-cell .jj-token-Constant").first()).toBeVisible();
 });
 
 test("a trap in grammar code restarts the engine and keeps the review working", async ({

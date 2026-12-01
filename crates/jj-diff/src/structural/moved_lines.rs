@@ -1,6 +1,10 @@
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(not(target_family = "wasm"))]
+use std::time::Instant;
 
 use tree_sitter::Language;
+#[cfg(target_family = "wasm")]
+use web_time::Instant;
 
 use super::anchors::moved_subtrees;
 use super::tree::SyntaxTree;

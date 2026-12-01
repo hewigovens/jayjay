@@ -41,6 +41,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ("comment", c.tok_comment),
             ("number", c.tok_number),
             ("type", c.tok_type),
+            ("constant", c.tok_constant),
+            ("property", c.tok_property),
+            ("escape", c.tok_escape),
+            ("tag", c.tok_tag),
         ] {
             writeln!(css, "  --jj-diff-{side}-{name}: #{value:06x};")?;
             if index == 0 {

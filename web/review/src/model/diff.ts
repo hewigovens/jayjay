@@ -7,12 +7,18 @@ export interface DiffSpan {
   tooltip: string | null;
 }
 
+export interface MovedRow {
+  counterpartLine: number;
+  startsBlock: boolean;
+}
+
 export interface DiffCell {
   oldLine: number | string | null;
   newLine: number | null;
   style: string;
   spans: DiffSpan[];
   noEofNewline: boolean;
+  moved?: MovedRow | null;
   anchor: { side: "old" | "new"; line: number; group: number } | null;
 }
 

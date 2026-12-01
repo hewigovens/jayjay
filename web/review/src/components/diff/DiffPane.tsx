@@ -36,15 +36,19 @@ function Cell({
   labels,
   review,
   gutter,
+  onJumpMoved,
 }: {
   cell: DiffCell;
   split: boolean;
   labels: Labels;
   review?: ReviewControls;
   gutter: GutterTouch;
+  onJumpMoved: (side: DiffAnchor["side"], line: number) => void;
 }) {
   const key = cell.anchor ? `${cell.anchor.side}:${cell.anchor.line}` : "";
   const marker = cell.style === "added" ? "+" : cell.style === "removed" ? "−" : " ";
+  const moved = cell.moved?.startsBlock ? cell.moved : null;
+  const movedSide: DiffAnchor["side"] = cell.style === "removed" ? "new" : "old";
   return (
     <div
       className={`jj-diff-cell jj-${cell.style}`}
@@ -109,6 +113,17 @@ function Cell({
           </span>
         )}
       </code>
+      {moved && (
+        <button
+          type="button"
+          className="jj-moved-badge"
+          aria-label={lineLabel(labels, movedSide, moved.counterpartLine)}
+          title={lineLabel(labels, movedSide, moved.counterpartLine)}
+          onClick={() => onJumpMoved(movedSide, moved.counterpartLine)}
+        >
+          {cell.style === "removed" ? "→" : "←"} L{moved.counterpartLine}
+        </button>
+      )}
       {cell.anchor && review?.marker && (
         <span className="jj-line-actions">{review.marker(cell.anchor)}</span>
       )}
@@ -138,8 +153,26 @@ export function DiffPane({
   const [armed, arm] = useState<string | null>(null);
   const [limit, setLimit] = useState(rowLimit);
   const touch = useRef(false);
+  const linesRef = useRef<HTMLDivElement>(null);
   const gutter = { armed, arm, touch };
   if (view.rows.length === 0) return <div className="jj-empty-diff">{empty}</div>;
+  const jumpMoved = (side: DiffAnchor["side"], line: number) => {
+    const reveal = () => {
+      const target = linesRef.current?.querySelector<HTMLElement>(
+        `[data-side="${side}"][data-line="${line}"]`,
+      );
+      if (!target) return false;
+      target.scrollIntoView({ block: "center", behavior: "smooth" });
+      target.focus({ preventScroll: true });
+      return true;
+    };
+    if (!reveal() && limit !== Infinity) {
+      setLimit(Infinity);
+      requestAnimationFrame(() => {
+        reveal();
+      });
+    }
+  };
   const lastLine = view.rows.reduce(
     (last, row) =>
       row.cells.reduce(
@@ -213,7 +246,15 @@ export function DiffPane({
     const line = (
       <div className={`jj-diff-row ${row.fullWidth ? "jj-full-width" : ""}`} key={index}>
         {cells.map((cell, i) => (
-          <Cell key={i} cell={cell} split={split} labels={labels} review={review} gutter={gutter} />
+          <Cell
+            key={i}
+            cell={cell}
+            split={split}
+            labels={labels}
+            review={review}
+            gutter={gutter}
+            onJumpMoved={jumpMoved}
+          />
         ))}
       </div>
     );
@@ -262,6 +303,7 @@ export function DiffPane({
     );
   return (
     <div
+      ref={linesRef}
       className={`jj-diff-lines ${split ? "jj-split" : "jj-unified"}`}
       style={{ "--jj-line-digits": Math.max(String(lastLine).length, 2) } as CSSProperties}
       {...diffThemeAttributes(diffThemes)}

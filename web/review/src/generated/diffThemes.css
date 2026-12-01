@@ -19,6 +19,10 @@
   --jj-diff-light-comment: #6e7781;
   --jj-diff-light-number: #0550ae;
   --jj-diff-light-type: #6f42c1;
+  --jj-diff-light-constant: #953800;
+  --jj-diff-light-property: #0b5394;
+  --jj-diff-light-escape: #b31d28;
+  --jj-diff-light-tag: #116329;
   --jj-diff-light-stripe: #5c94db6b;
 }
 [data-jj-theme-light="solarized-light"] {
@@ -41,6 +45,10 @@
   --jj-diff-light-comment: #728387;
   --jj-diff-light-number: #ad4013;
   --jj-diff-light-type: #1d716a;
+  --jj-diff-light-constant: #7f6000;
+  --jj-diff-light-property: #1d689e;
+  --jj-diff-light-escape: #bb2b28;
+  --jj-diff-light-tag: #bb2b28;
   --jj-diff-light-stripe: #268bd26b;
 }
 [data-jj-theme-light="gruvbox-light"] {
@@ -63,6 +71,10 @@
   --jj-diff-light-comment: #817a6a;
   --jj-diff-light-number: #a63703;
   --jj-diff-light-type: #38694b;
+  --jj-diff-light-constant: #7f530e;
+  --jj-diff-light-property: #076678;
+  --jj-diff-light-escape: #9d0006;
+  --jj-diff-light-tag: #9d0006;
   --jj-diff-light-stripe: #0766786b;
 }
 [data-jj-theme-light="catppuccin-latte"] {
@@ -85,6 +97,10 @@
   --jj-diff-light-comment: #787b8f;
   --jj-diff-light-number: #a54107;
   --jj-diff-light-type: #10666b;
+  --jj-diff-light-constant: #865511;
+  --jj-diff-light-property: #1a57d0;
+  --jj-diff-light-escape: #bd0e33;
+  --jj-diff-light-tag: #bd0e33;
   --jj-diff-light-stripe: #1e66f56b;
 }
 [data-jj-theme-light="one-light"] {
@@ -107,6 +123,10 @@
   --jj-diff-light-comment: #828389;
   --jj-diff-light-number: #895e01;
   --jj-diff-light-type: #016a96;
+  --jj-diff-light-constant: #875c01;
+  --jj-diff-light-property: #3360c2;
+  --jj-diff-light-escape: #ab4137;
+  --jj-diff-light-tag: #ab4137;
   --jj-diff-light-stripe: #4078f26b;
 }
 [data-jj-theme-dark="jayjay-dark"] {
@@ -129,6 +149,10 @@
   --jj-diff-dark-comment: #8c94a1;
   --jj-diff-dark-number: #78bfff;
   --jj-diff-dark-type: #d1a8ff;
+  --jj-diff-dark-constant: #ffa657;
+  --jj-diff-dark-property: #79c0ff;
+  --jj-diff-dark-escape: #ffb3ba;
+  --jj-diff-dark-tag: #7ee787;
   --jj-diff-dark-stripe: #6b9ee68c;
 }
 [data-jj-theme-dark="solarized-dark"] {
@@ -151,6 +175,10 @@
   --jj-diff-dark-comment: #6f8487;
   --jj-diff-dark-number: #dd8a68;
   --jj-diff-dark-type: #4aafa7;
+  --jj-diff-dark-constant: #c09b26;
+  --jj-diff-dark-property: #5ca8dd;
+  --jj-diff-dark-escape: #ea8482;
+  --jj-diff-dark-tag: #ea8482;
   --jj-diff-dark-stripe: #268bd28c;
 }
 [data-jj-theme-dark="gruvbox-dark"] {
@@ -173,6 +201,10 @@
   --jj-diff-dark-comment: #978e77;
   --jj-diff-dark-number: #fe8d30;
   --jj-diff-dark-type: #8ec07c;
+  --jj-diff-dark-constant: #fabd2f;
+  --jj-diff-dark-property: #96b3a7;
+  --jj-diff-dark-escape: #fc897b;
+  --jj-diff-dark-tag: #fc897b;
   --jj-diff-dark-stripe: #83a5988c;
 }
 [data-jj-theme-dark="catppuccin-mocha"] {
@@ -195,6 +227,10 @@
   --jj-diff-dark-comment: #9298b1;
   --jj-diff-dark-number: #fab387;
   --jj-diff-dark-type: #94e2d5;
+  --jj-diff-dark-constant: #f9e2af;
+  --jj-diff-dark-property: #89b4fa;
+  --jj-diff-dark-escape: #f497b1;
+  --jj-diff-dark-tag: #f497b1;
   --jj-diff-dark-stripe: #89b4fa8c;
 }
 [data-jj-theme-dark="one-dark"] {
@@ -217,6 +253,10 @@
   --jj-diff-dark-comment: #8e94a0;
   --jj-diff-dark-number: #d6a475;
   --jj-diff-dark-type: #67bdc8;
+  --jj-diff-dark-constant: #e5c07b;
+  --jj-diff-dark-property: #71b7f1;
+  --jj-diff-dark-escape: #e9989e;
+  --jj-diff-dark-tag: #e9989e;
   --jj-diff-dark-stripe: #61afef8c;
 }
 [data-jj-theme-dark="nord"] {
@@ -239,6 +279,10 @@
   --jj-diff-dark-comment: #949aa5;
   --jj-diff-dark-number: #deab9b;
   --jj-diff-dark-type: #88c0d0;
+  --jj-diff-dark-constant: #ebcb8b;
+  --jj-diff-dark-property: #a7bdd4;
+  --jj-diff-dark-escape: #dfb0b5;
+  --jj-diff-dark-tag: #dfb0b5;
   --jj-diff-dark-stripe: #81a1c18c;
 }
 [data-jj-theme-dark="dracula"] {
@@ -261,6 +305,10 @@
   --jj-diff-dark-comment: #a3a4a6;
   --jj-diff-dark-number: #ffb86c;
   --jj-diff-dark-type: #8be9fd;
+  --jj-diff-dark-constant: #f1fa8c;
+  --jj-diff-dark-property: #d1b3fb;
+  --jj-diff-dark-escape: #ffaaaa;
+  --jj-diff-dark-tag: #ffaaaa;
   --jj-diff-dark-stripe: #bd93f98c;
 }
 [data-jj-theme-dark="tokyo-night"] {
@@ -283,6 +331,10 @@
   --jj-diff-dark-comment: #848bab;
   --jj-diff-dark-number: #ff9e64;
   --jj-diff-dark-type: #7dcfff;
+  --jj-diff-dark-constant: #e0af68;
+  --jj-diff-dark-property: #81a7f7;
+  --jj-diff-dark-escape: #f88499;
+  --jj-diff-dark-tag: #f88499;
   --jj-diff-dark-stripe: #7aa2f78c;
 }
 [data-jj-theme-light][data-jj-theme-dark] {
@@ -321,5 +373,9 @@
   --jj-diff-comment: light-dark(var(--jj-diff-light-comment), var(--jj-diff-dark-comment));
   --jj-diff-number: light-dark(var(--jj-diff-light-number), var(--jj-diff-dark-number));
   --jj-diff-type: light-dark(var(--jj-diff-light-type), var(--jj-diff-dark-type));
+  --jj-diff-constant: light-dark(var(--jj-diff-light-constant), var(--jj-diff-dark-constant));
+  --jj-diff-property: light-dark(var(--jj-diff-light-property), var(--jj-diff-dark-property));
+  --jj-diff-escape: light-dark(var(--jj-diff-light-escape), var(--jj-diff-dark-escape));
+  --jj-diff-tag: light-dark(var(--jj-diff-light-tag), var(--jj-diff-dark-tag));
   --jj-diff-stripe: light-dark(var(--jj-diff-light-stripe), var(--jj-diff-dark-stripe));
 }

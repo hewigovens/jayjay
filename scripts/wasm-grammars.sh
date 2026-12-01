@@ -15,8 +15,11 @@ grammars=(
   "php tree-sitter-php php queries/highlights.scm"
   "containerfile tree-sitter-containerfile . queries/highlights.scm"
   "dart tree-sitter-dart . queries/highlights.scm"
+  # tree-sitter-hcl ships no highlight query, so hcl.scm is maintained in grammars/wasm, adapted from nvim-treesitter.
+  "hcl tree-sitter-hcl . -"
   "proto tree-sitter-proto . queries/highlights.scm"
   "r tree-sitter-r . queries/highlights.scm"
+  "scala tree-sitter-scala . queries/highlights.scm"
   # The tree-sitter-just crate depends on tree-sitter 0.25 and omits the query files its bindings include, so it cannot be locked here.
   "just https://github.com/casey/tree-sitter-just@5685543a6e64f66335e25518c9ae8ffa1dae3d01 . queries-flavored/helix/highlights.scm"
 )
@@ -42,7 +45,9 @@ for entry in "${grammars[@]}"; do
   crate="${crate%@*}"
   build_wasm "$src/$dir" "$work/$name.wasm" "$name"
   gzip -9 -n -c "$work/$name.wasm" > "$out/$name.wasm.gz"
-  cp "$src/$query" "$out/$name.scm"
+  if [[ "$query" != "-" ]]; then
+    cp "$src/$query" "$out/$name.scm"
+  fi
   if compgen -G "$src/LICENSE*" > /dev/null; then
     cat "$src"/LICENSE* > "$out/$name.LICENSE"
   else

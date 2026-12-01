@@ -178,6 +178,11 @@ pub enum SyntaxToken {
     Operator,
     Punctuation,
     Attribute,
+    Constant,
+    Property,
+    Escape,
+    Section,
+    Tag,
 }
 
 #[uniffi::remote(Record)]

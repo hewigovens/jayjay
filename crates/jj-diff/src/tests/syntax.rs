@@ -70,7 +70,7 @@ fn tsx_highlights_jsx_tags_and_attributes() {
     );
     let spans: Vec<_> = lines.iter().flatten().collect();
     for (text, token) in [
-        ("section", SyntaxToken::Type),
+        ("section", SyntaxToken::Tag),
         ("title", SyntaxToken::Attribute),
         ("\"Greeting\"", SyntaxToken::StringLit),
         ("Widget", SyntaxToken::Type),
@@ -115,7 +115,7 @@ fn windows_build_and_script_sources_are_detected_and_highlighted() {
             &[
                 SyntaxToken::Comment,
                 SyntaxToken::Type,
-                SyntaxToken::Variable,
+                SyntaxToken::Property,
             ],
         ),
         (
@@ -183,7 +183,7 @@ fn lua_match_predicates_still_filter_captures() {
             .map(|span| span.token)
     };
     assert_eq!(token("max_len"), Some(SyntaxToken::Variable));
-    assert_eq!(token("MAX"), Some(SyntaxToken::Number));
+    assert_eq!(token("MAX"), Some(SyntaxToken::Constant));
 }
 
 #[test]
@@ -252,7 +252,7 @@ fn markdown_block_and_inline_structure_is_highlighted() {
     let spans: Vec<_> = lines.iter().flatten().collect();
 
     for (text, token) in [
-        ("JayJay", SyntaxToken::Type),
+        ("JayJay", SyntaxToken::Section),
         ("carefully", SyntaxToken::Keyword),
         ("the guide", SyntaxToken::Attribute),
         ("https://example.com", SyntaxToken::StringLit),
@@ -405,9 +405,9 @@ fn fluent_messages_terms_and_selectors_are_highlighted() {
     for (text, token) in [
         ("## Repository", SyntaxToken::Comment),
         ("-brand", SyntaxToken::Function),
-        ("repo-count", SyntaxToken::Type),
+        ("repo-count", SyntaxToken::Tag),
         ("$count", SyntaxToken::Variable),
-        ("other", SyntaxToken::Variable),
+        ("other", SyntaxToken::Property),
         ("NUMBER", SyntaxToken::Function),
         ("title", SyntaxToken::Attribute),
     ] {
@@ -585,6 +585,14 @@ fn webassembly_grammars_are_highlighted() {
             "analysis.R",
             "# note\nscore <- function(x) if (x > 0) \"up\" else \"down\"\n",
         ),
+        (
+            "main.tf",
+            "# note\nresource \"aws_s3_bucket\" \"logs\" {\n  bucket = \"jayjay-logs\"\n  enabled = true\n}\n",
+        ),
+        (
+            "Main.scala",
+            "// note\nobject Greeter {\n  def greet(name: String): String = \"Hello\"\n}\n",
+        ),
     ] {
         let spans: Vec<_> = highlight_file(path, source).into_iter().flatten().collect();
         for token in [
@@ -598,6 +606,13 @@ fn webassembly_grammars_are_highlighted() {
             );
         }
     }
+}
+
+#[test]
+fn nested_escape_captures_keep_the_escape_token() {
+    let lines = highlight_file("justfile", "greeting := \"hi\\n\"\n");
+    let escape = lines[0].iter().find(|span| span.text == "\\n");
+    assert_eq!(escape.map(|span| span.token), Some(SyntaxToken::Escape));
 }
 
 #[test]
@@ -615,6 +630,13 @@ fn bundled_grammar_files_are_detected_by_name() {
         ("lib/main.dart", "dart"),
         ("analysis.R", "r"),
         ("analysis.r", "r"),
+        ("infra/main.tf", "hcl"),
+        ("infra/prod.tfvars", "hcl"),
+        ("infra/app.hcl", "hcl"),
+        ("infra/main.tofu", "hcl"),
+        ("src/Main.scala", "scala"),
+        ("build.sbt", "scala"),
+        ("scripts/check.sc", "scala"),
         ("dockerfiles/README.md", "markdown"),
     ] {
         assert_eq!(crate::syntax::language_for(path, ""), language, "{path}");
