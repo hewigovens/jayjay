@@ -351,6 +351,18 @@ impl RepoWindow {
                 }),
             );
         }
+        self.loaded_stack_block(hunk_ix, hunk, stack, cx, diff, supports_file_editor)
+    }
+
+    fn loaded_stack_block(
+        &self,
+        hunk_ix: usize,
+        hunk: &DiffHunk,
+        stack: &mut DiffStackState,
+        cx: &App,
+        diff: Arc<FileDiff>,
+        supports_file_editor: bool,
+    ) -> StackBlock {
         let shape = match stack.shapes.get(&hunk.path) {
             Some((scanned, shape)) if Arc::ptr_eq(scanned, &diff) => *shape,
             _ => {

@@ -286,7 +286,7 @@ pub(crate) fn operation_log_pane(
         .debug_selector(|| "operation-log-pane".to_owned())
         .track_focus(&pane.focus)
         .on_key_down(cx.listener(|view, event: &KeyDownEvent, _, cx| {
-            if view.context_menu.is_none() && view.handle_operation_log_key(event, cx) {
+            if view.overlays.context_menu.is_none() && view.handle_operation_log_key(event, cx) {
                 cx.stop_propagation();
             }
         }))

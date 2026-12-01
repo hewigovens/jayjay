@@ -63,7 +63,7 @@ impl RepoWindow {
     ) {
         self.show_sidebar(cx);
         self.close_revset_editor(cx);
-        self.revset_popup = None;
+        self.overlays.revset_popup = None;
         self.vm.update(cx, |vm, cx| match selecting {
             Some(commit_id) => vm.apply_revset_selecting(revset, commit_id, cx),
             None => vm.apply_revset(revset, cx),
@@ -74,7 +74,7 @@ impl RepoWindow {
     pub(super) fn forget_recent_revset(&mut self, revset: &str, cx: &mut Context<Self>) {
         self.vm
             .update(cx, |vm, cx| vm.forget_recent_revset(revset, cx));
-        if let Some(popup) = self.revset_popup.as_mut() {
+        if let Some(popup) = self.overlays.revset_popup.as_mut() {
             popup.query.selected = None;
         }
         cx.notify();
@@ -107,45 +107,45 @@ impl RepoWindow {
     }
 
     pub(crate) fn begin_revset_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.revset_popup = None;
+        self.overlays.revset_popup = None;
         let revset = self.vm.read(cx).revset().to_owned();
-        self.revset_editor = Some(LineInput::new(revset));
-        self.revset_editor_had_focus = false;
-        self.revset_editor_focus.focus(window, cx);
+        self.revset.input = Some(LineInput::new(revset));
+        self.revset.had_focus = false;
+        self.revset.focus.focus(window, cx);
         LineInput::show_for_owner(self, cx, Self::revset_editor_input);
         cx.notify();
     }
 
     /// The palette has no window to focus with, so the next render opens the editor.
     pub(crate) fn request_revset_edit(&mut self, cx: &mut Context<Self>) {
-        self.revset_edit_requested = true;
+        self.revset.edit_requested = true;
         cx.notify();
     }
 
     /// Opens a palette-requested editor, and cancels the edit once focus has moved elsewhere, including a title-bar click.
     pub(crate) fn sync_revset_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if std::mem::take(&mut self.revset_edit_requested) {
+        if std::mem::take(&mut self.revset.edit_requested) {
             self.begin_revset_edit(window, cx);
         }
-        if self.revset_editor.is_none() {
+        if self.revset.input.is_none() {
             // A closed editor's handle keeps focus until something else takes it, and would read as a clicked-in input.
-            if self.revset_editor_focus.is_focused(window) {
+            if self.revset.focus.is_focused(window) {
                 self.focus_handle.focus(window, cx);
             }
             return;
         }
-        if self.revset_editor_focus.is_focused(window) {
-            self.revset_editor_had_focus = true;
-        } else if self.revset_editor_had_focus {
+        if self.revset.focus.is_focused(window) {
+            self.revset.had_focus = true;
+        } else if self.revset.had_focus {
             self.close_revset_editor(cx);
         }
     }
 
     pub(crate) fn close_revset_editor(&mut self, cx: &mut Context<Self>) {
-        if self.revset_editor.is_some() {
+        if self.revset.input.is_some() {
             LineInput::hide_for_owner(self, cx, Self::revset_editor_input);
-            self.revset_editor = None;
-            self.revset_completions = None;
+            self.revset.input = None;
+            self.revset.completions = None;
             // A clicked-in edit must not leave a focus ring behind; Tab moved it on already.
             if self.focused_control == Some(FocusStop::RevsetFilter) {
                 self.focused_control = None;
@@ -155,7 +155,7 @@ impl RepoWindow {
     }
 
     fn revset_editor_input(view: &mut Self) -> Option<&mut LineInput> {
-        view.revset_editor.as_mut()
+        view.revset.input.as_mut()
     }
 
     pub(super) fn handle_revset_editor_key(
@@ -165,11 +165,12 @@ impl RepoWindow {
         cx: &mut Context<Self>,
     ) -> bool {
         let outcome = self
-            .revset_completions
+            .revset
+            .completions
             .as_mut()
             .and_then(|completions| completions.handle_key(ev));
         match outcome {
-            Some(CompletionOutcome::Dismiss) => self.revset_completions = None,
+            Some(CompletionOutcome::Dismiss) => self.revset.completions = None,
             Some(CompletionOutcome::Accept(index)) => self.accept_revset_completion(index, cx),
             Some(CompletionOutcome::Consumed) => {}
             None => return self.handle_revset_editor_text_key(ev, window, cx),
@@ -184,7 +185,7 @@ impl RepoWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        let Some(input) = self.revset_editor.as_mut() else {
+        let Some(input) = self.revset.input.as_mut() else {
             return false;
         };
         match ev.keystroke.key.as_str() {
@@ -216,21 +217,22 @@ impl RepoWindow {
     }
 
     fn refresh_revset_completions(&mut self, cx: &mut Context<Self>) {
-        let entries = self.revset_editor.as_ref().map_or_else(Vec::new, |input| {
+        let entries = self.revset.input.as_ref().map_or_else(Vec::new, |input| {
             completions_at_caret(input, &self.vm.read(cx).vocabulary)
         });
-        self.revset_completions = RevsetCompletionState::new(entries);
+        self.revset.completions = RevsetCompletionState::new(entries);
     }
 
     pub(crate) fn accept_revset_completion(&mut self, index: usize, cx: &mut Context<Self>) {
         let Some(entry) = self
-            .revset_completions
+            .revset
+            .completions
             .take()
             .and_then(|completions| completions.entry(index).cloned())
         else {
             return;
         };
-        let Some(input) = self.revset_editor.as_mut() else {
+        let Some(input) = self.revset.input.as_mut() else {
             return;
         };
         insert_completion(input, &entry);
@@ -240,12 +242,12 @@ impl RepoWindow {
 
     /// Tab finishes a revset completion before it can move focus.
     pub(crate) fn revset_tab_completes(&self, cx: &gpui::App) -> bool {
-        self.revset_completions.is_some() || !self.revset_popup_completions(cx).is_empty()
+        self.revset.completions.is_some() || !self.revset_popup_completions(cx).is_empty()
     }
 
     /// A bookmark or workspace typed as the whole query is left to the popup's own rows, which match on the whole query.
     pub(crate) fn revset_popup_completions(&self, cx: &gpui::App) -> Vec<RevsetCompletion> {
-        let Some(popup) = self.revset_popup.as_ref() else {
+        let Some(popup) = self.overlays.revset_popup.as_ref() else {
             return Vec::new();
         };
         let query = popup.query.input.text();
@@ -266,7 +268,7 @@ impl RepoWindow {
         completion: &RevsetCompletion,
         cx: &mut Context<Self>,
     ) {
-        if let Some(popup) = self.revset_popup.as_mut() {
+        if let Some(popup) = self.overlays.revset_popup.as_mut() {
             insert_completion(&mut popup.query.input, completion);
             popup.query.selected = None;
             popup.error = None;
@@ -276,7 +278,7 @@ impl RepoWindow {
     }
 
     pub(crate) fn toggle_revset_popup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.revset_popup.is_some() {
+        if self.overlays.revset_popup.is_some() {
             self.close_revset_popup(cx);
         } else {
             self.open_revset_popup(String::new(), None, window, cx);
@@ -295,27 +297,28 @@ impl RepoWindow {
         self.close_revset_editor(cx);
         self.close_bookmark_picker(cx);
         let default_revset = self.vm.read(cx).default_revset.clone();
-        self.revset_popup = Some(RevsetPopupState::new(query, error, default_revset));
+        self.overlays.revset_popup = Some(RevsetPopupState::new(query, error, default_revset));
         LineInput::show_for_owner(self, cx, Self::revset_popup_input);
         cx.notify();
     }
 
     pub(crate) fn close_revset_popup(&mut self, cx: &mut Context<Self>) {
-        if self.revset_popup.is_some() {
+        if self.overlays.revset_popup.is_some() {
             LineInput::hide_for_owner(self, cx, Self::revset_popup_input);
-            self.revset_popup = None;
+            self.overlays.revset_popup = None;
             cx.notify();
         }
     }
 
     fn revset_popup_input(view: &mut Self) -> Option<&mut LineInput> {
-        view.revset_popup
+        view.overlays
+            .revset_popup
             .as_mut()
             .map(|popup| &mut popup.query.input)
     }
 
     pub(crate) fn revset_suggestions(&self, cx: &gpui::App) -> Vec<RevsetSuggestion> {
-        let Some(popup) = self.revset_popup.as_ref() else {
+        let Some(popup) = self.overlays.revset_popup.as_ref() else {
             return Vec::new();
         };
         let vm = self.vm.read(cx);
@@ -336,7 +339,7 @@ impl RepoWindow {
         cx: &mut Context<Self>,
     ) {
         if suggestion.kind == RevsetSuggestionKind::Current {
-            if let Some(popup) = self.revset_popup.as_mut() {
+            if let Some(popup) = self.overlays.revset_popup.as_mut() {
                 popup.query.input.set_text(suggestion.revset);
                 popup.query.selected = None;
                 popup.error = None;
@@ -354,7 +357,7 @@ impl RepoWindow {
     ) -> bool {
         let completions = self.revset_popup_completions(cx);
         let suggestions = self.revset_suggestions(cx);
-        let Some(popup) = self.revset_popup.as_mut() else {
+        let Some(popup) = self.overlays.revset_popup.as_mut() else {
             return false;
         };
         let rows = completions.len() + suggestions.len();
@@ -392,7 +395,7 @@ impl RepoWindow {
                 if text.is_empty() {
                     self.close_revset_popup(cx);
                 } else if let Err(error) = self.apply_typed_revset(&text, cx)
-                    && let Some(popup) = self.revset_popup.as_mut()
+                    && let Some(popup) = self.overlays.revset_popup.as_mut()
                 {
                     popup.error = Some(error);
                     cx.notify();

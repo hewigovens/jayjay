@@ -94,7 +94,7 @@ impl RepoWindow {
 
     /// The revset stop is a button until it opens its editor in place.
     fn typing_in_focused_control(&self) -> bool {
-        self.focused_control.is_some_and(FocusStop::is_text_input) || self.revset_editor.is_some()
+        self.focused_control.is_some_and(FocusStop::is_text_input) || self.revset.input.is_some()
     }
 
     /// Overlays, editors and modals own the keys while up; the panes are not rendered before a repo opens.
@@ -137,7 +137,7 @@ impl RepoWindow {
             Some(FocusStop::CommitSummary)
         } else if focused(&self.commit_message.body) {
             Some(FocusStop::CommitDescription)
-        } else if self.revset_editor_focus.is_focused(window) {
+        } else if self.revset.focus.is_focused(window) {
             Some(FocusStop::RevsetFilter)
         } else {
             None
@@ -203,7 +203,7 @@ impl RepoWindow {
 
     fn visible_stops(&self, cx: &App) -> VisibleStops {
         let vm = self.vm.read(cx);
-        let editing_revset = self.revset_editor.is_some();
+        let editing_revset = self.revset.input.is_some();
         let revset_back = !editing_revset && vm.revset_filter.previous.is_some();
         let revset_reset =
             !editing_revset && RevsetFilter::of(vm.revset()).kind != RevsetFilterKind::Default;

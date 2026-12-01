@@ -26,30 +26,7 @@ impl RepoWindow {
         } else {
             jayjay_i18n::menu::delete_bookmark()
         };
-        let bookmark = self
-            .vm
-            .read(cx)
-            .graph
-            .bookmarks
-            .iter()
-            .find(|candidate| candidate.name == name)
-            .cloned();
-        let is_tracking = bookmark
-            .as_ref()
-            .is_some_and(|info| info.is_tracking_remote);
-        let has_local = bookmark
-            .as_ref()
-            .is_some_and(|info| info.has_local_target && !info.is_deleted);
-        let untracked: Vec<String> = bookmark
-            .as_ref()
-            .map(|info| {
-                info.available_remotes
-                    .iter()
-                    .filter(|remote| !info.tracked_remotes.contains(remote))
-                    .cloned()
-                    .collect()
-            })
-            .unwrap_or_default();
+        let (is_tracking, has_local, untracked) = self.bookmark_tracking(name, cx);
         let mut items = Vec::new();
         if rev.is_some() {
             items.push(ContextMenuItem::new(
@@ -144,6 +121,34 @@ impl RepoWindow {
             ));
         }
         items
+    }
+
+    fn bookmark_tracking(&self, name: &str, cx: &App) -> (bool, bool, Vec<String>) {
+        let bookmark = self
+            .vm
+            .read(cx)
+            .graph
+            .bookmarks
+            .iter()
+            .find(|candidate| candidate.name == name)
+            .cloned();
+        let is_tracking = bookmark
+            .as_ref()
+            .is_some_and(|info| info.is_tracking_remote);
+        let has_local = bookmark
+            .as_ref()
+            .is_some_and(|info| info.has_local_target && !info.is_deleted);
+        let untracked: Vec<String> = bookmark
+            .as_ref()
+            .map(|info| {
+                info.available_remotes
+                    .iter()
+                    .filter(|remote| !info.tracked_remotes.contains(remote))
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+        (is_tracking, has_local, untracked)
     }
 
     pub(super) fn bookmark_is_conflicted(&self, name: &str, cx: &App) -> bool {

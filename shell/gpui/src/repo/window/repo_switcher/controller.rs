@@ -23,9 +23,9 @@ impl RepoWindow {
         {
             self.app_menu = None;
         }
-        self.context_menu = None;
+        self.overlays.context_menu = None;
         self.close_bookmark_picker(cx);
-        self.repo_switcher = Some(RepoSwitcherState {
+        self.overlays.repo_switcher = Some(RepoSwitcherState {
             current,
             open,
             pinned,
@@ -36,7 +36,10 @@ impl RepoWindow {
     }
 
     fn repo_switcher_query(view: &mut Self) -> Option<&mut PickerQuery> {
-        view.repo_switcher.as_mut().map(|state| &mut state.query)
+        view.overlays
+            .repo_switcher
+            .as_mut()
+            .map(|state| &mut state.query)
     }
 
     pub(super) fn repo_switcher_input(view: &mut Self) -> Option<&mut LineInput> {
@@ -44,9 +47,9 @@ impl RepoWindow {
     }
 
     pub(crate) fn close_repo_switcher(&mut self, cx: &mut Context<Self>) {
-        if self.repo_switcher.is_some() {
+        if self.overlays.repo_switcher.is_some() {
             LineInput::hide_for_owner(self, cx, Self::repo_switcher_input);
-            self.repo_switcher = None;
+            self.overlays.repo_switcher = None;
             cx.notify();
         }
     }
@@ -115,7 +118,7 @@ impl RepoWindow {
     }
 
     fn repo_switcher_actions(&self, cx: &gpui::App) -> Vec<(RepoSwitcherAction, usize)> {
-        let Some(state) = self.repo_switcher.as_ref() else {
+        let Some(state) = self.overlays.repo_switcher.as_ref() else {
             return Vec::new();
         };
         let workspaces = self.vm.read(cx).graph.workspaces.clone();

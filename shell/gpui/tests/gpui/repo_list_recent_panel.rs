@@ -61,51 +61,7 @@ fn recent_panel_toggles_and_keeps_the_pinned_column_at_welcome_width(cx: &mut Te
     assert!(detail.origin.x >= panel.origin.x + panel.size.width);
     assert!(detail.size.width <= px(480.), "{detail:?}");
 
-    let toggle = visual
-        .debug_bounds("repo-list-toggle-recent")
-        .expect("panel toggle");
-    assert!(
-        toggle.origin.x < panel.origin.x + px(100.),
-        "toggle leads the window like the sidebar button: {toggle:?}"
-    );
-    visual.simulate_click(toggle.center(), Modifiers::default());
-    settle_visual(&mut visual);
-    visual
-        .cx
-        .executor()
-        .advance_clock(Duration::from_millis(90));
-    visual.update(|window, cx| window.simulate_next_frame(cx));
-    settle_visual(&mut visual);
-    let sliding = visual
-        .debug_bounds("repo-list-recent-panel")
-        .expect("the panel slides out before it leaves the tree");
-    assert!(
-        sliding.origin.x < px(0.) && sliding.origin.x > px(-270.),
-        "mid-slide the panel is partly off the left edge: {sliding:?}"
-    );
-    settle_slide(&mut visual);
-    assert!(
-        visual.debug_bounds("repo-list-recent-panel").is_none(),
-        "toggle hides the panel"
-    );
-    assert!(
-        !visual
-            .cx
-            .update(|cx| config::current(cx).layout.recent_repos_panel)
-    );
-    let pinned_row = visual
-        .debug_bounds("repo-list-pinned-row-0")
-        .expect("pinned row stays");
-    assert!(
-        pinned_row.size.width <= px(480.),
-        "pinned cards keep the welcome width: {pinned_row:?}"
-    );
-    let window_width = visual.update(|window, _| window.viewport_size().width);
-    assert!(
-        (pinned_row.center().x - window_width / 2.).abs() < px(2.),
-        "pinned column is centered once the panel is hidden"
-    );
-
+    assert_panel_slides_closed(&mut visual, panel);
     let toggle = visual
         .debug_bounds("repo-list-toggle-recent")
         .expect("panel toggle");
@@ -151,6 +107,53 @@ fn recent_panel_toggles_and_keeps_the_pinned_column_at_welcome_width(cx: &mut Te
     assert!(
         visual.debug_bounds("repo-list-recent-panel").is_some(),
         "the first recent shows the panel again"
+    );
+}
+
+fn assert_panel_slides_closed(visual: &mut VisualTestContext, panel: gpui::Bounds<gpui::Pixels>) {
+    let toggle = visual
+        .debug_bounds("repo-list-toggle-recent")
+        .expect("panel toggle");
+    assert!(
+        toggle.origin.x < panel.origin.x + px(100.),
+        "toggle leads the window like the sidebar button: {toggle:?}"
+    );
+    visual.simulate_click(toggle.center(), Modifiers::default());
+    settle_visual(visual);
+    visual
+        .cx
+        .executor()
+        .advance_clock(Duration::from_millis(90));
+    visual.update(|window, cx| window.simulate_next_frame(cx));
+    settle_visual(visual);
+    let sliding = visual
+        .debug_bounds("repo-list-recent-panel")
+        .expect("the panel slides out before it leaves the tree");
+    assert!(
+        sliding.origin.x < px(0.) && sliding.origin.x > px(-270.),
+        "mid-slide the panel is partly off the left edge: {sliding:?}"
+    );
+    settle_slide(visual);
+    assert!(
+        visual.debug_bounds("repo-list-recent-panel").is_none(),
+        "toggle hides the panel"
+    );
+    assert!(
+        !visual
+            .cx
+            .update(|cx| config::current(cx).layout.recent_repos_panel)
+    );
+    let pinned_row = visual
+        .debug_bounds("repo-list-pinned-row-0")
+        .expect("pinned row stays");
+    assert!(
+        pinned_row.size.width <= px(480.),
+        "pinned cards keep the welcome width: {pinned_row:?}"
+    );
+    let window_width = visual.update(|window, _| window.viewport_size().width);
+    assert!(
+        (pinned_row.center().x - window_width / 2.).abs() < px(2.),
+        "pinned column is centered once the panel is hidden"
     );
 }
 

@@ -18,8 +18,6 @@ pub(crate) fn detail_pane(
     window: &mut Window,
     cx: &mut Context<RepoWindow>,
 ) -> AnyElement {
-    let can_edit_file = view.can_edit_selected_working_copy_file(cx);
-    let file_review = view.selected_file_review(cx);
     let viewport_width = f32::from(window.viewport_size().width);
     let (_, file_column_width) = view.layout.fitted(viewport_width);
     let file_column = if view.shows_file_column(cx) {
@@ -64,6 +62,20 @@ pub(crate) fn detail_pane(
             .into_any_element();
     }
 
+    selected_diff_pane(view, window, cx, detail_width, change, find)
+}
+
+fn selected_diff_pane(
+    view: &RepoWindow,
+    window: &mut Window,
+    cx: &mut Context<RepoWindow>,
+    detail_width: f32,
+    change: jayjay_core::ChangeInfo,
+    find: FindState<'_>,
+) -> AnyElement {
+    let can_edit_file = view.can_edit_selected_working_copy_file(cx);
+    let file_review = view.selected_file_review(cx);
+    let vm = view.vm.read(cx);
     let view_mode = vm.effective_view_mode(cx);
     let detail_mode = vm.detail_mode;
     let annotation = vm.annotation.clone();

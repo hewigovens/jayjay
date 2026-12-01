@@ -45,74 +45,7 @@ impl ShortcutSettings {
         let command = entry.command;
         let recording = self.recording == Some(command);
         let pending = self.pending.filter(|edit| edit.command() == command);
-        let platform = bindings.platform();
-        let (chords, border) = if recording {
-            let border = if self.error.is_some() {
-                t.error_fg
-            } else {
-                t.selected_accent
-            };
-            let held = KeyCaps::from(&self.held).caps().to_vec();
-            let chords = if held.is_empty() {
-                Vec::new()
-            } else {
-                vec![held]
-            };
-            (chords, Some(border))
-        } else if let Some(edit) = pending {
-            let chords = edit.chord(bindings).map(|chord| chord.symbols(platform));
-            (chords.into_iter().collect(), Some(t.warning_fg))
-        } else {
-            let chords = entry.chords().map(|chord| chord.symbols(platform));
-            (chords.collect::<Vec<_>>(), None)
-        };
-        let unbound = chords.is_empty();
-        let mut caps = div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .justify_center()
-            .gap(ui_size(3.));
-        if unbound && recording {
-            caps = caps
-                .text_color(rgb(t.fg_faint))
-                .child(shortcuts::record_prompt());
-        }
-        for (ix, chord) in chords.into_iter().enumerate() {
-            if ix > 0 {
-                caps = caps.child(div().px(ui_size(2.)).text_color(rgb(t.fg_faint)).child("/"));
-            }
-            for symbol in chord {
-                caps = caps.child(
-                    key_cap(symbol, t)
-                        .when(command.is_locked(), |cap| cap.text_color(rgb(t.fg_dim))),
-                );
-            }
-        }
-        let editable = !command.is_locked() && !recording && pending.is_none();
-        if unbound && editable {
-            caps = caps.child(
-                div()
-                    .w(ui_size(EMPTY_WIDTH))
-                    .h(ui_size(22.))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded_md()
-                    .border_1()
-                    .border_color(rgb(t.border))
-                    .child(icon(glyph::PLUS, 12., t.fg_dim)),
-            );
-        }
-        if recording && let Some(color) = border {
-            caps = caps
-                .min_w(ui_size(EMPTY_WIDTH))
-                .h(ui_size(22.))
-                .px(ui_size(3.))
-                .rounded_md()
-                .border_1()
-                .border_color(rgb(color));
-        }
+        let (border, caps, editable) = self.key_caps(entry, bindings, t, recording, pending);
         let border = border
             .filter(|_| !recording)
             .map_or(gpui::transparent_black(), |color| rgb(color).into());
@@ -199,6 +132,86 @@ impl ShortcutSettings {
             row = row.child(self.note(error, pending.is_some(), t, cx));
         }
         row
+    }
+
+    fn key_caps(
+        &self,
+        entry: &EffectiveEntry,
+        bindings: &EffectiveBindings,
+        t: &Theme,
+        recording: bool,
+        pending: Option<PendingEdit>,
+    ) -> (Option<u32>, Div, bool) {
+        let command = entry.command;
+        let platform = bindings.platform();
+        let (chords, border) = if recording {
+            let border = if self.error.is_some() {
+                t.error_fg
+            } else {
+                t.selected_accent
+            };
+            let held = KeyCaps::from(&self.held).caps().to_vec();
+            let chords = if held.is_empty() {
+                Vec::new()
+            } else {
+                vec![held]
+            };
+            (chords, Some(border))
+        } else if let Some(edit) = pending {
+            let chords = edit.chord(bindings).map(|chord| chord.symbols(platform));
+            (chords.into_iter().collect(), Some(t.warning_fg))
+        } else {
+            let chords = entry.chords().map(|chord| chord.symbols(platform));
+            (chords.collect::<Vec<_>>(), None)
+        };
+        let unbound = chords.is_empty();
+        let mut caps = div()
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(ui_size(3.));
+        if unbound && recording {
+            caps = caps
+                .text_color(rgb(t.fg_faint))
+                .child(shortcuts::record_prompt());
+        }
+        for (ix, chord) in chords.into_iter().enumerate() {
+            if ix > 0 {
+                caps = caps.child(div().px(ui_size(2.)).text_color(rgb(t.fg_faint)).child("/"));
+            }
+            for symbol in chord {
+                caps = caps.child(
+                    key_cap(symbol, t)
+                        .when(command.is_locked(), |cap| cap.text_color(rgb(t.fg_dim))),
+                );
+            }
+        }
+        let editable = !command.is_locked() && !recording && pending.is_none();
+        if unbound && editable {
+            caps = caps.child(
+                div()
+                    .w(ui_size(EMPTY_WIDTH))
+                    .h(ui_size(22.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded_md()
+                    .border_1()
+                    .border_color(rgb(t.border))
+                    .child(icon(glyph::PLUS, 12., t.fg_dim)),
+            );
+        }
+        if recording && let Some(color) = border {
+            caps = caps
+                .min_w(ui_size(EMPTY_WIDTH))
+                .h(ui_size(22.))
+                .px(ui_size(3.))
+                .rounded_md()
+                .border_1()
+                .border_color(rgb(color));
+        }
+        (border, caps, editable)
     }
 
     fn note(&self, message: String, pending: bool, t: &Theme, cx: &Context<Self>) -> Div {

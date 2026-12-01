@@ -13,7 +13,7 @@ impl RepoWindow {
         key: &Keystroke,
         cx: &mut Context<Self>,
     ) -> bool {
-        let Some(menu) = self.context_menu.as_mut() else {
+        let Some(menu) = self.overlays.context_menu.as_mut() else {
             return false;
         };
         if !key.modifiers.modified() {
@@ -68,7 +68,7 @@ impl RepoWindow {
             self.open_selected_context_menu(window, cx);
         } else {
             self.reveal_selection(cx);
-            self.context_menu_reveal_frames = 2;
+            self.overlays.context_menu_reveal_frames = 2;
             cx.notify();
         }
         true
@@ -125,12 +125,12 @@ impl RepoWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.context_menu_reveal_frames == 0 {
+        if self.overlays.context_menu_reveal_frames == 0 {
             return;
         }
-        self.context_menu_reveal_frames -= 1;
-        if self.context_menu_reveal_frames == 0 || self.selected_row_bounds().is_some() {
-            self.context_menu_reveal_frames = 0;
+        self.overlays.context_menu_reveal_frames -= 1;
+        if self.overlays.context_menu_reveal_frames == 0 || self.selected_row_bounds().is_some() {
+            self.overlays.context_menu_reveal_frames = 0;
             self.open_selected_context_menu(window, cx);
         } else {
             cx.spawn(async move |this, cx| this.update(cx, |_, cx| cx.notify()))
@@ -153,7 +153,7 @@ impl RepoWindow {
             .map(|bounds| bounds.center())
             .unwrap_or_else(|| point(px(fallback_x), window.viewport_size().height / 2.));
         self.open_context_menu(anchor, items, cx);
-        if let Some(menu) = self.context_menu.as_mut() {
+        if let Some(menu) = self.overlays.context_menu.as_mut() {
             menu.handle_key("home");
         }
     }

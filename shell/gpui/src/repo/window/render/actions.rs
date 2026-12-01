@@ -28,98 +28,8 @@ impl RepoWindow {
                 "RepoWindow DiffEditor"
             } else {
                 "RepoWindow"
-            })
-            .on_action(cx.listener(|_, _: &OpenSettings, _, cx| SettingsView::open(cx)))
-            .on_action(cx.listener(|_, _: &OpenAbout, _, cx| {
-                SettingsView::open_section(SettingsSection::About, cx);
-            }))
-            .on_action(cx.listener(|view, _: &OpenCommandPalette, _, cx| {
-                let repo_path = view.vm.read(cx).repo_path.clone();
-                let repo_window = cx.entity();
-                // The palette reads this window's workspaces, which panics while this listener still holds it.
-                cx.defer(move |cx| CommandPalette::open(repo_path, Some(repo_window), cx));
-            }))
-            .on_action(cx.listener(|view, _: &OpenFind, _, cx| view.open_find(cx)))
-            .on_action(cx.listener(|view, _: &OpenBookmarkManager, _, cx| {
-                view.open_bookmark_manager(cx);
-            }))
-            .on_action(cx.listener(|view, _: &OpenOverview, _, cx| view.open_overview(cx)))
-            .on_action(cx.listener(|view, _: &NewWorkspace, _, cx| {
-                view.open_create_workspace(cx);
-            }))
-            .on_action(cx.listener(|view, _: &NewWorkspaceFromPullRequest, _, cx| {
-                view.open_pr_import(cx);
-            }))
-            .on_action(cx.listener(|view, _: &FilterByRevset, window, cx| {
-                view.begin_revset_edit(window, cx);
-            }))
-            .on_action(cx.listener(|view, _: &ToggleOperationLog, _, cx| {
-                view.toggle_operation_log(cx);
-            }))
-            .on_action(cx.listener(|view, _: &RestoreSelectedOperation, _, cx| {
-                if let Some(operation) = view.selected_restorable_operation(cx) {
-                    view.restore_operation(operation, cx);
-                }
-            }))
-            .on_action(cx.listener(|view, _: &UndoOperation, window, cx| {
-                view.operation_step_action(OperationStep::Undo, window, cx);
-            }))
-            .on_action(cx.listener(|view, _: &RedoOperation, window, cx| {
-                view.operation_step_action(OperationStep::Redo, window, cx);
-            }))
-            .on_action(cx.listener(|view, _: &OpenRepoInEditor, _, cx| {
-                view.open_repo_in_editor(cx);
-            }))
-            .on_action(cx.listener(|view, _: &OpenRepoInTerminal, _, cx| {
-                view.open_repo_in_terminal(cx);
-            }))
-            .on_action(cx.listener(|view, _: &ShowRepoInFileManager, _, cx| {
-                view.show_repo_in_file_manager(cx);
-            }))
-            .on_action(cx.listener(|view, _: &ToggleReviewMode, _, cx| {
-                view.toggle_review_mode(cx);
-            }))
-            .on_action(cx.listener(|view, _: &ToggleSidebar, _, cx| {
-                view.toggle_sidebar(cx);
-            }))
-            .on_action(cx.listener(|_, _: &ToggleStatusBar, _, cx| {
-                crate::app::config::update(cx, |c| c.layout.show_status_bar ^= true);
-            }))
-            .on_action(cx.listener(|view, _: &OpenRemoteRepository, _, cx| {
-                view.open_remote_repository(cx);
-            }))
-            .on_action(cx.listener(|view, _: &GitFetchOrigin, _, cx| {
-                view.git_fetch(cx);
-            }))
-            .on_action(cx.listener(|view, _: &GitPushDefault, _, cx| {
-                view.git_push_default(cx);
-            }))
-            .on_action(cx.listener(|view, _: &ForgetStaleBookmarks, _, cx| {
-                view.forget_stale_bookmarks(cx);
-            }))
-            .on_action(cx.listener(|view, _: &ReconnectSsh, _, cx| view.reconnect_ssh(cx)))
-            .on_action(
-                cx.listener(|view, _: &CopyDiffSelection, _, cx| view.copy_diff_selection(cx)),
-            )
-            .on_action(
-                cx.listener(|view, _: &crate::app::actions::Dismiss, window, cx| {
-                    if !cx.stop_active_drag(window) && !view.release_focused_control(window, cx) {
-                        view.dismiss_overlay(window, cx);
-                    }
-                }),
-            )
-            .on_action(
-                cx.listener(|view, _: &crate::app::actions::CloseWindow, window, cx| {
-                    if !view.dismiss_overlay(window, cx) {
-                        crate::repo::window::remember_window_bounds(window, cx);
-                        RepoListWindow::open_if_last_repo_window(cx);
-                        window.remove_window();
-                    }
-                }),
-            )
-            .on_action(cx.listener(|view, _: &Refresh, _, cx| {
-                view.vm.update(cx, |vm, cx| vm.run_refresh(cx));
-            }))
+            });
+        root = Self::bind_repo_actions(root, cx)
             // Scoped to the note composer's own "NoteComposer" key context (see `render/overlays.rs`), so this is a no-op whenever it can't actually fire.
             .on_action(cx.listener(|view, _: &SaveNoteComposer, _, cx| {
                 view.submit_text_modal(cx);
@@ -216,5 +126,99 @@ impl RepoWindow {
         }
 
         append_menu_bar(root, self, t, window, cx)
+    }
+
+    fn bind_repo_actions(root: Div, cx: &Context<Self>) -> Div {
+        root.on_action(cx.listener(|_, _: &OpenSettings, _, cx| SettingsView::open(cx)))
+            .on_action(cx.listener(|_, _: &OpenAbout, _, cx| {
+                SettingsView::open_section(SettingsSection::About, cx);
+            }))
+            .on_action(cx.listener(|view, _: &OpenCommandPalette, _, cx| {
+                let repo_path = view.vm.read(cx).repo_path.clone();
+                let repo_window = cx.entity();
+                // The palette reads this window's workspaces, which panics while this listener still holds it.
+                cx.defer(move |cx| CommandPalette::open(repo_path, Some(repo_window), cx));
+            }))
+            .on_action(cx.listener(|view, _: &OpenFind, _, cx| view.open_find(cx)))
+            .on_action(cx.listener(|view, _: &OpenBookmarkManager, _, cx| {
+                view.open_bookmark_manager(cx);
+            }))
+            .on_action(cx.listener(|view, _: &OpenOverview, _, cx| view.open_overview(cx)))
+            .on_action(cx.listener(|view, _: &NewWorkspace, _, cx| {
+                view.open_create_workspace(cx);
+            }))
+            .on_action(cx.listener(|view, _: &NewWorkspaceFromPullRequest, _, cx| {
+                view.open_pr_import(cx);
+            }))
+            .on_action(cx.listener(|view, _: &FilterByRevset, window, cx| {
+                view.begin_revset_edit(window, cx);
+            }))
+            .on_action(cx.listener(|view, _: &ToggleOperationLog, _, cx| {
+                view.toggle_operation_log(cx);
+            }))
+            .on_action(cx.listener(|view, _: &RestoreSelectedOperation, _, cx| {
+                if let Some(operation) = view.selected_restorable_operation(cx) {
+                    view.restore_operation(operation, cx);
+                }
+            }))
+            .on_action(cx.listener(|view, _: &UndoOperation, window, cx| {
+                view.operation_step_action(OperationStep::Undo, window, cx);
+            }))
+            .on_action(cx.listener(|view, _: &RedoOperation, window, cx| {
+                view.operation_step_action(OperationStep::Redo, window, cx);
+            }))
+            .on_action(cx.listener(|view, _: &OpenRepoInEditor, _, cx| {
+                view.open_repo_in_editor(cx);
+            }))
+            .on_action(cx.listener(|view, _: &OpenRepoInTerminal, _, cx| {
+                view.open_repo_in_terminal(cx);
+            }))
+            .on_action(cx.listener(|view, _: &ShowRepoInFileManager, _, cx| {
+                view.show_repo_in_file_manager(cx);
+            }))
+            .on_action(cx.listener(|view, _: &ToggleReviewMode, _, cx| {
+                view.toggle_review_mode(cx);
+            }))
+            .on_action(cx.listener(|view, _: &ToggleSidebar, _, cx| {
+                view.toggle_sidebar(cx);
+            }))
+            .on_action(cx.listener(|_, _: &ToggleStatusBar, _, cx| {
+                crate::app::config::update(cx, |c| c.layout.show_status_bar ^= true);
+            }))
+            .on_action(cx.listener(|view, _: &OpenRemoteRepository, _, cx| {
+                view.open_remote_repository(cx);
+            }))
+            .on_action(cx.listener(|view, _: &GitFetchOrigin, _, cx| {
+                view.git_fetch(cx);
+            }))
+            .on_action(cx.listener(|view, _: &GitPushDefault, _, cx| {
+                view.git_push_default(cx);
+            }))
+            .on_action(cx.listener(|view, _: &ForgetStaleBookmarks, _, cx| {
+                view.forget_stale_bookmarks(cx);
+            }))
+            .on_action(cx.listener(|view, _: &ReconnectSsh, _, cx| view.reconnect_ssh(cx)))
+            .on_action(
+                cx.listener(|view, _: &CopyDiffSelection, _, cx| view.copy_diff_selection(cx)),
+            )
+            .on_action(
+                cx.listener(|view, _: &crate::app::actions::Dismiss, window, cx| {
+                    if !cx.stop_active_drag(window) && !view.release_focused_control(window, cx) {
+                        view.dismiss_overlay(window, cx);
+                    }
+                }),
+            )
+            .on_action(
+                cx.listener(|view, _: &crate::app::actions::CloseWindow, window, cx| {
+                    if !view.dismiss_overlay(window, cx) {
+                        crate::repo::window::remember_window_bounds(window, cx);
+                        RepoListWindow::open_if_last_repo_window(cx);
+                        window.remove_window();
+                    }
+                }),
+            )
+            .on_action(cx.listener(|view, _: &Refresh, _, cx| {
+                view.vm.update(cx, |vm, cx| vm.run_refresh(cx));
+            }))
     }
 }

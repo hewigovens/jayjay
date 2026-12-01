@@ -14,6 +14,11 @@ use crate::ui::overlay::{overlay_card, overlay_header, overlay_layer};
 use crate::ui::primitives::{HelpTag, button, icon_button, inert_icon_button, small_button};
 use crate::ui::text_area::TextArea;
 
+pub(crate) struct BisectControls {
+    pub(crate) command: Entity<TextArea>,
+    pub(crate) test_runner_open: bool,
+}
+
 pub(crate) struct BisectSheet {
     good: Entity<TextArea>,
     bad: Entity<TextArea>,
@@ -86,8 +91,8 @@ impl RepoWindow {
     }
 
     pub(crate) fn run_bisect_command(&mut self, to_end: bool, cx: &mut Context<Self>) {
-        self.bisect_test_runner_open = false;
-        let command = self.bisect_command.read(cx).text();
+        self.bisect.test_runner_open = false;
+        let command = self.bisect.command.read(cx).text();
         self.vm
             .update(cx, |vm, cx| vm.run_bisect(command, to_end, cx));
     }
@@ -257,9 +262,9 @@ fn test_runner_button(
         .debug_selector(|| "bisect-run-test".to_owned());
     if enabled {
         button = button.on_click(cx.listener(|view, _, window, cx| {
-            view.bisect_test_runner_open = !view.bisect_test_runner_open;
-            if view.bisect_test_runner_open {
-                window.focus(&view.bisect_command.read(cx).focus_handle(cx), cx);
+            view.bisect.test_runner_open = !view.bisect.test_runner_open;
+            if view.bisect.test_runner_open {
+                window.focus(&view.bisect.command.read(cx).focus_handle(cx), cx);
             }
             cx.notify();
         }));
@@ -267,7 +272,7 @@ fn test_runner_button(
         button = button.opacity(0.45);
     }
     let mut anchor = div().relative().child(button);
-    if view.bisect_test_runner_open && enabled {
+    if view.bisect.test_runner_open && enabled {
         anchor = anchor.child(
             div().absolute().bottom_full().right_0().child(deferred(
                 anchored()
@@ -303,7 +308,7 @@ fn test_runner(
         .shadow_md()
         .text_size(ui_size(FONT_META))
         .on_mouse_down_out(cx.listener(|view, _, _, cx| {
-            view.bisect_test_runner_open = false;
+            view.bisect.test_runner_open = false;
             cx.notify();
         }))
         .child(
@@ -311,7 +316,7 @@ fn test_runner(
                 .text_color(rgb(t.fg_dim))
                 .child(jayjay_i18n::repo::exit_n0_marks_the_change_good()),
         )
-        .child(view.bisect_command.clone())
+        .child(view.bisect.command.clone())
         .child(
             div()
                 .flex()

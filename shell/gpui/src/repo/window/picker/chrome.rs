@@ -20,7 +20,7 @@ pub(crate) fn opener<E: InteractiveElement>(
     cx: &mut Context<RepoWindow>,
 ) -> E {
     element.capture_any_mouse_down(cx.listener(move |view, ev: &MouseDownEvent, _, cx| {
-        if ev.button == MouseButton::Left && view.context_menu.is_none() && is_open(view) {
+        if ev.button == MouseButton::Left && view.overlays.context_menu.is_none() && is_open(view) {
             cx.stop_propagation();
             close(view, cx);
         }

@@ -103,29 +103,7 @@ fn header(view: &RepoWindow, t: &Theme, cx: &mut Context<RepoWindow>) -> AnyElem
 fn action_bar(view: &RepoWindow, t: &Theme, cx: &mut Context<RepoWindow>) -> AnyElement {
     let working_copy = view.diff_edit.working_copy;
     let summary = view.diff_edit_selection_text();
-    let drag_handle = view.diff_edit_drag(cx).map(|drag| {
-        div()
-            .id("diff-edit-drag-handle")
-            .debug_selector(|| "diff-edit-drag-handle".to_owned())
-            .h(px(t.scaled_control_height(28., 11.)))
-            .px(ui_size(8.))
-            .flex()
-            .items_center()
-            .gap(ui_size(5.))
-            .rounded_md()
-            .border_1()
-            .border_color(rgb(t.border))
-            .bg(rgb(t.toggle_inactive_bg))
-            .text_color(rgb(t.fg))
-            .text_size(ui_size(11.))
-            .cursor_move()
-            .hover(|s| s.bg(rgb(t.row_alt_bg)))
-            .on_drag(drag, |drag: &DagDrag, _offset, _window, cx| {
-                cx.new(|_| DagDragGhost::new(drag.clone()))
-            })
-            .child(icon(glyph::ARROW_CIRCLE_RIGHT, 12., t.fg_dim))
-            .child(jayjay_i18n::repo::drag_to_change())
-    });
+    let drag_handle = selection_drag_handle(view, t, cx);
     let mut row = div()
         .flex()
         .items_center()
@@ -233,6 +211,36 @@ fn action_bar(view: &RepoWindow, t: &Theme, cx: &mut Context<RepoWindow>) -> Any
         .child(divider_h(t))
         .child(row)
         .into_any_element()
+}
+
+fn selection_drag_handle(
+    view: &RepoWindow,
+    t: &Theme,
+    cx: &mut Context<RepoWindow>,
+) -> Option<gpui::Stateful<gpui::Div>> {
+    view.diff_edit_drag(cx).map(|drag| {
+        div()
+            .id("diff-edit-drag-handle")
+            .debug_selector(|| "diff-edit-drag-handle".to_owned())
+            .h(px(t.scaled_control_height(28., 11.)))
+            .px(ui_size(8.))
+            .flex()
+            .items_center()
+            .gap(ui_size(5.))
+            .rounded_md()
+            .border_1()
+            .border_color(rgb(t.border))
+            .bg(rgb(t.toggle_inactive_bg))
+            .text_color(rgb(t.fg))
+            .text_size(ui_size(11.))
+            .cursor_move()
+            .hover(|s| s.bg(rgb(t.row_alt_bg)))
+            .on_drag(drag, |drag: &DagDrag, _offset, _window, cx| {
+                cx.new(|_| DagDragGhost::new(drag.clone()))
+            })
+            .child(icon(glyph::ARROW_CIRCLE_RIGHT, 12., t.fg_dim))
+            .child(jayjay_i18n::repo::drag_to_change())
+    })
 }
 
 fn destination_button(

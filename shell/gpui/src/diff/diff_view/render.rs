@@ -115,48 +115,11 @@ pub fn diff_view(
     state.wrap_cache.borrow_mut().hide();
 
     let Some(hunk) = state.hunk else {
-        if state.no_changes {
-            return empty_state(
-                "no-files-changed",
-                glyph::FILE_CODE,
-                jayjay_i18n::repo::no_files_changed(),
-                jayjay_i18n::repo::this_revision_does_not_modify_any(),
-                None,
-                &t,
-            );
-        }
-        if let Some(unlisted) = state.unlisted_files.as_ref() {
-            let (selector, glyph, title, body, action) = unlisted_files_copy(unlisted);
-            let action = action.map(|label| {
-                focus_ring(
-                    div()
-                        .id("empty-state-action")
-                        .debug_selector(|| "empty-state-action".to_owned())
-                        .px(ui_size(2.))
-                        .rounded_sm()
-                        .cursor_pointer()
-                        .hover(|style| style.underline())
-                        .on_click(cx.listener(|view, _, window, cx| {
-                            view.show_unlisted_files(window, cx);
-                        }))
-                        .child(label),
-                    state.focused == Some(FocusStop::UnlistedFilesAction),
-                    &t,
-                )
-                .into_any_element()
-            });
-            return empty_state(selector, glyph, title, body, action, &t);
-        }
-        return placeholder(
-            jayjay_i18n::diff::select_a_file(),
-            jayjay_i18n::diff::choose_a_file_from_the_list(),
-            &t,
-        )
-        .into_any_element();
+        return empty_diff(&state, cx, &t);
     };
 
     let is_annotating = matches!(state.detail_mode, DetailMode::Annotate);
-    let view_mode = state.view_mode;
+
     let header = file_header(
         FileHeaderState {
             hunk,
@@ -187,162 +150,7 @@ pub fn diff_view(
         .map(|q| q.text())
         .filter(|q| !q.is_empty())
         .map(|q| q.to_owned());
-    let projection_has_markdown_preview =
-        projection::has_markdown_render_kind(state.effective_projection())
-            && state
-                .effective_projection()
-                .is_some_and(|projection| projection.diagnostics.is_empty());
-    let projection_render_kind = state
-        .effective_projection()
-        .map(|projection| projection.render_kind);
-    let can_render_markdown_preview = state.active_markdown_preview
-        && projection::can_render_markdown_file_preview(hunk)
-        || state.projection_view == Some(ProjectionView::Rendered)
-            && projection_has_markdown_preview;
-
-    let mut shows_markdown = false;
-    let body: AnyElement = if is_annotating {
-        if state.loading_annotate {
-            loading_status(jayjay_i18n::diff::loading_annotations_ellipsis(), &t)
-        } else if let Some(annotation) = state.annotation.as_ref() {
-            match annotation {
-                Err(error) => placeholder_inner(error.clone(), &t)
-                    .text_color(rgb(t.error_fg))
-                    .debug_selector(|| "annotate-error".to_owned())
-                    .into_any_element(),
-                Ok(annotation) if annotation.is_empty() => {
-                    placeholder_inner(jayjay_i18n::diff::no_annotations_available(), &t)
-                        .into_any_element()
-                }
-                Ok(annotation) => crate::diff::annotate_view::annotate_body(
-                    annotation.clone(),
-                    t.clone(),
-                    scroll.clone(),
-                ),
-            }
-        } else {
-            placeholder_inner(jayjay_i18n::diff::annotations_unavailable(), &t).into_any_element()
-        }
-    } else if hunk_is_image(hunk) {
-        image_diff_view(hunk, &t, window, cx)
-    } else if state.active_svg_preview && projection::can_render_svg_preview(hunk) {
-        svg_diff_view(
-            SvgDiffContent {
-                old: state.svg_preview.and_then(|preview| preview.old),
-                new: state.svg_preview.and_then(|preview| preview.new),
-            },
-            hunk.hunk_type,
-            &t,
-        )
-    } else if can_render_markdown_preview {
-        shows_markdown = true;
-        markdown_diff_view(
-            MarkdownDiffState {
-                document: state.markdown_preview,
-                images: MarkdownImages {
-                    repo_path: state.repo_path,
-                    document_path: &hunk.path,
-                    cache: &state.markdown_images,
-                },
-                scroll: state.markdown_scroll.clone(),
-                bounds: state.markdown_bounds.clone(),
-                render_kind: projection_render_kind,
-                shows_review: state.shows_review,
-                theme: &t,
-                window,
-            },
-            cx,
-        )
-    } else if file_status::is_submodule(hunk) {
-        placeholder_card(
-            glyph::PACKAGE,
-            jayjay_i18n::diff::git_submodule(),
-            jayjay_i18n::diff::submodule_shows_commit_only(),
-            None,
-            &t,
-        )
-        .into_any_element()
-    } else if file_status::is_lfs(hunk) {
-        placeholder_card(
-            glyph::DATABASE,
-            jayjay_i18n::diff::git_lfs_backed_file(),
-            jayjay_i18n::diff::this_file_is_tracked_through_git(),
-            None,
-            &t,
-        )
-        .into_any_element()
-    } else if hunk.is_content_free_rename_or_copy() {
-        let (icon, message) = if hunk.hunk_type == HunkType::Copied {
-            (
-                glyph::COPY,
-                jayjay_i18n::diff::this_file_was_copied_its_contents(),
-            )
-        } else {
-            (
-                glyph::ARROW_CIRCLE_RIGHT,
-                jayjay_i18n::diff::this_file_was_renamed_its_contents(),
-            )
-        };
-        placeholder_card(
-            icon,
-            jayjay_i18n::diff::no_content_changes(),
-            message,
-            None,
-            &t,
-        )
-        .into_any_element()
-    } else {
-        match (state.file_diff, view_mode) {
-            (None, _) if hunk.projection.is_some() => diff_body_with_gutter(
-                loading_status(jayjay_i18n::diff::loading_diff_ellipsis(), &t),
-                &t,
-                "diff-loading-gutter",
-                state.shows_review,
-                cx,
-            ),
-            (None, _) => loading_status(jayjay_i18n::diff::loading_diff_ellipsis(), &t),
-            (Some(fd), _) if fd.lines.is_empty() => {
-                placeholder_inner(jayjay_i18n::diff::no_textual_diff_binary_identical_or(), &t)
-                    .into_any_element()
-            }
-            (Some(fd), DiffViewMode::Unified) => unified_body(
-                UnifiedBodyState {
-                    file_diff: fd,
-                    theme: t.clone(),
-                    query: query.clone(),
-                    placement: RowPlacement::Scrolling(scroll.clone()),
-                    bounds: state.unified_bounds.clone(),
-                    wrap_cache: &state.wrap_cache,
-                    notes: state.notes,
-                    largest_line_number: GutterWidths::largest_line_number(&fd.lines),
-                    shows_review: state.shows_review,
-                    review: state.review.clone(),
-                },
-                cx,
-            ),
-            (Some(fd), DiffViewMode::SideBySide) => {
-                let sbs = side_by_side_body(
-                    SideBySideBodyState {
-                        file_diff: fd,
-                        theme: t.clone(),
-                        query: query.clone(),
-                        placement: RowPlacement::Scrolling(scroll.clone()),
-                        old_bounds: state.sbs_old_bounds.clone(),
-                        new_bounds: state.sbs_new_bounds.clone(),
-                        wrap_cache: &state.wrap_cache,
-                        largest_line_number: GutterWidths::largest_line_number(&fd.lines),
-                        shows_review: state.shows_review,
-                        review: state.review.clone(),
-                    },
-                    cx,
-                );
-                with_sbs_note_banner(sbs, state.notes, &t, cx)
-            }
-        }
-    };
-    if !shows_markdown {
-        state.markdown_bounds.set(None);
-    }
+    let body = file_body(&state, scroll, window, cx, &t, hunk, query);
 
     let find_bar = find.query.map(|q| render_find_bar(q, &find, &t, cx));
     let show_conflict_bar = state.can_resolve_conflict && state.selected_file_has_conflict;
@@ -375,6 +183,234 @@ pub fn diff_view(
     }
     root.child(div().flex().flex_col().flex_1().min_h_0().child(body))
         .into_any_element()
+}
+
+fn file_body(
+    state: &DiffViewState<'_>,
+    scroll: UniformListScrollHandle,
+    window: &mut Window,
+    cx: &mut Context<RepoWindow>,
+    t: &Theme,
+    hunk: &jayjay_core::DiffHunk,
+    query: Option<String>,
+) -> AnyElement {
+    let projection_has_markdown_preview =
+        projection::has_markdown_render_kind(state.effective_projection())
+            && state
+                .effective_projection()
+                .is_some_and(|projection| projection.diagnostics.is_empty());
+    let projection_render_kind = state
+        .effective_projection()
+        .map(|projection| projection.render_kind);
+    let can_render_markdown_preview = state.active_markdown_preview
+        && projection::can_render_markdown_file_preview(hunk)
+        || state.projection_view == Some(ProjectionView::Rendered)
+            && projection_has_markdown_preview;
+
+    let mut shows_markdown = false;
+    let body: AnyElement = if matches!(state.detail_mode, DetailMode::Annotate) {
+        annotation_body(state, &scroll, t)
+    } else if hunk_is_image(hunk) {
+        image_diff_view(hunk, t, window, cx)
+    } else if state.active_svg_preview && projection::can_render_svg_preview(hunk) {
+        svg_diff_view(
+            SvgDiffContent {
+                old: state.svg_preview.and_then(|preview| preview.old),
+                new: state.svg_preview.and_then(|preview| preview.new),
+            },
+            hunk.hunk_type,
+            t,
+        )
+    } else if can_render_markdown_preview {
+        shows_markdown = true;
+        markdown_diff_view(
+            MarkdownDiffState {
+                document: state.markdown_preview,
+                images: MarkdownImages {
+                    repo_path: state.repo_path,
+                    document_path: &hunk.path,
+                    cache: &state.markdown_images,
+                },
+                scroll: state.markdown_scroll.clone(),
+                bounds: state.markdown_bounds.clone(),
+                render_kind: projection_render_kind,
+                shows_review: state.shows_review,
+                theme: t,
+                window,
+            },
+            cx,
+        )
+    } else if file_status::is_submodule(hunk) {
+        placeholder_card(
+            glyph::PACKAGE,
+            jayjay_i18n::diff::git_submodule(),
+            jayjay_i18n::diff::submodule_shows_commit_only(),
+            None,
+            t,
+        )
+        .into_any_element()
+    } else if file_status::is_lfs(hunk) {
+        placeholder_card(
+            glyph::DATABASE,
+            jayjay_i18n::diff::git_lfs_backed_file(),
+            jayjay_i18n::diff::this_file_is_tracked_through_git(),
+            None,
+            t,
+        )
+        .into_any_element()
+    } else if hunk.is_content_free_rename_or_copy() {
+        let (icon, message) = if hunk.hunk_type == HunkType::Copied {
+            (
+                glyph::COPY,
+                jayjay_i18n::diff::this_file_was_copied_its_contents(),
+            )
+        } else {
+            (
+                glyph::ARROW_CIRCLE_RIGHT,
+                jayjay_i18n::diff::this_file_was_renamed_its_contents(),
+            )
+        };
+        placeholder_card(
+            icon,
+            jayjay_i18n::diff::no_content_changes(),
+            message,
+            None,
+            t,
+        )
+        .into_any_element()
+    } else {
+        text_diff_body(state, scroll, cx, t, hunk, query)
+    };
+    if !shows_markdown {
+        state.markdown_bounds.set(None);
+    }
+    body
+}
+
+fn text_diff_body(
+    state: &DiffViewState<'_>,
+    scroll: UniformListScrollHandle,
+    cx: &mut Context<RepoWindow>,
+    t: &Theme,
+    hunk: &jayjay_core::DiffHunk,
+    query: Option<String>,
+) -> AnyElement {
+    match (state.file_diff, state.view_mode) {
+        (None, _) if hunk.projection.is_some() => diff_body_with_gutter(
+            loading_status(jayjay_i18n::diff::loading_diff_ellipsis(), t),
+            t,
+            "diff-loading-gutter",
+            state.shows_review,
+            cx,
+        ),
+        (None, _) => loading_status(jayjay_i18n::diff::loading_diff_ellipsis(), t),
+        (Some(fd), _) if fd.lines.is_empty() => {
+            placeholder_inner(jayjay_i18n::diff::no_textual_diff_binary_identical_or(), t)
+                .into_any_element()
+        }
+        (Some(fd), DiffViewMode::Unified) => unified_body(
+            UnifiedBodyState {
+                file_diff: fd,
+                theme: t.clone(),
+                query: query.clone(),
+                placement: RowPlacement::Scrolling(scroll.clone()),
+                bounds: state.unified_bounds.clone(),
+                wrap_cache: &state.wrap_cache,
+                notes: state.notes,
+                largest_line_number: GutterWidths::largest_line_number(&fd.lines),
+                shows_review: state.shows_review,
+                review: state.review.clone(),
+            },
+            cx,
+        ),
+        (Some(fd), DiffViewMode::SideBySide) => {
+            let sbs = side_by_side_body(
+                SideBySideBodyState {
+                    file_diff: fd,
+                    theme: t.clone(),
+                    query: query.clone(),
+                    placement: RowPlacement::Scrolling(scroll.clone()),
+                    old_bounds: state.sbs_old_bounds.clone(),
+                    new_bounds: state.sbs_new_bounds.clone(),
+                    wrap_cache: &state.wrap_cache,
+                    largest_line_number: GutterWidths::largest_line_number(&fd.lines),
+                    shows_review: state.shows_review,
+                    review: state.review.clone(),
+                },
+                cx,
+            );
+            with_sbs_note_banner(sbs, state.notes, t, cx)
+        }
+    }
+}
+
+fn empty_diff(state: &DiffViewState<'_>, cx: &mut Context<RepoWindow>, t: &Theme) -> AnyElement {
+    if state.no_changes {
+        return empty_state(
+            "no-files-changed",
+            glyph::FILE_CODE,
+            jayjay_i18n::repo::no_files_changed(),
+            jayjay_i18n::repo::this_revision_does_not_modify_any(),
+            None,
+            t,
+        );
+    }
+    if let Some(unlisted) = state.unlisted_files.as_ref() {
+        let (selector, glyph, title, body, action) = unlisted_files_copy(unlisted);
+        let action = action.map(|label| {
+            focus_ring(
+                div()
+                    .id("empty-state-action")
+                    .debug_selector(|| "empty-state-action".to_owned())
+                    .px(ui_size(2.))
+                    .rounded_sm()
+                    .cursor_pointer()
+                    .hover(|style| style.underline())
+                    .on_click(cx.listener(|view, _, window, cx| {
+                        view.show_unlisted_files(window, cx);
+                    }))
+                    .child(label),
+                state.focused == Some(FocusStop::UnlistedFilesAction),
+                t,
+            )
+            .into_any_element()
+        });
+        return empty_state(selector, glyph, title, body, action, t);
+    }
+    placeholder(
+        jayjay_i18n::diff::select_a_file(),
+        jayjay_i18n::diff::choose_a_file_from_the_list(),
+        t,
+    )
+    .into_any_element()
+}
+
+fn annotation_body(
+    state: &DiffViewState<'_>,
+    scroll: &UniformListScrollHandle,
+    t: &Theme,
+) -> AnyElement {
+    if state.loading_annotate {
+        loading_status(jayjay_i18n::diff::loading_annotations_ellipsis(), t)
+    } else if let Some(annotation) = state.annotation.as_ref() {
+        match annotation {
+            Err(error) => placeholder_inner(error.clone(), t)
+                .text_color(rgb(t.error_fg))
+                .debug_selector(|| "annotate-error".to_owned())
+                .into_any_element(),
+            Ok(annotation) if annotation.is_empty() => {
+                placeholder_inner(jayjay_i18n::diff::no_annotations_available(), t)
+                    .into_any_element()
+            }
+            Ok(annotation) => crate::diff::annotate_view::annotate_body(
+                annotation.clone(),
+                t.clone(),
+                scroll.clone(),
+            ),
+        }
+    } else {
+        placeholder_inner(jayjay_i18n::diff::annotations_unavailable(), t).into_any_element()
+    }
 }
 
 fn render_projection_banner(projection: &DiffProjection, t: &Theme) -> AnyElement {

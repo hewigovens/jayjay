@@ -37,57 +37,10 @@ use crate::ui::resize_handle::RESIZE_HANDLE_WIDTH;
 
 impl Render for RepoWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // The hidden sidebar's inputs unmount but would keep key focus and swallow typing.
-        if self.layout.sidebar_hidden
-            && self
-                .focused_text_input(window, cx)
-                .is_some_and(FocusStop::is_in_sidebar)
-        {
-            self.focus_handle.focus(window, cx);
-        }
-        self.layout.viewport_width = f32::from(window.viewport_size().width);
-        self.open_revealed_context_menu(window, cx);
-        self.selected_change_bounds.set(None);
-        self.selected_file_bounds.set(None);
-        self.sync_revset_editor(window, cx);
-        self.sync_keyboard_focus(window, cx);
-        self.sync_refresh_gate(cx);
-        self.sync_file_column_pane(cx);
-        self.sync_operation_log(window, cx);
-        self.sync_changes_focus(window, cx);
-        self.sync_diff_edit_change(cx);
-        self.sync_editors(cx);
-        // Cheap unless a note-affecting write happened (a single `stat` + small `Vec` compare); see `sync_review_notes`'s docs for why this can't just be a `mutate()`-only refresh.
-        self.sync_review_notes(cx);
-        self.sync_diff_stack(cx);
+        self.sync_before_render(window, cx);
         let t = crate::app::theme::theme_for_window(window, cx).clone();
         let (_, file_column_width) = self.layout.fitted(self.layout.viewport_width);
-        let (toolbar_repo, bookmarks, workspaces, is_refreshing, refresh_mode) = {
-            let vm = self.vm.read(cx);
-            let bookmarks = vm.graph.bookmarks.clone();
-            let workspaces = vm.graph.workspaces.clone();
-            let toolbar_repo = ToolbarRepo {
-                path: vm.repo_path.clone(),
-                root_path: vm.repo_root_path.clone(),
-                workspace: (workspaces.len() > 1)
-                    .then(|| workspaces.iter().find(|workspace| workspace.is_current))
-                    .flatten()
-                    .map(|workspace| gpui::SharedString::from(workspace.name.clone())),
-            };
-            (
-                toolbar_repo,
-                bookmarks,
-                workspaces,
-                vm.loading.refresh_indicator,
-                vm.refresh_mode(),
-            )
-        };
-        let activity = ToolbarActivity {
-            is_refreshing,
-            refresh: refresh_mode,
-            is_fetching: self.sync_activity.is_fetching(),
-            is_pushing: self.sync_activity.is_pushing(),
-        };
+        let (toolbar_repo, activity) = self.toolbar_state(cx);
         let init_error = {
             let vm = self.vm.read(cx);
             if vm.repo.is_none() {
@@ -111,7 +64,7 @@ impl Render for RepoWindow {
             }
         };
 
-        let context_menu_overlay = self.context_menu.as_ref().map(|state| {
+        let context_menu_overlay = self.overlays.context_menu.as_ref().map(|state| {
             render_context_menu(state, window.viewport_size().width, &t, &cx.entity(), cx)
         });
         #[cfg(not(target_os = "macos"))]
@@ -128,59 +81,7 @@ impl Render for RepoWindow {
         });
         #[cfg(target_os = "macos")]
         let app_menu_overlay: Option<gpui::AnyElement> = None;
-        let picker_ime_focus = if self.modal_overlay_open() {
-            None
-        } else {
-            window.focused(cx)
-        };
-        let repo_switcher_overlay = self
-            .repo_switcher
-            .as_ref()
-            .zip(self.repo_switcher_button_bounds.get())
-            .map(|(state, button)| {
-                render_repo_switcher(
-                    state,
-                    button,
-                    &workspaces,
-                    &t,
-                    &cx.entity(),
-                    picker_ime_focus.clone(),
-                )
-            });
-        let bookmark_picker_overlay = self
-            .bookmark_picker
-            .as_ref()
-            .zip(self.bookmarks_button_bounds.get())
-            .map(|(state, button)| {
-                render_bookmark_picker(
-                    state,
-                    button,
-                    &bookmarks,
-                    &t,
-                    &cx.entity(),
-                    picker_ime_focus.clone(),
-                )
-            });
-        let revset_popup_overlay = self
-            .revset_popup
-            .as_ref()
-            .zip(self.revset_bar_bounds.get())
-            .map(|(state, bar)| {
-                render_revset_popup(
-                    state,
-                    &self.vm.read(cx).revset_filter,
-                    self.revset_popup_completions(cx),
-                    self.revset_suggestions(cx),
-                    bar,
-                    &t,
-                    &cx.entity(),
-                )
-            });
-        let revset_completions_overlay = self
-            .revset_completions
-            .as_ref()
-            .zip(self.revset_bar_bounds.get())
-            .map(|(state, bar)| render_revset_completions(state, bar, &t, &cx.entity()));
+        let pickers = self.picker_overlays(window, cx, &t);
 
         let offline = self.vm.read(cx).repo.as_ref().is_some_and(|repo| {
             repo.connection_state() != jayjay_core::ssh::ConnectionState::Connected
@@ -213,139 +114,7 @@ impl Render for RepoWindow {
             return root.into_any_element();
         }
 
-        let viewport_width = self.layout.viewport_width;
-        let sidebar_full = self.layout.sidebar_pane_width(viewport_width) + RESIZE_HANDLE_WIDTH;
-        let sidebar_slide = self.column_slide(
-            "sidebar",
-            self.layout.sidebar_slide,
-            !self.layout.sidebar_hidden,
-            cx,
-        );
-        let operation_log_width = self.layout.operation_log_pane_width(viewport_width);
-        let operation_log_full =
-            operation_log_width.map_or(0., |width| width + RESIZE_HANDLE_WIDTH);
-        let operation_log_slide = self.column_slide(
-            "operation-log",
-            self.layout.operation_log_slide,
-            self.layout.operation_log_visible(),
-            cx,
-        );
-
-        let mut body = div().relative().flex().flex_row().flex_1().min_h_0();
-        if !self.layout.sidebar_hidden || self.layout.sidebar_closing {
-            let pane_width = sidebar_full - RESIZE_HANDLE_WIDTH;
-            let column = div()
-                .flex()
-                .flex_row()
-                .flex_none()
-                .overflow_hidden()
-                .h_full()
-                .child(under_strip(
-                    sidebar_strip(activity, self.focused_control, cx),
-                    sidebar(self, &t, pane_width, cx),
-                    pane_width,
-                ))
-                .child(resize_handle(DragTarget::Sidebar, &t, cx));
-            body = body.child(sidebar_slide.width(column, move |shown| sidebar_full * shown));
-        }
-
-        let content = if self.diff_edit_active() {
-            div()
-                .flex()
-                .flex_row()
-                .flex_1()
-                .min_h_0()
-                .child(diff_edit_view(self, &t, cx))
-        } else {
-            let mut columns = div().flex().flex_row().flex_1().min_h_0();
-            if self.shows_file_column(cx) {
-                columns = columns
-                    .child(file_column_wrapper(self, file_column_width, cx))
-                    .child(resize_handle(DragTarget::FileColumn, &t, cx));
-            }
-            columns = columns.child(
-                div()
-                    .id("diff-pane-focus")
-                    .debug_selector(|| "diff-pane-focus".to_owned())
-                    .focusable()
-                    .flex()
-                    .flex_1()
-                    .min_w_0()
-                    .child(detail_pane(self, &t, window, cx)),
-            );
-            div()
-                .flex()
-                .flex_col()
-                .flex_1()
-                .min_h_0()
-                .children(change_header(self, &t, window, cx))
-                .child(columns)
-        };
-        let leading_room = leading_toggle_room(&t);
-        let title_inset = title_inset(&t);
-        let trailing_room = trailing_toggle_room(&t);
-        let trailing_inset = t.scaled_font_size(TOOLBAR_TRAILING_INSET);
-        let leading = sidebar_slide.width(div(), move |shown| {
-            (leading_room - sidebar_full * shown).max(title_inset)
-        });
-        let trailing = operation_log_slide.width(div(), move |shown| {
-            (trailing_room - operation_log_full * shown).max(trailing_inset)
-        });
-        let sidebar_room = if self.layout.sidebar_hidden {
-            0.
-        } else {
-            sidebar_full
-        };
-        let operation_log_room = if self.layout.operation_log_visible() {
-            operation_log_full
-        } else {
-            0.
-        };
-        let centre = div().flex().flex_col().flex_1().min_w_0().h_full().child(
-            crate::repo::toolbar::toolbar(
-                toolbar_repo,
-                self.repo_switcher_button_bounds.clone(),
-                leading,
-                centred_on_window(
-                    super::super::revset_filter::revset_bar(self, &t, cx),
-                    sidebar_room - operation_log_room,
-                ),
-                trailing,
-                self.focused_control,
-                cx,
-            ),
-        );
-        body = body.child(centre.child(content));
-
-        if let Some(width) = operation_log_width {
-            let column = div()
-                .flex()
-                .flex_row()
-                .flex_none()
-                .overflow_hidden()
-                .h_full()
-                .child(resize_handle(DragTarget::OperationLog, &t, cx))
-                .child(under_strip(
-                    operation_log_strip(cx),
-                    operation_log_pane(self, width, &t, cx),
-                    width,
-                ));
-            body = body
-                .child(operation_log_slide.width(column, move |shown| operation_log_full * shown));
-        }
-        body =
-            body.child(toolbar_corner().left(px(TOOLBAR_LEADING_INSET)).child(
-                sidebar_toggle_button(self.layout.sidebar_hidden, self.focused_control, &t, cx),
-            ))
-            .child(
-                toolbar_corner()
-                    .right(ui_size(TOOLBAR_TRAILING_INSET))
-                    .child(operation_log_toggle(
-                        self.layout.operation_log_visible(),
-                        &t,
-                        cx,
-                    )),
-            );
+        let mut body = self.repo_columns(window, cx, &t, file_column_width, toolbar_repo, activity);
         if offline {
             body = body
                 .opacity(0.6)
@@ -372,36 +141,8 @@ impl Render for RepoWindow {
         if let Some(menu) = app_menu_overlay {
             root = root.child(menu);
         }
-        if let Some(menu) = repo_switcher_overlay {
-            root = root.child(menu);
-        }
-        if let Some(menu) = bookmark_picker_overlay {
-            root = root.child(menu);
-        }
-        if let Some(list) = revset_completions_overlay {
-            root = root.child(list);
-        }
-        if let Some(menu) = revset_popup_overlay {
-            root = root.child(menu);
-        }
-        if self.diff_edit_take_pending_focus() {
-            window.focus(&self.focus_handle, cx);
-        }
-        // Stacked PR, converge and the rating prompt cover an open file or conflict editor; the other sheets stay beneath it.
-        let over_editors = matches!(
-            self.modal,
-            Some(RepoModal::StackedPr(_) | RepoModal::Converge(_) | RepoModal::RatingPrompt)
-        );
-        if !over_editors {
-            root = root.children(self.modal_overlay(&t, window, cx));
-        }
-        root = self.append_editor_overlays(root, &t, window, cx);
-        if over_editors {
-            root = root.children(self.modal_overlay(&t, window, cx));
-        }
-        if let Some(toast) = self.feedback.toast.clone() {
-            root = root.child(toast_overlay(toast, self.modal.is_some(), &t, cx));
-        }
+        root = root.children(pickers.into_iter().flatten());
+        root = self.editor_overlays(window, cx, &t, root);
         if let Some(message) = runtime_error {
             root = root.child(error_overlay(message, &t, cx));
         }
@@ -541,5 +282,306 @@ impl RepoWindow {
                 rating_prompt_overlay(t, cx)
             }
         })
+    }
+
+    fn editor_overlays(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<RepoWindow>,
+        t: &Theme,
+        mut root: Div,
+    ) -> Div {
+        if self.diff_edit_take_pending_focus() {
+            window.focus(&self.focus_handle, cx);
+        }
+        // Stacked PR, converge and the rating prompt cover an open file or conflict editor; the other sheets stay beneath it.
+        let over_editors = matches!(
+            self.modal,
+            Some(RepoModal::StackedPr(_) | RepoModal::Converge(_) | RepoModal::RatingPrompt)
+        );
+        if !over_editors {
+            root = root.children(self.modal_overlay(t, window, cx));
+        }
+        root = self.append_editor_overlays(root, t, window, cx);
+        if over_editors {
+            root = root.children(self.modal_overlay(t, window, cx));
+        }
+        if let Some(toast) = self.feedback.toast.clone() {
+            root = root.child(toast_overlay(toast, self.modal.is_some(), t, cx));
+        }
+        root
+    }
+
+    fn repo_columns(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<RepoWindow>,
+        t: &Theme,
+        file_column_width: f32,
+        toolbar_repo: ToolbarRepo,
+        activity: ToolbarActivity,
+    ) -> Div {
+        let viewport_width = self.layout.viewport_width;
+        let sidebar_full = self.layout.sidebar_pane_width(viewport_width) + RESIZE_HANDLE_WIDTH;
+        let sidebar_slide = self.column_slide(
+            "sidebar",
+            self.layout.sidebar_slide,
+            !self.layout.sidebar_hidden,
+            cx,
+        );
+        let operation_log_width = self.layout.operation_log_pane_width(viewport_width);
+        let operation_log_full =
+            operation_log_width.map_or(0., |width| width + RESIZE_HANDLE_WIDTH);
+        let operation_log_slide = self.column_slide(
+            "operation-log",
+            self.layout.operation_log_slide,
+            self.layout.operation_log_visible(),
+            cx,
+        );
+
+        let mut body = div().relative().flex().flex_row().flex_1().min_h_0();
+        if !self.layout.sidebar_hidden || self.layout.sidebar_closing {
+            let pane_width = sidebar_full - RESIZE_HANDLE_WIDTH;
+            let column = div()
+                .flex()
+                .flex_row()
+                .flex_none()
+                .overflow_hidden()
+                .h_full()
+                .child(under_strip(
+                    sidebar_strip(activity, self.focused_control, cx),
+                    sidebar(self, t, pane_width, cx),
+                    pane_width,
+                ))
+                .child(resize_handle(DragTarget::Sidebar, t, cx));
+            body = body.child(sidebar_slide.width(column, move |shown| sidebar_full * shown));
+        }
+
+        let content = self.detail_columns(window, cx, t, file_column_width);
+        let leading_room = leading_toggle_room(t);
+        let title_inset = title_inset(t);
+        let trailing_room = trailing_toggle_room(t);
+        let trailing_inset = t.scaled_font_size(TOOLBAR_TRAILING_INSET);
+        let leading = sidebar_slide.width(div(), move |shown| {
+            (leading_room - sidebar_full * shown).max(title_inset)
+        });
+        let trailing = operation_log_slide.width(div(), move |shown| {
+            (trailing_room - operation_log_full * shown).max(trailing_inset)
+        });
+        let sidebar_room = if self.layout.sidebar_hidden {
+            0.
+        } else {
+            sidebar_full
+        };
+        let operation_log_room = if self.layout.operation_log_visible() {
+            operation_log_full
+        } else {
+            0.
+        };
+        let centre = div().flex().flex_col().flex_1().min_w_0().h_full().child(
+            crate::repo::toolbar::toolbar(
+                toolbar_repo,
+                self.overlays.repo_switcher_button_bounds.clone(),
+                leading,
+                centred_on_window(
+                    super::super::revset_filter::revset_bar(self, t, cx),
+                    sidebar_room - operation_log_room,
+                ),
+                trailing,
+                self.focused_control,
+                cx,
+            ),
+        );
+        body = body.child(centre.child(content));
+
+        if let Some(width) = operation_log_width {
+            let column = div()
+                .flex()
+                .flex_row()
+                .flex_none()
+                .overflow_hidden()
+                .h_full()
+                .child(resize_handle(DragTarget::OperationLog, t, cx))
+                .child(under_strip(
+                    operation_log_strip(cx),
+                    operation_log_pane(self, width, t, cx),
+                    width,
+                ));
+            body = body
+                .child(operation_log_slide.width(column, move |shown| operation_log_full * shown));
+        }
+        body =
+            body.child(toolbar_corner().left(px(TOOLBAR_LEADING_INSET)).child(
+                sidebar_toggle_button(self.layout.sidebar_hidden, self.focused_control, t, cx),
+            ))
+            .child(
+                toolbar_corner()
+                    .right(ui_size(TOOLBAR_TRAILING_INSET))
+                    .child(operation_log_toggle(
+                        self.layout.operation_log_visible(),
+                        t,
+                        cx,
+                    )),
+            );
+        body
+    }
+
+    fn detail_columns(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<RepoWindow>,
+        t: &Theme,
+        file_column_width: f32,
+    ) -> Div {
+        if self.diff_edit_active() {
+            div()
+                .flex()
+                .flex_row()
+                .flex_1()
+                .min_h_0()
+                .child(diff_edit_view(self, t, cx))
+        } else {
+            let mut columns = div().flex().flex_row().flex_1().min_h_0();
+            if self.shows_file_column(cx) {
+                columns = columns
+                    .child(file_column_wrapper(self, file_column_width, cx))
+                    .child(resize_handle(DragTarget::FileColumn, t, cx));
+            }
+            columns = columns.child(
+                div()
+                    .id("diff-pane-focus")
+                    .debug_selector(|| "diff-pane-focus".to_owned())
+                    .focusable()
+                    .flex()
+                    .flex_1()
+                    .min_w_0()
+                    .child(detail_pane(self, t, window, cx)),
+            );
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h_0()
+                .children(change_header(self, t, window, cx))
+                .child(columns)
+        }
+    }
+
+    fn picker_overlays(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<RepoWindow>,
+        t: &Theme,
+    ) -> [Option<AnyElement>; 4] {
+        let graph = &self.vm.read(cx).graph;
+        let picker_ime_focus = if self.modal_overlay_open() {
+            None
+        } else {
+            window.focused(cx)
+        };
+        let repo_switcher_overlay = self
+            .overlays
+            .repo_switcher
+            .as_ref()
+            .zip(self.overlays.repo_switcher_button_bounds.get())
+            .map(|(state, button)| {
+                render_repo_switcher(
+                    state,
+                    button,
+                    &graph.workspaces,
+                    t,
+                    &cx.entity(),
+                    picker_ime_focus.clone(),
+                )
+            });
+        let bookmark_picker_overlay = self
+            .overlays
+            .bookmark_picker
+            .as_ref()
+            .zip(self.overlays.bookmarks_button_bounds.get())
+            .map(|(state, button)| {
+                render_bookmark_picker(
+                    state,
+                    button,
+                    &graph.bookmarks,
+                    t,
+                    &cx.entity(),
+                    picker_ime_focus.clone(),
+                )
+            });
+        let revset_popup_overlay = self
+            .overlays
+            .revset_popup
+            .as_ref()
+            .zip(self.revset.bar_bounds.get())
+            .map(|(state, bar)| {
+                render_revset_popup(
+                    state,
+                    &self.vm.read(cx).revset_filter,
+                    self.revset_popup_completions(cx),
+                    self.revset_suggestions(cx),
+                    bar,
+                    t,
+                    &cx.entity(),
+                )
+            });
+        let revset_completions_overlay = self
+            .revset
+            .completions
+            .as_ref()
+            .zip(self.revset.bar_bounds.get())
+            .map(|(state, bar)| render_revset_completions(state, bar, t, &cx.entity()));
+        [
+            repo_switcher_overlay,
+            bookmark_picker_overlay,
+            revset_completions_overlay,
+            revset_popup_overlay,
+        ]
+    }
+
+    fn toolbar_state(&self, cx: &App) -> (ToolbarRepo, ToolbarActivity) {
+        let vm = self.vm.read(cx);
+        let workspaces = &vm.graph.workspaces;
+        let toolbar_repo = ToolbarRepo {
+            path: vm.repo_path.clone(),
+            root_path: vm.repo_root_path.clone(),
+            workspace: (workspaces.len() > 1)
+                .then(|| workspaces.iter().find(|workspace| workspace.is_current))
+                .flatten()
+                .map(|workspace| gpui::SharedString::from(workspace.name.clone())),
+        };
+        let activity = ToolbarActivity {
+            is_refreshing: vm.loading.refresh_indicator,
+            refresh: vm.refresh_mode(),
+            is_fetching: self.sync_activity.is_fetching(),
+            is_pushing: self.sync_activity.is_pushing(),
+        };
+        (toolbar_repo, activity)
+    }
+
+    fn sync_before_render(&mut self, window: &mut Window, cx: &mut Context<RepoWindow>) {
+        // The hidden sidebar's inputs unmount but would keep key focus and swallow typing.
+        if self.layout.sidebar_hidden
+            && self
+                .focused_text_input(window, cx)
+                .is_some_and(FocusStop::is_in_sidebar)
+        {
+            self.focus_handle.focus(window, cx);
+        }
+        self.layout.viewport_width = f32::from(window.viewport_size().width);
+        self.open_revealed_context_menu(window, cx);
+        self.selected_change_bounds.set(None);
+        self.selected_file_bounds.set(None);
+        self.sync_revset_editor(window, cx);
+        self.sync_keyboard_focus(window, cx);
+        self.sync_refresh_gate(cx);
+        self.sync_file_column_pane(cx);
+        self.sync_operation_log(window, cx);
+        self.sync_changes_focus(window, cx);
+        self.sync_diff_edit_change(cx);
+        self.sync_editors(cx);
+        // Cheap unless a note-affecting write happened (a single `stat` + small `Vec` compare); see `sync_review_notes`'s docs for why this can't just be a `mutate()`-only refresh.
+        self.sync_review_notes(cx);
+        self.sync_diff_stack(cx);
     }
 }

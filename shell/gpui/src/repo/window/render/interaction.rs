@@ -17,13 +17,13 @@ impl RepoWindow {
             self.dismiss_modal(cx);
         } else if self.dismiss_editor_overlay(cx) {
             return true;
-        } else if self.context_menu.is_some() {
+        } else if self.overlays.context_menu.is_some() {
             self.close_context_menu(cx);
-        } else if self.revset_popup.is_some() {
+        } else if self.overlays.revset_popup.is_some() {
             self.close_revset_popup(cx);
-        } else if self.bookmark_picker.is_some() {
+        } else if self.overlays.bookmark_picker.is_some() {
             self.close_bookmark_picker(cx);
-        } else if self.repo_switcher.is_some() {
+        } else if self.overlays.repo_switcher.is_some() {
             self.close_repo_switcher(cx);
         } else if self.app_menu_open() {
             self.close_app_menu(cx);
@@ -31,9 +31,9 @@ impl RepoWindow {
             self.close_find(cx);
         } else if self.file_column.filter.is_some() {
             self.dismiss_file_filter(window, cx);
-        } else if self.revset_completions.take().is_some() {
+        } else if self.revset.completions.take().is_some() {
             cx.notify();
-        } else if self.revset_editor.is_some() {
+        } else if self.revset.input.is_some() {
             self.close_revset_editor(cx);
         } else if self.diff_edit_active() {
             self.exit_diff_edit(cx);
@@ -52,19 +52,17 @@ impl RepoWindow {
 
     /// A context menu or the rating prompt takes keys before any text field, so platform text must not land in one behind it.
     pub(crate) fn modal_overlay_open(&self) -> bool {
-        self.context_menu.is_some() || self.rating_prompt_open()
+        self.overlays.context_menu.is_some() || self.rating_prompt_open()
     }
 
     /// Find takes text only while nothing else does: no overlay that handles keys first and no focused text field.
     pub(crate) fn find_ime_focus(&self, window: &Window, cx: &App) -> Option<FocusHandle> {
-        let covered = self.modal_overlay_open()
-            || self.revset_popup.is_some()
+        let covered = self.overlays.is_open()
+            || self.rating_prompt_open()
             || matches!(
                 self.modal,
                 Some(RepoModal::StackedPr(_) | RepoModal::Converge(_) | RepoModal::MovePicker(_))
             )
-            || self.bookmark_picker.is_some()
-            || self.repo_switcher.is_some()
             || self.is_text_input_focused(window, cx);
         if covered { None } else { window.focused(cx) }
     }

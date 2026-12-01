@@ -60,7 +60,7 @@ impl PickerRow for DestinationRow {
 
 impl RepoWindow {
     pub(crate) fn open_move_picker(&mut self, source: MovePickerSource, cx: &mut Context<Self>) {
-        self.context_menu = None;
+        self.overlays.context_menu = None;
         self.close_bookmark_picker(cx);
         self.close_repo_switcher(cx);
         let has_destinations = self

@@ -1,5 +1,7 @@
 mod actions;
 mod bar;
+mod editor;
+pub(super) use editor::RevsetEditorState;
 mod completions;
 mod popup;
 

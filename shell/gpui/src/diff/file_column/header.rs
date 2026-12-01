@@ -56,16 +56,13 @@ pub(super) fn file_column_header(
         count,
         visible_count,
         loading,
-        show_review,
         review_mode,
-        hide_reviewed,
-        active_note_count,
-        notes_only,
         file_filter_active,
         file_filter_has_query,
         tree_mode,
         shows_all_files,
         focused,
+        ..
     } = state;
     let label = if loading {
         jayjay_i18n::repo::loading_ellipsis()
@@ -78,6 +75,85 @@ pub(super) fn file_column_header(
     } else {
         jayjay_i18n::repo::file_count(visible_count)
     };
+    let mut row = list_controls(cx, t, file_filter_active, tree_mode, focused);
+
+    if review_mode.is_switchable() {
+        let on = review_mode == ReviewMode::On;
+        row = row.child(
+            focus_ring(
+                icon_button(
+                    "toggle-review-mode",
+                    glyph::LIST_CHECKS,
+                    14.,
+                    24.,
+                    22.,
+                    if on { t.selected_accent } else { t.fg_dim },
+                    t,
+                ),
+                focused == Some(FocusStop::ReviewMode),
+                t,
+            )
+            .debug_selector(move || format!("toggle-review-mode-{}", if on { "on" } else { "off" }))
+            .help(if on {
+                jayjay_i18n::repo::turn_off_review_mode()
+            } else {
+                jayjay_i18n::repo::turn_on_review_mode()
+            })
+            .on_click(cx.listener(|view, _event: &ClickEvent, _window, cx| {
+                view.toggle_review_mode(cx);
+            })),
+        );
+    }
+
+    row = row.child(
+        toggle_icon_button(
+            "show-all-files",
+            glyph::ROWS,
+            toggle_colors(shows_all_files, t),
+            t,
+        )
+        .debug_selector(|| "show-all-files".to_owned())
+        .help(jayjay_i18n::settings::show_all_file_diffs())
+        .on_click(cx.listener(|view, _event: &ClickEvent, _window, cx| {
+            view.toggle_show_all_file_diffs(cx);
+        })),
+    );
+
+    row = review_filters(&state, row, t, cx);
+
+    let count_label = div()
+        .id("file-count")
+        .flex_none()
+        .text_size(ui_size(12.))
+        .text_color(rgb(t.fg_dim))
+        .child(SharedString::from(label));
+    let count_label = if shows_progress {
+        count_label
+            .debug_selector(|| "file-reviewed-count".to_owned())
+            .help(match (shows_review_bar, agent_marked > 0) {
+                (true, true) => {
+                    jayjay_i18n::diff::files_reviewed_with_agent(reviewed, count, agent_marked)
+                }
+                (true, false) => jayjay_i18n::repo::files_reviewed_progress(reviewed, count),
+                (false, true) => {
+                    jayjay_i18n::diff::files_marked_with_agent(reviewed, count, agent_marked)
+                }
+                (false, false) => jayjay_i18n::diff::files_marked_progress(reviewed, count),
+            })
+    } else {
+        count_label
+    };
+    row.child(div().flex_1().min_w(ui_size(8.)))
+        .child(count_label)
+}
+
+fn list_controls(
+    cx: &mut Context<RepoWindow>,
+    t: &Theme,
+    file_filter_active: bool,
+    tree_mode: bool,
+    focused: Option<FocusStop>,
+) -> gpui::Div {
     let (tree_glyph, tree_help) = if tree_mode {
         (
             glyph::LIST_TREE,
@@ -133,51 +209,17 @@ pub(super) fn file_column_header(
             view.toggle_file_filter(window, cx);
         })),
     );
+    row
+}
 
-    if review_mode.is_switchable() {
-        let on = review_mode == ReviewMode::On;
-        row = row.child(
-            focus_ring(
-                icon_button(
-                    "toggle-review-mode",
-                    glyph::LIST_CHECKS,
-                    14.,
-                    24.,
-                    22.,
-                    if on { t.selected_accent } else { t.fg_dim },
-                    t,
-                ),
-                focused == Some(FocusStop::ReviewMode),
-                t,
-            )
-            .debug_selector(move || format!("toggle-review-mode-{}", if on { "on" } else { "off" }))
-            .help(if on {
-                jayjay_i18n::repo::turn_off_review_mode()
-            } else {
-                jayjay_i18n::repo::turn_on_review_mode()
-            })
-            .on_click(cx.listener(|view, _event: &ClickEvent, _window, cx| {
-                view.toggle_review_mode(cx);
-            })),
-        );
-    }
-
-    row = row.child(
-        toggle_icon_button(
-            "show-all-files",
-            glyph::ROWS,
-            toggle_colors(shows_all_files, t),
-            t,
-        )
-        .debug_selector(|| "show-all-files".to_owned())
-        .help(jayjay_i18n::settings::show_all_file_diffs())
-        .on_click(cx.listener(|view, _event: &ClickEvent, _window, cx| {
-            view.toggle_show_all_file_diffs(cx);
-        })),
-    );
-
-    if active_note_count > 0 {
-        let (bg, fg) = toggle_colors(notes_only, t);
+fn review_filters(
+    state: &FileHeaderState,
+    mut row: gpui::Div,
+    t: &Theme,
+    cx: &Context<RepoWindow>,
+) -> gpui::Div {
+    if state.active_note_count > 0 {
+        let (bg, fg) = toggle_colors(state.notes_only, t);
         row = row.child(
             div()
                 .id("file-notes-only")
@@ -198,16 +240,19 @@ pub(super) fn file_column_header(
                 .on_click(cx.listener(|view, _event: &ClickEvent, _window, cx| {
                     view.toggle_notes_only_files(cx);
                 }))
-                .help(if notes_only {
+                .help(if state.notes_only {
                     jayjay_i18n::repo::showing_only_files_with_review_notes()
                 } else {
                     jayjay_i18n::repo::show_only_files_with_review_notes()
                 })
-                .child(SharedString::from(format!("\u{25cf} {active_note_count}"))),
+                .child(SharedString::from(format!(
+                    "\u{25cf} {}",
+                    state.active_note_count
+                ))),
         );
     }
 
-    if show_review && reviewed > 0 {
+    if state.show_review && state.reviewed > 0 {
         row = row.child(
             icon_button(
                 "file-split-reviewed",
@@ -219,7 +264,7 @@ pub(super) fn file_column_header(
                 t,
             )
             .debug_selector(|| "file-split-reviewed".to_owned())
-            .help(jayjay_i18n::repo::split_checked_files(reviewed))
+            .help(jayjay_i18n::repo::split_checked_files(state.reviewed))
             .on_click(cx.listener(|view, _event: &ClickEvent, _window, cx| {
                 view.open_reviewed_files_split_modal(cx);
             })),
@@ -227,20 +272,20 @@ pub(super) fn file_column_header(
     }
 
     // The eye stays visible while the filter is on even once nothing is reviewed, or the toggle would be unrecoverable.
-    if show_review && (reviewed > 0 || hide_reviewed) {
+    if state.show_review && (state.reviewed > 0 || state.hide_reviewed) {
         row = row.child(
             toggle_icon_button(
                 "file-hide-reviewed",
-                if hide_reviewed {
+                if state.hide_reviewed {
                     glyph::EYE_OFF
                 } else {
                     glyph::EYE
                 },
-                toggle_colors(hide_reviewed, t),
+                toggle_colors(state.hide_reviewed, t),
                 t,
             )
             .debug_selector(|| "file-hide-reviewed".to_owned())
-            .help(if hide_reviewed {
+            .help(if state.hide_reviewed {
                 jayjay_i18n::repo::showing_only_unreviewed_files()
             } else {
                 jayjay_i18n::settings::hide_reviewed()
@@ -250,31 +295,7 @@ pub(super) fn file_column_header(
             })),
         );
     }
-
-    let count_label = div()
-        .id("file-count")
-        .flex_none()
-        .text_size(ui_size(12.))
-        .text_color(rgb(t.fg_dim))
-        .child(SharedString::from(label));
-    let count_label = if shows_progress {
-        count_label
-            .debug_selector(|| "file-reviewed-count".to_owned())
-            .help(match (shows_review_bar, agent_marked > 0) {
-                (true, true) => {
-                    jayjay_i18n::diff::files_reviewed_with_agent(reviewed, count, agent_marked)
-                }
-                (true, false) => jayjay_i18n::repo::files_reviewed_progress(reviewed, count),
-                (false, true) => {
-                    jayjay_i18n::diff::files_marked_with_agent(reviewed, count, agent_marked)
-                }
-                (false, false) => jayjay_i18n::diff::files_marked_progress(reviewed, count),
-            })
-    } else {
-        count_label
-    };
-    row.child(div().flex_1().min_w(ui_size(8.)))
-        .child(count_label)
+    row
 }
 
 /// Always as tall as the bar, so the list does not shift when review progress appears.

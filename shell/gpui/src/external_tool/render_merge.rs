@@ -119,68 +119,7 @@ impl ExternalToolWindow {
                     ),
             )
             .child(source_row)
-            .child(
-                div()
-                    .debug_selector(|| "external-result-section".to_owned())
-                    .flex()
-                    .items_center()
-                    .gap(ui_size(8.))
-                    .h(px(t.scaled_control_height(36., 12.)))
-                    .px(ui_size(12.))
-                    .bg(rgb(t.header_bg))
-                    .border_b_1()
-                    .border_color(rgb(t.border))
-                    .child(
-                        div()
-                            .text_size(ui_size(12.))
-                            .font_weight(gpui::FontWeight::SEMIBOLD)
-                            .child(jayjay_i18n::repo::result()),
-                    )
-                    .children(has_hunks.then(|| {
-                        merge_result_mode_button(
-                            "external-result-hunks",
-                            jayjay_i18n::repo::hunks(),
-                            !raw,
-                            t,
-                        )
-                        .on_click(cx.listener(|view, _, window, cx| {
-                            view.set_merge_result_raw(false, window, cx);
-                        }))
-                    }))
-                    .children(has_hunks.then(|| {
-                        merge_result_mode_button(
-                            "external-result-raw",
-                            jayjay_i18n::repo::raw(),
-                            raw,
-                            t,
-                        )
-                        .on_click(cx.listener(|view, _, window, cx| {
-                            view.set_merge_result_raw(true, window, cx);
-                        }))
-                    }))
-                    .child(
-                        div()
-                            .min_w_0()
-                            .truncate()
-                            .text_size(ui_size(11.))
-                            .text_color(rgb(t.fg_dim))
-                            .child(path),
-                    )
-                    .child(div().flex_1())
-                    .child(
-                        div()
-                            .text_size(ui_size(11.))
-                            .text_color(rgb(t.fg_dim))
-                            .child(if raw {
-                                result_label.to_owned()
-                            } else {
-                                jayjay_i18n::merge::select_hunk_hint(
-                                    &KeyCaps::label(&MergeUseLeftHunk, cx),
-                                    &KeyCaps::label(&MergeUseRightHunk, cx),
-                                )
-                            }),
-                    ),
-            )
+            .child(result_header(t, cx, path, has_hunks, raw, result_label))
             .child(if raw {
                 // Keep the editor mounted while a rehighlight is pending: unmounting the focused TextArea drops keystrokes and routes Escape to the window.
                 div()
@@ -247,4 +186,64 @@ impl ExternalToolWindow {
             }))
             .into_any_element()
     }
+}
+
+fn result_header(
+    t: &Theme,
+    cx: &mut Context<ExternalToolWindow>,
+    path: String,
+    has_hunks: bool,
+    raw: bool,
+    result_label: String,
+) -> gpui::Div {
+    div()
+        .debug_selector(|| "external-result-section".to_owned())
+        .flex()
+        .items_center()
+        .gap(ui_size(8.))
+        .h(px(t.scaled_control_height(36., 12.)))
+        .px(ui_size(12.))
+        .bg(rgb(t.header_bg))
+        .border_b_1()
+        .border_color(rgb(t.border))
+        .child(
+            div()
+                .text_size(ui_size(12.))
+                .font_weight(gpui::FontWeight::SEMIBOLD)
+                .child(jayjay_i18n::repo::result()),
+        )
+        .children(has_hunks.then(|| {
+            merge_result_mode_button("external-result-hunks", jayjay_i18n::repo::hunks(), !raw, t)
+                .on_click(cx.listener(|view, _, window, cx| {
+                    view.set_merge_result_raw(false, window, cx);
+                }))
+        }))
+        .children(has_hunks.then(|| {
+            merge_result_mode_button("external-result-raw", jayjay_i18n::repo::raw(), raw, t)
+                .on_click(cx.listener(|view, _, window, cx| {
+                    view.set_merge_result_raw(true, window, cx);
+                }))
+        }))
+        .child(
+            div()
+                .min_w_0()
+                .truncate()
+                .text_size(ui_size(11.))
+                .text_color(rgb(t.fg_dim))
+                .child(path),
+        )
+        .child(div().flex_1())
+        .child(
+            div()
+                .text_size(ui_size(11.))
+                .text_color(rgb(t.fg_dim))
+                .child(if raw {
+                    result_label.to_owned()
+                } else {
+                    jayjay_i18n::merge::select_hunk_hint(
+                        &KeyCaps::label(&MergeUseLeftHunk, cx),
+                        &KeyCaps::label(&MergeUseRightHunk, cx),
+                    )
+                }),
+        )
 }

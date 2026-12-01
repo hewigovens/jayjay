@@ -91,9 +91,165 @@ pub(crate) fn diff_stack(
         )
     };
     // The file under the top edge keeps its header there until the next file's header pushes it out.
+    let pinned = pinned_header(plan, &scroll, frame, header_of, cx);
+    let display = StackDisplay {
+        shows_review,
+        query,
+        selected,
+    };
+    for built in &plan.blocks {
+        let hunk_ix = built.hunk_ix;
+        let hunk = &plan.files[hunk_ix];
+
+        let header = header_of(built, cx);
+        let content = block_content(view, built, hunk, &display, t, window, cx);
+        let path = hunk.path.clone();
+        list = list.child(
+            div()
+                .id(("stack-file", hunk_ix))
+                .debug_selector(move || format!("stack-file-{path}"))
+                .flex()
+                .flex_col()
+                .flex_none()
+                .h(px(frame + built.body_height))
+                .overflow_hidden()
+                .border_b_1()
+                .border_color(rgb(t.border))
+                .capture_any_mouse_down(cx.listener(move |view, _, _, cx| {
+                    view.activate_stacked_file(hunk_ix, cx);
+                }))
+                .child(header)
+                .child(
+                    div()
+                        .flex_none()
+                        .h(px(built.body_height))
+                        .pr(px(scrollbar_gutter))
+                        .child(content),
+                ),
+        );
+    }
+    list = list.child(div().flex_none().h(px(plan.layout.total() - bottom)));
+
+    div()
+        .relative()
+        .flex()
+        .flex_1()
+        .min_w_0()
+        .min_h_0()
+        .overflow_hidden()
+        .bg(rgb(t.detail_bg))
+        .child(list)
+        .children(pinned)
+        .children(scrollbar)
+        .into_any_element()
+}
+
+struct StackDisplay {
+    shows_review: bool,
+    query: Option<String>,
+    selected: Option<usize>,
+}
+fn block_content(
+    view: &RepoWindow,
+    built: &StackBlock,
+    hunk: &jayjay_core::DiffHunk,
+    display: &StackDisplay,
+    t: &Theme,
+    window: &mut Window,
+    cx: &mut Context<RepoWindow>,
+) -> AnyElement {
+    let hunk_ix = built.hunk_ix;
+    let active = display.selected == Some(hunk_ix);
+    match &built.body {
+        StackBody::Rows {
+            diff,
+            view_mode,
+            notes,
+            wrap,
+            ..
+        } => {
+            let review = view.review_display_state(Some(hunk), Some(diff), wrap, cx);
+            StackedRows {
+                file_diff: diff,
+                view_mode: *view_mode,
+                notes,
+                wrap_cache: wrap,
+                unified_bounds: &view.diff.unified_bounds,
+                sbs_old_bounds: &view.diff.sbs_old_bounds,
+                sbs_new_bounds: &view.diff.sbs_new_bounds,
+                largest_line_number: view.diff.stack.largest_line_number,
+            }
+            .render(
+                active,
+                display.query.clone().filter(|_| active),
+                display.shows_review,
+                review,
+                t,
+                cx,
+            )
+        }
+        StackBody::Image => div()
+            .flex()
+            .size_full()
+            .child(image_diff_view(hunk, t, window, cx))
+            .into_any_element(),
+        StackBody::Loading => div()
+            .debug_selector(|| "stack-loading".to_owned())
+            .size_full()
+            .child(loading_status(
+                jayjay_i18n::diff::loading_diff_ellipsis(),
+                t,
+            ))
+            .into_any_element(),
+        StackBody::Message(message) => {
+            let action = message.action.map(|action| {
+                let (selector, label) = match action {
+                    StackMessageAction::ShowDiff { .. } => {
+                        ("stack-show-diff", jayjay_i18n::diff::show_diff())
+                    }
+                    StackMessageAction::Retry => ("stack-retry", jayjay_i18n::repo::retry()),
+                };
+                div()
+                    .debug_selector(move || selector.to_owned())
+                    .cursor_pointer()
+                    .font_weight(FontWeight::NORMAL)
+                    .text_color(rgb(t.selected_accent))
+                    .hover(|style| style.underline())
+                    .child(label)
+                    // Acts on press: the block's capture handler selects the file first, and that reload can replace this row before the release.
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |view, _, _, cx| match action {
+                            StackMessageAction::ShowDiff { .. } => {
+                                view.show_stacked_file_alone(hunk_ix, cx)
+                            }
+                            StackMessageAction::Retry => view.retry_stacked_diffs(cx),
+                        }),
+                    )
+                    .into_any_element()
+            });
+            placeholder_row(
+                &hunk.path,
+                message.glyph,
+                message.title.clone(),
+                message.detail.clone(),
+                action,
+                t,
+            )
+        }
+        StackBody::Collapsed => div().into_any_element(),
+    }
+}
+
+fn pinned_header(
+    plan: &StackPlan,
+    scroll: &gpui::ScrollHandle,
+    frame: f32,
+    header_of: impl Fn(&StackBlock, &mut Context<RepoWindow>) -> AnyElement,
+    cx: &mut Context<RepoWindow>,
+) -> Option<gpui::Stateful<gpui::Div>> {
     let scroll_y = -f32::from(scroll.offset().y);
-    let pinned = plan
-        .layout
+    plan.layout
         .locate(scroll_y)
         .filter(|(_, offset)| *offset > 0.)
         .and_then(|(block, offset)| {
@@ -114,134 +270,5 @@ pub(crate) fn diff_stack(
                     }))
                     .child(header_of(built, cx)),
             )
-        });
-
-    for built in &plan.blocks {
-        let StackBlock {
-            hunk_ix,
-            body_height,
-            body,
-        } = built;
-        let hunk_ix = *hunk_ix;
-        let hunk = &plan.files[hunk_ix];
-        let active = selected == Some(hunk_ix);
-        let header = header_of(built, cx);
-        let content = match body {
-            StackBody::Rows {
-                diff,
-                view_mode,
-                notes,
-                wrap,
-                ..
-            } => {
-                let review = view.review_display_state(Some(hunk), Some(diff), wrap, cx);
-                StackedRows {
-                    file_diff: diff,
-                    view_mode: *view_mode,
-                    notes,
-                    wrap_cache: wrap,
-                    unified_bounds: &view.diff.unified_bounds,
-                    sbs_old_bounds: &view.diff.sbs_old_bounds,
-                    sbs_new_bounds: &view.diff.sbs_new_bounds,
-                    largest_line_number: view.diff.stack.largest_line_number,
-                }
-                .render(
-                    active,
-                    query.clone().filter(|_| active),
-                    shows_review,
-                    review,
-                    t,
-                    cx,
-                )
-            }
-            StackBody::Image => div()
-                .flex()
-                .size_full()
-                .child(image_diff_view(hunk, t, window, cx))
-                .into_any_element(),
-            StackBody::Loading => div()
-                .debug_selector(|| "stack-loading".to_owned())
-                .size_full()
-                .child(loading_status(
-                    jayjay_i18n::diff::loading_diff_ellipsis(),
-                    t,
-                ))
-                .into_any_element(),
-            StackBody::Message(message) => {
-                let action = message.action.map(|action| {
-                    let (selector, label) = match action {
-                        StackMessageAction::ShowDiff { .. } => {
-                            ("stack-show-diff", jayjay_i18n::diff::show_diff())
-                        }
-                        StackMessageAction::Retry => ("stack-retry", jayjay_i18n::repo::retry()),
-                    };
-                    div()
-                        .debug_selector(move || selector.to_owned())
-                        .cursor_pointer()
-                        .font_weight(FontWeight::NORMAL)
-                        .text_color(rgb(t.selected_accent))
-                        .hover(|style| style.underline())
-                        .child(label)
-                        // Acts on press: the block's capture handler selects the file first, and that reload can replace this row before the release.
-                        .on_mouse_down(
-                            MouseButton::Left,
-                            cx.listener(move |view, _, _, cx| match action {
-                                StackMessageAction::ShowDiff { .. } => {
-                                    view.show_stacked_file_alone(hunk_ix, cx)
-                                }
-                                StackMessageAction::Retry => view.retry_stacked_diffs(cx),
-                            }),
-                        )
-                        .into_any_element()
-                });
-                placeholder_row(
-                    &hunk.path,
-                    message.glyph,
-                    message.title.clone(),
-                    message.detail.clone(),
-                    action,
-                    t,
-                )
-            }
-            StackBody::Collapsed => div().into_any_element(),
-        };
-        let path = hunk.path.clone();
-        list = list.child(
-            div()
-                .id(("stack-file", hunk_ix))
-                .debug_selector(move || format!("stack-file-{path}"))
-                .flex()
-                .flex_col()
-                .flex_none()
-                .h(px(frame + body_height))
-                .overflow_hidden()
-                .border_b_1()
-                .border_color(rgb(t.border))
-                .capture_any_mouse_down(cx.listener(move |view, _, _, cx| {
-                    view.activate_stacked_file(hunk_ix, cx);
-                }))
-                .child(header)
-                .child(
-                    div()
-                        .flex_none()
-                        .h(px(*body_height))
-                        .pr(px(scrollbar_gutter))
-                        .child(content),
-                ),
-        );
-    }
-    list = list.child(div().flex_none().h(px(plan.layout.total() - bottom)));
-
-    div()
-        .relative()
-        .flex()
-        .flex_1()
-        .min_w_0()
-        .min_h_0()
-        .overflow_hidden()
-        .bg(rgb(t.detail_bg))
-        .child(list)
-        .children(pinned)
-        .children(scrollbar)
-        .into_any_element()
+        })
 }

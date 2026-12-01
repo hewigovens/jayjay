@@ -56,17 +56,7 @@ fn description_fits_content_and_scrolls_above_the_cap(cx: &mut TestAppContext) {
     select(&view, cx, "Long");
     let viewport = cx.debug_bounds("description-body").unwrap();
     assert_eq!(viewport.size.height, line);
-    let title_before = cx.debug_bounds("description-title").unwrap();
-    let before = cx.debug_bounds("description-text").unwrap().origin.y;
-    cx.simulate_event(ScrollEvent {
-        position: viewport.center(),
-        delta: ScrollDelta::Pixels(point(px(0.), px(-300.))),
-        touch_phase: TouchPhase::Moved,
-        ..Default::default()
-    });
-    settle_visual(cx);
-    assert!(cx.debug_bounds("description-text").unwrap().origin.y < before);
-    assert_eq!(cx.debug_bounds("description-title").unwrap(), title_before);
+    assert_body_scrolls(cx, viewport.center());
     assert_eq!(rendered_height(cx, "description-body"), line);
 
     let toggle = cx
@@ -82,17 +72,7 @@ fn description_fits_content_and_scrolls_above_the_cap(cx: &mut TestAppContext) {
         .expect("diff stays visible");
     assert!(diff_row.origin.y >= expanded.bottom());
     assert!(diff_row.bottom() < px(1000.));
-    let title_before = cx.debug_bounds("description-title").unwrap();
-    let before = cx.debug_bounds("description-text").unwrap().origin.y;
-    cx.simulate_event(ScrollEvent {
-        position: expanded.center(),
-        delta: ScrollDelta::Pixels(point(px(0.), px(-300.))),
-        touch_phase: TouchPhase::Moved,
-        ..Default::default()
-    });
-    settle_visual(cx);
-    assert!(cx.debug_bounds("description-text").unwrap().origin.y < before);
-    assert_eq!(cx.debug_bounds("description-title").unwrap(), title_before);
+    assert_body_scrolls(cx, expanded.center());
     assert_snapped_height(cx, 300., line);
     let toggle = cx.debug_bounds("description-expansion").unwrap();
     cx.simulate_click(toggle.center(), Modifiers::default());
@@ -158,6 +138,20 @@ fn description_fits_content_and_scrolls_above_the_cap(cx: &mut TestAppContext) {
         viewport.origin.y,
         "navigation should start at the body's top"
     );
+}
+
+fn assert_body_scrolls(cx: &mut VisualTestContext, position: Point<Pixels>) {
+    let title_before = cx.debug_bounds("description-title").unwrap();
+    let before = cx.debug_bounds("description-text").unwrap().origin.y;
+    cx.simulate_event(ScrollEvent {
+        position,
+        delta: ScrollDelta::Pixels(point(px(0.), px(-300.))),
+        touch_phase: TouchPhase::Moved,
+        ..Default::default()
+    });
+    settle_visual(cx);
+    assert!(cx.debug_bounds("description-text").unwrap().origin.y < before);
+    assert_eq!(cx.debug_bounds("description-title").unwrap(), title_before);
 }
 
 fn assert_snapped_height(cx: &mut VisualTestContext, cap: f32, line: Pixels) {
@@ -294,20 +288,7 @@ fn description_dialog_keeps_working_copy_draft_and_saves_summary_and_body(cx: &m
     let pencil = cx.debug_bounds("edit-description").unwrap();
     cx.simulate_click(pencil.center(), Modifiers::default());
     settle_visual(cx);
-    let (summary, body) = view.read_with(cx, |view, _| {
-        (
-            view.text_modal_input().unwrap(),
-            view.text_modal_body_input().unwrap(),
-        )
-    });
-    assert_eq!(
-        summary.read_with(cx, |input, _| input.text()),
-        "Editable summary"
-    );
-    assert_eq!(
-        body.read_with(cx, |input, _| input.text()),
-        "    Editable body"
-    );
+    let (summary, body) = editable_description(&view, cx);
     assert_tab_cycles_between(cx, &summary, &body);
     summary.update(cx, |input, cx| input.set_text("Cancelled summary", cx));
     body.update(cx, |input, cx| input.set_text("Cancelled body", cx));
@@ -317,20 +298,7 @@ fn description_dialog_keeps_working_copy_draft_and_saves_summary_and_body(cx: &m
 
     cx.simulate_click(pencil.center(), Modifiers::default());
     settle_visual(cx);
-    let (summary, body) = view.read_with(cx, |view, _| {
-        (
-            view.text_modal_input().unwrap(),
-            view.text_modal_body_input().unwrap(),
-        )
-    });
-    assert_eq!(
-        summary.read_with(cx, |input, _| input.text()),
-        "Editable summary"
-    );
-    assert_eq!(
-        body.read_with(cx, |input, _| input.text()),
-        "    Editable body"
-    );
+    let (summary, body) = editable_description(&view, cx);
     summary.update(cx, |input, cx| input.set_text("Updated summary", cx));
     body.update(cx, |input, cx| input.set_text("Updated body", cx));
     cx.focus(&body);
@@ -540,6 +508,30 @@ fn expand_description_is_a_tab_stop_for_an_empty_description(cx: &mut TestAppCon
         cx.debug_bounds("detail-metadata-grid").is_some(),
         "activating the stop expands the metadata grid"
     );
+}
+
+fn editable_description(
+    view: &Entity<RepoWindow>,
+    cx: &mut VisualTestContext,
+) -> (
+    Entity<jayjay_gpui::ui::text_area::TextArea>,
+    Entity<jayjay_gpui::ui::text_area::TextArea>,
+) {
+    let (summary, body) = view.read_with(cx, |view, _| {
+        (
+            view.text_modal_input().unwrap(),
+            view.text_modal_body_input().unwrap(),
+        )
+    });
+    assert_eq!(
+        summary.read_with(cx, |input, _| input.text()),
+        "Editable summary"
+    );
+    assert_eq!(
+        body.read_with(cx, |input, _| input.text()),
+        "    Editable body"
+    );
+    (summary, body)
 }
 
 fn assert_tab_cycles_between<T: Focusable + 'static>(

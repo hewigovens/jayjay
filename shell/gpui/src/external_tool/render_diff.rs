@@ -29,100 +29,8 @@ impl ExternalToolWindow {
         }
 
         let editable = session.editable;
-        let selected_file = session.selected_file;
-        let sidebar_items: Vec<_> = session
-            .files
-            .iter()
-            .enumerate()
-            .map(|(index, file)| {
-                (
-                    index,
-                    file.hunk.path.clone(),
-                    file.keeps_all_changes(),
-                    file.keeps_any_changes(),
-                )
-            })
-            .collect();
-        let selected = session.selected().map(|file| {
-            (
-                file.hunk.path.clone(),
-                file.selected.len(),
-                file.changed.len(),
-                file.supports_editing,
-                file.executable_changed(),
-                file.display.clone(),
-            )
-        });
-
-        let mut sidebar = div()
-            .id("external-files-scroll")
-            .flex()
-            .flex_col()
-            .flex_none()
-            .w(ui_size(270.))
-            .h_full()
-            .overflow_y_scroll()
-            .border_r_1()
-            .border_color(rgb(t.border));
-        for (index, path, keeps_all_changes, keeps_any_changes) in sidebar_items {
-            let active = index == selected_file;
-            let selector = format!("external-file-{index}");
-            let indicator = if !editable {
-                ""
-            } else if keeps_all_changes {
-                "✓"
-            } else if !keeps_any_changes {
-                "○"
-            } else {
-                "−"
-            };
-            sidebar = sidebar.child(
-                div()
-                    .id(SharedString::from(selector.clone()))
-                    .debug_selector(move || selector.clone())
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .gap(ui_size(7.))
-                    .h(px(t.scaled_control_height(34., 12.)))
-                    .px(ui_size(10.))
-                    .bg(rgb(if active { t.selected_bg } else { t.detail_bg }))
-                    .border_b_1()
-                    .border_color(rgb(t.row_border))
-                    .cursor_pointer()
-                    .hover(|style| style.bg(rgb(t.row_alt_bg)))
-                    .on_click(cx.listener(move |view, _, _, cx| {
-                        if let ExternalToolState::Diff(session) = &mut view.state {
-                            session.selected_file = index;
-                            cx.notify();
-                        }
-                    }))
-                    .child(
-                        div()
-                            .w(ui_size(14.))
-                            .text_color(rgb(t.selected_accent))
-                            .child(indicator),
-                    )
-                    .child(
-                        div()
-                            .min_w_0()
-                            .flex_1()
-                            .truncate()
-                            .text_size(ui_size(12.))
-                            .child(path),
-                    ),
-            );
-        }
-
-        let Some((
-            path,
-            selected_count,
-            changed_count,
-            supports_editing,
-            executable_changed,
-            display,
-        )) = selected
-        else {
+        let sidebar = file_sidebar(session, t, cx);
+        let Some(file) = session.selected() else {
             return sidebar.into_any_element();
         };
         let mut header = div()
@@ -141,20 +49,23 @@ impl ExternalToolWindow {
                     .flex_1()
                     .truncate()
                     .text_size(ui_size(12.))
-                    .child(path.clone()),
+                    .child(file.hunk.path.clone()),
             )
             .child(
                 div()
                     .text_size(ui_size(11.))
                     .text_color(rgb(t.fg_dim))
-                    .child(if executable_changed && changed_count == 0 {
+                    .child(if file.executable_changed() && file.changed.is_empty() {
                         jayjay_i18n::merge::executable_permission_changed()
                     } else {
-                        jayjay_i18n::merge::selected_changed_lines(selected_count, changed_count)
+                        jayjay_i18n::merge::selected_changed_lines(
+                            file.selected.len(),
+                            file.changed.len(),
+                        )
                     }),
             );
         if editable {
-            if !supports_editing {
+            if !file.supports_editing {
                 header = header.child(
                     div()
                         .text_size(ui_size(11.))
@@ -179,45 +90,14 @@ impl ExternalToolWindow {
             );
         }
 
-        let row_count = display.lines.len();
-        let widths = GutterWidths::new(
-            GutterWidths::largest_line_number(&display.lines),
-            fonts::mono_advance(cx, px(t.code_font_size())),
+        let rows = diff_rows(
+            t,
+            cx,
+            editable,
+            file.hunk.path.clone(),
+            file.supports_editing,
+            file.display.clone(),
         );
-        let row_theme = Arc::new(t.clone());
-        let row_path = path.clone();
-        let row_list_id = SharedString::from(format!("external-lines-{path}"));
-        let rows = uniform_list(
-            row_list_id,
-            row_count,
-            cx.processor(move |view, range: std::ops::Range<usize>, _, cx| {
-                range
-                    .map(|index| {
-                        let line = &display.lines[index];
-                        let file = match &view.state {
-                            ExternalToolState::Diff(session) => session.selected(),
-                            _ => None,
-                        };
-                        let current_file = file.is_some_and(|file| file.hunk.path == row_path);
-                        let changed = current_file
-                            && file.is_some_and(|file| file.display_to_full.contains_key(&index));
-                        let checked = current_file
-                            && file.is_some_and(|file| file.is_display_line_selected(index));
-                        external_diff_row(
-                            index,
-                            line,
-                            editable && supports_editing && changed,
-                            checked,
-                            &row_theme,
-                            widths,
-                            cx,
-                        )
-                    })
-                    .collect()
-            }),
-        )
-        .flex_1()
-        .min_h_0();
 
         div()
             .flex()
@@ -237,6 +117,123 @@ impl ExternalToolWindow {
             )
             .into_any_element()
     }
+}
+
+fn file_sidebar(
+    session: &super::diff::ExternalDiffSession,
+    t: &Theme,
+    cx: &mut Context<ExternalToolWindow>,
+) -> gpui::Stateful<gpui::Div> {
+    let mut sidebar = div()
+        .id("external-files-scroll")
+        .flex()
+        .flex_col()
+        .flex_none()
+        .w(ui_size(270.))
+        .h_full()
+        .overflow_y_scroll()
+        .border_r_1()
+        .border_color(rgb(t.border));
+    for (index, file) in session.files.iter().enumerate() {
+        let active = index == session.selected_file;
+        let selector = format!("external-file-{index}");
+        let indicator = if !session.editable {
+            ""
+        } else if file.keeps_all_changes() {
+            "✓"
+        } else if !file.keeps_any_changes() {
+            "○"
+        } else {
+            "−"
+        };
+        sidebar = sidebar.child(
+            div()
+                .id(SharedString::from(selector.clone()))
+                .debug_selector(move || selector.clone())
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(ui_size(7.))
+                .h(px(t.scaled_control_height(34., 12.)))
+                .px(ui_size(10.))
+                .bg(rgb(if active { t.selected_bg } else { t.detail_bg }))
+                .border_b_1()
+                .border_color(rgb(t.row_border))
+                .cursor_pointer()
+                .hover(|style| style.bg(rgb(t.row_alt_bg)))
+                .on_click(cx.listener(move |view, _, _, cx| {
+                    if let ExternalToolState::Diff(session) = &mut view.state {
+                        session.selected_file = index;
+                        cx.notify();
+                    }
+                }))
+                .child(
+                    div()
+                        .w(ui_size(14.))
+                        .text_color(rgb(t.selected_accent))
+                        .child(indicator),
+                )
+                .child(
+                    div()
+                        .min_w_0()
+                        .flex_1()
+                        .truncate()
+                        .text_size(ui_size(12.))
+                        .child(file.hunk.path.clone()),
+                ),
+        );
+    }
+    sidebar
+}
+
+fn diff_rows(
+    t: &Theme,
+    cx: &mut Context<ExternalToolWindow>,
+    editable: bool,
+    path: String,
+    supports_editing: bool,
+    display: Arc<jayjay_core::diff::FileDiff>,
+) -> gpui::UniformList {
+    let row_count = display.lines.len();
+    let widths = GutterWidths::new(
+        GutterWidths::largest_line_number(&display.lines),
+        fonts::mono_advance(cx, px(t.code_font_size())),
+    );
+    let row_theme = Arc::new(t.clone());
+    let row_path = path.clone();
+    let row_list_id = SharedString::from(format!("external-lines-{path}"));
+
+    uniform_list(
+        row_list_id,
+        row_count,
+        cx.processor(move |view, range: std::ops::Range<usize>, _, cx| {
+            range
+                .map(|index| {
+                    let line = &display.lines[index];
+                    let file = match &view.state {
+                        ExternalToolState::Diff(session) => session.selected(),
+                        _ => None,
+                    };
+                    let current_file = file.is_some_and(|file| file.hunk.path == row_path);
+                    let changed = current_file
+                        && file.is_some_and(|file| file.display_to_full.contains_key(&index));
+                    let checked = current_file
+                        && file.is_some_and(|file| file.is_display_line_selected(index));
+                    external_diff_row(
+                        index,
+                        line,
+                        editable && supports_editing && changed,
+                        checked,
+                        &row_theme,
+                        widths,
+                        cx,
+                    )
+                })
+                .collect()
+        }),
+    )
+    .flex_1()
+    .min_h_0()
 }
 
 fn external_diff_row(

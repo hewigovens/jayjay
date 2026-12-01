@@ -114,130 +114,182 @@ pub(crate) fn dag_column(
         .collect();
     let side_ink = ink(edge_color, false);
 
-    let overflow_pattern = LinePattern::Dashed(OVERFLOW_DASH_PATTERN);
-    let line_pattern = move |display_lane| {
-        if has_overflow && display_lane == overflow_display_lane {
-            overflow_pattern
-        } else {
-            LinePattern::Solid
-        }
+    let row = LaneDrawing {
+        has_overflow,
+        has_missing_ancestry,
+        lane_width,
+        overflow_display_lane,
+        row_display_lane,
+        edge_targets,
+        side_ink,
+        pass_through_inks,
+        has_above,
+        top_stub_ink,
+        style,
+        leading_pad,
+        node_top_offset,
     };
-
     canvas(
         |_, _, _| (),
-        move |bounds, _, window, _| {
-            let h = bounds.size.height;
-            let oy = bounds.origin.y;
-            let ox = bounds.origin.x;
-            let display_lane_center_x = |display_lane: usize| -> Pixels {
-                ox + px(leading_pad + display_lane as f32 * lane_width + lane_width / 2.0)
-            };
-
-            let my_x = display_lane_center_x(row_display_lane);
-            let node_y = oy + px(node_top_offset);
-            let radius_px = px(style.radius);
-            let row_bottom = oy + h;
-
-            window.with_content_mask(Some(ContentMask { bounds }), |window| {
-                for &(display_lane, lane_ink) in &pass_through_inks {
-                    stroke_line_pattern(
-                        window,
-                        display_lane_center_x(display_lane),
-                        oy,
-                        display_lane_center_x(display_lane),
-                        row_bottom,
-                        lane_ink,
-                        line_pattern(display_lane),
-                    );
-                }
-
-                // 2. Current lane top stub — only when something is above to connect to.
-                if has_above {
-                    stroke_line_pattern(
-                        window,
-                        my_x,
-                        oy,
-                        my_x,
-                        node_y - radius_px,
-                        top_stub_ink,
-                        line_pattern(row_display_lane),
-                    );
-                }
-
-                let start_y = node_y + radius_px;
-                for &(target_display_lane, edge_type, edge_ink) in &edge_targets {
-                    let target_x = display_lane_center_x(target_display_lane);
-                    let edge_pattern = if edge_type == EdgeType::Indirect {
-                        LinePattern::Dashed(INDIRECT_EDGE_DASH_PATTERN)
-                    } else if has_overflow
-                        && (row_display_lane == overflow_display_lane
-                            || target_display_lane == overflow_display_lane)
-                    {
-                        overflow_pattern
-                    } else {
-                        LinePattern::Solid
-                    };
-                    if target_display_lane == row_display_lane {
-                        stroke_line_pattern(
-                            window,
-                            my_x,
-                            start_y,
-                            my_x,
-                            row_bottom,
-                            edge_ink,
-                            edge_pattern,
-                        );
-                    } else {
-                        stroke_curve_pattern(
-                            window,
-                            my_x,
-                            start_y,
-                            target_x,
-                            row_bottom,
-                            edge_ink,
-                            edge_pattern,
-                        );
-                    }
-                }
-
-                if has_missing_ancestry {
-                    let has_visible_parent = !edge_targets.is_empty();
-                    let terminal_x = my_x
-                        + px(if has_visible_parent {
-                            lane_width * 0.35
-                        } else {
-                            0.0
-                        });
-                    // End the side cap before the parent curves fan out at 40% of the remaining height.
-                    let terminal_y = start_y
-                        + (row_bottom - start_y) * if has_visible_parent { 0.25 } else { 0.55 };
-                    stroke_line_pattern(
-                        window,
-                        my_x,
-                        start_y,
-                        terminal_x,
-                        terminal_y,
-                        side_ink,
-                        LinePattern::Dashed(MISSING_EDGE_DASH_PATTERN),
-                    );
-                    stroke_line_pattern(
-                        window,
-                        terminal_x - px(2.0),
-                        terminal_y,
-                        terminal_x + px(2.0),
-                        terminal_y,
-                        side_ink,
-                        LinePattern::Solid,
-                    );
-                }
-
-                paint_node(window, my_x, node_y, style);
-            });
-        },
+        move |bounds, _, window, _| row.paint(bounds, window),
     )
     .flex_none()
     .w(px(total_w))
     .overflow_hidden()
     .h_full()
     .into_any_element()
+}
+
+struct LaneDrawing {
+    has_overflow: bool,
+    has_missing_ancestry: bool,
+    lane_width: f32,
+    overflow_display_lane: usize,
+    row_display_lane: usize,
+    edge_targets: Vec<(usize, EdgeType, LineInk)>,
+    side_ink: LineInk,
+    pass_through_inks: Vec<(usize, LineInk)>,
+    has_above: bool,
+    top_stub_ink: LineInk,
+    style: DagNodeStyle,
+    leading_pad: f32,
+    node_top_offset: f32,
+}
+impl LaneDrawing {
+    fn paint(&self, bounds: gpui::Bounds<Pixels>, window: &mut gpui::Window) {
+        let overflow_pattern = LinePattern::Dashed(OVERFLOW_DASH_PATTERN);
+        let line_pattern = move |display_lane| {
+            if self.has_overflow && display_lane == self.overflow_display_lane {
+                overflow_pattern
+            } else {
+                LinePattern::Solid
+            }
+        };
+
+        let h = bounds.size.height;
+        let oy = bounds.origin.y;
+        let ox = bounds.origin.x;
+        let display_lane_center_x = |display_lane: usize| -> Pixels {
+            ox + px(self.leading_pad
+                + display_lane as f32 * self.lane_width
+                + self.lane_width / 2.0)
+        };
+
+        let my_x = display_lane_center_x(self.row_display_lane);
+        let node_y = oy + px(self.node_top_offset);
+        let radius_px = px(self.style.radius);
+        let row_bottom = oy + h;
+
+        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+            for &(display_lane, lane_ink) in &self.pass_through_inks {
+                stroke_line_pattern(
+                    window,
+                    display_lane_center_x(display_lane),
+                    oy,
+                    display_lane_center_x(display_lane),
+                    row_bottom,
+                    lane_ink,
+                    line_pattern(display_lane),
+                );
+            }
+
+            // 2. Current lane top stub — only when something is above to connect to.
+            if self.has_above {
+                stroke_line_pattern(
+                    window,
+                    my_x,
+                    oy,
+                    my_x,
+                    node_y - radius_px,
+                    self.top_stub_ink,
+                    line_pattern(self.row_display_lane),
+                );
+            }
+
+            self.paint_outgoing_edges(
+                display_lane_center_x,
+                my_x,
+                node_y + radius_px,
+                row_bottom,
+                window,
+            );
+
+            paint_node(window, my_x, node_y, self.style);
+        });
+    }
+    fn paint_outgoing_edges(
+        &self,
+        display_lane_center_x: impl Fn(usize) -> Pixels,
+        my_x: Pixels,
+        start_y: Pixels,
+        row_bottom: Pixels,
+        window: &mut gpui::Window,
+    ) {
+        let overflow_pattern = LinePattern::Dashed(OVERFLOW_DASH_PATTERN);
+        for &(target_display_lane, edge_type, edge_ink) in &self.edge_targets {
+            let target_x = display_lane_center_x(target_display_lane);
+            let edge_pattern = if edge_type == EdgeType::Indirect {
+                LinePattern::Dashed(INDIRECT_EDGE_DASH_PATTERN)
+            } else if self.has_overflow
+                && (self.row_display_lane == self.overflow_display_lane
+                    || target_display_lane == self.overflow_display_lane)
+            {
+                overflow_pattern
+            } else {
+                LinePattern::Solid
+            };
+            if target_display_lane == self.row_display_lane {
+                stroke_line_pattern(
+                    window,
+                    my_x,
+                    start_y,
+                    my_x,
+                    row_bottom,
+                    edge_ink,
+                    edge_pattern,
+                );
+            } else {
+                stroke_curve_pattern(
+                    window,
+                    my_x,
+                    start_y,
+                    target_x,
+                    row_bottom,
+                    edge_ink,
+                    edge_pattern,
+                );
+            }
+        }
+
+        if self.has_missing_ancestry {
+            let has_visible_parent = !self.edge_targets.is_empty();
+            let terminal_x = my_x
+                + px(if has_visible_parent {
+                    self.lane_width * 0.35
+                } else {
+                    0.0
+                });
+            // End the side cap before the parent curves fan out at 40% of the remaining height.
+            let terminal_y =
+                start_y + (row_bottom - start_y) * if has_visible_parent { 0.25 } else { 0.55 };
+            stroke_line_pattern(
+                window,
+                my_x,
+                start_y,
+                terminal_x,
+                terminal_y,
+                self.side_ink,
+                LinePattern::Dashed(MISSING_EDGE_DASH_PATTERN),
+            );
+            stroke_line_pattern(
+                window,
+                terminal_x - px(2.0),
+                terminal_y,
+                terminal_x + px(2.0),
+                terminal_y,
+                self.side_ink,
+                LinePattern::Solid,
+            );
+        }
+    }
 }
