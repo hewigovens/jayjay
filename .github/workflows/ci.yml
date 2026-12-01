@@ -81,9 +81,9 @@ jobs:
       - name: Test
         run: cargo test --locked --workspace --exclude jayjay-gpui
 
-      # GPUI tests run on Linux and Windows in GPUI CI; macOS only proves the development build still compiles.
-      - name: Check GPUI builds on macOS
-        run: cargo check --locked -p jayjay-gpui
+      # GPUI component tests run on Linux and Windows in GPUI CI; macOS also runs unit tests so macOS-only GPUI code stays verified.
+      - name: Test GPUI units on macOS
+        run: cargo test --locked -p jayjay-gpui --lib --bins
 
   swift:
     runs-on: xcode-27
