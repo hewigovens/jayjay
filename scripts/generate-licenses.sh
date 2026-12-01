@@ -49,9 +49,6 @@ append_notice() {
     append_notice Ondine "$mermaid/ondine-LICENSE.txt"
     append_notice Pele "$mermaid/pele-LICENSE.txt"
   fi
-  for license in "$root"/crates/jj-diff/grammars/wasm/*.LICENSE; do
-    append_notice "tree-sitter-$(basename "$license" .LICENSE)" "$license"
-  done
 } >> "$work/Licenses.html"
 
 mkdir -p "$(dirname "$output")"

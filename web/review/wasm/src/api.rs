@@ -25,6 +25,16 @@ pub fn language_for(path: &str, source: &str) -> String {
     jj_diff::syntax::language_for(path, source).to_owned()
 }
 
+#[wasm_bindgen]
+pub fn supports_lexical_syntax(language: &str) -> bool {
+    jj_diff::syntax::supports_lexical_syntax(language)
+}
+
+#[wasm_bindgen]
+pub fn markdown_fence_languages(source: &str) -> Vec<String> {
+    jj_diff::syntax::markdown_fence_languages(source)
+}
+
 /// The function table a grammar loader grows and links into; wasm-bindgen drops the linker's own table export.
 #[cfg(target_family = "wasm")]
 #[wasm_bindgen]

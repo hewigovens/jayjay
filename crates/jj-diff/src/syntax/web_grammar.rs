@@ -9,16 +9,11 @@ pub struct WebGrammar {
 
 impl WebGrammar {
     pub(super) fn new(language: &'static str, grammar: &'static str, query: &str) -> Self {
-        let requires = match language {
-            #[cfg(feature = "lang-markdown")]
-            "markdown" => vec![super::markdown::INLINE],
-            _ => vec![],
-        };
         Self {
             language,
             grammar,
             query: query.to_owned(),
-            requires,
+            requires: Vec::new(),
         }
     }
 }

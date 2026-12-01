@@ -29,7 +29,9 @@ pub(super) fn moved_subtrees(
     let mut new_covered = vec![false; new.atoms.len()];
     unique.retain(|(o, n)| {
         let outermost = !old_covered[o.start]
+            && !old_covered[o.end - 1]
             && !new_covered[n.start]
+            && !new_covered[n.end - 1]
             && old.keys((*o).clone()).eq(new.keys((*n).clone()));
         if outermost {
             old_covered[(*o).clone()].fill(true);

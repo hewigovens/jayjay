@@ -27,11 +27,14 @@ impl MovedLines {
         {
             return None;
         }
-        let grammar = crate::syntax::grammar(&diff.language)?;
+        let grammar = crate::syntax::grammar(&diff.language);
+        if grammar.is_none() && !crate::syntax::lex::supports(&diff.language) {
+            return None;
+        }
         let deadline = Instant::now() + BUDGET;
         let check = || (Instant::now() < deadline).then_some(());
-        let old = Side::parse(old, &grammar, &check)?;
-        let new = Side::parse(new, &grammar, &check)?;
+        let old = Side::parse(old, grammar.as_ref(), &diff.language, &check)?;
+        let new = Side::parse(new, grammar.as_ref(), &diff.language, &check)?;
         let rows = diff.kept_rows();
         let aligned =
             |old_atom, new_atom| rows.get(&old.line_of(old_atom)) == Some(&new.line_of(new_atom));
@@ -41,10 +44,23 @@ impl MovedLines {
             moved
                 .iter()
                 .filter_map(|(old_atoms, new_atoms)| {
-                    Some(Self {
+                    let block = Self {
                         old_lines: old.lines.lines_within(old.text, old.tree.span(old_atoms))?,
                         new_lines: new.lines.lines_within(new.text, new.tree.span(new_atoms))?,
-                    })
+                    };
+                    // Single lines help align the surrounding context. A complete JSON record can also move as a single line.
+                    let record = diff.language == "json"
+                        && old.tree.atoms[old_atoms.start].key.1 == "{"
+                        && old.tree.atoms[old_atoms.start + 1].key.1 != "}"
+                        && old.tree.atoms[old_atoms.clone()]
+                            .iter()
+                            .rev()
+                            .find(|atom| atom.key.1 != ",")
+                            .is_some_and(|atom| atom.key.1 == "}");
+                    (grammar.is_some()
+                        || record
+                        || block.old_lines.count > 1 && block.new_lines.count > 1)
+                        .then_some(block)
                 })
                 .collect(),
         )
@@ -72,10 +88,18 @@ struct Side<'a> {
 }
 
 impl<'a> Side<'a> {
-    fn parse(text: &'a str, grammar: &Language, check: &dyn Fn() -> Option<()>) -> Option<Self> {
+    fn parse(
+        text: &'a str,
+        grammar: Option<&Language>,
+        language: &str,
+        check: &dyn Fn() -> Option<()>,
+    ) -> Option<Self> {
         Some(Self {
             text,
-            tree: SyntaxTree::parse(text, grammar, check)?,
+            tree: match grammar {
+                Some(grammar) => SyntaxTree::parse(text, grammar, check)?,
+                None => SyntaxTree::parse_lexical(text, language, check)?,
+            },
             lines: LineIndex::from_text(text),
         })
     }

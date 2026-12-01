@@ -33,7 +33,7 @@ export interface GrammarManifest {
 const strings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
 
-// A missing or malformed table leaves every language without syntax, which the review reports.
+// A missing grammar entry leaves files that need that grammar without syntax.
 export function grammarManifest(): GrammarManifest {
   const manifest = manifests["../wasm/grammars.json"];
   const languages = new Map<string, LanguageGrammar>();
