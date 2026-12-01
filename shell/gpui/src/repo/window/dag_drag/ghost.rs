@@ -1,5 +1,6 @@
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement, Render, SharedString, Styled, Window, div, rgb,
+    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Render, SharedString,
+    Styled, Window, div, rgb,
 };
 
 use super::payload::DagDrag;
@@ -37,22 +38,34 @@ impl Render for DagDragGhost {
                 .into_any_element(),
                 t.toggle_active_bg,
             ),
-            DagDrag::Change { .. } => pill_ghost(glyph::ARROW_UP, self.drag.source_label(), t),
+            DagDrag::Change { .. } => {
+                pill_ghost(glyph::ARROW_UP, self.drag.source_label(), false, t)
+            }
             DagDrag::Files(payload) => {
                 let label = payload
                     .single_name
                     .clone()
                     .unwrap_or_else(|| jayjay_i18n::repo::file_count(payload.file_count));
-                pill_ghost(glyph::FILE_CODE, label, t)
+                pill_ghost(glyph::FILE_CODE, label, true, t)
             }
-            DagDrag::DiffSelection { line_count, .. } => {
-                pill_ghost(glyph::DIFF, jayjay_i18n::repo::line_count(*line_count), t)
-            }
+            DagDrag::DiffSelection { line_count, .. } => pill_ghost(
+                glyph::DIFF,
+                jayjay_i18n::repo::line_count(*line_count),
+                true,
+                t,
+            ),
         }
     }
 }
 
-fn pill_ghost(icon_glyph: &'static str, label: String, t: &Theme) -> AnyElement {
+fn pill_ghost(icon_glyph: &'static str, label: String, esc_hint: bool, t: &Theme) -> AnyElement {
+    let hint = esc_hint.then(|| {
+        div()
+            .debug_selector(|| "drag-ghost-esc-hint".to_owned())
+            .text_size(ui_size(FONT_TAG))
+            .text_color(rgb(t.fg_dim))
+            .child(jayjay_i18n::repo::esc_to_cancel())
+    });
     div()
         .flex()
         .flex_row()
@@ -73,6 +86,7 @@ fn pill_ghost(icon_glyph: &'static str, label: String, t: &Theme) -> AnyElement 
             12.,
             t.selected_accent,
         ))
+        .children(hint)
         .into_any_element()
 }
 

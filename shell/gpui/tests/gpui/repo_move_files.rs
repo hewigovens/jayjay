@@ -343,6 +343,7 @@ fn keys_cannot_swap_the_line_selection_under_a_drag(cx: &mut TestAppContext) {
         .expect("target row");
     cx.simulate_mouse_down(handle.center(), MouseButton::Left, Modifiers::default());
     cx.simulate_mouse_move(row.center(), MouseButton::Left, Modifiers::default());
+    assert!(cx.debug_bounds("drag-ghost-esc-hint").is_some());
     cx.simulate_keystrokes("down space down space");
     cx.simulate_mouse_move(row.center(), MouseButton::Left, Modifiers::default());
     cx.simulate_mouse_up(row.center(), MouseButton::Left, Modifiers::default());

@@ -122,6 +122,7 @@ diff-includes-agent-marks = { $label }, includes agent marks
 diff-mode-changed = mode
 diff-edit-commit-selected = Commit Selected
 diff-edit-commit-selected-help = Commit the selected lines as a new change below the working copy
+diff-edit-move-ellipsis = Move…
 diff-edit-keep-selected = Keep Selected
 diff-edit-keep-selected-help = Keep only the selected lines in this change and discard the rest
 diff-edit-discards =

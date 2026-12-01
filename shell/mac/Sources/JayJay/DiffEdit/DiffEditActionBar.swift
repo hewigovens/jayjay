@@ -15,51 +15,53 @@ struct DiffEditActionBar: View {
                 if session.selectedLineCount > 0, !session.detail.info.isImmutable {
                     dragHandle
                 }
-                Spacer()
                 descriptionButton
-                if session.detail.info.isWorkingCopy {
-                    Button(Localized.Diff.editCommitSelected) { session.apply(.newParent) }
-                        .buttonStyle(.borderedProminent)
-                        .help(Localized.Diff.editCommitSelectedHelp)
-                } else {
-                    Button(Localized.Repo.createNewChildChange) { session.apply(.newChild) }
-                        .buttonStyle(.borderedProminent)
-                    Button(Localized.Repo.createParallelChange) { session.apply(.newParallel) }
-                        .buttonStyle(.bordered)
-                    Button(Localized.Menu.moveToWorkingCopy) { session.apply(.moveToWorkingCopy) }
-                        .buttonStyle(.bordered)
-                }
-                Button(Localized.Menu.moveIntoChange) { openMovePicker() }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier(AID.DiffEdit.moveIntoChange)
-                if session.discardedLines > 0 {
-                    Text(Localized.Diff.editDiscards(count: Int(session.discardedLines)))
-                        .jayjayFont(11, weight: .medium)
-                        .foregroundStyle(.orange)
-                }
-                Button(Localized.Diff.editKeepSelected) {
-                    session.apply(.removeFromSource)
-                }
-                .buttonStyle(.bordered)
-                .help(Localized.Diff.editKeepSelectedHelp)
-                .confirmationDialog(
-                    Localized.Diff.editDiscardTitle(count: Int(session.pendingDiscard ?? 0)),
-                    isPresented: Binding(
-                        get: { session.pendingDiscard != nil },
-                        set: {
-                            if !$0 {
-                                session.pendingDiscard = nil
-                            }
-                        }
-                    )
-                ) {
-                    Button(Localized.Diff.editDiscardConfirm, role: .destructive) {
-                        session.finishApply(.removeFromSource)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                HStack(spacing: 12) {
+                    if session.detail.info.isWorkingCopy {
+                        Button(Localized.Diff.editCommitSelected) { session.apply(.newParent) }
+                            .buttonStyle(.borderedProminent)
+                            .help(Localized.Diff.editCommitSelectedHelp)
+                    } else {
+                        Button(Localized.Repo.createNewChildChange) { session.apply(.newChild) }
+                            .buttonStyle(.borderedProminent)
+                        Button(Localized.Repo.createParallelChange) { session.apply(.newParallel) }
+                            .buttonStyle(.bordered)
                     }
-                    Button(Localized.Common.cancel, role: .cancel) {}
-                } message: {
-                    Text(Localized.Diff.editDiscardMessage)
+                    Button(Localized.Diff.editMoveEllipsis) { openMovePicker() }
+                        .buttonStyle(.bordered)
+                        .help(Localized.Menu.moveIntoChange)
+                        .accessibilityIdentifier(AID.DiffEdit.moveIntoChange)
+                    if session.discardedLines > 0 {
+                        Text(Localized.Diff.editDiscards(count: Int(session.discardedLines)))
+                            .jayjayFont(11, weight: .medium)
+                            .foregroundStyle(.orange)
+                    }
+                    Button(Localized.Diff.editKeepSelected) {
+                        session.apply(.removeFromSource)
+                    }
+                    .buttonStyle(.bordered)
+                    .help(Localized.Diff.editKeepSelectedHelp)
+                    .confirmationDialog(
+                        Localized.Diff.editDiscardTitle(count: Int(session.pendingDiscard ?? 0)),
+                        isPresented: Binding(
+                            get: { session.pendingDiscard != nil },
+                            set: {
+                                if !$0 {
+                                    session.pendingDiscard = nil
+                                }
+                            }
+                        )
+                    ) {
+                        Button(Localized.Diff.editDiscardConfirm, role: .destructive) {
+                            session.finishApply(.removeFromSource)
+                        }
+                        Button(Localized.Common.cancel, role: .cancel) {}
+                    } message: {
+                        Text(Localized.Diff.editDiscardMessage)
+                    }
                 }
+                .layoutPriority(1)
             }
             .disabled(session.isPreparingRemoval || session.isSelectingAll)
             .padding(.horizontal, 18)
@@ -89,7 +91,7 @@ struct DiffEditActionBar: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .foregroundStyle(summary.isEmpty ? .secondary : .primary)
-                .frame(width: 240, alignment: .leading)
+                .frame(minWidth: 40, maxWidth: 240, alignment: .leading)
         }
         .buttonStyle(.bordered)
         .help(Localized.Repo.editDescription)
