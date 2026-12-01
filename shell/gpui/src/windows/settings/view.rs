@@ -149,6 +149,66 @@ impl SettingsView {
             });
         }
     }
+
+    fn settings_page(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<SettingsView>,
+        cfg: std::sync::Arc<crate::app::config::AppConfig>,
+        t: &Theme,
+        active: SettingsSection,
+    ) -> gpui::Div {
+        div()
+            .relative()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .min_h_0()
+            .child(
+                div()
+                    .debug_selector(|| "settings-page-title".to_owned())
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .min_h(px(t.scaled_control_height(44., 14.)))
+                    .px(ui_size(20.))
+                    .text_size(ui_size(14.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(active.label()),
+            )
+            .child(if active == SettingsSection::KeyboardShortcuts {
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .flex()
+                    .flex_col()
+                    .px(ui_size(20.))
+                    .pt(ui_size(8.))
+                    .pb(ui_size(16.))
+                    .child(self.section_body(&cfg, t, window, cx))
+                    .into_any_element()
+            } else {
+                div()
+                    .id("settings-scroll")
+                    .debug_selector(|| "settings-scroll".to_owned())
+                    .flex_1()
+                    .min_w_0()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.scroll)
+                    .scrollbar_width(px(0.))
+                    .child(
+                        div()
+                            .w_full()
+                            .px(ui_size(20.))
+                            .pt(ui_size(8.))
+                            .pb(ui_size(24.))
+                            .child(self.section_body(&cfg, t, window, cx)),
+                    )
+                    .into_any_element()
+            })
+    }
 }
 
 impl Focusable for SettingsView {
@@ -244,56 +304,7 @@ impl Render for SettingsView {
                 cx,
             ))
             .child(
-                div()
-                    .relative()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .min_w_0()
-                    .min_h_0()
-                    .child(
-                        div()
-                            .debug_selector(|| "settings-page-title".to_owned())
-                            .flex()
-                            .flex_none()
-                            .items_center()
-                            .min_h(px(t.scaled_control_height(44., 14.)))
-                            .px(ui_size(20.))
-                            .text_size(ui_size(14.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(active.label()),
-                    )
-                    .child(if active == SettingsSection::KeyboardShortcuts {
-                        div()
-                            .flex_1()
-                            .min_h_0()
-                            .flex()
-                            .flex_col()
-                            .px(ui_size(20.))
-                            .pt(ui_size(8.))
-                            .pb(ui_size(16.))
-                            .child(self.section_body(&cfg, &t, window, cx))
-                            .into_any_element()
-                    } else {
-                        div()
-                            .id("settings-scroll")
-                            .debug_selector(|| "settings-scroll".to_owned())
-                            .flex_1()
-                            .min_w_0()
-                            .min_h_0()
-                            .overflow_y_scroll()
-                            .track_scroll(&self.scroll)
-                            .scrollbar_width(px(0.))
-                            .child(
-                                div()
-                                    .w_full()
-                                    .px(ui_size(20.))
-                                    .pt(ui_size(8.))
-                                    .pb(ui_size(24.))
-                                    .child(self.section_body(&cfg, &t, window, cx)),
-                            )
-                            .into_any_element()
-                    })
+                self.settings_page(window, cx, cfg, &t, active)
                     .children(gift),
             );
         if let Some(d) = dropdown {

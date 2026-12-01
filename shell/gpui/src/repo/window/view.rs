@@ -23,16 +23,15 @@ use crate::diff::{
 use crate::repo::view_model::{ActionSucceeded, BackgroundSnapshotFailed, RepoViewModel};
 #[cfg(not(target_os = "macos"))]
 use crate::ui::app_menu::{AppMenuState, MenuTitleBounds};
-use crate::ui::context_menu::ContextMenuState;
 use crate::ui::input::LineInput;
 use crate::ui::overlay::TextPrompt;
 use crate::ui::text_area::TextArea;
 
-use super::bookmark_picker::BookmarkPickerState;
+use super::bisect::BisectControls;
 use super::commit_ai::CommitAiState;
 use super::commit_box::CommitBoxState;
-use super::repo_switcher::RepoSwitcherState;
-use super::revset_filter::RevsetCompletionState;
+use super::overlay_state::OverlayState;
+use super::revset_filter::RevsetEditorState;
 use super::workspace_drafts::WorkspaceDrafts;
 use super::{
     ConflictEditorState, ContextExpansionState, DiffEditState, FileEditorState, RepoModal,
@@ -42,6 +41,9 @@ use super::{
 pub type PanelBoundsSlot = Rc<Cell<Option<Bounds<Pixels>>>>;
 
 pub struct RepoWindow {
+    pub(crate) overlays: OverlayState,
+    pub(crate) revset: RevsetEditorState,
+    pub(crate) bisect: BisectControls,
     pub(crate) vm: Entity<RepoViewModel>,
     pub(crate) focus_handle: FocusHandle,
     pub(crate) changes_focus: FocusHandle,
@@ -52,20 +54,9 @@ pub struct RepoWindow {
     pub(crate) file_column: FileColumnUiState,
     pub(crate) file_filter_focus: FocusHandle,
     pub(crate) find: FindState,
-    pub(crate) revset_editor: Option<LineInput>,
-    pub(crate) revset_editor_focus: FocusHandle,
-    pub(crate) revset_edit_requested: bool,
-    /// Set once the editor has held focus, so losing it afterwards cancels the edit.
-    pub(crate) revset_editor_had_focus: bool,
-    pub(crate) revset_popup: Option<super::revset_filter::RevsetPopupState>,
     _context_menu_keys: Subscription,
-    pub(crate) context_menu_reveal_frames: u8,
     pub(crate) selected_change_bounds: PanelBoundsSlot,
     pub(crate) selected_file_bounds: PanelBoundsSlot,
-    pub(crate) revset_bar_bounds: PanelBoundsSlot,
-    pub(crate) repo_switcher_button_bounds: PanelBoundsSlot,
-    pub(crate) bookmarks_button_bounds: PanelBoundsSlot,
-    pub(crate) revset_completions: Option<RevsetCompletionState>,
     pub(crate) pending_reveal: Option<(String, String)>,
     pub(crate) diff: DiffPanelState,
     pub(crate) diff_edit: DiffEditState,
@@ -80,17 +71,12 @@ pub struct RepoWindow {
     pub(crate) app_menu: Option<AppMenuState>,
     #[cfg(not(target_os = "macos"))]
     pub(crate) app_menu_titles: MenuTitleBounds,
-    pub(crate) context_menu: Option<ContextMenuState>,
-    pub(crate) bookmark_picker: Option<BookmarkPickerState>,
-    pub(crate) repo_switcher: Option<RepoSwitcherState>,
     pub(crate) commit_message: CommitMessageEditor,
     pub(crate) description: super::detail::DescriptionState,
     pub(crate) commit_box: CommitBoxState,
     pub(super) switching: Option<gpui::Task<()>>,
     pub(crate) commit_ai: CommitAiState,
     pub(crate) modal: Option<RepoModal>,
-    pub(crate) bisect_command: Entity<TextArea>,
-    pub(crate) bisect_test_runner_open: bool,
     pub(crate) stacked_pr_provider: std::sync::Arc<dyn crate::repo::StackedPrProvider>,
     fs_watcher: Option<RepoFsWatcher>,
     /// True once the watcher's start preconditions are met (repo open + `.jj`), even when the real OS watcher is suppressed under test; lets tests assert the decision.
@@ -443,48 +429,7 @@ impl RepoWindow {
         let commit_message = CommitMessageEditor::new("", 60., cx);
         let bisect_command =
             cx.new(|cx| TextArea::new("", jayjay_i18n::repo::test_command(), false, 28., cx));
-        cx.observe(&vm, |this, _vm, cx| {
-            // A repo that opened after `new` (e.g. in-app `jj git init`) has no watcher yet.
-            if !this.fs_watcher_armed {
-                this.start_fs_watcher(cx);
-            }
-            if this.vm.read(cx).repo.is_some()
-                && let Some((head, select)) = this.pending_reveal.take()
-            {
-                this.reveal_ancestors(head, select, cx);
-            }
-            let vm = this.vm.read(cx);
-            let selected = if vm.compare.is_none() && !vm.has_multiple_change_selection() {
-                vm.selected_change()
-            } else {
-                None
-            };
-            this.description.sync_selection(
-                selected.map(|change| change.selection_revision().to_owned()),
-                crate::app::config::current(cx).diff.auto_expand_description,
-            );
-            this.recompute_find_matches(cx);
-            this.reset_context_expansion_if_basis_changed(cx);
-            this.clear_notes_only_if_empty(cx);
-            if this.vm.read(cx).selected_file_ix.is_some() {
-                this.reconcile_file_selection(cx);
-            } else {
-                this.prune_file_multi_select(cx);
-            }
-            this.sync_diff_edit_loaded_files(cx);
-            this.sync_commit_box_from_working_copy(cx);
-            this.open_pending_conflict_editor(cx);
-            cx.notify();
-        })
-        .detach();
-        cx.subscribe(&vm, |this, _, _: &ActionSucceeded, cx| {
-            this.record_successful_action(cx)
-        })
-        .detach();
-        cx.subscribe(&vm, |this, _, failure: &BackgroundSnapshotFailed, cx| {
-            this.show_toast(failure.0.clone(), cx)
-        })
-        .detach();
+        observe_view_model(&vm, cx);
         // `current` panics without the store; bare `cx.new(RepoWindow::new)` tests skip `install_test_globals`.
         let cfg = cx
             .has_global::<crate::app::config::AppConfigStore>()
@@ -494,6 +439,19 @@ impl RepoWindow {
             .as_ref()
             .is_some_and(|cfg| cfg.layout.show_operation_log);
         Self {
+            overlays: OverlayState::default(),
+            revset: RevsetEditorState {
+                input: None,
+                focus: cx.focus_handle(),
+                edit_requested: false,
+                had_focus: false,
+                bar_bounds: PanelBoundsSlot::default(),
+                completions: None,
+            },
+            bisect: BisectControls {
+                command: bisect_command,
+                test_runner_open: false,
+            },
             vm,
             focus_handle: cx.focus_handle(),
             changes_focus: cx.focus_handle(),
@@ -526,19 +484,9 @@ impl RepoWindow {
             },
             file_filter_focus: cx.focus_handle(),
             find: FindState::default(),
-            revset_editor: None,
-            revset_editor_focus: cx.focus_handle(),
-            revset_edit_requested: false,
-            revset_editor_had_focus: false,
-            revset_popup: None,
             _context_menu_keys: context_menu_keys,
-            context_menu_reveal_frames: 0,
             selected_change_bounds: PanelBoundsSlot::default(),
             selected_file_bounds: PanelBoundsSlot::default(),
-            revset_bar_bounds: PanelBoundsSlot::default(),
-            repo_switcher_button_bounds: PanelBoundsSlot::default(),
-            bookmarks_button_bounds: PanelBoundsSlot::default(),
-            revset_completions: None,
             pending_reveal: None,
             diff: DiffPanelState::default(),
             diff_edit: DiffEditState::default(),
@@ -553,17 +501,12 @@ impl RepoWindow {
             app_menu: None,
             #[cfg(not(target_os = "macos"))]
             app_menu_titles: MenuTitleBounds::default(),
-            context_menu: None,
-            bookmark_picker: None,
-            repo_switcher: None,
             commit_message,
             description: super::detail::DescriptionState::default(),
             commit_box: CommitBoxState::default(),
             switching: None,
             commit_ai: CommitAiState::default(),
             modal: None,
-            bisect_command,
-            bisect_test_runner_open: false,
             stacked_pr_provider: std::sync::Arc::new(crate::repo::CoreStackedPrProvider),
             fs_watcher: None,
             fs_watcher_armed: false,
@@ -643,13 +586,14 @@ impl RepoWindow {
     }
 
     pub fn revset_editor_text(&self) -> Option<String> {
-        self.revset_editor
+        self.revset
+            .input
             .as_ref()
             .map(|input| input.text().to_owned())
     }
 
     pub fn revset_popup_open(&self) -> bool {
-        self.revset_popup.is_some()
+        self.overlays.revset_popup.is_some()
     }
 
     pub fn pending_push_bookmark(&self) -> Option<SharedString> {
@@ -743,10 +687,7 @@ impl RepoWindow {
 
     pub(super) fn has_refresh_sensitive_interaction(&self) -> bool {
         !matches!(self.modal, None | Some(RepoModal::RatingPrompt))
-            || self.context_menu.is_some()
-            || self.bookmark_picker.is_some()
-            || self.revset_popup.is_some()
-            || self.repo_switcher.is_some()
+            || self.overlays.is_open()
             || self.app_menu_open()
             || self.diff_edit.active
             || self.file_editor.active
@@ -868,6 +809,51 @@ impl RepoWindow {
         })
         .detach();
     }
+}
+
+fn observe_view_model(vm: &Entity<RepoViewModel>, cx: &mut Context<RepoWindow>) {
+    cx.observe(vm, |this, _vm, cx| {
+        // A repo that opened after `new` (e.g. in-app `jj git init`) has no watcher yet.
+        if !this.fs_watcher_armed {
+            this.start_fs_watcher(cx);
+        }
+        if this.vm.read(cx).repo.is_some()
+            && let Some((head, select)) = this.pending_reveal.take()
+        {
+            this.reveal_ancestors(head, select, cx);
+        }
+        let vm = this.vm.read(cx);
+        let selected = if vm.compare.is_none() && !vm.has_multiple_change_selection() {
+            vm.selected_change()
+        } else {
+            None
+        };
+        this.description.sync_selection(
+            selected.map(|change| change.selection_revision().to_owned()),
+            crate::app::config::current(cx).diff.auto_expand_description,
+        );
+        this.recompute_find_matches(cx);
+        this.reset_context_expansion_if_basis_changed(cx);
+        this.clear_notes_only_if_empty(cx);
+        if this.vm.read(cx).selected_file_ix.is_some() {
+            this.reconcile_file_selection(cx);
+        } else {
+            this.prune_file_multi_select(cx);
+        }
+        this.sync_diff_edit_loaded_files(cx);
+        this.sync_commit_box_from_working_copy(cx);
+        this.open_pending_conflict_editor(cx);
+        cx.notify();
+    })
+    .detach();
+    cx.subscribe(vm, |this, _, _: &ActionSucceeded, cx| {
+        this.record_successful_action(cx)
+    })
+    .detach();
+    cx.subscribe(vm, |this, _, failure: &BackgroundSnapshotFailed, cx| {
+        this.show_toast(failure.0.clone(), cx)
+    })
+    .detach();
 }
 
 impl Focusable for RepoWindow {

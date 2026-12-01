@@ -154,6 +154,10 @@ impl LineEdit {
             return LineEditKeyResult::default();
         }
 
+        self.handle_plain_key(ev, key)
+    }
+
+    fn handle_plain_key(&mut self, ev: &KeyDownEvent, key: &str) -> LineEditKeyResult {
         match key {
             "left" => {
                 self.move_left();

@@ -60,5 +60,5 @@ gpui = { workspace = true, features = ["test-support"] }
 jj-test = { path = "../../crates/jj-test" }
 tempfile = { workspace = true }
 
-# GPUI view builders currently exceed clippy's 120-line limit; inherit workspace lints once those are decomposed.
 [lints]
+workspace = true

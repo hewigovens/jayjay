@@ -83,22 +83,7 @@ impl RepoWindow {
             self.show_toast(jayjay_i18n::repo::no_conflicted_file_selected(), cx);
             return;
         };
-        self.conflict_editor.session = self.conflict_editor.session.wrapping_add(1);
-        let session = self.conflict_editor.session;
-        self.conflict_editor.active = false;
-        self.conflict_editor.preparing = true;
-        self.conflict_editor.focus_pending = false;
-        self.conflict_editor.show_base = false;
-        self.conflict_editor.show_raw = false;
-        self.conflict_editor.selected_hunk = 0;
-        self.conflict_editor.rev = rev.clone();
-        self.conflict_editor.path = path.clone();
-        self.conflict_editor.data = None;
-        self.conflict_editor.hunk_diffs.clear();
-        self.conflict_editor.sources = None;
-        self.conflict_editor.result = None;
-        self.conflict_editor.selected_source = None;
-        self.conflict_editor.saving = false;
+        let session = self.prepare_conflict_editor(&rev, &path);
         let task = self
             .vm
             .update(cx, |vm, cx| vm.load_conflict_editor(rev, path, cx));
@@ -203,6 +188,26 @@ impl RepoWindow {
         })
         .detach();
         cx.notify();
+    }
+
+    fn prepare_conflict_editor(&mut self, rev: &str, path: &str) -> u64 {
+        self.conflict_editor.session = self.conflict_editor.session.wrapping_add(1);
+        let session = self.conflict_editor.session;
+        self.conflict_editor.active = false;
+        self.conflict_editor.preparing = true;
+        self.conflict_editor.focus_pending = false;
+        self.conflict_editor.show_base = false;
+        self.conflict_editor.show_raw = false;
+        self.conflict_editor.selected_hunk = 0;
+        self.conflict_editor.rev = rev.to_owned();
+        self.conflict_editor.path = path.to_owned();
+        self.conflict_editor.data = None;
+        self.conflict_editor.hunk_diffs.clear();
+        self.conflict_editor.sources = None;
+        self.conflict_editor.result = None;
+        self.conflict_editor.selected_source = None;
+        self.conflict_editor.saving = false;
+        session
     }
 
     pub(crate) fn exit_conflict_editor(&mut self, cx: &mut Context<Self>) {

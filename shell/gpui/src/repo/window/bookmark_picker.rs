@@ -26,9 +26,9 @@ impl RepoWindow {
         {
             self.app_menu = None;
         }
-        self.context_menu = None;
+        self.overlays.context_menu = None;
         self.close_repo_switcher(cx);
-        self.bookmark_picker = Some(BookmarkPickerState {
+        self.overlays.bookmark_picker = Some(BookmarkPickerState {
             query: PickerQuery::new(),
         });
         LineInput::show_for_owner(self, cx, Self::bookmark_picker_input);
@@ -36,7 +36,10 @@ impl RepoWindow {
     }
 
     fn bookmark_picker_query(view: &mut Self) -> Option<&mut PickerQuery> {
-        view.bookmark_picker.as_mut().map(|state| &mut state.query)
+        view.overlays
+            .bookmark_picker
+            .as_mut()
+            .map(|state| &mut state.query)
     }
 
     fn bookmark_picker_input(view: &mut Self) -> Option<&mut LineInput> {
@@ -44,9 +47,9 @@ impl RepoWindow {
     }
 
     pub(crate) fn close_bookmark_picker(&mut self, cx: &mut Context<Self>) {
-        if self.bookmark_picker.is_some() {
+        if self.overlays.bookmark_picker.is_some() {
             LineInput::hide_for_owner(self, cx, Self::bookmark_picker_input);
-            self.bookmark_picker = None;
+            self.overlays.bookmark_picker = None;
             cx.notify();
         }
     }
@@ -119,7 +122,7 @@ impl RepoWindow {
     }
 
     fn bookmark_picker_actions(&self, cx: &gpui::App) -> Vec<(BookmarkFilterTarget, usize)> {
-        let Some(state) = self.bookmark_picker.as_ref() else {
+        let Some(state) = self.overlays.bookmark_picker.as_ref() else {
             return Vec::new();
         };
         picker_actions(&bookmark_sections(state, &self.vm.read(cx).graph.bookmarks))
@@ -246,7 +249,7 @@ pub(crate) fn bookmarks_header_button(
         .child(jayjay_i18n::repo::bookmarks());
     let mut button = picker::opener(
         button,
-        |view| view.bookmark_picker.is_some(),
+        |view| view.overlays.bookmark_picker.is_some(),
         RepoWindow::close_bookmark_picker,
         cx,
     );

@@ -106,25 +106,7 @@ pub(super) fn grid(
         ));
     }
 
-    if !change.bookmarks.is_empty() {
-        let mut value = div().flex().flex_row().items_center().gap(ui_size(6.));
-        for name in &change.bookmarks {
-            value = value.child(bookmark_chip(
-                name,
-                BookmarkInfo::is_conflicted_name(bookmarks, name),
-                true,
-                recently_copied,
-                t,
-                cx,
-            ));
-        }
-        col = col.child(grid_row(
-            &jayjay_i18n::repo::bookmarks_colon(),
-            value.into_any_element(),
-            GridAlign::Center,
-            t,
-        ));
-    }
+    col = bookmark_metadata(change, recently_copied, bookmarks, t, cx, col);
 
     if !change.tags.is_empty() {
         let mut value = div().flex().flex_row().items_center().gap(ui_size(6.));
@@ -149,6 +131,36 @@ pub(super) fn grid(
     }
 
     col.into_any_element()
+}
+
+fn bookmark_metadata(
+    change: &ChangeInfo,
+    recently_copied: Option<&SharedString>,
+    bookmarks: &[BookmarkInfo],
+    t: &Theme,
+    cx: &mut Context<RepoWindow>,
+    mut col: gpui::Div,
+) -> gpui::Div {
+    if !change.bookmarks.is_empty() {
+        let mut value = div().flex().flex_row().items_center().gap(ui_size(6.));
+        for name in &change.bookmarks {
+            value = value.child(bookmark_chip(
+                name,
+                BookmarkInfo::is_conflicted_name(bookmarks, name),
+                true,
+                recently_copied,
+                t,
+                cx,
+            ));
+        }
+        col = col.child(grid_row(
+            &jayjay_i18n::repo::bookmarks_colon(),
+            value.into_any_element(),
+            GridAlign::Center,
+            t,
+        ));
+    }
+    col
 }
 
 #[derive(Clone, Copy)]

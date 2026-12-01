@@ -1,5 +1,6 @@
 mod activation;
 mod artwork;
+mod sheets;
 mod store_source;
 mod view;
 

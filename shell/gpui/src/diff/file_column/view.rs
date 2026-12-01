@@ -12,7 +12,7 @@ use super::flat::{FlatBodyState, flat_body};
 use super::header::{FileHeaderState, file_column_divider, file_column_header, file_filter_bar};
 use super::tree::{TreeBodyState, tree_body};
 use crate::app::config;
-use crate::app::theme::theme;
+use crate::app::theme::{Theme, theme};
 use crate::repo::window::dag_drag::DagDrag;
 use crate::repo::window::{FileTreeCacheSlot, FocusStop, RepoWindow};
 use crate::ui::input::LineInput;
@@ -69,177 +69,132 @@ pub struct FileColumnState<'a> {
     pub(crate) focused: Option<FocusStop>,
 }
 
-pub fn file_column(state: FileColumnState<'_>, cx: &mut Context<RepoWindow>) -> AnyElement {
-    let FileColumnState {
-        menu_anchor,
-        hunks,
-        selected_ix,
-        multi_selected,
-        drag_source,
-        loading,
-        collapsed_dirs,
-        scroll,
-        tree_scroll,
-        change_id,
-        review_rollups,
-        agent_marked,
-        reviewed_count,
-        show_review,
-        review_mode,
-        hide_reviewed,
-        note_counts,
-        conflicted,
-        notes_only,
-        file_filter,
-        file_filter_focus,
-        visible_indices,
-        column_width,
-        tree_cache,
-        pane_active,
-        shows_all_files,
-        focused,
-    } = state;
+pub fn file_column(mut state: FileColumnState<'_>, cx: &mut Context<RepoWindow>) -> AnyElement {
     let t = theme(cx).clone();
-    let cfg = config::current(cx);
-    let tree_mode = cfg.diff.tree_file_list;
-    let active_note_count: usize = note_counts.values().sum();
-
-    let hunks = match hunks {
-        Some(h) if !h.is_empty() => h,
-        _ => {
-            let mut column = div()
-                .flex()
-                .flex_col()
-                .size_full()
-                .bg(rgb(t.detail_bg))
-                .child(file_column_header(
-                    FileHeaderState {
-                        reviewed: 0,
-                        agent_marked: 0,
-                        count: 0,
-                        visible_count: 0,
-                        loading,
-                        show_review,
-                        review_mode,
-                        hide_reviewed,
-                        active_note_count: 0,
-                        notes_only: false,
-                        file_filter_active: file_filter.is_some(),
-                        file_filter_has_query: file_filter.is_some_and(|input| !input.is_empty()),
-                        tree_mode,
-                        shows_all_files,
-                        focused,
-                    },
-                    cx,
-                    &t,
-                ));
-            if let Some(input) = file_filter {
-                column = column.child(file_filter_bar(input, &file_filter_focus, cx, &t));
-            }
-            column = column.child(file_column_divider(None, &t));
-            if loading {
-                column = column.child(loading_status(
-                    jayjay_i18n::diff::loading_files_ellipsis(),
-                    &t,
-                ));
-            }
-            return column.into_any_element();
-        }
-    };
-
-    let count = hunks.len();
-    let visible_indices = visible_indices.unwrap_or_else(|| Arc::new((0..count).collect()));
-    let visible_count = visible_indices.len();
-
-    let file_filter_has_query = file_filter.is_some_and(|input| !input.is_empty());
-    let body = if visible_count == 0 {
-        div().into_any_element()
-    } else if tree_mode {
-        let tree = tree_cache
-            .borrow_mut()
-            .visible(&hunks, &visible_indices, collapsed_dirs);
-        tree_body(
-            TreeBodyState {
-                menu_anchor,
-                hunks: hunks.clone(),
-                visible_indices: visible_indices.clone(),
-                tree,
-                selected_ix,
-                multi_selected,
-                drag_source,
-                collapsed: collapsed_dirs.clone(),
-                theme: t.clone(),
-                scroll: tree_scroll,
-                change_id: change_id.clone(),
-                review_rollups: review_rollups.clone(),
-                agent_marked: agent_marked.clone(),
-                show_review,
-                note_counts: note_counts.clone(),
-                conflicted: conflicted.clone(),
-                column_width,
-                pane_active,
-            },
-            cx,
-        )
-    } else {
-        flat_body(
-            FlatBodyState {
-                hunks: hunks.clone(),
-                visible_indices: visible_indices.clone(),
-                selected_ix,
-                multi_selected,
-                drag_source,
-                theme: t.clone(),
-                scroll,
-                change_id: change_id.clone(),
-                review_rollups: review_rollups.clone(),
-                agent_marked: agent_marked.clone(),
-                show_review,
-                note_counts: note_counts.clone(),
-                conflicted: conflicted.clone(),
-                column_width,
-                pane_active,
-            },
-            cx,
-        )
-    };
-
-    let header = FileHeaderState {
-        reviewed: reviewed_count,
-        agent_marked: agent_marked
-            .iter()
-            .filter(|path| {
-                review_rollups
-                    .get(*path)
-                    .is_some_and(|rollup| *rollup != ReviewFileRollup::Unreviewed)
-            })
-            .count(),
-        count,
-        visible_count,
-        loading,
-        show_review,
-        review_mode,
-        hide_reviewed,
-        active_note_count,
-        notes_only,
-        file_filter_active: file_filter.is_some(),
-        file_filter_has_query,
-        tree_mode,
-        shows_all_files,
-        focused,
-    };
-    let progress = header.shows_review_bar().then_some((reviewed_count, count));
+    let tree_mode = config::current(cx).diff.tree_file_list;
+    let hunks = state.hunks.take().filter(|hunks| !hunks.is_empty());
+    let count = hunks.as_ref().map_or(0, |files| files.len());
+    let visible = state
+        .visible_indices
+        .take()
+        .unwrap_or_else(|| Arc::new((0..count).collect()));
+    let header = state.header(count, if count == 0 { 0 } else { visible.len() }, tree_mode);
+    let progress =
+        (count > 0 && header.shows_review_bar()).then_some((state.reviewed_count, count));
     let mut column = div()
         .flex()
         .flex_col()
         .size_full()
         .bg(rgb(t.detail_bg))
         .child(file_column_header(header, cx, &t));
-    if let Some(input) = file_filter {
-        column = column.child(file_filter_bar(input, &file_filter_focus, cx, &t));
+    if let Some(input) = state.file_filter {
+        column = column.child(file_filter_bar(input, &state.file_filter_focus, cx, &t));
     }
-    column
-        .child(file_column_divider(progress, &t))
-        .child(body)
-        .into_any_element()
+    column = column.child(file_column_divider(progress, &t));
+    match hunks {
+        Some(hunks) => column.child(state.rows(hunks, visible, tree_mode, &t, cx)),
+        None if state.loading => column.child(loading_status(
+            jayjay_i18n::diff::loading_files_ellipsis(),
+            &t,
+        )),
+        None => column,
+    }
+    .into_any_element()
+}
+impl FileColumnState<'_> {
+    fn header(&self, count: usize, visible_count: usize, tree_mode: bool) -> FileHeaderState {
+        FileHeaderState {
+            reviewed: if count == 0 { 0 } else { self.reviewed_count },
+            agent_marked: if count == 0 {
+                0
+            } else {
+                self.agent_marked
+                    .iter()
+                    .filter(|path| {
+                        self.review_rollups
+                            .get(*path)
+                            .is_some_and(|rollup| *rollup != ReviewFileRollup::Unreviewed)
+                    })
+                    .count()
+            },
+            count,
+            visible_count,
+            loading: self.loading,
+            show_review: self.show_review,
+            review_mode: self.review_mode,
+            hide_reviewed: self.hide_reviewed,
+            active_note_count: if count == 0 {
+                0
+            } else {
+                self.note_counts.values().sum()
+            },
+            notes_only: count > 0 && self.notes_only,
+            file_filter_active: self.file_filter.is_some(),
+            file_filter_has_query: self.file_filter.is_some_and(|input| !input.is_empty()),
+            tree_mode,
+            shows_all_files: self.shows_all_files,
+            focused: self.focused,
+        }
+    }
+    fn rows(
+        self,
+        hunks: Arc<Vec<DiffHunk>>,
+        visible_indices: Arc<Vec<usize>>,
+        tree_mode: bool,
+        t: &Theme,
+        cx: &mut Context<RepoWindow>,
+    ) -> AnyElement {
+        if visible_indices.is_empty() {
+            div().into_any_element()
+        } else if tree_mode {
+            let tree =
+                self.tree_cache
+                    .borrow_mut()
+                    .visible(&hunks, &visible_indices, self.collapsed_dirs);
+            tree_body(
+                TreeBodyState {
+                    menu_anchor: self.menu_anchor,
+                    hunks,
+                    visible_indices,
+                    tree,
+                    selected_ix: self.selected_ix,
+                    multi_selected: self.multi_selected,
+                    drag_source: self.drag_source,
+                    collapsed: self.collapsed_dirs.clone(),
+                    theme: t.clone(),
+                    scroll: self.tree_scroll,
+                    change_id: self.change_id,
+                    review_rollups: self.review_rollups,
+                    agent_marked: self.agent_marked,
+                    show_review: self.show_review,
+                    note_counts: self.note_counts,
+                    conflicted: self.conflicted,
+                    column_width: self.column_width,
+                    pane_active: self.pane_active,
+                },
+                cx,
+            )
+        } else {
+            flat_body(
+                FlatBodyState {
+                    hunks,
+                    visible_indices,
+                    selected_ix: self.selected_ix,
+                    multi_selected: self.multi_selected,
+                    drag_source: self.drag_source,
+                    theme: t.clone(),
+                    scroll: self.scroll,
+                    change_id: self.change_id,
+                    review_rollups: self.review_rollups,
+                    agent_marked: self.agent_marked,
+                    show_review: self.show_review,
+                    note_counts: self.note_counts,
+                    conflicted: self.conflicted,
+                    column_width: self.column_width,
+                    pane_active: self.pane_active,
+                },
+                cx,
+            )
+        }
+    }
 }

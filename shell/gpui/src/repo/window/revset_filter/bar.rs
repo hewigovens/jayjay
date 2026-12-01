@@ -24,9 +24,9 @@ pub(crate) fn revset_bar(view: &RepoWindow, t: &Theme, cx: &mut Context<RepoWind
     };
     let filter = RevsetFilter::of(&revset);
     let narrowed = filter.kind != RevsetFilterKind::Default;
-    let editing = view.revset_editor.is_some();
+    let editing = view.revset.input.is_some();
     let focused = view.focused_control;
-    let bounds = view.revset_bar_bounds.clone();
+    let bounds = view.revset.bar_bounds.clone();
     let background = if editing {
         t.detail_bg
     } else if narrowed {
@@ -76,33 +76,14 @@ pub(crate) fn revset_bar(view: &RepoWindow, t: &Theme, cx: &mut Context<RepoWind
             })),
         );
     }
-    let presets = bar_icon(
-        "revset-presets",
-        match filter.kind {
-            RevsetFilterKind::Bookmark => glyph::BOOKMARK,
-            RevsetFilterKind::Workspace => glyph::COLUMNS,
-            _ => glyph::FILTER,
-        },
-        None,
-        if narrowed {
-            t.toggle_active_fg
-        } else {
-            t.fg_dim
-        },
-        focused == Some(FocusStop::RevsetPresets),
-        t,
-    )
-    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-    .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
-        view.toggle_revset_popup(window, cx);
-    }));
+    let presets = presets_button(t, cx, &filter, narrowed, focused);
     bar = bar.child(picker::opener(
         presets,
-        |view| view.revset_popup.is_some(),
+        |view| view.overlays.revset_popup.is_some(),
         RepoWindow::close_revset_popup,
         cx,
     ));
-    bar = match view.revset_editor.as_ref() {
+    bar = match view.revset.input.as_ref() {
         Some(input) => bar.child(
             div()
                 .id("revset-editor")
@@ -113,7 +94,7 @@ pub(crate) fn revset_bar(view: &RepoWindow, t: &Theme, cx: &mut Context<RepoWind
                 .min_w_0()
                 .code_text(11., t)
                 .cursor_text()
-                .track_focus(&view.revset_editor_focus)
+                .track_focus(&view.revset.focus)
                 .on_key_down(cx.listener(|view, ev, window, cx| {
                     if view.handle_revset_editor_key(ev, window, cx) {
                         cx.stop_propagation();
@@ -142,6 +123,35 @@ pub(crate) fn revset_bar(view: &RepoWindow, t: &Theme, cx: &mut Context<RepoWind
         );
     }
     bar.into_any_element()
+}
+
+fn presets_button(
+    t: &Theme,
+    cx: &mut Context<RepoWindow>,
+    filter: &RevsetFilter,
+    narrowed: bool,
+    focused: Option<FocusStop>,
+) -> gpui::Stateful<gpui::Div> {
+    bar_icon(
+        "revset-presets",
+        match filter.kind {
+            RevsetFilterKind::Bookmark => glyph::BOOKMARK,
+            RevsetFilterKind::Workspace => glyph::COLUMNS,
+            _ => glyph::FILTER,
+        },
+        None,
+        if narrowed {
+            t.toggle_active_fg
+        } else {
+            t.fg_dim
+        },
+        focused == Some(FocusStop::RevsetPresets),
+        t,
+    )
+    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+    .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
+        view.toggle_revset_popup(window, cx);
+    }))
 }
 
 fn summary(

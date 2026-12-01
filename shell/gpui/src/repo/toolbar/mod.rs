@@ -67,14 +67,15 @@ fn strip(id: &'static str, cx: &mut Context<RepoWindow>) -> Stateful<Div> {
             MouseButton::Left,
             cx.listener(|view, ev: &MouseDownEvent, window, cx| {
                 let on_bar = view
-                    .revset_bar_bounds
+                    .revset
+                    .bar_bounds
                     .get()
                     .is_some_and(|bounds| bounds.contains(&ev.position));
                 if ev.click_count == 2 && !on_bar && !window.default_prevented() {
                     window.zoom_window();
                 }
                 // Title-bar clicks take no focus of their own, so an open revset edit would otherwise survive them.
-                if view.revset_editor.is_some() && !on_bar {
+                if view.revset.input.is_some() && !on_bar {
                     view.focus_handle.focus(window, cx);
                 }
             }),
@@ -179,7 +180,7 @@ pub(crate) fn toolbar(
                         )
                 }))
                 .child(icons::icon(icons::glyph::CARET_DOWN, 10., t.fg_dim)),
-            |view| view.repo_switcher.is_some(),
+            |view| view.overlays.repo_switcher.is_some(),
             RepoWindow::close_repo_switcher,
             cx,
         ))

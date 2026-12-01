@@ -160,6 +160,22 @@ pub(super) fn unified_body(
             cx,
         )
     });
+    let gutter = gutter_column(theme.as_ref(), widths, shows_review)
+        .debug_selector(|| "diff-gutter".to_owned())
+        .child(gutter)
+        .into_any_element();
+    unified_panels(cx, placement, bounds, &theme, gutter, content, scrollbar)
+}
+
+fn unified_panels(
+    cx: &mut Context<RepoWindow>,
+    placement: RowPlacement,
+    bounds: PanelBoundsSlot,
+    theme: &Theme,
+    gutter: AnyElement,
+    content: AnyElement,
+    scrollbar: Option<AnyElement>,
+) -> AnyElement {
     div()
         .relative()
         .flex()
@@ -167,11 +183,7 @@ pub(super) fn unified_body(
         .h_full()
         .min_h_0()
         .when(scrollbar.is_some(), |body| body.pr(px(SCROLLBAR_WIDTH)))
-        .child(
-            gutter_column(theme.as_ref(), widths, shows_review)
-                .debug_selector(|| "diff-gutter".to_owned())
-                .child(gutter),
-        )
+        .child(gutter)
         .child(
             div()
                 .relative()

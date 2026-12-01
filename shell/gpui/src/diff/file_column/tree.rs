@@ -171,26 +171,36 @@ pub(super) fn tree_body(state: TreeBodyState, cx: &mut Context<RepoWindow>) -> A
                 None => div().into_any_element(),
             }
         } else {
-            let is_collapsed = collapsed.contains(&entry.path);
-            let dir_path = entry.path.clone();
-            let menu_path = entry.path.clone();
-            tree_dir_row(
-                entry,
-                ix,
-                is_collapsed,
-                &theme,
-                cx.listener(move |view, _event, _window, cx| {
-                    view.toggle_dir(dir_path.clone(), cx);
-                }),
-                cx.listener(move |view, ev: &MouseDownEvent, _window, cx| {
-                    view.open_folder_context_menu(&menu_path, ev.position, cx);
-                }),
-            )
+            directory_row(cx, &theme, &collapsed, ix, entry)
         };
         list = list.child(row);
     }
 
     list.into_any_element()
+}
+
+fn directory_row(
+    cx: &mut Context<RepoWindow>,
+    theme: &Theme,
+    collapsed: &Arc<HashSet<String>>,
+    ix: usize,
+    entry: &FileTreeEntry,
+) -> AnyElement {
+    let is_collapsed = collapsed.contains(&entry.path);
+    let dir_path = entry.path.clone();
+    let menu_path = entry.path.clone();
+    tree_dir_row(
+        entry,
+        ix,
+        is_collapsed,
+        theme,
+        cx.listener(move |view, _event, _window, cx| {
+            view.toggle_dir(dir_path.clone(), cx);
+        }),
+        cx.listener(move |view, ev: &MouseDownEvent, _window, cx| {
+            view.open_folder_context_menu(&menu_path, ev.position, cx);
+        }),
+    )
 }
 
 fn tree_file_row<F, FR, FRev>(

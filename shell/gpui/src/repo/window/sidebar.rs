@@ -24,12 +24,11 @@ pub(super) fn sidebar(
     width: f32,
     cx: &mut Context<RepoWindow>,
 ) -> AnyElement {
-    let (repo_open, changes, loading_more, show_load_more, default_revset, bookmarks) = {
+    let (repo_open, changes, show_load_more, default_revset, bookmarks) = {
         let vm = view.vm.read(cx);
         (
             vm.repo.is_some(),
             vm.graph.changes.clone(),
-            vm.loading.more,
             vm.error.is_none() && vm.can_load_more && !vm.graph.changes.is_empty(),
             vm.revset_depth().is_some(),
             vm.graph.bookmarks.clone(),
@@ -54,169 +53,7 @@ pub(super) fn sidebar(
             })
             .into_any_element()
     } else {
-        let row_count = change_count + usize::from(show_load_more);
-        let t_clone = t.clone();
-        let scroll = view.scrolls.changes.clone();
-        let changes_for_processor = changes.clone();
-        let bookmarks_for_processor = bookmarks.clone();
-        let view_handle = cx.entity();
-        let dag_layout = view.vm.read(cx).graph.dag_layout.clone();
-        let entries = view.vm.read(cx).graph.entries.clone();
-        let refs_budget = width
-            - super::dag::lane_column_width(dag_layout.display_lane_count(), t)
-            - t.scaled_font_size(12.);
-        let list = uniform_list(
-            "changes",
-            row_count,
-            cx.processor(move |this, range: std::ops::Range<usize>, _window, cx| {
-                let t = t_clone.clone();
-                let is_pane_active = this.active_pane() == ActivePane::Sidebar;
-                let (
-                    selected,
-                    selected_changes,
-                    compare_source_change_id,
-                    drag_selection,
-                    refresh_mode,
-                    bisect,
-                    active_lane,
-                    lane_end_blink,
-                ) = {
-                    let vm = this.vm.read(cx);
-                    let selected_changes = vm.selected_change_indices();
-                    let active_lane = vm
-                        .selected
-                        .filter(|_| selected_changes.len() <= 1)
-                        .and_then(|row| vm.lane_span(row));
-                    (
-                        vm.selected,
-                        selected_changes,
-                        vm.compare
-                            .as_ref()
-                            .and_then(|compare| compare.source_change_id.clone()),
-                        DagDragSelection::of(vm),
-                        vm.refresh_mode(),
-                        vm.bisect.state.clone(),
-                        active_lane,
-                        this.lane_end_blink,
-                    )
-                };
-                let bisect_rows = BisectRowStyles::new(bisect.as_ref());
-                let view_handle = view_handle.clone();
-                let dag_layout = dag_layout.clone();
-                let entries = entries.clone();
-                range
-                    .map(|ix| {
-                        if ix == change_count {
-                            return load_more_button(loading_more, &t, cx);
-                        }
-                        let has_multiple_selection = selected_changes.len() > 1;
-                        let is_selected_change = if has_multiple_selection {
-                            selected_changes.contains(&ix)
-                        } else {
-                            selected == Some(ix)
-                        };
-                        let change = changes_for_processor[ix].clone();
-                        let is_compare_source = compare_source_change_id.as_deref()
-                            == Some(change.change_id.as_str())
-                            && (!has_multiple_selection || is_selected_change);
-                        let is_selected = is_selected_change && !is_compare_source;
-                        let on_click = cx.listener(move |view, event: &ClickEvent, _window, cx| {
-                            view.handle_change_row_click(ix, event.modifiers(), cx);
-                        });
-                        let change_for_menu = change.clone();
-                        let on_right_click =
-                            cx.listener(move |view, ev: &MouseDownEvent, _window, cx| {
-                                let items = view.build_change_menu(&change_for_menu, cx);
-                                view.open_context_menu(ev.position, items, cx);
-                            });
-                        let bookmark_rev = change.commit_id.id.clone();
-                        let on_bookmark = chip_menu(view_handle.clone(), move |view, name, cx| {
-                            view.build_bookmark_menu(name, Some(&bookmark_rev), cx)
-                        });
-                        let on_tag = chip_menu(view_handle.clone(), |view, name, cx| {
-                            view.build_tag_menu(name, cx)
-                        });
-                        let workspace_change = change.clone();
-                        let on_workspace = chip_menu(view_handle.clone(), move |view, name, cx| {
-                            view.build_workspace_chip_menu(name, &workspace_change, cx)
-                        });
-                        let view_for_drop = view_handle.clone();
-                        let drop_target = change.clone();
-                        let on_drop: DagDrop =
-                            std::sync::Arc::new(move |drag, _window: &mut Window, cx: &mut App| {
-                                let drag = drag.clone();
-                                let destination = drop_target.clone();
-                                view_for_drop.update(cx, |view, cx| {
-                                    view.drop_dag_drag_on_change(drag, destination, cx);
-                                });
-                            });
-                        let row_lane = dag_layout.lane(&change.commit_id);
-                        let pass_through_lanes = dag_layout.pass_through_lane_indices(ix).to_vec();
-                        let prev_active_lanes = if ix > 0 {
-                            dag_layout.active_lane_indices(ix - 1).to_vec()
-                        } else {
-                            Vec::new()
-                        };
-                        let has_overflow = dag_layout.row_has_overflow(ix);
-                        let has_missing_ancestry = dag_layout.row_has_missing_ancestry(ix);
-                        let dag_col = entries.get(ix).map(|entry| {
-                            dag_column(
-                                entry,
-                                DagRowLanes {
-                                    row: ix,
-                                    row_lane,
-                                    active_lane,
-                                    pass_through_lanes,
-                                    prev_active_lanes,
-                                    has_overflow,
-                                    has_missing_ancestry,
-                                },
-                                &dag_layout,
-                                &t,
-                            )
-                        });
-                        let row_style =
-                            bisect_rows.for_commit(&changes_for_processor[ix].commit_id.id);
-                        dag_row(
-                            DagRow {
-                                menu_anchor: (selected == Some(ix))
-                                    .then(|| this.selected_change_bounds.clone()),
-                                change: &changes_for_processor[ix],
-                                is_selected,
-                                is_compare_source,
-                                is_pane_active,
-                                ix,
-                                theme: &t,
-                                dag_col,
-                                refs_budget,
-                                refresh: refresh_mode,
-                                bookmarks: bookmarks_for_processor.as_ref(),
-                                entries: &entries,
-                                drag_selection: drag_selection
-                                    .clone()
-                                    .filter(|_| is_selected_change),
-                                bisect_dimmed: row_style.dimmed,
-                                bisect_candidate: row_style.candidate,
-                                bisect_badge: row_style.badge,
-                                lane_end_blink: lane_end_blink
-                                    .filter(|&(row, _)| row == ix && is_selected)
-                                    .map(|(_, blink)| blink),
-                            },
-                            on_click,
-                            on_right_click,
-                            ChipMenus {
-                                bookmark: on_bookmark,
-                                tag: on_tag,
-                                workspace: on_workspace,
-                            },
-                            on_drop,
-                        )
-                    })
-                    .collect()
-            }),
-        )
-        .track_scroll(&scroll);
-        no_scrollbar_gutter(list).h_full().into_any_element()
+        change_list(view, t, width, cx, changes, show_load_more)
     };
 
     let show_commit_box = {
@@ -247,7 +84,7 @@ pub(super) fn sidebar(
             .border_color(rgb(t.border))
             .child(bookmarks_header_button(
                 listed_bookmark_count(&bookmarks),
-                view.bookmarks_button_bounds.clone(),
+                view.overlays.bookmarks_button_bounds.clone(),
                 t,
                 cx,
             ))
@@ -298,6 +135,201 @@ pub(super) fn sidebar(
         col = col.child(commit_box_editor(view, t, cx));
     }
     col.into_any_element()
+}
+
+fn change_list(
+    view: &RepoWindow,
+    t: &Theme,
+    width: f32,
+    cx: &mut Context<RepoWindow>,
+    changes: std::sync::Arc<Vec<jayjay_core::ChangeInfo>>,
+    show_load_more: bool,
+) -> AnyElement {
+    let vm = view.vm.read(cx);
+    let loading_more = vm.loading.more;
+    let change_count = changes.len();
+    let row_count = change_count + usize::from(show_load_more);
+    let t_clone = t.clone();
+    let scroll = view.scrolls.changes.clone();
+    let changes_for_processor = changes;
+    let bookmarks_for_processor = vm.graph.bookmarks.clone();
+    let view_handle = cx.entity();
+    let dag_layout = view.vm.read(cx).graph.dag_layout.clone();
+    let entries = view.vm.read(cx).graph.entries.clone();
+    let refs_budget = width
+        - super::dag::lane_column_width(dag_layout.display_lane_count(), t)
+        - t.scaled_font_size(12.);
+    let list = uniform_list(
+        "changes",
+        row_count,
+        cx.processor(move |this, range: std::ops::Range<usize>, _window, cx| {
+            let t = t_clone.clone();
+            let is_pane_active = this.active_pane() == ActivePane::Sidebar;
+            let (
+                selected,
+                selected_changes,
+                compare_source_change_id,
+                drag_selection,
+                refresh_mode,
+                bisect,
+                active_lane,
+                lane_end_blink,
+            ) = {
+                let vm = this.vm.read(cx);
+                let selected_changes = vm.selected_change_indices();
+                let active_lane = vm
+                    .selected
+                    .filter(|_| selected_changes.len() <= 1)
+                    .and_then(|row| vm.lane_span(row));
+                (
+                    vm.selected,
+                    selected_changes,
+                    vm.compare
+                        .as_ref()
+                        .and_then(|compare| compare.source_change_id.clone()),
+                    DagDragSelection::of(vm),
+                    vm.refresh_mode(),
+                    vm.bisect.state.clone(),
+                    active_lane,
+                    this.lane_end_blink,
+                )
+            };
+            let bisect_rows = BisectRowStyles::new(bisect.as_ref());
+            let view_handle = view_handle.clone();
+            let dag_layout = dag_layout.clone();
+            let entries = entries.clone();
+            range
+                .map(|ix| {
+                    if ix == change_count {
+                        return load_more_button(loading_more, &t, cx);
+                    }
+                    let has_multiple_selection = selected_changes.len() > 1;
+                    let is_selected_change = if has_multiple_selection {
+                        selected_changes.contains(&ix)
+                    } else {
+                        selected == Some(ix)
+                    };
+                    let change = changes_for_processor[ix].clone();
+                    let is_compare_source = compare_source_change_id.as_deref()
+                        == Some(change.change_id.as_str())
+                        && (!has_multiple_selection || is_selected_change);
+                    let is_selected = is_selected_change && !is_compare_source;
+                    let on_click = cx.listener(move |view, event: &ClickEvent, _window, cx| {
+                        view.handle_change_row_click(ix, event.modifiers(), cx);
+                    });
+                    let change_for_menu = change.clone();
+                    let on_right_click =
+                        cx.listener(move |view, ev: &MouseDownEvent, _window, cx| {
+                            let items = view.build_change_menu(&change_for_menu, cx);
+                            view.open_context_menu(ev.position, items, cx);
+                        });
+                    let (menus, on_drop) = row_menus_and_drop(&view_handle, &change);
+                    let dag_col =
+                        row_lane_column(&t, active_lane, &dag_layout, &entries, ix, &change);
+                    let row_style = bisect_rows.for_commit(&changes_for_processor[ix].commit_id.id);
+                    dag_row(
+                        DagRow {
+                            menu_anchor: (selected == Some(ix))
+                                .then(|| this.selected_change_bounds.clone()),
+                            change: &changes_for_processor[ix],
+                            is_selected,
+                            is_compare_source,
+                            is_pane_active,
+                            ix,
+                            theme: &t,
+                            dag_col,
+                            refs_budget,
+                            refresh: refresh_mode,
+                            bookmarks: bookmarks_for_processor.as_ref(),
+                            entries: &entries,
+                            drag_selection: drag_selection.clone().filter(|_| is_selected_change),
+                            bisect_dimmed: row_style.dimmed,
+                            bisect_candidate: row_style.candidate,
+                            bisect_badge: row_style.badge,
+                            lane_end_blink: lane_end_blink
+                                .filter(|&(row, _)| row == ix && is_selected)
+                                .map(|(_, blink)| blink),
+                        },
+                        on_click,
+                        on_right_click,
+                        menus,
+                        on_drop,
+                    )
+                })
+                .collect()
+        }),
+    )
+    .track_scroll(&scroll);
+    no_scrollbar_gutter(list).h_full().into_any_element()
+}
+
+fn row_menus_and_drop(
+    view_handle: &Entity<RepoWindow>,
+    change: &jayjay_core::ChangeInfo,
+) -> (ChipMenus, DagDrop) {
+    let bookmark_rev = change.commit_id.id.clone();
+    let on_bookmark = chip_menu(view_handle.clone(), move |view, name, cx| {
+        view.build_bookmark_menu(name, Some(&bookmark_rev), cx)
+    });
+    let on_tag = chip_menu(view_handle.clone(), |view, name, cx| {
+        view.build_tag_menu(name, cx)
+    });
+    let workspace_change = change.clone();
+    let on_workspace = chip_menu(view_handle.clone(), move |view, name, cx| {
+        view.build_workspace_chip_menu(name, &workspace_change, cx)
+    });
+    let view_for_drop = view_handle.clone();
+    let drop_target = change.clone();
+    let on_drop: DagDrop = std::sync::Arc::new(move |drag, _window: &mut Window, cx: &mut App| {
+        let drag = drag.clone();
+        let destination = drop_target.clone();
+        view_for_drop.update(cx, |view, cx| {
+            view.drop_dag_drag_on_change(drag, destination, cx);
+        });
+    });
+    (
+        ChipMenus {
+            bookmark: on_bookmark,
+            tag: on_tag,
+            workspace: on_workspace,
+        },
+        on_drop,
+    )
+}
+
+fn row_lane_column(
+    t: &Theme,
+    active_lane: Option<jayjay_core::dag::LaneSpan>,
+    dag_layout: &jayjay_core::dag::DagLayout,
+    entries: &[jayjay_core::GraphEntry],
+    ix: usize,
+    change: &jayjay_core::ChangeInfo,
+) -> Option<AnyElement> {
+    let row_lane = dag_layout.lane(&change.commit_id);
+    let pass_through_lanes = dag_layout.pass_through_lane_indices(ix).to_vec();
+    let prev_active_lanes = if ix > 0 {
+        dag_layout.active_lane_indices(ix - 1).to_vec()
+    } else {
+        Vec::new()
+    };
+    let has_overflow = dag_layout.row_has_overflow(ix);
+    let has_missing_ancestry = dag_layout.row_has_missing_ancestry(ix);
+    entries.get(ix).map(|entry| {
+        dag_column(
+            entry,
+            DagRowLanes {
+                row: ix,
+                row_lane,
+                active_lane,
+                pass_through_lanes,
+                prev_active_lanes,
+                has_overflow,
+                has_missing_ancestry,
+            },
+            dag_layout,
+            t,
+        )
+    })
 }
 
 fn count_badge(

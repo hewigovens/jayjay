@@ -153,6 +153,16 @@ pub(super) fn file_header(
         );
     }
 
+    let actions = header_actions(state, t, cx, compact);
+    row.child(path_group).child(actions).into_any_element()
+}
+
+fn header_actions(
+    state: FileHeaderState<'_>,
+    t: &Theme,
+    cx: &mut Context<RepoWindow>,
+    compact: bool,
+) -> gpui::Div {
     let mut actions = div()
         .flex()
         .flex_none()
@@ -212,7 +222,7 @@ pub(super) fn file_header(
             cx,
         ));
     }
-    row.child(path_group).child(actions).into_any_element()
+    actions
 }
 
 /// Row items are centred, so smaller text would sit above the path's baseline.

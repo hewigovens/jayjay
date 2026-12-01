@@ -253,36 +253,7 @@ impl Render for OpenRemoteRepositoryView {
                 |root, directory| {
                     root.child(jayjay_i18n::ssh::folder())
                         .child(self.folder.clone())
-                        .child(
-                            div()
-                                .id("ssh-folders")
-                                .flex()
-                                .flex_col()
-                                .gap(ui_size(4.))
-                                .h(ui_size(165.))
-                                .overflow_y_scroll()
-                                .when_some(directory.parent, |root, parent| {
-                                    root.child(
-                                        button("ssh-parent", jayjay_i18n::ssh::parent(), &t, false)
-                                            .on_click(cx.listener(move |view, _, _, cx| {
-                                                view.browse(Some(parent.clone()), cx)
-                                            })),
-                                    )
-                                })
-                                .children(directory.folders.into_iter().map(|folder| {
-                                    button(
-                                        format!("ssh-folder-{}", folder.path),
-                                        folder.name,
-                                        &t,
-                                        false,
-                                    )
-                                    .on_click(cx.listener(
-                                        move |view, _, _, cx| {
-                                            view.browse(Some(folder.path.clone()), cx)
-                                        },
-                                    ))
-                                })),
-                        )
+                        .child(self.directory_list(directory, &t, cx))
                 },
             )
             .when(self.busy, |root| root.child(jayjay_i18n::ssh::connecting()))
@@ -324,5 +295,34 @@ impl Render for OpenRemoteRepositoryView {
                         })),
                     ),
             )
+    }
+}
+
+impl OpenRemoteRepositoryView {
+    fn directory_list(
+        &self,
+        directory: RemoteDirectory,
+        t: &Theme,
+        cx: &Context<Self>,
+    ) -> gpui::Stateful<gpui::Div> {
+        div()
+            .id("ssh-folders")
+            .flex()
+            .flex_col()
+            .gap(ui_size(4.))
+            .h(ui_size(165.))
+            .overflow_y_scroll()
+            .when_some(directory.parent, |root, parent| {
+                root.child(
+                    button("ssh-parent", jayjay_i18n::ssh::parent(), t, false).on_click(
+                        cx.listener(move |view, _, _, cx| view.browse(Some(parent.clone()), cx)),
+                    ),
+                )
+            })
+            .children(directory.folders.into_iter().map(|folder| {
+                button(format!("ssh-folder-{}", folder.path), folder.name, t, false).on_click(
+                    cx.listener(move |view, _, _, cx| view.browse(Some(folder.path.clone()), cx)),
+                )
+            }))
     }
 }

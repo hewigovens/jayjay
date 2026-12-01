@@ -73,76 +73,10 @@ pub(super) fn side_by_side_body(
     {
         scroll_to_row(scroll, row, theme.code_line_height());
     }
-    let row_height = theme.code_line_height();
 
-    let old_gutter_width = widths.number
-        + if shows_review {
-            REVIEW_STRIPE_WIDTH
-        } else {
-            0.
-        };
-    let old_gutter = {
-        let rows = rows.clone();
-        let theme = theme.clone();
-        let review = review.clone();
-        placement.rows(
-            "sbs-old-gutter",
-            count,
-            row_height,
-            cx.processor(move |_view, range: std::ops::Range<usize>, _window, cx| {
-                range
-                    .map(|ix| {
-                        let review_cell = shows_review.then(|| {
-                            review_stripe_cell(
-                                ("review-hunk-sbs", ix),
-                                review.as_ref(),
-                                review.as_ref().and_then(|review| {
-                                    review.side_by_side_group(rows[ix].row_ix as usize)
-                                }),
-                                &theme,
-                                cx,
-                            )
-                        });
-                        let mut row = div()
-                            .flex()
-                            .flex_row()
-                            .w(px(old_gutter_width))
-                            .h(px(theme.code_line_height()));
-                        if let Some(cell) = review_cell {
-                            row = row.child(cell);
-                        }
-                        row.child(sbs_old_gutter(&rows[ix].row, &theme, widths))
-                            .into_any_element()
-                    })
-                    .collect()
-            }),
-        )
-    };
-    let new_gutter = {
-        let rows = rows.clone();
-        let theme = theme.clone();
-        let path = file_diff.path.clone();
-        placement.rows(
-            "sbs-new-gutter",
-            count,
-            row_height,
-            cx.processor(move |_view, range: std::ops::Range<usize>, _window, cx| {
-                range
-                    .map(|ix| {
-                        let gutter = sbs_new_gutter(&rows[ix].row, &theme, widths)
-                            .debug_selector(move || format!("sbs-new-gutter-row-{ix}"));
-                        match rows.new_display_line(ix) {
-                            Some(line_ix) => {
-                                with_right_click_menu(gutter, path.clone(), line_ix, cx)
-                            }
-                            None => gutter,
-                        }
-                        .into_any_element()
-                    })
-                    .collect()
-            }),
-        )
-    };
+    let (old_gutter_width, old_gutter) =
+        old_gutter_list(&placement, &rows, &theme, widths, shows_review, review, cx);
+    let new_gutter = new_gutter_list(cx, file_diff, &placement, &theme, widths, &rows);
 
     let old_content = sbs_content_list(
         SbsContentState {
@@ -173,6 +107,125 @@ pub(super) fn side_by_side_body(
         cx,
     );
 
+    side_by_side_panels(
+        cx,
+        placement,
+        &theme,
+        count,
+        SidePanel {
+            bounds: old_bounds,
+            width: old_gutter_width,
+            gutter: old_gutter,
+            content: old_content,
+        },
+        SidePanel {
+            bounds: new_bounds,
+            width: widths.number,
+            gutter: new_gutter,
+            content: new_content,
+        },
+    )
+}
+
+fn old_gutter_list(
+    placement: &RowPlacement,
+    rows: &Arc<CachedSbsRows>,
+    theme: &Arc<Theme>,
+    widths: GutterWidths,
+    shows_review: bool,
+    review: Option<Arc<ReviewDisplayState>>,
+    cx: &mut Context<RepoWindow>,
+) -> (f32, AnyElement) {
+    let old_gutter_width = widths.number
+        + if shows_review {
+            REVIEW_STRIPE_WIDTH
+        } else {
+            0.
+        };
+
+    let rows = rows.clone();
+    let theme = theme.clone();
+
+    let gutter = placement.rows(
+        "sbs-old-gutter",
+        rows.len(),
+        theme.code_line_height(),
+        cx.processor(move |_view, range: std::ops::Range<usize>, _window, cx| {
+            range
+                .map(|ix| {
+                    let review_cell = shows_review.then(|| {
+                        review_stripe_cell(
+                            ("review-hunk-sbs", ix),
+                            review.as_ref(),
+                            review.as_ref().and_then(|review| {
+                                review.side_by_side_group(rows[ix].row_ix as usize)
+                            }),
+                            &theme,
+                            cx,
+                        )
+                    });
+                    let mut row = div()
+                        .flex()
+                        .flex_row()
+                        .w(px(old_gutter_width))
+                        .h(px(theme.code_line_height()));
+                    if let Some(cell) = review_cell {
+                        row = row.child(cell);
+                    }
+                    row.child(sbs_old_gutter(&rows[ix].row, &theme, widths))
+                        .into_any_element()
+                })
+                .collect()
+        }),
+    );
+    (old_gutter_width, gutter)
+}
+
+fn new_gutter_list(
+    cx: &mut Context<RepoWindow>,
+    file_diff: &Arc<FileDiff>,
+    placement: &RowPlacement,
+    theme: &Arc<Theme>,
+    widths: GutterWidths,
+    rows: &Arc<CachedSbsRows>,
+) -> AnyElement {
+    let rows = rows.clone();
+    let theme = theme.clone();
+    let path = file_diff.path.clone();
+    placement.rows(
+        "sbs-new-gutter",
+        rows.len(),
+        theme.code_line_height(),
+        cx.processor(move |_view, range: std::ops::Range<usize>, _window, cx| {
+            range
+                .map(|ix| {
+                    let gutter = sbs_new_gutter(&rows[ix].row, &theme, widths)
+                        .debug_selector(move || format!("sbs-new-gutter-row-{ix}"));
+                    match rows.new_display_line(ix) {
+                        Some(line_ix) => with_right_click_menu(gutter, path.clone(), line_ix, cx),
+                        None => gutter,
+                    }
+                    .into_any_element()
+                })
+                .collect()
+        }),
+    )
+}
+
+struct SidePanel {
+    bounds: PanelBoundsSlot,
+    width: f32,
+    gutter: AnyElement,
+    content: AnyElement,
+}
+fn side_by_side_panels(
+    cx: &mut Context<RepoWindow>,
+    placement: RowPlacement,
+    theme: &Theme,
+    count: usize,
+    old: SidePanel,
+    new: SidePanel,
+) -> AnyElement {
     let gutter_panel = |list: AnyElement, width: f32| {
         div()
             .flex_none()
@@ -208,9 +261,9 @@ pub(super) fn side_by_side_body(
     let scrollbar = placement.scroll().and_then(|scroll| {
         vertical_uniform_scrollbar(
             scroll.clone(),
-            new_bounds.clone(),
+            new.bounds.clone(),
             px(count as f32 * theme.code_line_height()),
-            theme.as_ref(),
+            theme,
             cx,
         )
     });
@@ -222,11 +275,11 @@ pub(super) fn side_by_side_body(
         .h_full()
         .min_h_0()
         .when(scrollbar.is_some(), |body| body.pr(px(SCROLLBAR_WIDTH)))
-        .child(gutter_panel(old_gutter, old_gutter_width))
-        .child(content_panel(old_content, old_bounds, SbsSide::Old, cx))
+        .child(gutter_panel(old.gutter, old.width))
+        .child(content_panel(old.content, old.bounds, SbsSide::Old, cx))
         .child(div().flex_none().w(px(1.)).h_full().bg(rgb(theme.border)))
-        .child(gutter_panel(new_gutter, widths.number))
-        .child(content_panel(new_content, new_bounds, SbsSide::New, cx))
+        .child(gutter_panel(new.gutter, new.width))
+        .child(content_panel(new.content, new.bounds, SbsSide::New, cx))
         .children(scrollbar)
         .into_any_element()
 }

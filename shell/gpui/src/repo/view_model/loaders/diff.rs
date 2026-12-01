@@ -39,18 +39,7 @@ impl RepoViewModel {
         );
         self.diff_cache.load_failures.remove(&cache_key);
         if let Some(cached) = self.diff_cache.loaded.get(&cache_key).cloned() {
-            self.shown.set_diff(Some(cached.diff));
-            self.shown.source_path = Some(hunk.path);
-            self.shown.projection = cached.projection;
-            self.shown.svg_preview = cached.svg_preview;
-            self.shown.markdown_preview = cached.markdown_preview;
-            self.shown.old_content = cached.old_content;
-            self.shown.new_content = cached.new_content;
-            self.shown.supports_file_editor = cached.supports_file_editor;
-            self.loading.diff = false;
-            if matches!(self.detail_mode, DetailMode::Annotate) {
-                self.load_annotate(cx);
-            }
+            self.show_cached_diff(hunk.path, cx, cached);
             cx.notify();
             return;
         }
@@ -137,6 +126,26 @@ impl RepoViewModel {
                 cx.notify();
             },
         );
+    }
+
+    fn show_cached_diff(
+        &mut self,
+        path: String,
+        cx: &mut Context<RepoViewModel>,
+        cached: LoadedDiff,
+    ) {
+        self.shown.set_diff(Some(cached.diff));
+        self.shown.source_path = Some(path);
+        self.shown.projection = cached.projection;
+        self.shown.svg_preview = cached.svg_preview;
+        self.shown.markdown_preview = cached.markdown_preview;
+        self.shown.old_content = cached.old_content;
+        self.shown.new_content = cached.new_content;
+        self.shown.supports_file_editor = cached.supports_file_editor;
+        self.loading.diff = false;
+        if matches!(self.detail_mode, DetailMode::Annotate) {
+            self.load_annotate(cx);
+        }
     }
 
     fn apply_hunk_previews(
