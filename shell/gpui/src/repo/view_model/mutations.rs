@@ -175,6 +175,25 @@ impl RepoViewModel {
         )
     }
 
+    pub(crate) fn move_diff_selection(
+        &mut self,
+        from: String,
+        into: String,
+        selections: Vec<DiffEditFileSelection>,
+        ignore_whitespace: bool,
+        restore_path: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> gpui::Task<JayResult<Rewrite<()>>> {
+        self.repo_rewrite_task(
+            cx,
+            move |repo| repo.move_diff_selection(&from, &into, &selections, ignore_whitespace),
+            move |vm, _, cx| {
+                vm.pending_file_selection = restore_path;
+                vm.refresh(false, cx);
+            },
+        )
+    }
+
     pub fn create_bookmark(
         &mut self,
         name: String,

@@ -49,3 +49,7 @@ shortcuts-unsupported-modifier = This modifier is not supported.
 shortcuts-conflict = Conflicts with { $actions }.
 shortcuts-locked-conflict = Conflicts with a locked shortcut: { $actions }.
 shortcuts-customize = Customize Shortcuts
+shortcuts-move-files-to-change = Move Files into Change
+shortcuts-drag-file-to-change = Drag file to change
+shortcuts-move-lines-to-change = Move Selected Lines into Change
+shortcuts-drag-diff-edit-to-change = Drag diff-edit handle to change

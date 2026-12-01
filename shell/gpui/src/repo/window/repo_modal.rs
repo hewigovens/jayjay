@@ -4,6 +4,7 @@ use super::bisect::BisectSheet;
 use super::confirmation::Confirmation;
 use super::converge::ConvergeSheet;
 use super::dag_drag::DagRebaseRequest;
+use super::move_picker::MovePickerState;
 use super::stacked_pr::StackedPrState;
 use super::{PrImportState, RepoWindow, TextModalState};
 
@@ -14,6 +15,7 @@ pub(crate) enum RepoModal {
     PrImport(PrImportState),
     Confirmation(Confirmation),
     Rebase(DagRebaseRequest),
+    MovePicker(MovePickerState),
     StackedPr(StackedPrState),
     Converge(ConvergeSheet),
     RatingPrompt,
@@ -48,6 +50,7 @@ impl RepoWindow {
             Some(RepoModal::PrImport(_)) => self.cancel_pr_import(cx),
             Some(RepoModal::Confirmation(_)) => self.cancel_confirmation(cx),
             Some(RepoModal::Rebase(_)) => self.cancel_drag_rebase(cx),
+            Some(RepoModal::MovePicker(_)) => self.close_move_picker(cx),
             Some(RepoModal::StackedPr(_)) => self.close_stacked_pr(cx),
             Some(RepoModal::Converge(_)) => self.close_converge(cx),
             Some(RepoModal::RatingPrompt) => self.close_rating_prompt(cx),

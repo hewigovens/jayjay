@@ -49,3 +49,7 @@ shortcuts-unsupported-modifier = 不支援此修飾鍵。
 shortcuts-conflict = 與 { $actions } 衝突。
 shortcuts-locked-conflict = 與鎖定的快捷鍵衝突：{ $actions }。
 shortcuts-customize = 自訂快捷鍵
+shortcuts-move-files-to-change = 將檔案移至變更
+shortcuts-drag-file-to-change = 拖曳檔案至變更
+shortcuts-move-lines-to-change = 將所選行移至變更
+shortcuts-drag-diff-edit-to-change = 拖曳差異編輯控點至變更

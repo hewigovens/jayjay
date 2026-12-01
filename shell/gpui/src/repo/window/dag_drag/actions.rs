@@ -52,6 +52,15 @@ impl RepoWindow {
                     self.run_drag_rebase(request, cx);
                 }
             }
+            DagDrag::Files(payload) => {
+                self.move_files_into_change(payload, &destination, cx);
+            }
+            DagDrag::DiffSelection {
+                source_commit_id,
+                line_count,
+            } => {
+                self.move_diff_edit_selection_into(source_commit_id, *line_count, &destination, cx);
+            }
         }
     }
 

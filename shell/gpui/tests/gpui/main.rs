@@ -38,6 +38,7 @@ mod repo_lifecycle;
 mod repo_list_recent_panel;
 mod repo_markdown_images;
 mod repo_markdown_preview_scroll;
+mod repo_move_files;
 mod repo_moved_code;
 mod repo_mutations;
 mod repo_navigation;

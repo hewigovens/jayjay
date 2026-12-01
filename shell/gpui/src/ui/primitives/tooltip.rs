@@ -64,8 +64,8 @@ struct TextTooltip {
 
 impl Render for TextTooltip {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        // gpui shows a pending tooltip even under a menu opened during its delay.
-        if self.hides_under_menu && menu_open(window, cx) {
+        // gpui shows a pending tooltip even under a menu opened during its delay, and over a drag.
+        if cx.has_active_drag() || self.hides_under_menu && menu_open(window, cx) {
             return div();
         }
         let theme = theme(cx);

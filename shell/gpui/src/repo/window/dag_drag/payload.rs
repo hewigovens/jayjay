@@ -1,8 +1,47 @@
 use std::sync::Arc;
 
-use jayjay_core::{ChangeInfo, GraphEntry};
+use jayjay_core::{ChangeInfo, DiffHunk, GraphEntry};
 
 use super::selection::DagDragSelection;
+use crate::diff::file_status;
+
+#[derive(Clone)]
+pub struct MoveFilesPayload {
+    pub(crate) source_commit_id: String,
+    pub(crate) source_rev: String,
+    pub(crate) paths: Vec<String>,
+    pub(crate) file_count: usize,
+    pub(crate) single_name: Option<String>,
+}
+
+impl MoveFilesPayload {
+    pub(crate) fn basename(path: &str) -> String {
+        path.rsplit('/').next().unwrap_or(path).to_owned()
+    }
+
+    pub(crate) fn from_hunks(
+        source_commit_id: String,
+        source_rev: String,
+        hunks: &[&DiffHunk],
+    ) -> Option<Arc<Self>> {
+        if hunks.is_empty() || hunks.iter().any(|hunk| file_status::is_submodule(hunk)) {
+            return None;
+        }
+        let file_count = hunks.len();
+        let single_name = (file_count == 1).then(|| Self::basename(&hunks[0].path));
+        let paths = hunks
+            .iter()
+            .flat_map(|hunk| hunk.changed_paths().map(str::to_owned))
+            .collect();
+        Some(Arc::new(Self {
+            source_commit_id,
+            source_rev,
+            paths,
+            file_count,
+            single_name,
+        }))
+    }
+}
 
 #[derive(Clone)]
 pub(crate) enum DagDrag {
@@ -16,9 +55,18 @@ pub(crate) enum DagDrag {
         entries: Arc<Vec<GraphEntry>>,
         selection: Option<Arc<DagDragSelection>>,
     },
+    Files(Arc<MoveFilesPayload>),
+    DiffSelection {
+        source_commit_id: String,
+        line_count: usize,
+    },
 }
 
 impl DagDrag {
+    pub(crate) fn can_move_into(change: &ChangeInfo, source_commit_id: &str) -> bool {
+        !change.is_immutable && change.commit_id.id != source_commit_id
+    }
+
     pub(crate) fn for_change(
         ix: usize,
         entries: &Arc<Vec<GraphEntry>>,
@@ -29,6 +77,14 @@ impl DagDrag {
             entries: entries.clone(),
             selection,
         })
+    }
+
+    pub(crate) fn for_files(
+        source_commit_id: String,
+        source_rev: String,
+        hunks: &[&DiffHunk],
+    ) -> Option<Self> {
+        MoveFilesPayload::from_hunks(source_commit_id, source_rev, hunks).map(Self::Files)
     }
 
     pub(super) fn selection(&self) -> Option<&DagDragSelection> {
@@ -74,6 +130,15 @@ impl DagDrag {
             .unwrap_or_else(|| change.change_id.prefix(8))
     }
 
+    /// Tints the row as a refusal, so a drop on an immutable change does not look ignored.
+    pub(crate) fn is_refused_by(&self, change: &ChangeInfo) -> bool {
+        change.is_immutable
+            && matches!(
+                self,
+                Self::WorkingCopy | Self::Files(_) | Self::DiffSelection { .. }
+            )
+    }
+
     pub(crate) fn can_drop_on(&self, change: &ChangeInfo) -> bool {
         match self {
             Self::WorkingCopy => !change.is_working_copy,
@@ -94,6 +159,10 @@ impl DagDrag {
                     change.commit_id.as_str(),
                 )
             }
+            Self::Files(payload) => Self::can_move_into(change, &payload.source_commit_id),
+            Self::DiffSelection {
+                source_commit_id, ..
+            } => Self::can_move_into(change, source_commit_id),
         }
     }
 }

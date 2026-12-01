@@ -184,3 +184,9 @@ menu-action-at-line = { $action } at Line { $line }
 menu-undo-operation = Undo { $operation }
 menu-redo-operation = Redo { $operation }
 menu-redo = Redo
+menu-move-into-change = Move into Change…
+menu-move-files-into-change =
+    { $count ->
+        [one] Move into Change…
+       *[other] Move { $count } Files into Change…
+    }

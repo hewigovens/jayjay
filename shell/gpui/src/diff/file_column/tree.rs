@@ -10,10 +10,11 @@ use jayjay_core::{DiffHunk, FileTreeEntry};
 use jayjay_review::ReviewFileRollup;
 
 use super::row::{
-    FILE_TEXT_INSET, FileRowHandlers, FileRowState, agent_badge, file_name_opacity,
-    file_row_height, file_text_content, file_text_limits, finish_file_row, review_checkbox, row_bg,
-    row_separator,
+    FILE_TEXT_INSET, FileRowHandlers, FileRowState, agent_badge, attach_file_drag,
+    file_name_opacity, file_row_drag, file_row_height, file_text_content, file_text_limits,
+    finish_file_row, review_checkbox, row_bg, row_separator,
 };
+use super::view::FileDragSource;
 use crate::app::theme::{Theme, ui_size};
 use crate::repo::window::RepoWindow;
 use crate::ui::icons::{self, glyph};
@@ -43,6 +44,7 @@ pub(super) struct TreeBodyState {
     pub(super) tree: Arc<Vec<FileTreeEntry>>,
     pub(super) selected_ix: Option<usize>,
     pub(super) multi_selected: Arc<HashSet<usize>>,
+    pub(super) drag_source: Option<FileDragSource>,
     pub(super) collapsed: std::collections::HashSet<String>,
     pub(super) theme: Theme,
     pub(super) scroll: ScrollHandle,
@@ -64,6 +66,7 @@ pub(super) fn tree_body(state: TreeBodyState, cx: &mut Context<RepoWindow>) -> A
         tree,
         selected_ix,
         multi_selected,
+        drag_source,
         collapsed,
         theme,
         scroll,
@@ -131,6 +134,12 @@ pub(super) fn tree_body(state: TreeBodyState, cx: &mut Context<RepoWindow>) -> A
                             FileRowHandlers {
                                 menu_anchor: (selected_ix == Some(hunk_ix))
                                     .then(|| menu_anchor.clone()),
+                                drag: file_row_drag(
+                                    drag_source.as_ref(),
+                                    hunk,
+                                    &multi_selected,
+                                    hunk_ix,
+                                ),
                                 on_click: cx.listener(
                                     move |view, event: &ClickEvent, _window, cx| {
                                         view.handle_file_row_click(hunk_ix, event.modifiers(), cx);
@@ -208,6 +217,7 @@ where
     } = state;
     let FileRowHandlers {
         menu_anchor,
+        drag,
         on_click,
         on_right_click,
         on_review_click,
@@ -227,26 +237,29 @@ where
         agent_marked.then(|| agent_badge(&hunk.path, theme)),
         theme,
     );
-    let row = div()
-        .id(("tree-file", ix))
-        .debug_selector(move || format!("tree-file-{ix}"))
-        .flex()
-        .flex_none()
-        .flex_row()
-        .items_center()
-        .w_full()
-        .gap(ui_size(8.))
-        .pl(px(theme.scaled_font_size(6. + indent)))
-        .pr(ui_size(6.))
-        .h(px(file_row_height(theme)))
-        .rounded_md()
-        .bg(bg_row)
-        .relative()
-        .children(menu_anchor.map(crate::ui::context_menu::row_bounds))
-        .cursor_pointer()
-        .on_click(on_click)
-        .on_mouse_down(MouseButton::Right, on_right_click)
-        .child(row_separator(6. + indent + FILE_TEXT_INSET, theme));
+    let row = attach_file_drag(
+        div()
+            .id(("tree-file", ix))
+            .debug_selector(move || format!("tree-file-{ix}"))
+            .flex()
+            .flex_none()
+            .flex_row()
+            .items_center()
+            .w_full()
+            .gap(ui_size(8.))
+            .pl(px(theme.scaled_font_size(6. + indent)))
+            .pr(ui_size(6.))
+            .h(px(file_row_height(theme)))
+            .rounded_md()
+            .bg(bg_row)
+            .relative()
+            .children(menu_anchor.map(crate::ui::context_menu::row_bounds))
+            .cursor_pointer()
+            .on_click(on_click)
+            .on_mouse_down(MouseButton::Right, on_right_click)
+            .child(row_separator(6. + indent + FILE_TEXT_INSET, theme)),
+        drag,
+    );
     let review_mark = show_review.then(|| {
         review_checkbox(
             ("review-tree", ix),

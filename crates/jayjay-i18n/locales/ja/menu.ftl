@@ -184,3 +184,9 @@ menu-action-at-line = { $action }（{ $line } 行目）
 menu-undo-operation = 「{ $operation }」を取り消す
 menu-redo-operation = 「{ $operation }」をやり直す
 menu-redo = やり直す
+menu-move-into-change = 別の変更へ移動…
+menu-move-files-into-change =
+    { $count ->
+        [1] 別の変更へ移動…
+       *[other] { $count } 個のファイルを別の変更へ移動…
+    }

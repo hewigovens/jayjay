@@ -148,3 +148,9 @@ menu-action-at-line = 在第 { $line } 行{ $action }
 menu-undo-operation = 還原「{ $operation }」
 menu-redo-operation = 重做「{ $operation }」
 menu-redo = 重做
+menu-move-into-change = 移至變更…
+menu-move-files-into-change =
+    { $count ->
+        [1] 移至變更…
+       *[other] 將 { $count } 個檔案移至變更…
+    }
