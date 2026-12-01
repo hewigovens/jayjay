@@ -1,0 +1,39 @@
+name: Install jj
+description: Put the jj release matching the jj-lib pin in Cargo.toml on PATH; needs the repository checked out.
+runs:
+  using: composite
+  steps:
+    - name: Resolve the jj release asset
+      id: asset
+      shell: bash
+      run: |
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) asset=x86_64-unknown-linux-musl.tar.gz ;;
+          Windows-X64) asset=x86_64-pc-windows-msvc.zip ;;
+          Windows-ARM64) asset=aarch64-pc-windows-msvc.zip ;;
+          *) echo "No jj release asset chosen for $RUNNER_OS $RUNNER_ARCH" >&2; exit 1 ;;
+        esac
+        tag="v$(bash scripts/jj-version.sh)"
+        echo "url=https://github.com/jj-vcs/jj/releases/download/$tag/jj-$tag-$asset" >> "$GITHUB_OUTPUT"
+
+    - name: Install jj
+      if: runner.os != 'Windows'
+      shell: bash
+      env:
+        URL: ${{ steps.asset.outputs.url }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/jj-bin"
+        curl -fsSL "$URL" | tar -xz -C "$RUNNER_TEMP/jj-bin" ./jj
+        echo "$RUNNER_TEMP/jj-bin" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/jj-bin/jj" --version
+
+    - name: Install jj
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        URL: ${{ steps.asset.outputs.url }}
+      run: |
+        Invoke-WebRequest $env:URL -OutFile "$env:RUNNER_TEMP/jj.zip"
+        Expand-Archive "$env:RUNNER_TEMP/jj.zip" "$env:RUNNER_TEMP/jj-bin"
+        Add-Content $env:GITHUB_PATH "$env:RUNNER_TEMP/jj-bin"
+        & "$env:RUNNER_TEMP/jj-bin/jj.exe" --version

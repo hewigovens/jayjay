@@ -9,3 +9,5 @@ brew "swiftformat" # Swift formatter (just format)
 brew "gh"          # GitHub CLI — PR status, checks, optional PR creation
 brew "node"        # npm for the web workspaces; just lint, just format, and jj fix on web/ need it
 brew "cmake"       # wasmtime-c-api-impl's build script installs its headers with cmake (jj-diff's WebAssembly grammars)
+brew "llvm"        # clang with the WebAssembly backend Apple's lacks, for the web engine (scripts/build-diff-web.sh, just test-wasm)
+brew "pngquant"    # shrinks the Dock and Flock icon PNGs; just release requires it

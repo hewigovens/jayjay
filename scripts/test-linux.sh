@@ -4,8 +4,8 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 context="$root/scripts/linux-test"
 rust_version="$(sed -n 's/^rust-version = "\([^"]*\)"/\1/p' "$root/Cargo.toml")"
-jj_version="$(sed -n 's/^jj-lib = { version = "\([^"]*\)".*/\1/p' "$root/Cargo.toml")"
-[[ -n "$rust_version" && -n "$jj_version" ]] || { echo "Missing Rust or jj-lib version in Cargo.toml" >&2; exit 1; }
+[[ -n "$rust_version" ]] || { echo "Missing rust-version in Cargo.toml" >&2; exit 1; }
+jj_version="$(bash "$root/scripts/jj-version.sh")"
 command -v container >/dev/null || { echo "Install Apple's container CLI: brew install container; container system start" >&2; exit 1; }
 
 image_key="$( { printf '%s\n' "$rust_version" "$jj_version"; cat "$context/Containerfile"; } | shasum -a 256 | cut -c 1-16)"
