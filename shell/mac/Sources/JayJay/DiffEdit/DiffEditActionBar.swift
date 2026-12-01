@@ -3,6 +3,7 @@ import SwiftUI
 
 struct DiffEditActionBar: View {
     let session: DiffEditViewModel
+    @Environment(MoveToChangeCoordinator.self) private var moveCoordinator: MoveToChangeCoordinator?
     @State private var isEditingDescription = false
 
     var body: some View {
@@ -11,6 +12,9 @@ struct DiffEditActionBar: View {
             HStack(spacing: 12) {
                 Text(session.selectionSummary)
                     .jayjayFont(12, weight: .medium)
+                if session.selectedLineCount > 0, !session.detail.info.isImmutable {
+                    dragHandle
+                }
                 Spacer()
                 descriptionButton
                 if session.detail.info.isWorkingCopy {
@@ -25,6 +29,9 @@ struct DiffEditActionBar: View {
                     Button(Localized.Menu.moveToWorkingCopy) { session.apply(.moveToWorkingCopy) }
                         .buttonStyle(.bordered)
                 }
+                Button(Localized.Menu.moveIntoChange) { openMovePicker() }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier(AID.DiffEdit.moveIntoChange)
                 if session.discardedLines > 0 {
                     Text(Localized.Diff.editDiscards(count: Int(session.discardedLines)))
                         .jayjayFont(11, weight: .medium)
@@ -87,5 +94,44 @@ struct DiffEditActionBar: View {
         .buttonStyle(.bordered)
         .help(Localized.Repo.editDescription)
         .accessibilityIdentifier(AID.DiffEdit.description)
+    }
+
+    private var dragHandle: some View {
+        Image(systemName: "arrow.right.circle")
+            .jayjayFont(13)
+            .foregroundStyle(.secondary)
+            .frame(width: 24, height: 24)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .stroke(Color.primary.opacity(0.12), lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+            .onDrag {
+                guard let payload = session.moveSelectionPayload() else {
+                    return NSItemProvider()
+                }
+                moveCoordinator?.beginDrag(
+                    payload: .diffSelection(payload),
+                    onComplete: session.onDone
+                )
+                return MoveToChangeCoordinator.makeItemProvider()
+            } preview: {
+                MoveToChangeGhost(.forDiffSelection(lineCount: session.selectedLineCount))
+            }
+            .help(Localized.Repo.dragToChange)
+            .accessibilityLabel(Localized.Repo.dragToChange)
+            .accessibilityIdentifier(AID.DiffEdit.dragHandle)
+    }
+
+    private func openMovePicker() {
+        guard let payload = session.moveSelectionPayload() else {
+            session.showEmptySelectionAlert = true
+            return
+        }
+        moveCoordinator?.openPicker(
+            payload: .diffSelection(payload),
+            onComplete: session.onDone
+        )
     }
 }

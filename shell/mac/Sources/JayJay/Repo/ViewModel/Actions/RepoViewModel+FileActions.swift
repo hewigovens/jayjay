@@ -24,6 +24,29 @@ extension RepoViewModel {
         perform { try $0.moveToWorkingCopy(rev: rev, paths: paths) }
     }
 
+    func moveFiles(from: String, into: String, paths: [String], toastMessage: String) {
+        perform(selecting: nil, undoable: toastMessage) {
+            try $0.moveFiles(from: from, into: into, paths: paths)
+        }
+    }
+
+    func moveDiffSelection(
+        from: String,
+        into: String,
+        selections: [DiffEditFileSelection],
+        ignoreWhitespace: Bool,
+        toastMessage: String
+    ) {
+        perform(selecting: nil, undoable: toastMessage) {
+            try $0.moveDiffSelection(
+                from: from,
+                into: into,
+                selections: selections,
+                ignoreWhitespace: ignoreWhitespace
+            )
+        }
+    }
+
     func applyDiffSelection(
         rev: String,
         destination: DiffEditDestination,

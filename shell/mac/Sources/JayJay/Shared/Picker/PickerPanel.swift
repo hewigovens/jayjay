@@ -11,8 +11,25 @@ final class PickerPanel: FloatingPanel {
         focusLossDismissedAt.map { Date().timeIntervalSince($0) < 0.3 } ?? false
     }
 
-    func show<Content: View>(under anchor: NSView, size: NSSize, centered: Bool = false, content: Content) {
+    func show(under anchor: NSView, size: NSSize, centered: Bool = false, content: some View) {
         guard let window = anchor.window else { return }
+        let anchorRect = window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
+        let origin = NSPoint(
+            x: centered ? anchorRect.midX - size.width / 2 : anchorRect.minX,
+            y: anchorRect.minY - size.height - 4
+        )
+        present(in: window, size: size, origin: origin, content: content)
+    }
+
+    func show(in window: NSWindow, size: NSSize, content: some View) {
+        let origin = NSPoint(
+            x: window.frame.midX - size.width / 2,
+            y: window.frame.midY + max(0, (window.frame.height - size.height) * 0.2)
+        )
+        present(in: window, size: size, origin: origin, content: content)
+    }
+
+    private func present<Content: View>(in window: NSWindow, size: NSSize, origin: NSPoint, content: Content) {
         // Replacing the hosting view while visible blanks the panel for a frame and drops the filter text.
         if isVisible, let host = contentViewController as? NSHostingController<Content> {
             host.rootView = content
@@ -22,14 +39,14 @@ final class PickerPanel: FloatingPanel {
             attach(to: window)
         }
         setContentSize(size)
-        let anchorRect = window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
-        var origin = NSPoint(x: centered ? anchorRect.midX - size.width / 2 : anchorRect.minX, y: anchorRect.minY - size.height - 4)
+        var clamped = origin
         if let screen = window.screen ?? NSScreen.main {
-            origin.x = min(origin.x, screen.visibleFrame.maxX - size.width - 8)
-            origin.x = max(origin.x, screen.visibleFrame.minX + 8)
-            origin.y = max(origin.y, screen.visibleFrame.minY + 8)
+            clamped.x = min(clamped.x, screen.visibleFrame.maxX - size.width - 8)
+            clamped.x = max(clamped.x, screen.visibleFrame.minX + 8)
+            clamped.y = min(clamped.y, screen.visibleFrame.maxY - size.height - 8)
+            clamped.y = max(clamped.y, screen.visibleFrame.minY + 8)
         }
-        setFrameOrigin(origin)
+        setFrameOrigin(clamped)
         makeKeyAndOrderFront(nil)
     }
 

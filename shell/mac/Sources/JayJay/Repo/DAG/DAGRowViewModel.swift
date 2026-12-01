@@ -18,6 +18,7 @@ enum DAGRowSelectionAccent: Equatable {
 enum DAGRowOutlineState: Equatable {
     case armed
     case hoverTarget
+    case refusedTarget
 }
 
 enum DAGRowRebaseState: Equatable {
@@ -28,13 +29,12 @@ enum DAGRowRebaseState: Equatable {
     case hoverTarget(previewText: String?)
 }
 
-/// Drop-target state for a bookmark/@ chip drag. Unlike a rebase, only the
-/// hovered row matters. A resolved bookmark ignores its own row; a conflicted
-/// chip may highlight that row so dropping there picks the commit.
-enum DAGRowBookmarkDropState: Equatable {
+/// Drop-target state for a bookmark/@ chip drag or a file/diff-edit move drag.
+enum DAGRowDropState: Equatable {
     case none
     /// `previewText` is nil until the hover-preview delay elapses, then "Move … here?".
     case hoverTarget(previewText: String?)
+    case moveTarget(isRefused: Bool)
 }
 
 struct DAGRowViewModel {
@@ -45,7 +45,7 @@ struct DAGRowViewModel {
     let isActivePane: Bool
     private(set) var selectionAccent: DAGRowSelectionAccent?
     let rebaseState: DAGRowRebaseState
-    let bookmarkDropState: DAGRowBookmarkDropState
+    let dropState: DAGRowDropState
     let bisectDimmed: Bool
     let bisectCandidate: Bool
     let bisectBadge: BisectVerdict?
@@ -63,6 +63,7 @@ struct DAGRowViewModel {
         rebasePreviewText: String?,
         bookmarkDrag: BookmarkDragState?,
         bookmarkPreviewText: String?,
+        moveDrag: MoveToChangeDragState? = nil,
         colorScheme: ColorScheme,
         isActivePane: Bool = true,
         bisect: BisectDAGState? = nil,
@@ -98,10 +99,11 @@ struct DAGRowViewModel {
             rebaseDrag: rebaseDrag,
             rebasePreviewText: rebasePreviewText
         )
-        bookmarkDropState = Self.bookmarkDropState(
+        dropState = Self.dropState(
             commitId: entry.change.commitId.id,
             bookmarkDrag: bookmarkDrag,
-            bookmarkPreviewText: bookmarkPreviewText
+            bookmarkPreviewText: bookmarkPreviewText,
+            moveDrag: moveDrag
         )
     }
 
@@ -124,13 +126,19 @@ struct DAGRowViewModel {
         return .candidate
     }
 
-    private static func bookmarkDropState(
+    private static func dropState(
         commitId: String,
         bookmarkDrag: BookmarkDragState?,
-        bookmarkPreviewText: String?
-    ) -> DAGRowBookmarkDropState {
-        guard let bookmarkDrag, bookmarkDrag.hoveredCommitId == commitId else { return .none }
-        return .hoverTarget(previewText: bookmarkPreviewText)
+        bookmarkPreviewText: String?,
+        moveDrag: MoveToChangeDragState?
+    ) -> DAGRowDropState {
+        if let bookmarkDrag, bookmarkDrag.hoveredCommitId == commitId {
+            return .hoverTarget(previewText: bookmarkPreviewText)
+        }
+        if let moveDrag, moveDrag.hoveredCommitId == commitId {
+            return .moveTarget(isRefused: moveDrag.isRefused)
+        }
+        return .none
     }
 
     var change: ChangeInfo {
@@ -161,7 +169,8 @@ struct DAGRowViewModel {
 
     var rowBackground: AnyShapeStyle {
         if isHoverDropTarget {
-            return AnyShapeStyle(Color.accentColor.opacity(colorScheme == .dark ? 0.18 : 0.10))
+            let tint = isRefusedDropTarget ? Color.red : Color.accentColor
+            return AnyShapeStyle(tint.opacity(colorScheme == .dark ? 0.18 : 0.10))
         }
         if isRebaseArmed {
             return AnyShapeStyle(Color.accentColor.opacity(colorScheme == .dark ? 0.14 : 0.08))
@@ -181,6 +190,9 @@ struct DAGRowViewModel {
     }
 
     var leadingAccentColor: Color? {
+        if isRefusedDropTarget {
+            return .red
+        }
         if isHoverDropTarget || bisectCandidate {
             return .accentColor
         }
@@ -188,6 +200,9 @@ struct DAGRowViewModel {
     }
 
     var outlineState: DAGRowOutlineState? {
+        if isRefusedDropTarget {
+            return .refusedTarget
+        }
         if isHoverDropTarget {
             return .hoverTarget
         }
@@ -236,22 +251,31 @@ struct DAGRowViewModel {
         return false
     }
 
-    /// Highlighted drop target for either a rebase drag or a bookmark/@ move drag.
+    /// Highlighted drop target for a rebase, bookmark/@, or move drag.
     var isHoverDropTarget: Bool {
         if case .hoverTarget = rebaseState {
             return true
         }
-        if case .hoverTarget = bookmarkDropState {
-            return true
+        return dropState != .none
+    }
+
+    var isRefusedDropTarget: Bool {
+        dropState == .moveTarget(isRefused: true)
+    }
+
+    /// A move target's hint already names Escape.
+    var showsEscapeChip: Bool {
+        if case .moveTarget = dropState {
+            return false
         }
-        return false
+        return true
     }
 
     var showsReturnHint: Bool {
         if case let .hoverTarget(previewText) = rebaseState {
             return previewText != nil
         }
-        if case let .hoverTarget(previewText) = bookmarkDropState {
+        if case let .hoverTarget(previewText) = dropState {
             return previewText != nil
         }
         return false
@@ -266,10 +290,14 @@ struct DAGRowViewModel {
             default:
                 break
         }
-        if case let .hoverTarget(previewText) = bookmarkDropState {
-            return previewText ?? Localized.Repo.releaseToMoveHere
+        switch dropState {
+            case let .hoverTarget(previewText):
+                return previewText ?? Localized.Repo.releaseToMoveHere
+            case .moveTarget:
+                return Localized.Repo.escToCancel
+            case .none:
+                return nil
         }
-        return nil
     }
 
     var scale: CGFloat {

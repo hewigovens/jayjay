@@ -29,6 +29,7 @@ struct RepoContentView: View {
     @State var toast: RepoToastState?
     @State var toastDismissTask: Task<Void, Never>?
     @State var menuCoordinator = RepoMenuHandler()
+    @State var moveCoordinator = MoveToChangeCoordinator()
     @Environment(AppSettings.self) var settings
     @AppStorage(AppSettings.showsStatusBarKey) var showsStatusBar = true
     @AppStorage(AppSettings.showsOperationLogKey) var showsOperationLog = false
@@ -57,6 +58,30 @@ struct RepoContentView: View {
                     }
                 }
                 menuCoordinator.viewModel = viewModel
+                moveCoordinator.entriesProvider = { [viewModel] in viewModel.graphEntries }
+                moveCoordinator.conflictedBookmarksProvider = { [viewModel] in viewModel.conflictedBookmarkNames }
+                moveCoordinator.performMove = { [viewModel] payload, destination in
+                    let destRev = destination.selectionRevision
+                    let destLabel = DAGRebaseGesturePolicy.displayLabel(for: destination)
+                    let toastMessage = payload.toastMessage(destinationLabel: destLabel)
+                    switch payload {
+                        case let .files(files):
+                            viewModel.moveFiles(
+                                from: files.sourceRev,
+                                into: destRev,
+                                paths: files.paths,
+                                toastMessage: toastMessage
+                            )
+                        case let .diffSelection(selection):
+                            viewModel.moveDiffSelection(
+                                from: selection.sourceRev,
+                                into: destRev,
+                                selections: selection.selections,
+                                ignoreWhitespace: selection.ignoreWhitespace,
+                                toastMessage: toastMessage
+                            )
+                    }
+                }
                 ActiveRepoTracker.shared.register(
                     repoPath: viewModel.repoPath, settings: settings, handler: menuCoordinator
                 )
@@ -100,6 +125,7 @@ struct RepoContentView: View {
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .background(TitleBarDoubleClick().frame(width: 0, height: 0).allowsHitTesting(false))
             .environment(keyboardFocus)
+            .environment(moveCoordinator)
             .background(
                 KeyDownMonitor(
                     yieldsToText: { _ in keyboardFocus.control?.ownsKeys != true },
@@ -149,6 +175,8 @@ struct RepoContentView: View {
                 viewModel.setBackgroundRefreshSuspended(suspended)
             }
             .onDisappear {
+                moveCoordinator.cancelDrag()
+                moveCoordinator.dismissPicker()
                 viewModel.setBackgroundRefreshSuspended(false)
             }
     }

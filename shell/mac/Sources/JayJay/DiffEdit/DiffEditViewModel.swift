@@ -22,6 +22,7 @@ final class DiffEditViewModel {
     var bulkSelectionTask: Task<Void, Never>?
     var collapsedPaths: Set<String>
     var selectionSummary: String
+    var selectedLineCount = 0
     var shouldDeselect = false
     var isSelectingAll = false
     var hasDeselectedLines = false
@@ -90,6 +91,7 @@ final class DiffEditViewModel {
             fileSelection(for: path).replace(with: Set(core.selectedLines(path: path).map(Int.init)))
         }
         selectionSummary = core.summaryText()
+        selectedLineCount = fileSelectionByPath.values.reduce(0) { $0 + $1.selectedChangedLines.count }
         shouldDeselect = core.shouldDeselect()
         isSelectingAll = core.isSelectingAll()
         hasDeselectedLines = core.hasDeselectedLines()

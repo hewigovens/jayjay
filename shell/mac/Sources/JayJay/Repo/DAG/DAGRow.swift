@@ -132,6 +132,10 @@ struct DAGRow: View {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .stroke(Color.accentColor, lineWidth: 2)
                         .padding(.vertical, 2)
+                case .refusedTarget?:
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(Color.red, lineWidth: 2)
+                        .padding(.vertical, 2)
                 case .armed?:
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .stroke(
@@ -159,7 +163,9 @@ struct DAGRow: View {
             if viewModel.showsReturnHint {
                 hintChip("return")
             }
-            hintChip("esc")
+            if viewModel.showsEscapeChip {
+                hintChip("esc")
+            }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

@@ -13,6 +13,7 @@ struct PickerPanelRoot: View {
     let sections: [PickerSection]
     var emptyText = Localized.Repo.noMatches
     var loadingText: String?
+    var preselectsFirst = false
     let onDismiss: () -> Void
 
     @State private var query = ""
@@ -53,10 +54,15 @@ struct PickerPanelRoot: View {
         .glassEffect(in: RoundedRectangle(cornerRadius: 12))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .paletteKeyNavigation(onMove: move, onEscape: onDismiss)
-        .onAppear { isSearchFocused = true }
+        .onAppear {
+            isSearchFocused = true
+            if preselectsFirst, !activatableRows.isEmpty {
+                selectedIndex = 0
+            }
+        }
         .onChange(of: query) {
-            // Preselect only while filtering.
-            selectedIndex = query.trimmingCharacters(in: .whitespaces).isEmpty ? nil : 0
+            let trimmed = query.trimmingCharacters(in: .whitespaces)
+            selectedIndex = (preselectsFirst || !trimmed.isEmpty) && !activatableRows.isEmpty ? 0 : nil
             hoveredID = nil
         }
     }
@@ -71,6 +77,7 @@ struct PickerPanelRoot: View {
                 .font(.system(size: 13))
                 .focused($isSearchFocused)
                 .onSubmit(activateSelection)
+                .accessibilityIdentifier(AID.Picker.searchField)
             if let onOverview {
                 Button {
                     onDismiss()

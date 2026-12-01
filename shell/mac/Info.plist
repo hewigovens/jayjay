@@ -56,5 +56,18 @@
 	<string>https://raw.githubusercontent.com/hewigovens/jayjay/main/docs/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>UOMJSZnts1cRolglWcFAcibe9T9dD9flzz7fAQ3jmoQ=</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>JayJay Move to Change</string>
+			<key>UTTypeIdentifier</key>
+			<string>dev.hewig.jayjay.move-to-change</string>
+		</dict>
+	</array>
 </dict>
 </plist>
