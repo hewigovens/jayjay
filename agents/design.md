@@ -94,7 +94,7 @@ Propose the option you think is best, not the safest. Spend the boldness in one 
 
 ## Visual Change Workflow
 
-1. **Calibrate.** A constant, a truncation rule, or an alignment fix goes straight to implementation. A change to hierarchy, palette, or control placement starts with a mockup or annotated screenshot and its rationale. Mockups suggest direction; the running app with real repository data is the authority.
+1. **Calibrate.** A constant, a truncation rule, or an alignment fix goes straight to implementation. A change to hierarchy, palette, or control placement starts with a mockup or annotated screenshot and its rationale. Mockups suggest direction; the running app with real repository data is the authority. A mockup published as a Claude artifact goes into the one shared canvas, [JayJay Designs](https://claude.ai/artifact/3HxJU1bJsauJDvTX1NfXFL): add a page for the topic and prefix its artboard file names with the topic (`RevsetBar-Dark`) rather than publishing a new artifact.
 2. **One visible hypothesis per change.** Land geometry, typography, palette, and interaction separately when they can be judged separately, and hold the rest constant. Do not add theme machinery or feature flags just to compare variants.
 3. **Matched before and after.** Same repository, selected change, window size, font settings, and tint setting on both sides. Show light and dark, the full window, and an original-resolution crop of the affected area.
 4. **Stress it.** Check 12 pt and a larger size, a non-system font, and long names and paths. For interaction changes, exercise keyboard navigation and state preservation; use a recording to assess motion.
