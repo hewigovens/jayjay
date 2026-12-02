@@ -1537,3 +1537,603 @@ fn cmake_constants_require_conventional_uppercase() {
         );
     }
 }
+
+#[test]
+fn heredocs_end_at_their_own_delimiter() {
+    for (lang, opener, close) in [
+        ("ruby", "<<~TEXT", "  TEXT"),
+        ("ruby", "<<-TEXT", "\tTEXT"),
+        ("ruby", "<<TEXT", "TEXT"),
+        ("ruby", "<<~'TEXT'", "TEXT"),
+        ("ruby", "<<~\"TEXT\"", "TEXT"),
+        ("ruby", "<<~`TEXT`", "TEXT"),
+        ("php", "<<<TEXT", "  TEXT;"),
+        ("php", "<<<'TEXT'", "TEXT,"),
+        ("php", "<<<\"TEXT\"", "TEXT)"),
+        ("php", "<<<TEXT", " TEXT]"),
+        ("php", "<<<TEXT", "TEXT . $tail;"),
+        ("hcl", "<<EOF", "EOF"),
+        ("hcl", "<<-EOF", "  EOF"),
+    ] {
+        let tag = if lang == "php" { "<?php\n" } else { "" };
+        let source =
+            format!("{tag}value = {opener}\r\n  It's ready # (\r\nTEXTmore\r\n{close}\r\nputs(42)");
+        assert_tokens(
+            lang,
+            &source,
+            &[
+                (opener, SyntaxToken::StringLit),
+                ("  It's ready # (", SyntaxToken::StringLit),
+                ("TEXTmore", SyntaxToken::StringLit),
+                (
+                    close
+                        .trim_end_matches(" . $tail;")
+                        .trim_end_matches([';', ',', ')', ']']),
+                    SyntaxToken::StringLit,
+                ),
+                ("puts", SyntaxToken::Function),
+                ("42", SyntaxToken::Number),
+            ],
+        );
+        if lang == "php" {
+            assert_tokens(
+                lang,
+                &source,
+                &[(&close[close.len() - 1..], SyntaxToken::Punctuation)],
+            );
+        }
+    }
+    let source = "foo(<<~A.squish, <<B) # both\n  first\n A\n B\nsecond\nB\nputs(42)";
+    assert_tokens(
+        "ruby",
+        source,
+        &[
+            ("squish", SyntaxToken::Function),
+            ("# both", SyntaxToken::Comment),
+            ("  first", SyntaxToken::StringLit),
+            (" B\nsecond", SyntaxToken::StringLit),
+            ("42", SyntaxToken::Number),
+        ],
+    );
+    for shift in [
+        "list << item\na << B\na<<B",
+        "mask = 1 <<BITS",
+        "n = f(x) <<B",
+        "n = a[0] <<B",
+    ] {
+        assert_tokens(
+            "ruby",
+            &format!("{shift}\nx = 42"),
+            &[("<<", SyntaxToken::Operator), ("42", SyntaxToken::Number)],
+        );
+    }
+    assert_tokens(
+        "ruby",
+        "x = <<~LAST\n\n  # unclosed (",
+        &[("  # unclosed (", SyntaxToken::StringLit)],
+    );
+}
+
+fn assert_functions(language: &str, source: &str, expected: &[&str]) {
+    let actual: Vec<_> = crate::syntax::highlight(source, language)
+        .into_iter()
+        .filter(|span| span.token == SyntaxToken::Function)
+        .map(|span| &source[span.start..span.end])
+        .collect();
+    assert_eq!(actual, expected, "{language}: {source}");
+}
+
+#[test]
+fn ruby_command_and_block_calls_preserve_variables() {
+    assert_functions(
+        "ruby",
+        r#"require "json"
+class User < Record
+  include Comparable
+  attr_reader :name
+  validates :email, presence: true
+  private def check
+    raise ArgumentError, "x" unless user&.name.empty?
+    return if user.nil? || defined? @seen
+    items.each do |item|
+      puts item
+      item.save!
+    end
+  end
+end
+namespace :db do
+  task :seed do
+    loop do
+      expect { Foo.new }
+    end
+  end
+end"#,
+        &[
+            "require",
+            "include",
+            "attr_reader",
+            "validates",
+            "private",
+            "check",
+            "raise",
+            "name",
+            "empty?",
+            "nil?",
+            "each",
+            "puts",
+            "save!",
+            "namespace",
+            "task",
+            "loop",
+            "expect",
+            "new",
+        ],
+    );
+    assert_functions(
+        "ruby",
+        "a = 1\na += 1\na if y\na unless y\na and y\na - 1\na [1]\na * b\na ? b : c\na != y\na!=y\na!~pattern\n!x\nfoo.bar\nlonely\ndefined? x\nwhile a && b do\nend\nfor i in list do\nend",
+        &["bar"],
+    );
+    assert_functions(
+        "ruby",
+        "puts 42\nlog @value\nlog $global\nwrap -> { work }\nwhile ready do\nend\n__FILE__ { }",
+        &["puts", "log", "log", "wrap"],
+    );
+    assert_tokens("ruby", "defined? x", &[("defined?", SyntaxToken::Keyword)]);
+}
+
+#[test]
+fn kotlin_lambda_and_infix_calls_preserve_declarations() {
+    assert_functions(
+        "kotlin",
+        "plugins { kotlin(\"jvm\") }\ndependencies { implementation(libs.core) }\nclass Example {\n val to = 0\n val size by lazy { items.size }\n fun step() = runBlocking { list.map { it } }\n fun pair(from: Int, to: Int) = from to to\n val items = buildList<Int> { add(1) }\n init { when (size) { else -> Unit } }\n}",
+        &[
+            "plugins",
+            "kotlin",
+            "dependencies",
+            "implementation",
+            "lazy",
+            "step",
+            "runBlocking",
+            "map",
+            "pair",
+            "to",
+            "buildList",
+            "add",
+        ],
+    );
+    assert_functions(
+        "kotlin",
+        "val bounds = this to -2\nval flags = bits and !mask\nval last = 0 until to",
+        &["to", "and", "until"],
+    );
+    for word in [
+        "to", "until", "downTo", "step", "shl", "shr", "ushr", "and", "or", "xor",
+    ] {
+        assert_functions(
+            "kotlin",
+            &format!("val {word} = x\n1 {word} n\nfrom, {word} ->\na\n{word} n"),
+            &[word],
+        );
+    }
+    assert_functions(
+        "kotlin",
+        "object Foo { }\ninterface Bar { }\nenum class E { }\ncompanion object { }\ntry { } finally { }\nget() { }\nval value = ref\n{ }",
+        &[],
+    );
+}
+
+#[test]
+fn groovy_and_scala_classify_unambiguous_dsl_calls() {
+    assert_functions(
+        "groovy",
+        "dependencies {\n implementation 'x:y:1'\n def value = item.name\n}",
+        &["dependencies", "implementation"],
+    );
+    assert_functions(
+        "scala",
+        "object Model { val xs = list.map { x => x.value }\n def size = { xs.length } }",
+        &["map", "size"],
+    );
+}
+
+#[test]
+fn ruby_percent_literals_preserve_modulo() {
+    for literal in [
+        r"%q(It's (ready)\))",
+        "%Q[it's [ok]]",
+        "%Q|#{'|'}|",
+        "%w[a b'c]",
+        "%W{a {b}}",
+        "%i<a <b>>",
+        "%I|a 'b|",
+        "%r!it's!im",
+        "%s:a'b:",
+        "%x{echo '}",
+        "%(it's)",
+        "%q\\it's\\",
+    ] {
+        assert_tokens(
+            "ruby",
+            &format!("v = {literal}\nputs(42)"),
+            &[
+                (literal, SyntaxToken::StringLit),
+                ("puts", SyntaxToken::Function),
+                ("42", SyntaxToken::Number),
+            ],
+        );
+    }
+    assert_tokens(
+        "ruby",
+        "%q(unterminated\n'\n",
+        &[("%q(unterminated\n'\n", SyntaxToken::StringLit)],
+    );
+    assert_tokens(
+        "ruby",
+        "puts %w[a b'c]\nx = 1",
+        &[
+            ("%w[a b'c]", SyntaxToken::StringLit),
+            ("1", SyntaxToken::Number),
+        ],
+    );
+    for expr in [
+        "a % b",
+        "a%b",
+        "x % (y)",
+        "count %2",
+        "count%(y)",
+        "count %= 2",
+        "42 %(y)",
+    ] {
+        assert_tokens("ruby", expr, &[("%", SyntaxToken::Operator)]);
+    }
+}
+
+#[test]
+fn ruby_block_comments_require_column_zero() {
+    let block = "=begin note\r\nIt's ready\r\n =end\r\n=ending\r\n=end done";
+    assert_tokens(
+        "ruby",
+        &format!("  =begin\r\n{block}\r\nputs(42)"),
+        &[(block, SyntaxToken::Comment), ("42", SyntaxToken::Number)],
+    );
+    assert_tokens(
+        "ruby",
+        "=begin\nIt's unfinished",
+        &[("It's unfinished", SyntaxToken::Comment)],
+    );
+}
+
+#[test]
+fn ruby_data_marker_requires_its_own_line() {
+    assert_tokens(
+        "ruby",
+        " __END__\n__END__ extra\nputs(42)\r\n__END__\r\n' ( puts(99)",
+        &[
+            ("42", SyntaxToken::Number),
+            ("' ( puts(99)", SyntaxToken::Plain),
+        ],
+    );
+}
+
+#[test]
+fn ruby_character_literals_preserve_ternaries() {
+    for ch in ["?'", "?\"", "?界", r"?\n", r"?\'", r"?\u3041", r"?\M-\C-a"] {
+        assert_tokens(
+            "ruby",
+            &format!("c = {ch}\nputs(42)"),
+            &[(ch, SyntaxToken::StringLit), ("42", SyntaxToken::Number)],
+        );
+    }
+    assert_tokens(
+        "ruby",
+        "puts ?'\nputs(42)",
+        &[("?'", SyntaxToken::StringLit), ("42", SyntaxToken::Number)],
+    );
+    for expr in ["a ? b : c", "x ?'a' : 'b'", "x ?'' : 'b'", "x = ?abc"] {
+        assert_tokens("ruby", expr, &[("?", SyntaxToken::Operator)]);
+    }
+}
+
+#[test]
+fn sql_dollar_quotes_require_the_matching_tag() {
+    for literal in [
+        "$$It's ready$$",
+        "$body$\nBEGIN\n $other$ 'x';\nEND\n$body$",
+    ] {
+        assert_tokens(
+            "sql",
+            &format!("DO {literal};\nSELECT 42;"),
+            &[
+                (literal, SyntaxToken::StringLit),
+                ("SELECT", SyntaxToken::Keyword),
+                ("42", SyntaxToken::Number),
+            ],
+        );
+    }
+    let unfinished = "$_é2$'\n$É$";
+    assert_tokens("sql", unfinished, &[(unfinished, SyntaxToken::StringLit)]);
+    assert_tokens(
+        "sql",
+        "SELECT $$It's ready$$, $1, $2;\nSELECT 42;",
+        &[
+            ("SELECT", SyntaxToken::Keyword),
+            ("1", SyntaxToken::Number),
+            ("42", SyntaxToken::Number),
+        ],
+    );
+}
+
+#[test]
+fn r_raw_string_delimiters_match_exactly() {
+    for prefix in ["r", "R"] {
+        for quote in ['\'', '"'] {
+            for (open, close) in [('(', ')'), ('[', ']'), ('{', '}')] {
+                for dash in ["", "---"] {
+                    let literal = format!(
+                        "{prefix}{quote}{dash}{open}It's \"raw\"\n{close}-{close}{dash}{quote}"
+                    );
+                    assert_tokens(
+                        "r",
+                        &format!("x <- {literal}\ny <- 42"),
+                        &[
+                            (&literal, SyntaxToken::StringLit),
+                            ("42", SyntaxToken::Number),
+                        ],
+                    );
+                }
+            }
+        }
+    }
+    let unfinished = r#"R"--(it's
+    )-" "#;
+    assert_tokens("r", unfinished, &[(unfinished, SyntaxToken::StringLit)]);
+}
+
+#[test]
+fn php_comments_and_closing_tags_protect_markup() {
+    for prefix in ["<?php ", ""] {
+        for comment in ["// it's", "# it's", "/* it's */", "/** it's */"] {
+            let source = format!("{prefix}{comment} ?>It's data\n");
+            assert_tokens(
+                "php",
+                &source,
+                &[
+                    (comment, SyntaxToken::Comment),
+                    ("It's data", SyntaxToken::Plain),
+                ],
+            );
+        }
+    }
+}
+
+#[test]
+fn regex_delimiters_hide_multiline_content() {
+    for (lang, literal) in [
+        ("ruby", "/[/'\"]\nready/im"),
+        ("ruby", "/#{'/'}/i"),
+        ("groovy", "/it's\nready/"),
+        ("groovy", "$/it's $/\nready/$"),
+    ] {
+        assert_tokens(
+            lang,
+            &format!("x = {literal}\ny = 42"),
+            &[
+                (literal, SyntaxToken::StringLit),
+                ("42", SyntaxToken::Number),
+            ],
+        );
+        for expr in ["x = a / b", "x /= 2", "v = 10 /2"] {
+            assert_tokens(lang, expr, &[("/", SyntaxToken::Operator)]);
+        }
+    }
+    assert_tokens(
+        "ruby",
+        "if a\nelsif /it's/ =~ b\n  c = 42\nend",
+        &[
+            ("/it's/", SyntaxToken::StringLit),
+            ("42", SyntaxToken::Number),
+        ],
+    );
+}
+
+#[test]
+fn template_interpolations_keep_inner_quotes_in_the_string() {
+    for (lang, string) in [
+        ("hcl", r##""${replace(var.text, "#", "")} more""##),
+        ("kotlin", r#""${map["a"]} more""#),
+        ("groovy", r#""${map["a"]} more""#),
+        ("dart", r#""${map["a"]} more""#),
+        ("dart", "'${map['a']} more'"),
+        ("csharp", r#"$"{string.Join("//", names)} {{x}} more""#),
+        ("scala", r#"s"${names.mkString("//")} more""#),
+        ("scss", r##""#{map-get($m, "//")} more""##),
+    ] {
+        assert_tokens(
+            lang,
+            &format!("x = {string}\ny = 42"),
+            &[
+                (string, SyntaxToken::StringLit),
+                ("42", SyntaxToken::Number),
+            ],
+        );
+    }
+    for lang in ["hcl", "kotlin", "groovy", "dart", "scala"] {
+        assert_tokens(
+            lang,
+            "x = \"open ${a\ny = 42",
+            &[("42", SyntaxToken::Number)],
+        );
+    }
+    assert_tokens(
+        "csharp",
+        "var a = \"plain {\"; var n = 42;",
+        &[
+            ("\"plain {\"", SyntaxToken::StringLit),
+            ("42", SyntaxToken::Number),
+        ],
+    );
+}
+
+#[test]
+fn r_infix_operator_can_contain_quotes() {
+    assert_tokens(
+        "r",
+        "x %it's% y\nz <- 42",
+        &[
+            ("%it's%", SyntaxToken::Operator),
+            ("42", SyntaxToken::Number),
+        ],
+    );
+    assert_tokens(
+        "r",
+        "x %it's\nunfinished",
+        &[("%it's\nunfinished", SyntaxToken::Operator)],
+    );
+}
+
+#[test]
+fn sql_nested_block_comments_keep_outer_body() {
+    assert_tokens(
+        "sql",
+        "/* outer /* inner */ it's */ SELECT 42",
+        &[
+            ("/* outer /* inner */ it's */", SyntaxToken::Comment),
+            ("42", SyntaxToken::Number),
+        ],
+    );
+}
+
+#[test]
+fn multiline_format_strings_hide_quotes() {
+    for (lang, source, literal) in [
+        ("cmake", "message(\"one\nit's two\")", "\"one\nit's two\""),
+        ("yaml", "x: 'one\nit''s two'", "'one\nit''s two'"),
+        ("just", "x := ```one\nit's two```", "```one\nit's two```"),
+        ("latex", "\\verb|it's %|", "\\verb|it's %|"),
+        (
+            "latex",
+            "\\begin{verbatim}\nit's %\n\\end{verbatim}",
+            "\\begin{verbatim}\nit's %\n\\end{verbatim}",
+        ),
+        (
+            "dockerfile",
+            "RUN <<EOF\nit's (\nEOF\nRUN true",
+            "it's (\nEOF",
+        ),
+    ] {
+        assert_tokens(lang, source, &[(literal, SyntaxToken::StringLit)]);
+    }
+}
+
+#[test]
+fn percent_literal_brackets_do_not_regroup_moves() {
+    let block = "def message\n  emit(%q{It's (\nready})\nend\n";
+    let rest = "def other\n  first()\n  second()\n  third()\n  fourth()\n  fifth()\nend\n";
+    let old = format!("{block}{rest}");
+    let new = format!("{rest}{block}");
+    let mut diff = compute_file_diff("main.rb", &old, &new, false);
+    diff.detect_moves(&old, &new);
+    let moves: Vec<_> = diff
+        .lines
+        .iter()
+        .filter(|l| l.old_line_no.is_some_and(|n| n <= 4))
+        .map(|l| l.moved.map(|m| (m.counterpart_line, m.starts_block)))
+        .collect();
+    assert_eq!(
+        moves,
+        [
+            Some((8, true)),
+            Some((8, false)),
+            Some((8, false)),
+            Some((8, false))
+        ]
+    );
+}
+
+#[test]
+fn ruby_special_globals_do_not_open_quotes() {
+    for global in ["$'", "$\"", "$`"] {
+        assert_tokens(
+            "ruby",
+            &format!("x = {global}\nputs(42)"),
+            &[(global, SyntaxToken::Variable), ("42", SyntaxToken::Number)],
+        );
+    }
+}
+
+#[test]
+fn php_compiler_halt_protects_data() {
+    let source = "<?php __HALT_COMPILER /* note */ ( ) ;It's data <?php 42";
+    assert_tokens("php", source, &[("It's data <?php 42", SyntaxToken::Plain)]);
+}
+
+#[test]
+fn sql_quoted_identifiers_and_alternative_quotes_hide_apostrophes() {
+    for literal in [
+        "[It's a ]] name]",
+        "q'[It's\nstill quoted]'",
+        "Q'!It's ready!'",
+    ] {
+        assert_tokens(
+            "sql",
+            &format!("SELECT {literal}; SELECT 42"),
+            &[
+                (literal, SyntaxToken::StringLit),
+                ("42", SyntaxToken::Number),
+            ],
+        );
+    }
+    assert_tokens(
+        "sql",
+        "SELECT arr[1], ARRAY[2], name$tag$part; SELECT 42",
+        &[
+            ("1", SyntaxToken::Number),
+            ("2", SyntaxToken::Number),
+            ("42", SyntaxToken::Number),
+        ],
+    );
+}
+
+#[test]
+fn sql_hash_comments_protect_prose() {
+    assert_tokens(
+        "sql",
+        "SELECT 1; # it's done\nSELECT 42",
+        &[
+            ("# it's done", SyntaxToken::Comment),
+            ("42", SyntaxToken::Number),
+        ],
+    );
+}
+
+#[test]
+fn quoted_interpolations_keep_inner_quotes_in_the_string() {
+    for (lang, literal) in [
+        ("ruby", r##""#{format("it's #{name}")}""##),
+        ("php", r#""{$map["it's ready"]}""#),
+    ] {
+        assert_tokens(
+            lang,
+            &format!("x = {literal};\ny = 42"),
+            &[
+                (literal, SyntaxToken::StringLit),
+                ("42", SyntaxToken::Number),
+            ],
+        );
+    }
+}
+
+#[test]
+fn backticked_names_protect_embedded_quotes() {
+    for lang in ["kotlin", "scala"] {
+        assert_tokens(
+            lang,
+            "val `it's (ready)` = 42",
+            &[
+                ("`it's (ready)`", SyntaxToken::Variable),
+                ("42", SyntaxToken::Number),
+            ],
+        );
+    }
+}

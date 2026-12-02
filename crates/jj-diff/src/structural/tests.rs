@@ -380,3 +380,22 @@ fn ruby_method_moves_include_the_closing_end() {
         assert_eq!(rows.len(), block.lines().count() * 2, "{inner}: {rows:?}");
     }
 }
+
+#[test]
+fn heredoc_brackets_do_not_regroup_moves() {
+    let block = "function message() {\n  return <<<TEXT\nplain text ( {\nTEXT;\n}\n";
+    let rest =
+        "function other() {\n  first();\n  second();\n  third();\n  fourth();\n  fifth();\n}\n";
+    let rows = moved_rows(&detected(
+        "main.php",
+        &format!("<?php\n{block}{rest}"),
+        &format!("<?php\n{rest}{block}"),
+        false,
+    ));
+    for offset in 0..block.lines().count() as u32 {
+        assert!(
+            rows.contains(&('-', 2 + offset, 9, offset == 0)),
+            "{rows:?}"
+        );
+    }
+}

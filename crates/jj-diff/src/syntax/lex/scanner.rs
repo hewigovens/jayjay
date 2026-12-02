@@ -1,6 +1,9 @@
 use super::fluent::Fluent;
+use super::heredoc::Heredocs;
 use super::langs::{Lexer, language};
+use super::literals::LiteralContext;
 use super::names::Names;
+use super::php::Php;
 use super::shell::variable_len;
 use super::spec::{BlockComment, LangSpec, LineStyle, QuoteStyle};
 use super::{markdown, spans::Spans, xml};
@@ -33,151 +36,169 @@ pub(crate) fn scan(
         Lexer::Xml => return Some(xml::highlight(source, highlight_strings)),
         Lexer::Scanner(spec) => spec,
     };
-    let mut spans = Spans::default();
-    let mut start = 0;
-    let mut line_start = true;
-    let mut line_offset = 0;
-    let mut continued = false;
-    let mut names = Names::default();
-    let mut scalar = false;
-    let mut fluent = Fluent::default();
-    let mut block_indent = None;
-    let mut yaml_parent = 0;
-    let mut flow_depth = 0usize;
-    let mut toml_tables = Vec::new();
-    let tagged_php =
-        name == "php" && (source.contains("<?") || source.trim_start().starts_with('<'));
-    let mut php_body = !tagged_php;
-    while start < source.len() {
-        let rest = &source[start..];
-        let previous = source.as_bytes()[..start].last().copied();
-        let indent = &source[line_offset..start];
-        let shell = match name {
-            "dockerfile" => !line_start || continued,
-            "just" => indent.starts_with([' ', '\t']),
-            "make" => indent.starts_with('\t'),
-            _ => false,
-        };
-        let intraword = rest.starts_with('\'') && source[..start].ends_with(char::is_alphanumeric);
-        let content_start = line_start && !rest.starts_with(char::is_whitespace);
-        if content_start && block_indent.is_some_and(|column| indent.len() <= column) {
-            block_indent = None;
+    Some(Scanner::new(source, name, spec).scan(source, highlight_strings))
+}
+
+struct Scanner<'a> {
+    name: &'a str,
+    spec: &'a LangSpec,
+    heredocs: Heredocs<'a>,
+    names: Names<'a>,
+    fluent: Fluent,
+    php: Php,
+    scalar: bool,
+    block_indent: Option<usize>,
+    yaml_parent: usize,
+    flow_depth: usize,
+    toml_tables: Vec<bool>,
+    line_start: bool,
+    line_offset: usize,
+    continued: bool,
+}
+
+impl<'a> Scanner<'a> {
+    fn new(source: &str, name: &'a str, spec: &'a LangSpec) -> Self {
+        Self {
+            name,
+            spec,
+            heredocs: Heredocs::default(),
+            names: Names::default(),
+            fluent: Fluent::default(),
+            php: Php::new(name, source),
+            scalar: false,
+            block_indent: None,
+            yaml_parent: 0,
+            flow_depth: 0,
+            toml_tables: Vec::new(),
+            line_start: true,
+            line_offset: 0,
+            continued: false,
         }
-        let block_text = content_start && block_indent.is_some();
-        let (mut len, mut token) = if name == "fluent" {
-            fluent.token(spec, rest, line_start, indent.is_empty(), previous)
-        } else if block_text {
-            (rest.find(['\r', '\n']).unwrap_or(rest.len()), StringLit)
-        } else if tagged_php && !php_body {
-            if rest.starts_with("<?") {
-                php_body = true;
-                let width = if rest
-                    .get(..5)
-                    .is_some_and(|prefix| prefix.eq_ignore_ascii_case("<?php"))
-                {
-                    5
-                } else if rest.starts_with("<?=") {
-                    3
+    }
+
+    fn scan(mut self, source: &'a str, highlight_strings: bool) -> Vec<HighlightSpan> {
+        let mut spans = Spans::default();
+        let mut start = 0;
+        while start < source.len() {
+            let (rest, heredoc_body) = self.heredocs.segment(source, start);
+            let previous = source.as_bytes()[..start].last().copied();
+            let indent = &source[self.line_offset..start];
+            let shell = match self.name {
+                "dockerfile" => !self.line_start || self.continued,
+                "just" => indent.starts_with([' ', '\t']),
+                "make" => indent.starts_with('\t'),
+                _ => false,
+            };
+            let content_start = self.line_start && !rest.starts_with(char::is_whitespace);
+            if content_start
+                && self
+                    .block_indent
+                    .is_some_and(|column| indent.len() <= column)
+            {
+                self.block_indent = None;
+            }
+            let block_text = content_start && self.block_indent.is_some();
+            let (mut len, mut token) =
+                self.next_token(&source[..start], rest, shell, heredoc_body, block_text);
+            let (word, tail) = rest.split_at(len);
+            let word_start = previous.is_some_and(|b| b.is_ascii_whitespace());
+            let instruction_start = content_start && !self.continued;
+            if self.name == "dockerfile"
+                && !word.starts_with(char::is_whitespace)
+                && let Some(key) =
+                    self.names
+                        .docker_pair(word, instruction_start, token, word_start, tail)
+            {
+                len = key;
+                token = Property;
+            }
+            let (word, tail) = rest.split_at(len);
+            let call =
+                token == Variable && self.spec.is_call(word, indent, self.names.previous, tail);
+            let halted = self.php.halted(word, token, self.names.previous);
+            token = self
+                .names
+                .classify(self.name, word, tail, token, self.line_start, call);
+            if self.name == "yaml" && (content_start || token == Property) {
+                self.yaml_parent = indent.len();
+            }
+            self.update_mapping(rest, len, token);
+            let end = start + len;
+            let text = &rest[..len];
+            if highlight_strings && self.name == "dockerfile" && self.names.docker_option(text) {
+                spans.docker_option(start, text);
+            } else if highlight_strings
+                && !block_text
+                && (self.name != "fluent" || self.fluent.in_placeable())
+                && matches!(token, StringLit | Property)
+            {
+                let string_language = if self.names.docker_exec {
+                    "json"
                 } else {
-                    2
+                    self.name
                 };
-                (width, Tag)
+                spans.push_scanned(
+                    start,
+                    text,
+                    token,
+                    string_language,
+                    shell && !self.names.docker_exec,
+                );
+            } else if highlight_strings && token == Variable {
+                spans.push_variable(start, &rest[..len], self.name);
+            } else if !highlight_strings && token == StringLit {
+                spans.push_distinct(start, end, token);
             } else {
-                (rest.find("<?").unwrap_or(rest.len()), Plain)
+                spans.push(start, end, token);
             }
-        } else if name == "scss"
-            && source[..start].ends_with("url(")
-            && !rest.starts_with(['\'', '"', ')', '\r', '\n'])
-        {
-            (
-                rest.find([')', '\r', '\n']).unwrap_or(rest.len()),
-                StringLit,
-            )
-        } else if tagged_php && rest.starts_with("?>") {
-            php_body = false;
-            (2, Tag)
-        } else if shell && !rest.starts_with(char::is_whitespace) {
-            spec.shell_token(name, rest, intraword, previous)
-        } else if (scalar || (name == "yaml" && line_start))
-            && !rest.starts_with(char::is_whitespace)
-        {
-            let list_item = name == "yaml"
-                && flow_depth == 0
-                && rest
-                    .strip_prefix('-')
-                    .is_some_and(|tail| tail.is_empty() || tail.starts_with(char::is_whitespace));
-            if list_item {
-                yaml_parent = indent.len();
-                scalar = true;
-                (1, Punctuation)
-            } else if name == "yaml" && scalar && flow_depth == 0 && rest.starts_with(['|', '>']) {
-                block_indent = Some(yaml_parent);
-                scalar = false;
-                (1, Punctuation)
+            if let Some(offset) = rest[..len].rfind(['\r', '\n']) {
+                let newline = start + offset;
+                self.continued = self.name == "dockerfile"
+                    && source[..newline].trim_end_matches('\r').ends_with('\\');
+                self.line_offset = newline + 1;
+                self.scalar = false;
+            }
+            if token == SyntaxToken::Plain && rest.as_bytes()[0].is_ascii_whitespace() {
+                self.line_start |= rest[..len].contains(['\r', '\n']);
             } else {
-                scalar = false;
-                spec.scalar_token(name, rest, line_start, previous, flow_depth)
+                self.line_start = false;
             }
-        } else if name == "toml"
-            && toml_tables.last() != Some(&false)
-            && names.toml_key_position(line_start)
-            && let Some(len) = toml_key_len(rest)
-        {
-            (len, Property)
-        } else if name == "toml" && !toml_tables.is_empty() && rest.starts_with('[') {
-            (1, Punctuation)
-        } else if intraword && matches!(name, "ini" | "yaml" | "make" | "just") {
-            (1, Plain)
-        } else {
-            spec.format_token(name, rest, line_start, previous)
-        };
-        let (word, tail) = rest.split_at(len);
-        let word_start = previous.is_some_and(|b| b.is_ascii_whitespace());
-        let instruction_start = content_start && !continued;
-        if name == "dockerfile"
-            && !word.starts_with(char::is_whitespace)
-            && let Some(key) = names.docker_pair(word, instruction_start, token, word_start, tail)
-        {
-            len = key;
-            token = Property;
+            if halted {
+                spans.push(end, source.len(), Plain);
+                break;
+            }
+            start = end;
         }
-        token = names.classify(name, &rest[..len], &rest[len..], token, line_start);
-        if name == "yaml" && (content_start || token == Property) {
-            yaml_parent = indent.len();
-        }
-        if tagged_php
-            && token == Comment
-            && !rest.starts_with("/*")
-            && let Some(close) = rest[..len].find("?>")
-        {
-            len = close;
-        }
-        if matches!(name, "toml" | "yaml") && token == Punctuation {
-            if name == "toml" {
+        spans.finish(source.len())
+    }
+
+    fn update_mapping(&mut self, rest: &str, len: usize, token: SyntaxToken) {
+        if matches!(self.name, "toml" | "yaml") && token == Punctuation {
+            if self.name == "toml" {
                 match &rest[..len] {
-                    "{" | "[" => toml_tables.push(rest.starts_with('{')),
+                    "{" | "[" => self.toml_tables.push(rest.starts_with('{')),
                     "}" | "]" => {
-                        toml_tables.pop();
+                        self.toml_tables.pop();
                     }
                     _ => {}
                 }
             } else {
                 match &rest[..len] {
-                    "[" | "{" => flow_depth += 1,
-                    "]" | "}" => flow_depth = flow_depth.saturating_sub(1),
+                    "[" | "{" => self.flow_depth += 1,
+                    "]" | "}" => self.flow_depth = self.flow_depth.saturating_sub(1),
                     _ => {}
                 }
             }
         }
-        scalar |= match name {
+        self.scalar |= match self.name {
             "yaml" => {
                 token == Punctuation
                     && (rest.starts_with(':')
-                        || flow_depth > 0 && rest.starts_with(['[', '{', ',']))
+                        || self.flow_depth > 0 && rest.starts_with(['[', '{', ',']))
             }
             "ini" => {
                 rest.starts_with(['=', ':']) && token != StringLit
-                    || line_start
+                    || self.line_start
                         && token == Property
                         && rest[len..].starts_with([' ', '\t'])
                         && !rest[len..]
@@ -186,45 +207,98 @@ pub(crate) fn scan(
             }
             _ => false,
         };
-        let end = start + len;
-        let text = &rest[..len];
-        if highlight_strings && name == "dockerfile" && names.docker_option(text) {
-            spans.docker_option(start, text);
-        } else if highlight_strings
-            && !block_text
-            && (name != "fluent" || fluent.in_placeable())
-            && matches!(token, StringLit | Property)
-        {
-            let string_language = if names.docker_exec { "json" } else { name };
-            spans.push_scanned(
-                start,
-                text,
-                token,
-                string_language,
-                shell && !names.docker_exec,
-            );
-        } else if highlight_strings && token == Variable {
-            spans.push_variable(start, &rest[..len], name);
-        } else if !highlight_strings && token == StringLit {
-            spans.push_distinct(start, end, token);
-        } else {
-            spans.push(start, end, token);
-        }
-        if let Some(offset) = rest[..len].rfind(['\r', '\n']) {
-            let newline = start + offset;
-            continued =
-                name == "dockerfile" && source[..newline].trim_end_matches('\r').ends_with('\\');
-            line_offset = newline + 1;
-            scalar = false;
-        }
-        if token == SyntaxToken::Plain && rest.as_bytes()[0].is_ascii_whitespace() {
-            line_start |= rest[..len].contains(['\r', '\n']);
-        } else {
-            line_start = false;
-        }
-        start = end;
     }
-    Some(spans.finish(source.len()))
+
+    fn next_token(
+        &mut self,
+        prefix: &str,
+        rest: &'a str,
+        shell: bool,
+        heredoc_body: bool,
+        block_text: bool,
+    ) -> (usize, SyntaxToken) {
+        let previous = prefix.as_bytes().last().copied();
+        let indent = &prefix[self.line_offset..];
+        let intraword = rest.starts_with('\'') && prefix.ends_with(char::is_alphanumeric);
+        let literal = LiteralContext {
+            previous: self.names.previous,
+            previous_kind: self.names.previous_kind,
+            line_start: self.line_start,
+            column_zero: indent.is_empty(),
+            adjacent: previous.is_some_and(|b| !b.is_ascii_whitespace()),
+        };
+        if heredoc_body {
+            (rest.len(), StringLit)
+        } else if self.name == "fluent" {
+            self.fluent.token(
+                self.spec,
+                rest,
+                self.line_start,
+                indent.is_empty(),
+                previous,
+            )
+        } else if block_text {
+            (rest.find(['\r', '\n']).unwrap_or(rest.len()), StringLit)
+        } else if let Some(token) = self.php.token(rest) {
+            token
+        } else if let Some(style) = self.spec.heredoc
+            && (self.name != "dockerfile" || self.names.docker_heredoc())
+            && !(self.name == "ruby" && self.names.ends_operand())
+            && let Some(len) = self.heredocs.open(style, rest, prefix.len(), previous)
+        {
+            (len, StringLit)
+        } else if let Some(token) = literal.token(self.spec, self.name, rest) {
+            token
+        } else if self.name == "scss"
+            && prefix.ends_with("url(")
+            && !rest.starts_with(['\'', '"', ')', '\r', '\n'])
+        {
+            (
+                rest.find([')', '\r', '\n']).unwrap_or(rest.len()),
+                StringLit,
+            )
+        } else if shell && !rest.starts_with(char::is_whitespace) {
+            self.spec.shell_token(self.name, rest, intraword, previous)
+        } else if (self.scalar || (self.name == "yaml" && self.line_start))
+            && !rest.starts_with(char::is_whitespace)
+        {
+            let list_item = self.name == "yaml"
+                && self.flow_depth == 0
+                && rest
+                    .strip_prefix('-')
+                    .is_some_and(|tail| tail.is_empty() || tail.starts_with(char::is_whitespace));
+            if list_item {
+                self.yaml_parent = indent.len();
+                self.scalar = true;
+                (1, Punctuation)
+            } else if self.name == "yaml"
+                && self.scalar
+                && self.flow_depth == 0
+                && rest.starts_with(['|', '>'])
+            {
+                self.block_indent = Some(self.yaml_parent);
+                self.scalar = false;
+                (1, Punctuation)
+            } else {
+                self.scalar = false;
+                self.spec
+                    .scalar_token(self.name, rest, self.line_start, previous, self.flow_depth)
+            }
+        } else if self.name == "toml"
+            && self.toml_tables.last() != Some(&false)
+            && self.names.toml_key_position(self.line_start)
+            && let Some(len) = toml_key_len(rest)
+        {
+            (len, Property)
+        } else if self.name == "toml" && !self.toml_tables.is_empty() && rest.starts_with('[') {
+            (1, Punctuation)
+        } else if intraword && matches!(self.name, "ini" | "yaml" | "make" | "just") {
+            (1, Plain)
+        } else {
+            self.spec
+                .format_token(self.name, rest, self.line_start, previous)
+        }
+    }
 }
 
 impl LangSpec {
@@ -344,30 +418,6 @@ impl LangSpec {
                 );
             }
         }
-        if name == "ruby"
-            && text.starts_with('/')
-            && previous.is_none_or(|c| {
-                b"(=,[!".contains(&c)
-                    || c.is_ascii_whitespace() && !text[1..].starts_with(char::is_whitespace)
-            })
-        {
-            let mut escaped = false;
-            let mut class = false;
-            for (i, c) in text[1..].char_indices() {
-                if matches!(c, '\r' | '\n') {
-                    break;
-                }
-                if !escaped {
-                    match c {
-                        '[' => class = true,
-                        ']' => class = false,
-                        '/' if !class => return (i + 2, StringLit),
-                        _ => {}
-                    }
-                }
-                escaped = c == '\\' && !escaped;
-            }
-        }
         if name == "yaml"
             && text.starts_with('#')
             && !line_start
@@ -475,7 +525,16 @@ impl LangSpec {
         let word = self.identifier(text);
         if !word.is_empty() {
             let tail = &text[word.len()..];
-            return (word.len(), self.word_token(word, tail, line_start));
+            let suffix = self.calls.suffix
+                && tail.starts_with(['?', '!'])
+                && !tail.starts_with("!=")
+                && !tail.starts_with("!~");
+            let token = if suffix && word != "defined" {
+                Variable
+            } else {
+                self.word_token(word, tail, line_start)
+            };
+            return (word.len() + usize::from(suffix), token);
         }
         let ch = text.chars().next().unwrap();
         let token = match first {
@@ -512,7 +571,7 @@ impl LangSpec {
         }
     }
 
-    fn identifier<'a>(&self, text: &'a str) -> &'a str {
+    pub(super) fn identifier<'a>(&self, text: &'a str) -> &'a str {
         if !text.starts_with(|c: char| c == '_' || c.is_alphabetic()) {
             return "";
         }

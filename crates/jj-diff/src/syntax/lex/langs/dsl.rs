@@ -1,7 +1,9 @@
+use super::super::heredoc::HeredocStyle;
 use super::super::spec::{BlockComment, LangSpec, LineStyle, QuoteStyle};
 use crate::syntax::SyntaxToken;
 
 pub(super) const DOCKERFILE: LangSpec = LangSpec {
+    heredoc: Some(HeredocStyle::Docker),
     indent_groups: true,
     keywords: &[
         "add",
@@ -59,6 +61,7 @@ pub(super) const GRAPHQL: LangSpec = LangSpec {
 };
 
 pub(super) const HCL: LangSpec = LangSpec {
+    heredoc: Some(HeredocStyle::Hcl),
     keywords: &[
         "backend",
         "block",
@@ -99,7 +102,7 @@ pub(super) const JUST: LangSpec = LangSpec {
     keywords: &["alias", "export", "import", "mod", "set", "unexport"],
     constants: &["false", "true"],
     lines: &["#"],
-    triples: b"\"'",
+    triples: b"\"'`",
     quotes: b"\"'`",
     ident_extra: "-",
     line_style: LineStyle::Recipes,
@@ -125,6 +128,7 @@ pub(super) const SCSS: LangSpec = LangSpec {
 };
 
 pub(super) const SQL: LangSpec = LangSpec {
+    ident_extra: "$",
     multiline: true,
     indent_groups: true,
     keywords: &[
@@ -228,7 +232,7 @@ pub(super) const SQL: LangSpec = LangSpec {
     ],
     constants: &["false", "null", "true"],
     lines: &["--"],
-    block: BlockComment::Simple,
+    block: BlockComment::Nested,
     quote_style: QuoteStyle::Doubled,
     ignore_case: true,
     quotes: b"\"'`",

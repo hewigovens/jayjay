@@ -2,6 +2,8 @@ use super::spans::Spans;
 use super::spec::LangSpec;
 use crate::syntax::SyntaxToken::{self, *};
 
+const MAX_REFERENCE: usize = 512;
+
 pub(super) fn variable_len(name: &str, text: &str, shell: bool) -> Option<usize> {
     if name == "batch" {
         let rest = text.strip_prefix('%')?;
@@ -45,7 +47,7 @@ pub(super) fn variable_len(name: &str, text: &str, shell: bool) -> Option<usize>
         return None;
     };
     let mut depth = 1;
-    for (offset, c) in text[2..].char_indices() {
+    for (offset, c) in text[2..].char_indices().take(MAX_REFERENCE) {
         if matches!(c, '\r' | '\n') {
             break;
         }
@@ -176,7 +178,7 @@ impl Spans {
     }
 }
 
-fn escape_len(name: &str, quote: u8, text: &str, shell: bool) -> Option<usize> {
+pub(super) fn escape_len(name: &str, quote: u8, text: &str, shell: bool) -> Option<usize> {
     let c = text[1..].chars().next()?;
     if shell && !matches!(c, '"' | '\\' | '$' | '`' | '\n')
         || quote == b'\'' && matches!(name, "ruby" | "php") && !matches!(c, '\'' | '\\')

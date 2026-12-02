@@ -2,8 +2,9 @@ use crate::syntax::SyntaxToken::{self, *};
 
 #[derive(Default)]
 pub(super) struct Names<'a> {
-    previous: &'a str,
+    pub(super) previous: &'a str,
     before: &'a str,
+    pub previous_kind: Option<SyntaxToken>,
     declaration: &'a str,
     header_line_break: bool,
     header_delimiters: Vec<&'static str>,
@@ -26,6 +27,7 @@ impl<'a> Names<'a> {
         tail: &str,
         token: SyntaxToken,
         line_start: bool,
+        call: bool,
     ) -> SyntaxToken {
         if token == Comment || word.starts_with(char::is_whitespace) {
             if !self.declaration.is_empty() {
@@ -130,9 +132,15 @@ impl<'a> Names<'a> {
             }
             _ => token,
         };
+        let kind = if call && (kind == Variable || kind == Property && self.previous == ".") {
+            Function
+        } else {
+            kind
+        };
         self.update_scope(language, word, token);
         self.before = self.previous;
         self.previous = word;
+        self.previous_kind = Some(kind);
         kind
     }
 
@@ -220,6 +228,16 @@ impl<'a> Names<'a> {
                 _ => {}
             }
         }
+    }
+
+    pub fn ends_operand(&self) -> bool {
+        self.previous_kind == Some(Number) || matches!(self.previous, ")" | "]" | "}")
+    }
+
+    pub fn docker_heredoc(&self) -> bool {
+        ["run", "copy", "add"]
+            .iter()
+            .any(|s| self.instruction.eq_ignore_ascii_case(s))
     }
 
     pub fn docker_option(&self, word: &str) -> bool {

@@ -1,7 +1,10 @@
+use super::super::calls::{CallRules, CommandArgs};
+use super::super::heredoc::HeredocStyle;
 use super::super::spec::{BlockComment, LangSpec};
 use crate::syntax::SyntaxToken;
 
 pub(super) const PHP: LangSpec = LangSpec {
+    heredoc: Some(HeredocStyle::Php),
     multiline: true,
     keywords: &[
         "abstract",
@@ -107,6 +110,16 @@ pub(super) const R: LangSpec = LangSpec {
 };
 
 pub(super) const RUBY: LangSpec = LangSpec {
+    heredoc: Some(HeredocStyle::Ruby),
+    calls: CallRules {
+        member: true,
+        suffix: true,
+        brace: true,
+        do_block: true,
+        definitions: true,
+        commands: CommandArgs::Ruby,
+        ..CallRules::NONE
+    },
     multiline: true,
     keywords: &[
         "BEGIN", "END", "alias", "and", "begin", "break", "case", "class", "def", "defined", "do",

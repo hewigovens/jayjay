@@ -1,3 +1,4 @@
+use super::super::calls::{CallRules, CommandArgs};
 use super::super::spec::{BlockComment, LangSpec, QuoteStyle};
 use crate::syntax::SyntaxToken;
 
@@ -170,6 +171,11 @@ pub(super) const DART: LangSpec = LangSpec {
 };
 
 pub(super) const GROOVY: LangSpec = LangSpec {
+    calls: CallRules {
+        brace: true,
+        commands: CommandArgs::Quoted,
+        ..CallRules::NONE
+    },
     keywords: &[
         "abstract",
         "as",
@@ -228,6 +234,14 @@ pub(super) const GROOVY: LangSpec = LangSpec {
 };
 
 pub(super) const KOTLIN: LangSpec = LangSpec {
+    calls: CallRules {
+        brace: true,
+        type_argument: true,
+        infix: &[
+            "to", "until", "downTo", "step", "shl", "shr", "ushr", "and", "or", "xor",
+        ],
+        ..CallRules::NONE
+    },
     keywords: &[
         "abstract",
         "actual",
@@ -342,6 +356,11 @@ pub(super) const PROTO: LangSpec = LangSpec {
 };
 
 pub(super) const SCALA: LangSpec = LangSpec {
+    calls: CallRules {
+        brace: true,
+        definitions: true,
+        ..CallRules::NONE
+    },
     keywords: &[
         "abstract",
         "as",

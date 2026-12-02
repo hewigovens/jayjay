@@ -13,6 +13,7 @@ pub(super) const BATCH: LangSpec = LangSpec {
 };
 
 pub(super) const CMAKE: LangSpec = LangSpec {
+    multiline: true,
     quotes: b"\"",
     indent_groups: true,
     keywords: &[
@@ -69,6 +70,7 @@ pub(super) const TOML: LangSpec = LangSpec {
 };
 
 pub(super) const YAML: LangSpec = LangSpec {
+    multiline: true,
     indent_groups: true,
     constants: &["false", "null", "true"],
     lines: &["#"],

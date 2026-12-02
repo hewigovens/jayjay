@@ -1,4 +1,6 @@
 use super::super::SyntaxToken;
+use super::calls::CallRules;
+use super::heredoc::HeredocStyle;
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum BlockComment {
@@ -23,6 +25,8 @@ pub(super) enum LineStyle {
 }
 
 pub(super) struct LangSpec {
+    pub heredoc: Option<HeredocStyle>,
+    pub calls: CallRules,
     pub lines: &'static [&'static str],
     pub block: BlockComment,
     pub multiline: bool,
@@ -45,6 +49,8 @@ pub(super) struct LangSpec {
 
 impl LangSpec {
     pub const BASE: Self = Self {
+        heredoc: None,
+        calls: CallRules::NONE,
         lines: &[],
         block: BlockComment::None,
         multiline: false,

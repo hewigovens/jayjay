@@ -1,9 +1,13 @@
 #![forbid(unsafe_code)]
 
+mod calls;
 mod fluent;
+mod heredoc;
 mod langs;
+mod literals;
 mod markdown;
 mod names;
+mod php;
 mod scanner;
 mod shell;
 mod spans;
