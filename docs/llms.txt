@@ -1,6 +1,6 @@
 # JayJay
 
-> JayJay is a native GUI for Jujutsu (jj) version control on macOS, Linux, and Windows — DAG graph, unified and side-by-side diffs, interdiff, diff edit, evolog, bookmark diff, and one-click conflict resolution. Fast, keyboard-friendly, built in Rust on jj-lib, with SwiftUI on macOS and GPUI on Linux and Windows.
+> JayJay is a native GUI for Jujutsu (jj) version control on macOS, Linux, and Windows — DAG graph, unified and side-by-side diffs, interdiff, moving files or selected lines between mutable changes, evolog, bookmark diff, and one-click conflict resolution. Fast, keyboard-friendly, built in Rust on jj-lib, with SwiftUI on macOS and GPUI on Linux and Windows.
 
 JayJay is a desktop client for [Jujutsu (jj)](https://github.com/jj-vcs/jj), the version control system that reimagines the git model with mutable history, changes instead of commits, and bookmarks instead of branches. It is free and source-available and wraps `jj-lib` directly rather than scraping the CLI. The macOS app requires macOS 26 or later. The Linux app, built on Zed's GPUI framework, shares the same Rust core and ships as an AppImage, Debian/Ubuntu package, and AUR package for x86_64 and aarch64. Windows support is in beta, available from the [Microsoft Store](https://apps.microsoft.com/detail/9pjrq1hg25vb), which manages installation and updates, or as an x64 or ARM64 portable ZIP for beta builds. It requires Windows 10 version 1903 or later, or Windows 11, with jj installed separately; the portable ZIP has no automatic updater.
 
