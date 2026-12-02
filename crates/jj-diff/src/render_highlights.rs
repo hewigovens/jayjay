@@ -122,8 +122,13 @@ impl SideHighlights {
         {
             return Arc::new(Self::default());
         }
-        // A Markdown fence can gain a grammar after a transient download failure.
-        if cfg!(target_family = "wasm") && language == "markdown" {
+        // Embedded grammars can become available after a transient download failure.
+        #[cfg(target_family = "wasm")]
+        if language == "markdown"
+            || syntax::embedded_languages(language)
+                .iter()
+                .any(|name| syntax::grammar(name).is_none())
+        {
             return Arc::new(Self::uncached(source, line_index, language));
         }
         HIGHLIGHTS.get_or_insert_with(source, language, || {

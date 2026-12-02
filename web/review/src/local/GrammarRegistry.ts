@@ -41,6 +41,10 @@ export class GrammarRegistry {
     return newlyDisabled;
   }
 
+  embeddedLanguages(language: string): readonly string[] {
+    return this.manifest.languages.get(language)?.requires ?? [];
+  }
+
   hasLanguage(language: string): boolean {
     return this.languages.has(language);
   }
@@ -53,10 +57,9 @@ export class GrammarRegistry {
       const [index, query] = await Promise.all([
         this.grammar(entry.grammar),
         grammarQuery(language),
-        ...entry.requires.map((required) => this.language(required)),
       ]);
       this.ensureInstance(instance);
-      this.engine.register_grammar(language, index, query);
+      this.engine.register_grammar(language, index, query, entry.injections);
     });
   }
 

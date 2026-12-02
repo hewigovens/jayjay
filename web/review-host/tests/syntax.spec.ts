@@ -14,9 +14,10 @@ const files = {
     "Keyword",
   ],
   "lib/main.dart": ["void main() {\n  final count = 3;\n  print('count $count');\n}\n", "Keyword"],
+  "site/index.html": ["<p>hi</p>\n<script>const count = 42;</script>\n", "Keyword"],
 };
 
-test("highlights files whose grammars link into the engine at run time", async ({ page }) => {
+async function importFiles(page: Page, sources: Record<string, string>) {
   await page.goto("/");
   await ready(page);
   await page.getByLabel("Import change", { exact: true }).setInputFiles({
@@ -28,7 +29,7 @@ test("highlights files whose grammars link into the engine at run time", async (
         repositoryId: "test/syntax",
         changeId: "syntax-change",
         title: "Languages",
-        files: Object.entries(files).map(([path, [after]]) => ({
+        files: Object.entries(sources).map(([path, after]) => ({
           path,
           reviewIdentity: path,
           before: "",
@@ -38,6 +39,13 @@ test("highlights files whose grammars link into the engine at run time", async (
     ),
   });
   await ready(page);
+}
+
+test("highlights files whose grammars link into the engine at run time", async ({ page }) => {
+  await importFiles(
+    page,
+    Object.fromEntries(Object.entries(files).map(([path, [source]]) => [path, source])),
+  );
   for (const [path, [, token]] of Object.entries(files)) {
     await page.getByRole("button", { name: path, exact: true }).click();
     await ready(page);
@@ -54,6 +62,25 @@ async function open(page: Page, path: string) {
   await ready(page);
   await expect(page.locator(".jj-file-heading h2")).toHaveText(path);
 }
+
+test("HTML keeps available grammars and retries a missing embedded grammar", async ({ page }) => {
+  const css = "**/assets/css-*.wasm";
+  await page.route(css, (route) => route.abort());
+  await importFiles(page, {
+    "index.html": "<p>Hello</p><style>p { color: red }</style><script>const x = 1;</script>",
+    "other.txt": "other",
+  });
+  const detail = page.locator(".jj-review-detail");
+  await expect(detail.locator(".jj-token-Tag").first()).toBeVisible();
+  await expect(detail.locator(".jj-token-Keyword")).toHaveText("const");
+  await expect(detail.locator(".jj-token-Property")).toHaveCount(0);
+  await expect(notice(page)).toHaveCount(0);
+
+  await page.unroute(css);
+  await open(page, "other.txt");
+  await open(page, "index.html");
+  await expect(detail.locator(".jj-token-Property")).toHaveText("color");
+});
 
 // A relocatable module whose language function traps, as a scanner calling abort would.
 const trappingGrammar = Buffer.from([

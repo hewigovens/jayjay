@@ -31,7 +31,8 @@ const samples = {
   "config.fish": '# note\nfunction greet\n    echo "hi $argv"\nend\n',
   "app.ftl":
     "# note\nhello = Hello, { $name }!\nitems = { $count ->\n    [one] One\n   *[other] Many\n}\n",
-  "index.html": '<!-- note -->\n<div class="x"><p>hi</p></div>\n',
+  "index.html":
+    '<!-- note -->\n<div class="x"><p>hi</p></div>\n<style>.x { color: #fff; }</style>\n<script>const n = 42;</script>\n',
   "style.css": "/* note */\n.a > b { color: #fff; margin: 0 4px; }\n",
   "data.json": '{ "name": "hi", "count": 42, "ok": true }\n',
   "index.php": "<?php\n// note\nfunction greet($name) { return <<<EOT\nHello {$name}\nEOT; }\n",
@@ -85,14 +86,14 @@ await engine.default({
 const manifest = JSON.parse(readFileSync(join(wasm, "grammars.json"), "utf8"));
 const linked = new Map();
 const register = async (language) => {
-  const { grammar, requires } = manifest.languages[language];
+  const { grammar, requires, injections } = manifest.languages[language];
   for (const required of requires) await register(required);
   if (!linked.has(grammar)) {
     const bytes = readFileSync(join(wasm, "grammars", `${grammar}.wasm`));
     linked.set(grammar, linkGrammar(engine, await compileGrammar(bytes), manifest.imports));
   }
   const query = readFileSync(join(wasm, "queries", `${language}.scm`), "utf8");
-  engine.register_grammar(language, linked.get(grammar), query);
+  engine.register_grammar(language, linked.get(grammar), query, injections);
 };
 
 const covered = new Set();

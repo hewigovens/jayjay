@@ -10,7 +10,7 @@ mod web_grammar;
 #[cfg(target_family = "wasm")]
 pub use runtime::register_grammar;
 #[cfg(target_family = "wasm")]
-pub(crate) use runtime::{grammar, with_config_for_language};
+pub(crate) use runtime::{grammar, with_highlight_context};
 #[cfg(all(feature = "syntax", not(target_family = "wasm")))]
 pub use web_grammar::WebGrammar;
 
@@ -118,16 +118,26 @@ pub(crate) fn highlight(source: &str, language: &str) -> Vec<HighlightSpan> {
     if let Some(spans) = lex::highlight(source, language) {
         return spans;
     }
-    with_config_for_language(language, |config| highlight_with_config(source, config))
-        .unwrap_or_default()
+    with_highlight_context(language, |config, injected| {
+        highlight_spans(source, config, injected)
+    })
+    .unwrap_or_default()
 }
 
-fn highlight_with_config(source: &str, config: &HighlightConfiguration) -> Vec<HighlightSpan> {
+/// Looks up the configuration for a language another grammar's injection query names.
+type Injected<'a> = &'a dyn Fn(&str) -> Option<&'a HighlightConfiguration>;
+
+fn highlight_spans(
+    source: &str,
+    config: &HighlightConfiguration,
+    injected: Injected<'_>,
+) -> Vec<HighlightSpan> {
     let mut highlighter = Highlighter::new();
-    let highlights = match highlighter.highlight(config, source.as_bytes(), None, None, |_| None) {
-        Ok(h) => h,
-        Err(_) => return vec![],
-    };
+    let highlights =
+        match highlighter.highlight(config, source.as_bytes(), None, None, |name| injected(name)) {
+            Ok(h) => h,
+            Err(_) => return vec![],
+        };
 
     let mut spans = Vec::new();
     let mut stack: Vec<SyntaxToken> = Vec::new();
@@ -163,7 +173,7 @@ fn without_neovim_extensions(query: &str) -> String {
 
 /// Tree-sitter grammars shared by highlighting, structural matching, and the web asset exporter.
 macro_rules! languages {
-    ($($feature:literal: $name:literal $(| $alias:literal)* $(from $file:literal)? => $grammar:expr, $query:expr;)*) => {
+    ($($feature:literal: $name:literal $(| $alias:literal)* $(from $file:literal)? => $grammar:expr, $query:expr $(, injections $injections:expr)?;)*) => {
         #[cfg(not(target_family = "wasm"))]
         pub(crate) fn grammar(language: &str) -> Option<Language> {
             match language {
@@ -174,32 +184,29 @@ macro_rules! languages {
         }
 
         #[cfg(not(target_family = "wasm"))]
-        fn with_config_for_language<R>(
-            language: &str,
-            _use_config: impl FnOnce(&HighlightConfiguration) -> R,
-        ) -> Option<R> {
+        fn config_for_language(language: &str) -> Option<&'static HighlightConfiguration> {
             match language {
                 $(#[cfg(feature = $feature)]
                 $name $(| $alias)* => {
                     fn build_config() -> Option<HighlightConfiguration> {
                         let mut config =
-                            HighlightConfiguration::new($grammar.into(), $name, &without_neovim_extensions($query), "", "").ok()?;
+                            HighlightConfiguration::new($grammar.into(), $name, &without_neovim_extensions($query), [$($injections,)? ""][0], "").ok()?;
                         config.configure(&HIGHLIGHT_NAMES);
                         Some(config)
                     }
-                    cache::with_config!(build_config, _use_config)
+                    cache::config!(build_config)
                 })*
                 _ => None,
             }
         }
 
-        /// Every language name with its grammar file and finished highlight query, which the web build turns into its run-time assets.
+        /// Every language name with its grammar file and finished queries, which the web build turns into its run-time assets.
         #[cfg(all(feature = "syntax", not(target_family = "wasm")))]
         pub fn web_grammars() -> Vec<WebGrammar> {
             let grammars = std::iter::empty::<WebGrammar>();
             $(#[cfg(feature = $feature)]
             let grammars = grammars.chain([$name $(, $alias)*].map(|language| {
-                WebGrammar::new(language, [$($file,)? $name][0], &without_neovim_extensions($query))
+                WebGrammar::new(language, [$($file,)? $name][0], &without_neovim_extensions($query), [$($injections,)? ""][0])
             }));)*
             grammars.collect()
         }
@@ -231,7 +238,7 @@ languages! {
     ].join("\n");
     "lang-java": "java" => tree_sitter_java::LANGUAGE, tree_sitter_java::HIGHLIGHTS_QUERY;
     "lang-css": "css" => tree_sitter_css::LANGUAGE, tree_sitter_css::HIGHLIGHTS_QUERY;
-    "lang-html": "html" => tree_sitter_html::LANGUAGE, tree_sitter_html::HIGHLIGHTS_QUERY;
+    "lang-html": "html" => tree_sitter_html::LANGUAGE, tree_sitter_html::HIGHLIGHTS_QUERY, injections include_str!("syntax/html_injections.scm");
     "lang-bash": "shell" | "bash" from "bash" => tree_sitter_bash::LANGUAGE, tree_sitter_bash::HIGHLIGHT_QUERY;
     "lang-fish": "fish" => tree_sitter_fish::language(), tree_sitter_fish::HIGHLIGHTS_QUERY;
     "lang-powershell": "powershell" => tree_sitter_powershell::LANGUAGE, tree_sitter_powershell::HIGHLIGHTS_QUERY;
@@ -239,6 +246,22 @@ languages! {
     "lang-zig": "zig" => tree_sitter_zig::LANGUAGE, tree_sitter_zig::HIGHLIGHTS_QUERY;
     "lang-nix": "nix" => tree_sitter_nix::LANGUAGE, tree_sitter_nix::HIGHLIGHTS_QUERY;
     "lang-lua": "lua" => tree_sitter_lua::LANGUAGE, tree_sitter_lua::HIGHLIGHTS_QUERY;
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn with_highlight_context<R>(
+    language: &str,
+    run: impl for<'a> FnOnce(&'a HighlightConfiguration, Injected<'a>) -> R,
+) -> Option<R> {
+    Some(run(config_for_language(language)?, &config_for_language))
+}
+
+#[cfg(any(target_family = "wasm", feature = "syntax"))]
+pub(crate) fn embedded_languages(language: &str) -> &'static [&'static str] {
+    match language {
+        "html" => &["javascript", "css"],
+        _ => &[],
+    }
 }
 
 /// The extension decides; a file it does not place is read by its shebang.
@@ -459,10 +482,7 @@ mod tests {
                 let barrier = &barrier;
                 scope.spawn(move || {
                     barrier.wait();
-                    let config = with_config_for_language("swift", |config| {
-                        std::ptr::from_ref(config) as usize
-                    })
-                    .unwrap();
+                    let config = std::ptr::from_ref(config_for_language("swift").unwrap()) as usize;
                     let spans = highlight(source, "swift");
                     assert!(spans.iter().any(|span| span.token == token));
                     config

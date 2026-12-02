@@ -23,6 +23,7 @@ export function grammarUrl(grammar: string): string | undefined {
 export interface LanguageGrammar {
   grammar: string;
   requires: string[];
+  injections: string;
 }
 
 export interface GrammarManifest {
@@ -41,9 +42,9 @@ export function grammarManifest(): GrammarManifest {
   const { imports, languages: entries } = manifest as Record<string, unknown>;
   if (typeof entries === "object" && entries !== null)
     for (const [language, entry] of Object.entries(entries)) {
-      const { grammar, requires } = (entry ?? {}) as Record<string, unknown>;
-      if (typeof grammar === "string" && strings(requires))
-        languages.set(language, { grammar, requires });
+      const { grammar, requires, injections } = (entry ?? {}) as Record<string, unknown>;
+      if (typeof grammar === "string" && strings(requires) && typeof injections === "string")
+        languages.set(language, { grammar, requires, injections });
     }
   return { imports: strings(imports) ? imports : [], languages };
 }

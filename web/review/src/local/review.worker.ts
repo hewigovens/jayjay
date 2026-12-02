@@ -53,10 +53,13 @@ async function syntax(
   for (;;) {
     const instance = engineInstance();
     let available = true;
-    for (const language of languages) {
+    const pending = new Set(languages);
+    for (const language of pending) {
       try {
         const loaded = await registry.ensure(language);
         if (language === primary) available = loaded;
+        if (loaded)
+          for (const embedded of registry.embeddedLanguages(language)) pending.add(embedded);
       } catch (error) {
         if (!isTrap(error)) throw error;
         restart();

@@ -57,7 +57,12 @@ pub fn instance_exports() -> JsValue {
 /// Registers a grammar linked into this module; `language_fn` must be the nonzero table index of its `tree_sitter_*` function.
 #[cfg(target_family = "wasm")]
 #[wasm_bindgen]
-pub fn register_grammar(language: &str, language_fn: u32, query: &str) -> Result<(), JsError> {
+pub fn register_grammar(
+    language: &str,
+    language_fn: u32,
+    query: &str,
+    injections: &str,
+) -> Result<(), JsError> {
     let index = std::num::NonZeroUsize::new(language_fn as usize)
         .ok_or_else(|| JsError::new("A grammar's language function cannot be table index 0"))?;
     // SAFETY: a wasm32 function pointer is a nonzero table index, and calling an index of the wrong type or out of range traps.
@@ -66,6 +71,6 @@ pub fn register_grammar(language: &str, language_fn: u32, query: &str) -> Result
     };
     let grammar =
         tree_sitter::Language::new(unsafe { tree_sitter_language::LanguageFn::from_raw(function) });
-    jj_diff::syntax::register_grammar(language, grammar, query)
+    jj_diff::syntax::register_grammar(language, grammar, query, injections)
         .map_err(|error| JsError::new(&error))
 }

@@ -272,6 +272,54 @@ fn markdown_block_and_inline_structure_is_highlighted() {
     );
 }
 
+#[cfg(feature = "lang-html")]
+#[test]
+fn html_highlights_embedded_styles_and_scripts() {
+    let html =
+        "<style>.card { color: #fff; }</style>\n<script>const count = 42;</script>\n<p>const</p>\n";
+    let spans: Vec<_> = highlight_file("index.html", html)
+        .into_iter()
+        .flatten()
+        .collect();
+    let has = |text, token| {
+        spans
+            .iter()
+            .any(|span| span.text == text && span.token == token)
+    };
+    assert!(has("script", SyntaxToken::Tag));
+    assert_eq!(
+        has("color", SyntaxToken::Property),
+        cfg!(feature = "lang-css")
+    );
+    assert_eq!(
+        has("const", SyntaxToken::Keyword),
+        cfg!(feature = "lang-javascript")
+    );
+    assert!(has("const", SyntaxToken::Plain));
+}
+
+#[cfg(all(feature = "lang-html", feature = "lang-javascript"))]
+#[test]
+fn html_script_type_selects_javascript() {
+    for (attributes, javascript) in [
+        ("defer data-note='fake type=text/plain'", true),
+        ("type", true),
+        ("type=''", true),
+        ("TYPE=module defer", true),
+        ("nonce='type=text/plain' type=' TEXT/JAVASCRIPT '", true),
+        ("type='text/plain' defer", false),
+        ("defer TYPE=application/json nonce=x", false),
+        ("type=importmap", false),
+    ] {
+        let html = format!("<script {attributes}>return 42;</script>");
+        let keyword = highlight_file("index.html", &html)
+            .into_iter()
+            .flatten()
+            .any(|span| span.text == "return" && span.token == SyntaxToken::Keyword);
+        assert_eq!(keyword, javascript, "{attributes}");
+    }
+}
+
 #[test]
 fn materialized_conflict_keeps_source_syntax_highlighting() {
     let source = r#"<<<<<<< Conflict 1 of 1

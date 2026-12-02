@@ -12,9 +12,14 @@ thread_local! {
     static GRAMMARS: RefCell<HashMap<String, Rc<HighlightConfiguration>>> = RefCell::new(HashMap::new());
 }
 
-/// Registers a grammar the host linked into this module with the finished query `web_grammars` exported for it.
-pub fn register_grammar(language: &str, grammar: Language, query: &str) -> Result<(), String> {
-    let mut config = HighlightConfiguration::new(grammar, language, query, "", "")
+/// Registers a grammar the host linked into this module with the finished queries `web_grammars` exported for it.
+pub fn register_grammar(
+    language: &str,
+    grammar: Language,
+    query: &str,
+    injections: &str,
+) -> Result<(), String> {
+    let mut config = HighlightConfiguration::new(grammar, language, query, injections, "")
         .map_err(|error| format!("{language} highlight query: {error}"))?;
     config.configure(&HIGHLIGHT_NAMES);
     GRAMMARS.with(|grammars| {
@@ -33,9 +38,11 @@ pub(crate) fn grammar(language: &str) -> Option<Language> {
     Some(config(language)?.language.clone())
 }
 
-pub(crate) fn with_config_for_language<R>(
+pub(crate) fn with_highlight_context<R>(
     language: &str,
-    use_config: impl FnOnce(&HighlightConfiguration) -> R,
+    run: impl for<'a> FnOnce(&'a HighlightConfiguration, super::Injected<'a>) -> R,
 ) -> Option<R> {
-    config(language).map(|config| use_config(&config))
+    let grammars = GRAMMARS.with(|grammars| grammars.borrow().clone());
+    let config = grammars.get(language)?;
+    Some(run(config, &|name| grammars.get(name).map(Rc::as_ref)))
 }

@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         )?;
         languages.insert(
             grammar.language.to_owned(),
-            json!({ "grammar": grammar.grammar, "requires": grammar.requires }),
+            json!({ "grammar": grammar.grammar, "requires": grammar.requires, "injections": grammar.injections }),
         );
         files.insert(grammar.grammar);
     }
