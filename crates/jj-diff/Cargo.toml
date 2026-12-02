@@ -20,18 +20,32 @@ all-languages = [
     "lang-bash",
     "lang-batch",
     "lang-c",
+    "lang-clojure",
     "lang-cmake",
+    "lang-codeowners",
+    "lang-commonlisp",
     "lang-cpp",
     "lang-csharp",
     "lang-css",
     "lang-dart",
     "lang-dockerfile",
+    "lang-elisp",
+    "lang-elixir",
+    "lang-elm",
     "lang-fish",
     "lang-fluent",
+    "lang-fsharp",
+    "lang-gitattributes",
+    "lang-gitignore",
+    "lang-glsl",
     "lang-go",
+    "lang-gomod",
+    "lang-gowork",
     "lang-graphql",
     "lang-groovy",
+    "lang-haskell",
     "lang-hcl",
+    "lang-hlsl",
     "lang-html",
     "lang-ini",
     "lang-java",
@@ -44,20 +58,29 @@ all-languages = [
     "lang-make",
     "lang-markdown",
     "lang-nix",
+    "lang-objc",
+    "lang-objcpp",
+    "lang-ocaml",
+    "lang-openstep",
     "lang-php",
     "lang-powershell",
     "lang-proto",
+    "lang-purescript",
     "lang-python",
     "lang-r",
+    "lang-racket",
     "lang-ruby",
     "lang-rust",
     "lang-scala",
+    "lang-scheme",
     "lang-scss",
     "lang-solidity",
     "lang-sql",
     "lang-swift",
     "lang-toml",
     "lang-typescript",
+    "lang-wgsl",
+    "lang-xcconfig",
     "lang-xml",
     "lang-yaml",
     "lang-zig",
@@ -65,18 +88,32 @@ all-languages = [
 lang-bash = ["dep:tree-sitter-bash", "syntax"]
 lang-batch = ["syntax"]
 lang-c = ["dep:tree-sitter-c", "syntax"]
+lang-clojure = ["syntax"]
 lang-cmake = ["syntax"]
+lang-codeowners = ["syntax"]
+lang-commonlisp = ["syntax"]
 lang-cpp = ["dep:tree-sitter-cpp", "dep:tree-sitter-c", "syntax"]
 lang-csharp = ["syntax"]
 lang-css = ["dep:tree-sitter-css", "syntax"]
 lang-dart = ["syntax"]
 lang-dockerfile = ["syntax"]
+lang-elisp = ["dep:tree-sitter-elisp", "syntax"]
+lang-elixir = ["syntax"]
+lang-elm = ["dep:tree-sitter-elm", "syntax"]
 lang-fish = ["dep:tree-sitter-fish", "syntax"]
 lang-fluent = ["syntax"]
+lang-fsharp = ["syntax"]
+lang-gitattributes = ["syntax"]
+lang-gitignore = ["syntax"]
+lang-glsl = ["syntax"]
 lang-go = ["dep:tree-sitter-go", "syntax"]
+lang-gomod = ["syntax"]
+lang-gowork = ["syntax"]
 lang-graphql = ["syntax"]
 lang-groovy = ["syntax"]
+lang-haskell = ["syntax"]
 lang-hcl = ["syntax"]
+lang-hlsl = ["syntax"]
 lang-html = ["dep:tree-sitter-html", "syntax"]
 lang-ini = ["syntax"]
 lang-java = ["dep:tree-sitter-java", "syntax"]
@@ -89,20 +126,29 @@ lang-lua = ["dep:tree-sitter-lua", "syntax"]
 lang-make = ["syntax"]
 lang-markdown = ["syntax"]
 lang-nix = ["dep:tree-sitter-nix", "syntax"]
+lang-objc = ["syntax"]
+lang-objcpp = ["syntax"]
+lang-ocaml = ["syntax"]
+lang-openstep = ["syntax"]
 lang-php = ["syntax"]
 lang-powershell = ["dep:tree-sitter-powershell", "syntax"]
 lang-proto = ["syntax"]
+lang-purescript = ["syntax"]
 lang-python = ["dep:tree-sitter-python", "syntax"]
 lang-r = ["syntax"]
+lang-racket = ["dep:tree-sitter-racket", "syntax"]
 lang-ruby = ["syntax"]
 lang-rust = ["dep:tree-sitter-rust", "syntax"]
 lang-scala = ["syntax"]
+lang-scheme = ["dep:tree-sitter-scheme", "syntax"]
 lang-scss = ["syntax"]
 lang-solidity = ["syntax"]
 lang-sql = ["syntax"]
 lang-swift = ["dep:tree-sitter-swift", "syntax"]
 lang-toml = ["syntax"]
 lang-typescript = ["dep:tree-sitter-typescript", "dep:tree-sitter-javascript", "syntax"]
+lang-wgsl = ["syntax"]
+lang-xcconfig = ["syntax"]
 lang-xml = ["syntax"]
 lang-yaml = ["syntax"]
 lang-zig = ["dep:tree-sitter-zig", "syntax"]
@@ -140,6 +186,10 @@ tree-sitter-swift = { workspace = true, optional = true }
 tree-sitter-zig = { workspace = true, optional = true }
 tree-sitter-nix = { workspace = true, optional = true }
 tree-sitter-powershell = { workspace = true, optional = true }
+tree-sitter-elm = { workspace = true, optional = true }
+tree-sitter-elisp = { workspace = true, optional = true }
+tree-sitter-scheme = { workspace = true, optional = true }
+tree-sitter-racket = { workspace = true, optional = true }
 tree-sitter-lua = { workspace = true, optional = true }
 
 # std's Instant panics on wasm32-unknown-unknown.

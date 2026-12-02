@@ -245,6 +245,10 @@ languages! {
     "lang-swift": "swift" => tree_sitter_swift::LANGUAGE, tree_sitter_swift::HIGHLIGHTS_QUERY;
     "lang-zig": "zig" => tree_sitter_zig::LANGUAGE, tree_sitter_zig::HIGHLIGHTS_QUERY;
     "lang-nix": "nix" => tree_sitter_nix::LANGUAGE, tree_sitter_nix::HIGHLIGHTS_QUERY;
+    "lang-elm": "elm" => tree_sitter_elm::LANGUAGE, &[tree_sitter_elm::HIGHLIGHTS_QUERY, "(upper_case_identifier) @type\n(char_constant_expr) @character"].join("\n");
+    "lang-elisp": "elisp" => tree_sitter_elisp::LANGUAGE, &["(list . (symbol) @function)", tree_sitter_elisp::HIGHLIGHTS_QUERY].join("\n");
+    "lang-scheme": "scheme" => tree_sitter_scheme::LANGUAGE, tree_sitter_scheme::HIGHLIGHTS_QUERY;
+    "lang-racket": "racket" => tree_sitter_racket::LANGUAGE, &tree_sitter_racket::HIGHLIGHTS_QUERY.replacen("(symbol) @variable", "(symbol) @variable\n(list . (symbol) @function)", 1);
     "lang-lua": "lua" => tree_sitter_lua::LANGUAGE, tree_sitter_lua::HIGHLIGHTS_QUERY;
 }
 
@@ -319,6 +323,7 @@ fn shebang_language(source: &str) -> Option<&'static str> {
             Some(interpreter) => interpreter_language(interpreter?),
             None => Some("shell"),
         },
+        "dotnet" => (words.next() == Some("fsi")).then_some("fsharp"),
         "uv" => (words.next() == Some("run")
             && words
                 .take_while(|word| word.starts_with('-') && *word != "--")
@@ -360,6 +365,16 @@ fn interpreter_language(program: &str) -> Option<&'static str> {
         "swift" => "swift",
         "cargo" => "rust",
         "just" => "just",
+        "elixir" => "elixir",
+        "runghc" | "runhaskell" => "haskell",
+        "fsharpi" => "fsharp",
+        "ocaml" => "ocaml",
+        "clojure" | "clj" | "bb" => "clojure",
+        "emacs" => "elisp",
+        "guile" | "scheme" => "scheme",
+        "racket" => "racket",
+        "sbcl" | "clisp" => "commonlisp",
+        "crystal" => "ruby",
         "Rscript" => "r",
         _ => return None,
     })
@@ -368,6 +383,13 @@ fn interpreter_language(program: &str) -> Option<&'static str> {
 fn language_for_path(path: &str) -> &'static str {
     let basename = path.rsplit('/').next().unwrap_or(path);
     match basename {
+        ".gitignore" | ".dockerignore" | ".npmignore" | ".prettierignore" | ".ignore" => {
+            return "gitignore";
+        }
+        ".gitattributes" => return "gitattributes",
+        "CODEOWNERS" => return "codeowners",
+        "go.mod" => return "gomod",
+        "go.work" => return "gowork",
         "Makefile" | "makefile" | "GNUmakefile" | "Makefile.am" => return "make",
         "Jenkinsfile" => return "groovy",
         "CMakeLists.txt" => return "cmake",
@@ -405,25 +427,47 @@ fn language_for_path(path: &str) -> &'static str {
         return "xml";
     }
     let ext = name.rsplit_once('.').map_or("", |(_, ext)| ext);
+    language_for_extension(ext)
+}
+
+fn language_for_extension(ext: &str) -> &'static str {
     match ext {
-        "rs" => "rust",
+        "m" => "objc",
+        "mm" => "objcpp",
+        "pbxproj" | "strings" => "openstep",
+        "xcconfig" => "xcconfig",
+        "ex" | "exs" => "elixir",
+        "hs" => "haskell",
+        "elm" => "elm",
+        "purs" => "purescript",
+        "ml" | "mli" => "ocaml",
+        "fs" | "fsi" | "fsx" => "fsharp",
+        "clj" | "cljs" | "cljc" | "edn" => "clojure",
+        "el" => "elisp",
+        "scm" | "ss" => "scheme",
+        "rkt" => "racket",
+        "lisp" => "commonlisp",
+        "wgsl" => "wgsl",
+        "glsl" | "vert" | "frag" | "comp" | "geom" | "tesc" | "tese" => "glsl",
+        "hlsl" | "fx" => "hlsl",
+        "rs" | "ron" => "rust",
         "swift" | "swiftinterface" => "swift",
         "js" | "cjs" | "mjs" | "jsx" => "javascript",
         "ts" | "mts" | "cts" => "typescript",
         "tsx" => "tsx",
-        "py" | "pyi" | "pyw" | "bzl" | "bazel" => "python",
+        "py" | "pyi" | "pyw" | "bzl" | "bazel" | "star" => "python",
         "go" => "go",
         "java" => "java",
         "kt" | "kts" => "kotlin",
         "c" | "h" => "c",
         "cs" | "csx" => "csharp",
         "cpp" | "cc" | "cxx" | "c++" | "hpp" | "hxx" | "hh" | "h++" | "inl" | "ixx" | "ipp"
-        | "tpp" | "ino" | "cu" | "cuh" => "cpp",
-        "rb" | "gemspec" | "podspec" | "rake" | "ru" => "ruby",
+        | "tpp" | "ino" | "cu" | "cuh" | "metal" => "cpp",
+        "rb" | "gemspec" | "podspec" | "rake" | "ru" | "cr" => "ruby",
         "sh" | "bash" | "zsh" | "ksh" | "bats" | "ebuild" | "env" => "shell",
         "fish" => "fish",
         "ftl" => "fluent",
-        "html" | "htm" | "vue" | "svelte" => "html",
+        "html" | "htm" | "vue" | "svelte" | "astro" | "erb" | "hbs" | "j2" | "heex" => "html",
         "hcl" | "tf" | "tfvars" | "tofu" => "hcl",
         "scala" | "sc" | "sbt" => "scala",
         "graphql" | "gql" => "graphql",
@@ -448,7 +492,7 @@ fn language_for_path(path: &str) -> &'static str {
         }
         "ps1" | "psm1" | "psd1" => "powershell",
         "bat" | "cmd" => "batch",
-        "ini" | "editorconfig" | "gitconfig" | "properties" => "ini",
+        "ini" | "editorconfig" | "gitconfig" | "properties" | "cfg" => "ini",
         "cmake" => "cmake",
         "sol" => "solidity",
         "zig" | "zon" => "zig",

@@ -1,12 +1,16 @@
 #![forbid(unsafe_code)]
 
 mod calls;
+mod clojure;
+mod elixir;
 mod fluent;
+mod git_pattern;
 mod heredoc;
 mod langs;
 mod literals;
 mod markdown;
 mod names;
+mod objc;
 mod php;
 mod scanner;
 mod shell;

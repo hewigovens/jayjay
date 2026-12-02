@@ -91,7 +91,7 @@ pub(super) const HCL: LangSpec = LangSpec {
     ],
     constants: &["false", "null", "true"],
     lines: &["#", "//"],
-    block: BlockComment::Simple,
+    block: Some(BlockComment::C),
     quotes: b"\"",
     ident_extra: "-",
     ..LangSpec::BASE
@@ -121,7 +121,7 @@ pub(super) const SCSS: LangSpec = LangSpec {
     keywords: &["and", "from", "in", "not", "or", "through", "to"],
     constants: &["false", "null", "true"],
     lines: &["//"],
-    block: BlockComment::Simple,
+    block: Some(BlockComment::C),
     ident_extra: "-",
     prefixes: &[("@", SyntaxToken::Attribute), ("$", SyntaxToken::Variable)],
     ..LangSpec::BASE
@@ -232,7 +232,7 @@ pub(super) const SQL: LangSpec = LangSpec {
     ],
     constants: &["false", "null", "true"],
     lines: &["--"],
-    block: BlockComment::Nested,
+    block: Some(BlockComment::NESTED_C),
     quote_style: QuoteStyle::Doubled,
     ignore_case: true,
     quotes: b"\"'`",

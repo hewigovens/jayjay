@@ -1,15 +1,39 @@
 use self::Lexer::Scanner;
 use super::super::spec::LangSpec;
-use super::{clike, dsl, formats, scripting};
+use super::{apple, clike, dsl, formats, functional, scripting, shaders};
 
 pub(crate) enum Lexer {
     Scanner(&'static LangSpec),
+    GitPattern { attributes: bool },
     Markdown,
     Xml,
 }
 
 pub(crate) fn language(name: &str) -> Option<Lexer> {
     match name {
+        "gitignore" if cfg!(feature = "lang-gitignore") => {
+            Some(Lexer::GitPattern { attributes: false })
+        }
+        "gitattributes" if cfg!(feature = "lang-gitattributes") => {
+            Some(Lexer::GitPattern { attributes: true })
+        }
+        "gomod" if cfg!(feature = "lang-gomod") => Some(Scanner(&formats::GO_MODULE)),
+        "clojure" if cfg!(feature = "lang-clojure") => Some(Scanner(&functional::CLOJURE)),
+        "objc" if cfg!(feature = "lang-objc") => Some(Scanner(&apple::OBJC)),
+        "objcpp" if cfg!(feature = "lang-objcpp") => Some(Scanner(&apple::OBJCPP)),
+        "openstep" if cfg!(feature = "lang-openstep") => Some(Scanner(&apple::OPENSTEP)),
+        "xcconfig" if cfg!(feature = "lang-xcconfig") => Some(Scanner(&apple::XCCONFIG)),
+        "codeowners" if cfg!(feature = "lang-codeowners") => Some(Scanner(&formats::CODEOWNERS)),
+        "gowork" if cfg!(feature = "lang-gowork") => Some(Scanner(&formats::GO_MODULE)),
+        "haskell" if cfg!(feature = "lang-haskell") => Some(Scanner(&functional::HASKELL)),
+        "purescript" if cfg!(feature = "lang-purescript") => Some(Scanner(&functional::PURESCRIPT)),
+        "ocaml" if cfg!(feature = "lang-ocaml") => Some(Scanner(&functional::OCAML)),
+        "fsharp" if cfg!(feature = "lang-fsharp") => Some(Scanner(&functional::FSHARP)),
+        "commonlisp" if cfg!(feature = "lang-commonlisp") => Some(Scanner(&functional::COMMONLISP)),
+        "elixir" if cfg!(feature = "lang-elixir") => Some(Scanner(&functional::ELIXIR)),
+        "wgsl" if cfg!(feature = "lang-wgsl") => Some(Scanner(&shaders::WGSL)),
+        "glsl" if cfg!(feature = "lang-glsl") => Some(Scanner(&shaders::GLSL)),
+        "hlsl" if cfg!(feature = "lang-hlsl") => Some(Scanner(&shaders::HLSL)),
         "batch" if cfg!(feature = "lang-batch") => Some(Scanner(&formats::BATCH)),
         "cmake" if cfg!(feature = "lang-cmake") => Some(Scanner(&formats::CMAKE)),
         "fluent" if cfg!(feature = "lang-fluent") => Some(Scanner(&formats::FLUENT)),

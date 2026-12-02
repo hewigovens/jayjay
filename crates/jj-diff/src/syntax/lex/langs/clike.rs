@@ -86,7 +86,7 @@ pub(super) const CSHARP: LangSpec = LangSpec {
     ],
     constants: &["false", "null", "true"],
     lines: &["//"],
-    block: BlockComment::Simple,
+    block: Some(BlockComment::C),
     quote_style: QuoteStyle::Verbatim,
     bracket_attr: Some("["),
     capital_types: true,
@@ -162,7 +162,7 @@ pub(super) const DART: LangSpec = LangSpec {
     ],
     constants: &["false", "null", "true"],
     lines: &["//"],
-    block: BlockComment::Nested,
+    block: Some(BlockComment::NESTED_C),
     triples: b"\"'",
     capital_types: true,
     prefixes: &[("@", SyntaxToken::Attribute)],
@@ -171,11 +171,11 @@ pub(super) const DART: LangSpec = LangSpec {
 };
 
 pub(super) const GROOVY: LangSpec = LangSpec {
-    calls: CallRules {
+    calls: Some(CallRules {
         brace: true,
         commands: CommandArgs::Quoted,
         ..CallRules::NONE
-    },
+    }),
     keywords: &[
         "abstract",
         "as",
@@ -226,7 +226,7 @@ pub(super) const GROOVY: LangSpec = LangSpec {
     ],
     constants: &["false", "null", "true"],
     lines: &["//"],
-    block: BlockComment::Simple,
+    block: Some(BlockComment::C),
     triples: b"\"'",
     capital_types: true,
     prefixes: &[("@", SyntaxToken::Attribute)],
@@ -234,14 +234,14 @@ pub(super) const GROOVY: LangSpec = LangSpec {
 };
 
 pub(super) const KOTLIN: LangSpec = LangSpec {
-    calls: CallRules {
+    calls: Some(CallRules {
         brace: true,
         type_argument: true,
         infix: &[
             "to", "until", "downTo", "step", "shl", "shr", "ushr", "and", "or", "xor",
         ],
         ..CallRules::NONE
-    },
+    }),
     keywords: &[
         "abstract",
         "actual",
@@ -312,7 +312,7 @@ pub(super) const KOTLIN: LangSpec = LangSpec {
     ],
     constants: &["false", "null", "true"],
     lines: &["//"],
-    block: BlockComment::Nested,
+    block: Some(BlockComment::NESTED_C),
     triples: b"\"",
     raw_triples: true,
     capital_types: true,
@@ -350,17 +350,17 @@ pub(super) const PROTO: LangSpec = LangSpec {
     ],
     constants: &["false", "true"],
     lines: &["//"],
-    block: BlockComment::Simple,
+    block: Some(BlockComment::C),
     capital_types: true,
     ..LangSpec::BASE
 };
 
 pub(super) const SCALA: LangSpec = LangSpec {
-    calls: CallRules {
+    calls: Some(CallRules {
         brace: true,
         definitions: true,
         ..CallRules::NONE
-    },
+    }),
     keywords: &[
         "abstract",
         "as",
@@ -416,7 +416,7 @@ pub(super) const SCALA: LangSpec = LangSpec {
     ],
     constants: &["false", "null", "true"],
     lines: &["//"],
-    block: BlockComment::Nested,
+    block: Some(BlockComment::NESTED_C),
     triples: b"\"",
     raw_triples: true,
     capital_types: true,

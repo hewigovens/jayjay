@@ -2185,3 +2185,593 @@ fn backticked_names_protect_embedded_quotes() {
         );
     }
 }
+
+#[cfg(feature = "lang-objc")]
+#[test]
+fn objc_messages_keep_quoted_arguments() {
+    let source = "#import \"View.h\"\n@interface View : NSObject\n@property NSString *title;\n@end\nvoid show(View *v) { [v setTitle:@\"hello\"]; }\n";
+    assert_tokens(
+        crate::syntax::language_for("View.m", source),
+        source,
+        &[
+            ("setTitle", SyntaxToken::Function),
+            ("@\"hello\"", SyntaxToken::StringLit),
+            ("@end", SyntaxToken::Keyword),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-objcpp")]
+#[test]
+fn objcpp_raw_string_ends_before_message_send() {
+    let source = "auto data = R\"tag(a \" /* end)tag\"; [view done];";
+    assert_tokens(
+        crate::syntax::language_for("View.mm", source),
+        source,
+        &[
+            ("done", SyntaxToken::Function),
+            ("end)tag\"", SyntaxToken::StringLit),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-openstep")]
+#[test]
+fn openstep_comments_and_escaped_values_leave_the_next_key_visible() {
+    let source = "{ /* section */ objects = (Alpha, \"B\\\"eta\"); // tail\n name = App; }\n";
+    assert_tokens(
+        crate::syntax::language_for("project.pbxproj", source),
+        source,
+        &[
+            ("/* section */", SyntaxToken::Comment),
+            ("Alpha", SyntaxToken::StringLit),
+            ("name", SyntaxToken::Property),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-xcconfig")]
+#[test]
+fn conditional_build_settings_keep_references_and_comments() {
+    let source =
+        "#include \"Base.xcconfig\"\nPRODUCT_NAME[sdk=iphoneos*] = $(TARGET_NAME) // note\n";
+    assert_tokens(
+        crate::syntax::language_for("Build.xcconfig", source),
+        source,
+        &[
+            ("PRODUCT_NAME", SyntaxToken::Property),
+            ("$(TARGET_NAME)", SyntaxToken::Variable),
+            ("// note", SyntaxToken::Comment),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-gitignore")]
+#[test]
+fn escaped_hash_in_a_pattern_preserves_the_next_glob() {
+    let source = "# build\n\\#literal\n!app/**/test?.[ch]\n";
+    assert_tokens(
+        crate::syntax::language_for(".gitignore", source),
+        source,
+        &[
+            ("build", SyntaxToken::Comment),
+            ("!", SyntaxToken::Operator),
+            ("**", SyntaxToken::Operator),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-gitattributes")]
+#[test]
+fn quoted_attribute_patterns_end_before_the_attributes() {
+    let source = "\"a b\" eol=lf\n**/*.rs text\n";
+    assert_tokens(
+        crate::syntax::language_for(".gitattributes", source),
+        source,
+        &[
+            ("eol", SyntaxToken::Attribute),
+            ("lf", SyntaxToken::StringLit),
+            ("**", SyntaxToken::Operator),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-codeowners")]
+#[test]
+fn ownership_fields_are_distinct_from_patterns() {
+    let source = "# files\n/src/** @org/app-team team@example.org\n";
+    assert_tokens(
+        crate::syntax::language_for("CODEOWNERS", source),
+        source,
+        &[
+            ("**", SyntaxToken::Operator),
+            ("@org/app-team", SyntaxToken::Attribute),
+            ("team@example.org", SyntaxToken::Attribute),
+            ("# files", SyntaxToken::Comment),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-gomod")]
+#[test]
+fn module_versions_end_before_indirect_comments() {
+    let source = "module example.org/demo\n\ngo 1.24\nrequire example.org/lib v1.2.3 // indirect\n";
+    assert_tokens(
+        crate::syntax::language_for("go.mod", source),
+        source,
+        &[
+            ("v1.2.3", SyntaxToken::Number),
+            ("// indirect", SyntaxToken::Comment),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-gowork")]
+#[test]
+fn workspace_paths_end_before_comments() {
+    let source = "go 1.24\nuse (\n \"./hello\" // local\n)\n";
+    assert_tokens(
+        crate::syntax::language_for("go.work", source),
+        source,
+        &[
+            ("\"./hello\"", SyntaxToken::StringLit),
+            ("// local", SyntaxToken::Comment),
+            ("use", SyntaxToken::Keyword),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-elixir")]
+#[test]
+fn elixir_heredocs_and_nested_quotes_leave_blocks_visible() {
+    let source = "defmodule Demo do\n @doc \"\"\"\n docs\n \"\"\"\n def greet(x), do: ~s(hi #{format(\")\")})\nend\n";
+    assert_tokens(
+        crate::syntax::language_for("greet.ex", source),
+        source,
+        &[
+            ("docs", SyntaxToken::StringLit),
+            ("greet", SyntaxToken::Function),
+            ("end", SyntaxToken::Keyword),
+            ("@doc", SyntaxToken::Attribute),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-haskell")]
+#[test]
+fn haskell_distinguishes_primes_and_character_literals() {
+    let source = "module Main where\n{- outer {- inner -} fin -}\nfold' x = Just 'x' -- note\n";
+    assert_tokens(
+        crate::syntax::language_for("Main.hs", source),
+        source,
+        &[
+            ("fold'", SyntaxToken::Variable),
+            ("'x'", SyntaxToken::StringLit),
+            ("fin -}", SyntaxToken::Comment),
+            ("Just", SyntaxToken::Type),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-elm")]
+#[test]
+fn elm_nested_comments_end_before_character_values() {
+    let source = "module Main exposing (letter)\n{- outer {- inner -} fin -}\nletter = Just 'x'\n";
+    assert_tokens(
+        crate::syntax::language_for("Main.elm", source),
+        source,
+        &[
+            ("fin -}", SyntaxToken::Comment),
+            ("Just", SyntaxToken::Type),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-purescript")]
+#[test]
+fn purescript_primes_follow_nested_comments() {
+    let source = "module Main where\n{- outer {- inner -} fin -}\nfold' x = Just 'x'\n";
+    assert_tokens(
+        crate::syntax::language_for("Main.purs", source),
+        source,
+        &[
+            ("fold'", SyntaxToken::Variable),
+            ("'x'", SyntaxToken::StringLit),
+            ("fin -}", SyntaxToken::Comment),
+            ("Just", SyntaxToken::Type),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-ocaml")]
+#[test]
+fn ocaml_distinguishes_type_variables_chars_and_quoted_strings() {
+    let source = "(* outer (* inner *) \"(*\" fin *)\nlet id (x : 'a) = ('q', x)\nlet text = {tag|say \" (* |tag}\nlet next = 2\n";
+    assert_tokens(
+        crate::syntax::language_for("main.ml", source),
+        source,
+        &[
+            ("fin *)", SyntaxToken::Comment),
+            ("'a", SyntaxToken::Type),
+            ("'q'", SyntaxToken::StringLit),
+            ("|tag}", SyntaxToken::StringLit),
+            ("let", SyntaxToken::Keyword),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-fsharp")]
+#[test]
+fn fsharp_triple_strings_and_type_variables_end_cleanly() {
+    let source = "(* outer (* inner *) \"(*\" fin *)\nlet id (x : 'a) = ('q', x) // note\nlet raw = \"\"\"he said \"hello\" \"\"\"\nlet after = 3\n";
+    assert_tokens(
+        crate::syntax::language_for("main.fsx", source),
+        source,
+        &[
+            ("fin *)", SyntaxToken::Comment),
+            ("'a", SyntaxToken::Type),
+            ("'q'", SyntaxToken::StringLit),
+            ("he said", SyntaxToken::StringLit),
+            ("// note", SyntaxToken::Comment),
+            ("after", SyntaxToken::Variable),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-clojure")]
+#[test]
+fn clojure_character_quotes_leave_the_following_string_intact() {
+    let source = "(do ; note\n (my-fn! :name \\\" \"hello\"))\n";
+    assert_tokens(
+        crate::syntax::language_for("main.clj", source),
+        source,
+        &[
+            ("my-fn!", SyntaxToken::Function),
+            (":name", SyntaxToken::Constant),
+            ("\"hello\"", SyntaxToken::StringLit),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-elisp")]
+#[test]
+fn elisp_character_quotes_leave_the_following_string_intact() {
+    let source = "(progn ; note\n (my-fn! :name ?\\\" \"hello\"))\n";
+    assert_tokens(
+        crate::syntax::language_for("init.el", source),
+        source,
+        &[
+            ("my-fn!", SyntaxToken::Function),
+            (":name", SyntaxToken::Constant),
+            ("\"hello\"", SyntaxToken::StringLit),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-scheme")]
+#[test]
+fn scheme_nested_comments_and_character_quotes_end_cleanly() {
+    let source = "#| outer #| inner |# fin |#\n(my-fn! #\\\" \"hello\")\n";
+    assert_tokens(
+        crate::syntax::language_for("main.scm", source),
+        source,
+        &[
+            ("fin |#", SyntaxToken::Comment),
+            ("my-fn!", SyntaxToken::Function),
+            ("\"hello\"", SyntaxToken::StringLit),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-racket")]
+#[test]
+fn racket_nested_comments_and_character_quotes_end_cleanly() {
+    let source = "#lang racket\n#| outer #| inner |# fin |#\n(my-fn! #\\\" \"hello\")\n";
+    assert_tokens(
+        crate::syntax::language_for("main.rkt", source),
+        source,
+        &[
+            ("fin |#", SyntaxToken::Comment),
+            ("my-fn!", SyntaxToken::Function),
+            ("\"hello\"", SyntaxToken::StringLit),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-commonlisp")]
+#[test]
+fn lisp_reader_characters_and_nested_comments_preserve_list_heads() {
+    let source = "#| outer #| inner |# fin |#\n(my-fn! :name #\\\" \"hello\")\n";
+    assert_tokens(
+        crate::syntax::language_for("main.lisp", source),
+        source,
+        &[
+            ("fin |#", SyntaxToken::Comment),
+            ("my-fn!", SyntaxToken::Function),
+            (":name", SyntaxToken::Constant),
+            ("\"hello\"", SyntaxToken::StringLit),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-wgsl")]
+#[test]
+fn wgsl_nested_comments_end_before_stage_attributes() {
+    let source = "/* outer /* inner */ fin */\n@fragment fn main() -> @location(0) vec4<f32> { return vec4<f32>(1.0); }\n";
+    assert_tokens(
+        crate::syntax::language_for("main.wgsl", source),
+        source,
+        &[
+            ("fin */", SyntaxToken::Comment),
+            ("@fragment", SyntaxToken::Attribute),
+            ("main", SyntaxToken::Function),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-glsl")]
+#[test]
+fn glsl_comments_containing_quotes_end_before_layout() {
+    let source = "#version 450\n/* \" */ layout(location=0) out vec4 color;\nvoid main() { color = vec4(1.0); }\n";
+    assert_tokens(
+        crate::syntax::language_for("main.frag", source),
+        source,
+        &[
+            ("/* \" */", SyntaxToken::Comment),
+            ("layout", SyntaxToken::Keyword),
+            ("main", SyntaxToken::Function),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-hlsl")]
+#[test]
+fn hlsl_include_and_comments_end_before_entry_point() {
+    let source = "#include \"common.hlsl\"\n/* \" */ float4 main() : SV_Target { return float4(1,0,0,1); }\n";
+    assert_tokens(
+        crate::syntax::language_for("main.hlsl", source),
+        source,
+        &[
+            ("\"common.hlsl\"", SyntaxToken::StringLit),
+            ("/* \" */", SyntaxToken::Comment),
+            ("main", SyntaxToken::Function),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-elixir")]
+#[test]
+fn elixir_sigil_delimiters_resume_at_the_next_call() {
+    for literal in [
+        r#"~s(#{format(")")})"#,
+        r#"~s|#{format(?", ~s(inner))}|"#,
+        "~w[a b]a",
+        "~S{raw}",
+        "~s<word>",
+        "~r/a\\/b/i",
+        "~s|hey|",
+        "~c'char'",
+        r#"~s"say \"hi\"""#,
+        "~S\"\"\"\n#{raw}\n\"\"\"",
+    ] {
+        let source = format!("{literal}\nnotify :ready\n");
+        assert_tokens(
+            "elixir",
+            &source,
+            &[
+                (literal, SyntaxToken::StringLit),
+                ("notify", SyntaxToken::Function),
+                (":ready", SyntaxToken::Constant),
+            ],
+        );
+    }
+}
+
+#[cfg(feature = "lang-gitignore")]
+#[test]
+fn hash_inside_ignore_pattern_is_literal() {
+    assert_tokens(
+        "gitignore",
+        "a#b/*.rs\n #spaced\n#note\n!keep\n",
+        &[
+            ("a#b", SyntaxToken::StringLit),
+            ("#spaced", SyntaxToken::StringLit),
+            ("#note", SyntaxToken::Comment),
+            ("!", SyntaxToken::Operator),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-gitattributes")]
+#[test]
+fn attribute_values_follow_escaped_patterns() {
+    assert_tokens(
+        "gitattributes",
+        "a\\ b#c/*.rs -diff filter=custom#name\n#comment\n",
+        &[
+            ("b#c", SyntaxToken::StringLit),
+            ("*", SyntaxToken::Operator),
+            ("diff", SyntaxToken::Attribute),
+            ("filter", SyntaxToken::Attribute),
+            ("custom#name", SyntaxToken::StringLit),
+            ("#comment", SyntaxToken::Comment),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-clojure")]
+#[test]
+fn reader_forms_preserve_following_list_head() {
+    assert_tokens(
+        "clojure",
+        "[\\a \\newline \\\" \\( #\"a\\\"b\" ^meta ::app/name #_ [1 (gone \"])]\")] (live! :ready)]",
+        &[
+            ("\\a", SyntaxToken::StringLit),
+            ("\\newline", SyntaxToken::StringLit),
+            ("\\(", SyntaxToken::StringLit),
+            (r#"#"a\"b""#, SyntaxToken::StringLit),
+            (r#"\""#, SyntaxToken::StringLit),
+            ("^meta", SyntaxToken::Attribute),
+            ("::app/name", SyntaxToken::Constant),
+            ("gone", SyntaxToken::Comment),
+            ("live!", SyntaxToken::Function),
+            (":ready", SyntaxToken::Constant),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-fsharp")]
+#[test]
+fn parenthesized_multiplication_leaves_the_next_binding_visible() {
+    assert_tokens(
+        "fsharp",
+        "let (*) a b = a\nlet after = List.fold (*) 1 xs\n(* outer (*) (* inner *) end *)\nlet finalValue = 1",
+        &[
+            ("after", SyntaxToken::Variable),
+            ("List", SyntaxToken::Type),
+            ("end *)", SyntaxToken::Comment),
+            ("finalValue", SyntaxToken::Variable),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-ocaml")]
+#[test]
+fn multiplication_shaped_opener_is_still_a_comment() {
+    assert_tokens(
+        "ocaml",
+        "(*) comment *) let after = 42",
+        &[
+            ("(*) comment *)", SyntaxToken::Comment),
+            ("after", SyntaxToken::Variable),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-haskell")]
+#[test]
+fn haskell_constructors_precede_parentheses() {
+    assert_tokens(
+        "haskell",
+        "module Main (main) where\nmain :: IO ()\nf = Maybe (a,b)\na --> b |-- c --| d --⊕ e ⊗-- f\n-- | doc\n---\n--\n",
+        &[
+            ("Main", SyntaxToken::Type),
+            ("IO", SyntaxToken::Type),
+            ("Maybe", SyntaxToken::Type),
+            ("-->", SyntaxToken::Operator),
+            ("|--", SyntaxToken::Operator),
+            ("--|", SyntaxToken::Operator),
+            ("--⊕", SyntaxToken::Operator),
+            ("⊗--", SyntaxToken::Operator),
+            ("-- | doc", SyntaxToken::Comment),
+            ("---", SyntaxToken::Comment),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-purescript")]
+#[test]
+fn purescript_constructors_precede_parentheses() {
+    assert_tokens(
+        "purescript",
+        "module Main (main) where\na --> b |-- c --| d --⊕ e ⊗-- f\n-- | doc\n---\n--\n",
+        &[
+            ("Main", SyntaxToken::Type),
+            ("-->", SyntaxToken::Operator),
+            ("|--", SyntaxToken::Operator),
+            ("--|", SyntaxToken::Operator),
+            ("--⊕", SyntaxToken::Operator),
+            ("⊗--", SyntaxToken::Operator),
+            ("-- | doc", SyntaxToken::Comment),
+            ("---", SyntaxToken::Comment),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-fsharp")]
+#[test]
+fn fsharp_constructors_precede_parentheses() {
+    assert_tokens(
+        "fsharp",
+        "let tree = Node (l,v,r)",
+        &[("Node", SyntaxToken::Type)],
+    );
+}
+
+#[cfg(feature = "lang-ocaml")]
+#[test]
+fn ocaml_constructors_precede_parentheses() {
+    assert_tokens(
+        "ocaml",
+        "let tree = Node (l,v,r)",
+        &[("Node", SyntaxToken::Type)],
+    );
+}
+
+#[cfg(feature = "lang-objc")]
+#[test]
+fn objc_selectors_follow_message_and_method_context() {
+    assert_tokens(
+        "objc",
+        "- (id)first:(id)x second:(id)last;\nvoid f() { int v = flag ? lhs : rhs; switch(v) {case kFoo: break;} again: [view send:value next:(flag ? inner : other)]; }\n",
+        &[
+            ("first", SyntaxToken::Function),
+            ("second", SyntaxToken::Function),
+            ("last", SyntaxToken::Variable),
+            ("send", SyntaxToken::Function),
+            ("next", SyntaxToken::Function),
+            ("lhs", SyntaxToken::Variable),
+            ("inner", SyntaxToken::Variable),
+            ("kFoo", SyntaxToken::Variable),
+            ("again", SyntaxToken::Variable),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-objcpp")]
+#[test]
+fn objcpp_selectors_follow_message_and_method_context() {
+    assert_tokens(
+        "objcpp",
+        "- (id)first:(id)x second:(id)last;\nvoid f() { int v = flag ? lhs : rhs; switch(v) {case kFoo: break;} again: [view send:value next:(flag ? inner : other)]; }\nstd::vector<std::string> values; [view use:std::string()];\n",
+        &[
+            ("first", SyntaxToken::Function),
+            ("second", SyntaxToken::Function),
+            ("last", SyntaxToken::Variable),
+            ("send", SyntaxToken::Function),
+            ("next", SyntaxToken::Function),
+            ("lhs", SyntaxToken::Variable),
+            ("inner", SyntaxToken::Variable),
+            ("kFoo", SyntaxToken::Variable),
+            ("again", SyntaxToken::Variable),
+            ("std", SyntaxToken::Variable),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-openstep")]
+#[test]
+fn bare_plist_atoms_keep_paths_and_commented_keys() {
+    assert_tokens(
+        "openstep",
+        "{3F37A/* file */ /* id */ = 42AB; path = JayJay/App.swift; \"other\" /* label */ = 123;}",
+        &[
+            ("3F37A", SyntaxToken::Property),
+            ("42AB", SyntaxToken::StringLit),
+            ("JayJay/App.swift", SyntaxToken::StringLit),
+            ("\"other\"", SyntaxToken::Property),
+            ("123", SyntaxToken::StringLit),
+            ("/* file */", SyntaxToken::Comment),
+        ],
+    );
+}
+
+#[cfg(feature = "lang-wgsl")]
+#[test]
+fn wgsl_struct_names_are_types() {
+    assert_tokens(
+        "wgsl",
+        "struct VertexOutput { position: vec4f }\nfn main() -> VertexOutput { return VertexOutput(); }",
+        &[("VertexOutput", SyntaxToken::Type)],
+    );
+}

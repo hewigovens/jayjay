@@ -6,7 +6,7 @@ use super::names::Names;
 use super::php::Php;
 use super::shell::variable_len;
 use super::spec::{BlockComment, LangSpec, LineStyle, QuoteStyle};
-use super::{markdown, spans::Spans, xml};
+use super::{git_pattern, markdown, spans::Spans, xml};
 use crate::syntax::{HighlightSpan, SyntaxToken};
 use SyntaxToken::*;
 
@@ -18,7 +18,7 @@ pub(crate) fn groups_by_indent(name: &str) -> bool {
     match language(name) {
         Some(Lexer::Markdown | Lexer::Xml) => true,
         Some(Lexer::Scanner(spec)) => spec.indent_groups,
-        None => false,
+        Some(Lexer::GitPattern { .. }) | None => false,
     }
 }
 
@@ -32,6 +32,9 @@ pub(crate) fn scan(
     highlight_strings: bool,
 ) -> Option<Vec<HighlightSpan>> {
     let spec = match language(name)? {
+        Lexer::GitPattern { attributes } => {
+            return Some(git_pattern::highlight(source, attributes));
+        }
         Lexer::Markdown => return Some(markdown::highlight(source)),
         Lexer::Xml => return Some(xml::highlight(source, highlight_strings)),
         Lexer::Scanner(spec) => spec,
@@ -227,7 +230,17 @@ impl<'a> Scanner<'a> {
             column_zero: indent.is_empty(),
             adjacent: previous.is_some_and(|b| !b.is_ascii_whitespace()),
         };
-        if heredoc_body {
+        if self.name == "codeowners"
+            && !self.line_start
+            && previous.is_some_and(|c| c.is_ascii_whitespace())
+            && !rest.starts_with('#')
+            && !rest.starts_with(char::is_whitespace)
+        {
+            (
+                rest.find(char::is_whitespace).unwrap_or(rest.len()),
+                Attribute,
+            )
+        } else if heredoc_body {
             (rest.len(), StringLit)
         } else if self.name == "fluent" {
             self.fluent.token(
@@ -366,6 +379,22 @@ impl LangSpec {
         line_start: bool,
         previous: Option<u8>,
     ) -> (usize, SyntaxToken) {
+        if matches!(name, "gomod" | "gowork")
+            && text.starts_with('v')
+            && text.as_bytes().get(1).is_some_and(u8::is_ascii_digit)
+        {
+            let len = text
+                .bytes()
+                .take_while(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'+'))
+                .count();
+            return (len, Number);
+        }
+        if name == "codeowners"
+            && text.starts_with('#')
+            && (line_start || previous.is_some_and(|c| c.is_ascii_whitespace()))
+        {
+            return (text.find(['\r', '\n']).unwrap_or(text.len()), Comment);
+        }
         if name == "batch" && line_start {
             let command = text.strip_prefix('@').unwrap_or(text);
             if command.starts_with("::")
@@ -377,7 +406,7 @@ impl LangSpec {
                 return (text.find(['\r', '\n']).unwrap_or(text.len()), Comment);
             }
         }
-        if matches!(name, "batch" | "make" | "cmake")
+        if matches!(name, "batch" | "make" | "cmake" | "xcconfig")
             && let Some(len) = variable_len(name, text, false)
         {
             return (len, Variable);
@@ -427,6 +456,8 @@ impl LangSpec {
         }
         let (len, token) = self.token(name, text, line_start);
         let token = match (name, token) {
+            ("openstep", StringLit) if plist_key(&text[len..]) => Property,
+            ("xcconfig", Variable) if line_start => Property,
             ("json" | "yaml", StringLit) if text[len..].trim_start().starts_with(':') => Property,
             ("just", Variable)
                 if line_start
@@ -479,17 +510,22 @@ impl LangSpec {
                 return (end, Attribute);
             }
         }
+        if matches!(name, "purescript" | "haskell")
+            && let Some(token) = haskell_operator(text)
+        {
+            return token;
+        }
         if self.lines.iter().any(|prefix| text.starts_with(prefix)) {
             return (text.find(['\r', '\n']).unwrap_or(text.len()), Comment);
         }
-        if self.block != BlockComment::None && text.starts_with("/*") {
-            return (block_end(bytes, self.block), Comment);
+        if let Some(block) = self.block
+            && bytes.starts_with(block.open)
+            && !(name == "fsharp" && text.starts_with("(*)"))
+        {
+            return (block.end(text, self, name), Comment);
         }
         if let Some(end) = self.string_end(bytes, name, self.triples) {
             return (end, StringLit);
-        }
-        if text.starts_with("::") {
-            return (2, Punctuation);
         }
         for &(prefix, token) in self.prefixes {
             if let Some(rest) = text.strip_prefix(prefix) {
@@ -498,6 +534,14 @@ impl LangSpec {
                     return (prefix.len() + word.len(), token);
                 }
             }
+        }
+        if text.starts_with("::") {
+            return (2, Punctuation);
+        }
+        if name == "openstep"
+            && let Some(width) = plist_atom(text)
+        {
+            return (width, StringLit);
         }
         if self.latex {
             if first == b'\\' {
@@ -525,14 +569,14 @@ impl LangSpec {
         let word = self.identifier(text);
         if !word.is_empty() {
             let tail = &text[word.len()..];
-            let suffix = self.calls.suffix
+            let suffix = self.calls.as_ref().is_some_and(|calls| calls.suffix)
                 && tail.starts_with(['?', '!'])
                 && !tail.starts_with("!=")
                 && !tail.starts_with("!~");
             let token = if suffix && word != "defined" {
                 Variable
             } else {
-                self.word_token(word, tail, line_start)
+                self.word_token(name, word, tail, line_start)
             };
             return (word.len() + usize::from(suffix), token);
         }
@@ -546,18 +590,21 @@ impl LangSpec {
         (ch.len_utf8(), token)
     }
 
-    fn word_token(&self, word: &str, tail: &str, line_start: bool) -> SyntaxToken {
+    fn word_token(&self, name: &str, word: &str, tail: &str, line_start: bool) -> SyntaxToken {
         if (line_start || self.line_style == LineStyle::Normal)
             && self.contains(self.keywords, word)
         {
             Keyword
-        } else if self.contains(self.types, word) {
+        } else if self.contains(self.types, word)
+            || matches!(name, "haskell" | "purescript" | "ocaml" | "fsharp" | "wgsl")
+                && word.starts_with(char::is_uppercase)
+        {
             Type
         } else if self.contains(self.constants, word) {
             Constant
         } else if self.latex {
             Plain
-        } else if tail.trim_start().starts_with('(')
+        } else if !self.symbol_initials && tail.trim_start().starts_with('(')
             || (line_start
                 && self.line_style == LineStyle::Recipes
                 && tail.starts_with(':')
@@ -572,7 +619,9 @@ impl LangSpec {
     }
 
     pub(super) fn identifier<'a>(&self, text: &'a str) -> &'a str {
-        if !text.starts_with(|c: char| c == '_' || c.is_alphabetic()) {
+        if !text.starts_with(|c: char| {
+            c == '_' || c.is_alphabetic() || self.symbol_initials && self.ident_extra.contains(c)
+        }) {
             return "";
         }
         let end = text
@@ -677,6 +726,58 @@ impl LangSpec {
     }
 }
 
+fn plist_atom(text: &str) -> Option<usize> {
+    let mut width = 0;
+    for (index, c) in text.char_indices() {
+        if !(c.is_alphanumeric() || "_$./:-".contains(c))
+            || c == '/' && (text[index..].starts_with("//") || text[index..].starts_with("/*"))
+        {
+            break;
+        }
+        width = index + c.len_utf8();
+    }
+    (width > 0).then_some(width)
+}
+
+fn plist_key(mut tail: &str) -> bool {
+    loop {
+        tail = tail.trim_start();
+        if let Some(comment) = tail.strip_prefix("/*") {
+            let Some((_, rest)) = comment.split_once("*/") else {
+                return false;
+            };
+            tail = rest;
+        } else if let Some(comment) = tail.strip_prefix("//") {
+            let Some(end) = comment.find(['\n', '\r']) else {
+                return false;
+            };
+            tail = &comment[end..];
+        } else {
+            return tail.starts_with('=');
+        }
+    }
+}
+
+fn haskell_operator(text: &str) -> Option<(usize, SyntaxToken)> {
+    let len = text
+        .find(|c: char| {
+            if c.is_ascii() {
+                !"!#$%&*+./<=>?@\\^|-~:".contains(c)
+            } else {
+                c.is_alphanumeric() || c.is_whitespace()
+            }
+        })
+        .unwrap_or(text.len());
+    if len == 0 {
+        return None;
+    }
+    if text.starts_with("--") && text[..len].bytes().all(|b| b == b'-') {
+        Some((text.find(['\r', '\n']).unwrap_or(text.len()), Comment))
+    } else {
+        Some((len, Operator))
+    }
+}
+
 fn ini_key_len(text: &str) -> Option<usize> {
     if text.starts_with(char::is_whitespace) || text.starts_with(['#', ';', '[']) {
         return None;
@@ -713,24 +814,40 @@ fn toml_key_len(text: &str) -> Option<usize> {
     .then_some(len)
 }
 
-fn block_end(bytes: &[u8], style: BlockComment) -> usize {
-    let mut depth = 1usize;
-    let mut i = 2;
-    while i + 1 < bytes.len() {
-        if bytes[i..].starts_with(b"*/") {
-            depth -= 1;
-            i += 2;
-            if depth == 0 {
-                return i;
+impl BlockComment {
+    fn end(self, text: &str, spec: &LangSpec, language: &str) -> usize {
+        let bytes = text.as_bytes();
+        let ml = matches!(language, "ocaml" | "fsharp");
+        let mut depth = 1usize;
+        let mut i = 2;
+        while i + 1 < bytes.len() {
+            if ml
+                && bytes[i] == b'\''
+                && let Some((width, _)) = spec.apostrophe(&text[i..], false)
+            {
+                i += width;
+            } else if ml
+                && bytes[i] == b'"'
+                && let Some(width) = spec.string_end(&bytes[i..], language, spec.triples)
+            {
+                i += width;
+            } else if language == "fsharp" && bytes[i..].starts_with(b"(*)") {
+                i += 3;
+            } else if bytes[i..].starts_with(self.close) {
+                depth -= 1;
+                i += 2;
+                if depth == 0 {
+                    return i;
+                }
+            } else if self.nested && bytes[i..].starts_with(self.open) {
+                depth += 1;
+                i += 2;
+            } else {
+                i += 1;
             }
-        } else if style == BlockComment::Nested && bytes[i..].starts_with(b"/*") {
-            depth += 1;
-            i += 2;
-        } else {
-            i += 1;
         }
+        bytes.len()
     }
-    bytes.len()
 }
 
 fn number_end(bytes: &[u8]) -> usize {

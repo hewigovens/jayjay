@@ -9,6 +9,30 @@ import { compileGrammar, linkGrammar } from "../web/review/src/local/linkGrammar
 const root = join(import.meta.dirname, "..");
 const wasm = join(root, "web/review/src/wasm");
 const samples = {
+  "View.m": "#import \"View.h\"\n@interface View : NSObject\n@property NSString *title;\n@end\nvoid show(View *v) { [v setTitle:@\"hello\"]; }\n",
+  "View.mm": "#import <Foundation/Foundation.h>\nauto label = [view title]; // objc++\n",
+  "project.pbxproj": "{ /* section */ objects = (Alpha, \"B\\\"eta\"); // tail\n name = App; }\n",
+  "Build.xcconfig": "#include \"Base.xcconfig\"\nPRODUCT_NAME[sdk=iphoneos*] = $(TARGET_NAME) // note\n",
+  ".gitignore": "# build\n!app/**/test?.[ch]\n",
+  ".gitattributes": "# text\n*.rs text eol=lf\n",
+  "CODEOWNERS": "# files\n/src/** @org/app-team\n",
+  "go.mod": "module example.org/demo\n\ngo 1.24\nrequire example.org/lib v1.2.3 // indirect\n",
+  "go.work": "go 1.24\nuse (\n \"./hello\" // local\n)\n",
+  "greet.ex": "defmodule Demo do\n @doc \"\"\"\n docs\n \"\"\"\n def greet(x), do: ~s(hi #{format(\")\")})\nend\n",
+  "Main.hs": "module Main where\n{- outer {- inner -} fin -}\nfold' x = Just 'x' -- note\n",
+  "Main.elm": "module Main exposing (letter)\n{- outer {- inner -} fin -}\nletter = Just 'x'\n",
+  "Main.purs": "module Main where\n{- outer {- inner -} fin -}\nfold' x = Just 'x'\n",
+  "main.ml": "(* outer (* inner *) fin *)\nlet id (x : 'a) = ('q', x)\n",
+  "main.fsx": "(* outer (* inner *) fin *)\nlet id (x : 'a) = ('q', x) // note\nlet raw = \"\"\"he said \"hello\" \"\"\"\n",
+  "main.clj": "(do ; note\n (my-fn! :name \\\" \"hello\"))\n",
+  "init.el": "(progn ; note\n (my-fn! :name ?\\\" \"hello\"))\n",
+  "main.scm": "#| outer #| inner |# fin |#\n(my-fn! #\\\" \"hello\")\n",
+  "main.rkt": "#lang racket\n#| outer #| inner |# fin |#\n(my-fn! #\\\" \"hello\")\n",
+  "main.lisp": "#| outer #| inner |# fin |#\n(my-fn! :name #\\\" \"hello\")\n",
+  "main.wgsl": "/* outer /* inner */ fin */\n@fragment fn main() -> @location(0) vec4<f32> { return vec4<f32>(1.0); }\n",
+  "main.frag": "#version 450\n/* \" */ layout(location=0) out vec4 color;\nvoid main() { color = vec4(1.0); }\n",
+  "main.hlsl": "#include \"common.hlsl\"\n/* \" */ float4 main() : SV_Target { return float4(1,0,0,1); }\n",
+
   "README.md":
     "# Title\n\nSome *emphasis*, `code`, and [a link](https://example.com).\n\n```rust\nfn x() {}\n```\n",
   "src/lib.rs": '// note\npub fn answer(name: &str) -> String {\n    format!("hi {name}")\n}\n',
@@ -112,6 +136,26 @@ for (const [path, source] of Object.entries(samples)) {
   console.log(`${same ? "same" : "DIFFERENT"}  ${language.padEnd(12)} ${path}`);
 }
 const lexical = [
+  "gitignore",
+  "gitattributes",
+  "gomod",
+  "clojure",
+  "objc",
+  "objcpp",
+  "openstep",
+  "xcconfig",
+  "codeowners",
+  "gowork",
+  "elixir",
+  "haskell",
+  "purescript",
+  "ocaml",
+  "fsharp",
+  "commonlisp",
+  "wgsl",
+  "glsl",
+  "hlsl",
+
   "batch",
   "cmake",
   "csharp",

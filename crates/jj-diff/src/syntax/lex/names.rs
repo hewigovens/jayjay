@@ -1,8 +1,10 @@
+use super::objc::Selectors;
 use crate::syntax::SyntaxToken::{self, *};
 
 #[derive(Default)]
 pub(super) struct Names<'a> {
     pub(super) previous: &'a str,
+    objc: Selectors,
     before: &'a str,
     pub previous_kind: Option<SyntaxToken>,
     declaration: &'a str,
@@ -45,7 +47,12 @@ impl<'a> Names<'a> {
             .map_or("", |(_, kind)| *kind);
         let next = || tail.trim_start_matches([' ', '\t']);
         let identifier = matches!(token, Variable | Type);
+        let selector = matches!(language, "objc" | "objcpp")
+            && self
+                .objc
+                .observe(word, token, tail, self.previous, line_start);
         let kind = match language {
+            "commonlisp" | "clojure" if token == Variable && self.previous == "(" => Function,
             "cmake"
                 if matches!(
                     word,
@@ -132,11 +139,12 @@ impl<'a> Names<'a> {
             }
             _ => token,
         };
-        let kind = if call && (kind == Variable || kind == Property && self.previous == ".") {
-            Function
-        } else {
-            kind
-        };
+        let kind =
+            if selector || call && (kind == Variable || kind == Property && self.previous == ".") {
+                Function
+            } else {
+                kind
+            };
         self.update_scope(language, word, token);
         self.before = self.previous;
         self.previous = word;

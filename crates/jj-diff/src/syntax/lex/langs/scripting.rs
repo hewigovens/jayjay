@@ -71,7 +71,7 @@ pub(super) const PHP: LangSpec = LangSpec {
     types: &["bool", "float", "int", "mixed", "object", "string", "void"],
     constants: &["false", "null", "true"],
     lines: &["//", "#"],
-    block: BlockComment::Simple,
+    block: Some(BlockComment::C),
     prefixes: &[("$", SyntaxToken::Variable)],
     bracket_attr: Some("#["),
     quotes: b"\"'`",
@@ -111,7 +111,7 @@ pub(super) const R: LangSpec = LangSpec {
 
 pub(super) const RUBY: LangSpec = LangSpec {
     heredoc: Some(HeredocStyle::Ruby),
-    calls: CallRules {
+    calls: Some(CallRules {
         member: true,
         suffix: true,
         brace: true,
@@ -119,7 +119,7 @@ pub(super) const RUBY: LangSpec = LangSpec {
         definitions: true,
         commands: CommandArgs::Ruby,
         ..CallRules::NONE
-    },
+    }),
     multiline: true,
     keywords: &[
         "BEGIN", "END", "alias", "and", "begin", "break", "case", "class", "def", "defined", "do",

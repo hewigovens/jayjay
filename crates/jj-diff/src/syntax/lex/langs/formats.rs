@@ -55,7 +55,7 @@ pub(super) const MAKE: LangSpec = LangSpec {
 pub(super) const JSON: LangSpec = LangSpec {
     constants: &["false", "null", "true"],
     lines: &["//"],
-    block: BlockComment::Simple,
+    block: Some(BlockComment::C),
     quotes: b"\"",
     ..LangSpec::BASE
 };
@@ -99,7 +99,7 @@ pub(super) const FLUENT: LangSpec = LangSpec {
 
 pub(super) const SOLIDITY: LangSpec = LangSpec {
     lines: &["//"],
-    block: BlockComment::Simple,
+    block: Some(BlockComment::C),
     keywords: &[
         "abstract",
         "anonymous",
@@ -176,5 +176,31 @@ pub(super) const SOLIDITY: LangSpec = LangSpec {
     ],
     constants: &["false", "true"],
     capital_types: true,
+    ..LangSpec::BASE
+};
+
+pub(super) const CODEOWNERS: LangSpec = LangSpec {
+    quotes: b"",
+    ident_extra: "-/",
+    ..LangSpec::BASE
+};
+
+pub(super) const GO_MODULE: LangSpec = LangSpec {
+    line_style: LineStyle::Instructions,
+    lines: &["//"],
+    quotes: b"\"`",
+    keywords: &[
+        "exclude",
+        "go",
+        "godebug",
+        "ignore",
+        "module",
+        "replace",
+        "require",
+        "retract",
+        "tool",
+        "toolchain",
+        "use",
+    ],
     ..LangSpec::BASE
 };

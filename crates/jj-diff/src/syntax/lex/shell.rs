@@ -130,7 +130,7 @@ impl Spans {
         let quoted = matches!(quote, b'"' | b'\'' | b'`');
         let interpolate = quoted
             && token == StringLit
-            && (matches!(name, "batch" | "make" | "cmake")
+            && (matches!(name, "batch" | "make" | "cmake" | "xcconfig")
                 || shell && (name == "just" || quote != b'\''));
         let graphql_block = name == "graphql" && text.starts_with("\"\"\"");
         let escaped = quoted

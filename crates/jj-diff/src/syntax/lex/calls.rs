@@ -33,6 +33,9 @@ impl CallRules {
 
 impl LangSpec {
     pub fn is_call(&self, word: &str, line: &str, previous: &str, tail: &str) -> bool {
+        let Some(rules) = &self.calls else {
+            return false;
+        };
         if !word.starts_with(|c: char| c == '_' || c.is_alphabetic()) {
             return false;
         }
@@ -53,19 +56,19 @@ impl LangSpec {
                     | "with"
             )
         {
-            return self.calls.definitions && previous == "def";
+            return rules.definitions && previous == "def";
         }
         let next = tail.trim_start_matches([' ', '\t']);
-        let member = self.calls.member && before.ends_with('.') && !before.ends_with("..");
-        let suffix = self.calls.suffix && word.ends_with(['?', '!']);
-        let brace = self.calls.brace && next.starts_with('{');
-        let do_block = self.calls.do_block
+        let member = rules.member && before.ends_with('.') && !before.ends_with("..");
+        let suffix = rules.suffix && word.ends_with(['?', '!']);
+        let brace = rules.brace && next.starts_with('{');
+        let do_block = rules.do_block
             && self.identifier(next) == "do"
             && !matches!(
                 self.identifier(line.trim_start()),
                 "while" | "until" | "for"
             );
-        let generic = self.calls.type_argument
+        let generic = rules.type_argument
             && tail.strip_prefix('<').is_some_and(|args| {
                 let arg = self.identifier(args);
                 !arg.is_empty()
@@ -76,14 +79,14 @@ impl LangSpec {
         let command = before.is_empty()
             && tail
                 .strip_prefix(' ')
-                .is_some_and(|arg| self.command_argument(arg));
-        let infix = self.calls.infix.contains(&word)
+                .is_some_and(|arg| self.command_argument(arg, rules.commands));
+        let infix = rules.infix.contains(&word)
             && !before.is_empty()
             && before.len() < line.len()
             && next.len() < tail.len()
             && (before.ends_with([')', ']', '"', '\''])
                 || before.ends_with(|c: char| c == '_' || c.is_alphanumeric())
-                    && !self.calls.infix.contains(&previous)
+                    && !rules.infix.contains(&previous)
                     && (previous == "this" || !self.contains(self.keywords, previous)))
             && self.infix_operand(next);
         member || suffix || brace || do_block || generic || command || infix
@@ -103,8 +106,8 @@ impl LangSpec {
             || !word.is_empty() && !self.contains(self.keywords, word)
     }
 
-    fn command_argument(&self, text: &str) -> bool {
-        match self.calls.commands {
+    fn command_argument(&self, text: &str, style: CommandArgs) -> bool {
+        match style {
             CommandArgs::None => false,
             CommandArgs::Quoted => text.starts_with(['\'', '"']),
             CommandArgs::Ruby => {
