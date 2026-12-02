@@ -16,21 +16,13 @@ extension NSWorkspace: FileRevealingWorkspace {}
 extension NSWorkspace: FileOpeningWorkspace {}
 
 enum RepositoryActions {
-    static let captureShowInFinderPasteboardEnvironmentKey = "JAYJAY_CAPTURE_SHOW_IN_FINDER_PASTEBOARD"
-
     static func showInFinder(repoPath: String) {
         showInFinder(repoPath: repoPath, path: nil)
     }
 
     static func showInFinder(repoPath: String, path: String?) {
         guard !repoPath.isSSHLocation else { return }
-        let targetURL = fileViewerSelectionURL(repoPath: repoPath, path: path)
-        if ProcessInfo.processInfo.environment[captureShowInFinderPasteboardEnvironmentKey] == "1" {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(targetURL.path, forType: .string)
-            return
-        }
-        revealInFinder(selectionURL: targetURL)
+        revealInFinder(selectionURL: fileViewerSelectionURL(repoPath: repoPath, path: path))
     }
 
     @discardableResult

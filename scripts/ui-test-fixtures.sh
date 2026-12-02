@@ -91,7 +91,6 @@ fixture_converge() {
     jj status
     jj bookmark create config-review -r @
   )
-  copy_fixture converge-light converge-dark
   jj git init "$fixtures/converge-conflict"
   (
     cd "$fixtures/converge-conflict"

@@ -58,9 +58,11 @@ final class AppSettingsTests: XCTestCase {
 
         settings.interfaceFontFamily = try XCTUnwrap(AppSettings.FontFamily(rawValue: "Courier New"))
         settings.codeLigatures = false
+        settings.codeLineSpacing = AppSettings.lineSpacingRange.upperBound
         settings.resetFonts()
         XCTAssertEqual([settings.interfaceFontSize, settings.codeFontSize], [12, 12])
         XCTAssertEqual([settings.interfaceFontFamily, settings.codeFontFamily], [.system, .system])
+        XCTAssertEqual(settings.codeLineSpacing, AppSettings.lineSpacingRange.lowerBound)
         XCTAssertTrue(settings.codeLigatures)
     }
 

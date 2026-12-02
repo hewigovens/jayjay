@@ -49,28 +49,30 @@ final class RepoListWindowScene: SceneBase {
         XCTAssertEqual(app.state, .runningForeground, "Closing the repository list quit JayJay")
     }
 
-    func testDockClickDoesNotDuplicateRepoListWindow() throws {
+    func testBareRepoListKeepsItsFileMenuAndStaysSingleAcrossDockClicks() throws {
         let app = try XCTUnwrap(app)
         XCTAssertEqual(app.windows.count, 1, "JayJay did not start with one repository list")
 
-        clickDockItem()
+        app.menuBars.menuBarItems["File"].click()
+        XCTAssertTrue(app.menuItems["Open Repository…"].waitForExistence(timeout: 3), "File menu lost Open Repository")
+        XCTAssertTrue(app.menuItems["Open Recent"].exists, "File menu lost Open Recent")
+        keyStroke(.escape)
 
+        clickDockItem()
         XCTAssertTrue(
             app.staticTexts["Recent Repositories"].waitForExistence(timeout: 5),
             "Repository list disappeared when the Dock item was clicked"
         )
         XCTAssertEqual(app.windows.count, 1, "Clicking the Dock item opened duplicate repository lists")
-    }
 
-    func testFileMenuIsAvailableWithoutRepositoryWindow() throws {
-        let app = try XCTUnwrap(app)
-        XCTAssertEqual(app.windows.count, 1, "JayJay did not start with one repository list")
-
-        app.menuBars.menuBarItems["File"].click()
-
-        XCTAssertTrue(app.menuItems["Open Repository…"].waitForExistence(timeout: 3), "File menu lost Open Repository")
-        XCTAssertTrue(app.menuItems["Open Recent"].exists, "File menu lost Open Recent")
-        keyStroke(.escape)
+        app.windows.firstMatch.buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(waitForWindowCount(0, in: app), "The repository list window did not close")
+        clickDockItem()
+        XCTAssertTrue(
+            app.staticTexts["Recent Repositories"].waitForExistence(timeout: 5),
+            "Clicking the Dock item with no windows did not show the repository list"
+        )
+        XCTAssertEqual(app.windows.count, 1, "Clicking the Dock item opened more than one repository list")
     }
 
     func testRepositoryReopenedAfterClosingTheLastOneLoadsItsDetail() throws {
@@ -103,20 +105,6 @@ final class RepoListWindowScene: SceneBase {
             200,
             "DAG rows are pushed down the sidebar: \(rows.firstMatch.frame) in \(reopened.frame)"
         )
-    }
-
-    func testDockClickWithNoWindowsShowsRepoList() throws {
-        let app = try XCTUnwrap(app)
-        app.windows.firstMatch.buttons[XCUIIdentifierCloseWindow].click()
-        XCTAssertTrue(waitForWindowCount(0, in: app), "The repository list window did not close")
-
-        clickDockItem()
-
-        XCTAssertTrue(
-            app.staticTexts["Recent Repositories"].waitForExistence(timeout: 5),
-            "Clicking the Dock item with no windows did not show the repository list"
-        )
-        XCTAssertEqual(app.windows.count, 1, "Clicking the Dock item opened more than one repository list")
     }
 
     func testDockClickDeminiaturizesRepoWindow() throws {
