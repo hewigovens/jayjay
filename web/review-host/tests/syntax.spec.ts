@@ -87,10 +87,10 @@ const trappingGrammar = Buffer.from([
   0x01,
   0x00,
   0x07,
-  0x14,
+  0x1a,
   0x01,
-  0x10,
-  ...Buffer.from("tree_sitter_json"),
+  0x16,
+  ...Buffer.from("tree_sitter_typescript"),
   0x00,
   0x00,
   0x0a,
@@ -103,7 +103,7 @@ const trappingGrammar = Buffer.from([
 ]);
 
 test("a grammar that cannot link is not loaded again", async ({ page }) => {
-  await page.route("**/assets/json-*.wasm", (route) =>
+  await page.route("**/assets/typescript-*.wasm", (route) =>
     route.fulfill({ contentType: "application/wasm", body: Buffer.from("\0asm\x01\0\0\0") }),
   );
   const worker = page.waitForEvent("worker");
@@ -119,9 +119,9 @@ test("a grammar that cannot link is not loaded again", async ({ page }) => {
       return compile(bytes);
     };
   });
-  for (const path of ["config/settings.json", "src/greeting.rs", "config/settings.json"]) {
+  for (const path of ["src/web/session.ts", "src/greeting.rs", "src/web/session.ts"]) {
     await open(page, path);
-    await expect(notice(page)).toHaveCount(path.endsWith(".json") ? 1 : 0);
+    await expect(notice(page)).toHaveCount(path.endsWith(".ts") ? 1 : 0);
   }
   expect(await (await worker).evaluate(() => Reflect.get(self, "compiled"))).toBe(1);
 });
@@ -133,21 +133,21 @@ for (const [served, response] of [
   test(`${served} served for a grammar is not cached, so the grammar loads later`, async ({
     page,
   }) => {
-    await page.route("**/assets/json-*.wasm", (route) => route.fulfill(response));
+    await page.route("**/assets/typescript-*.wasm", (route) => route.fulfill(response));
     await page.goto("/");
     await ready(page);
-    await open(page, "config/settings.json");
+    await open(page, "src/web/session.ts");
     await expect(notice(page)).toHaveCount(1);
     const cached = await page.evaluate(async () =>
       (await (await caches.open("jayjay-syntax-v1")).keys()).map((request) => request.url),
     );
-    expect(cached.some((url) => url.includes("/json-"))).toBe(false);
+    expect(cached.some((url) => url.includes("/typescript-"))).toBe(false);
     expect(cached.some((url) => url.includes("/rust-"))).toBe(true);
-    await page.unroute("**/assets/json-*.wasm");
+    await page.unroute("**/assets/typescript-*.wasm");
     await open(page, "src/greeting.rs");
-    await open(page, "config/settings.json");
+    await open(page, "src/web/session.ts");
     await expect(notice(page)).toHaveCount(0);
-    await expect(page.locator(".jj-diff-cell .jj-token-Constant").first()).toBeVisible();
+    await expect(page.locator(".jj-diff-cell .jj-token-Keyword").first()).toBeVisible();
   });
 
 test("a grammar download cut off while its body arrives is tried again", async ({ page }) => {
@@ -160,7 +160,7 @@ test("a grammar download cut off while its body arrives is tried again", async (
     const download = self.fetch;
     self.fetch = (input, init) => {
       const url = input instanceof Request ? input.url : String(input);
-      if (!/\/json-[^/]*\.wasm$/.test(url)) return download(input, init);
+      if (!/\/typescript-[^/]*\.wasm$/.test(url)) return download(input, init);
       self.fetch = download;
       const body = new ReadableStream({
         start: (stream) => stream.error(new TypeError("network error")),
@@ -168,30 +168,30 @@ test("a grammar download cut off while its body arrives is tried again", async (
       return Promise.resolve(new Response(body));
     };
   });
-  await open(page, "config/settings.json");
+  await open(page, "src/web/session.ts");
   await expect(notice(page)).toHaveCount(1);
   await open(page, "src/greeting.rs");
-  await open(page, "config/settings.json");
+  await open(page, "src/web/session.ts");
   await expect(notice(page)).toHaveCount(0);
-  await expect(page.locator(".jj-diff-cell .jj-token-Constant").first()).toBeVisible();
+  await expect(page.locator(".jj-diff-cell .jj-token-Keyword").first()).toBeVisible();
 });
 
 test("a trap in grammar code restarts the engine and keeps the review working", async ({
   page,
 }) => {
-  await page.route("**/assets/json-*.wasm", (route) =>
+  await page.route("**/assets/typescript-*.wasm", (route) =>
     route.fulfill({ contentType: "application/wasm", body: trappingGrammar }),
   );
   await page.goto("/");
   await ready(page);
-  await open(page, "config/settings.json");
+  await open(page, "src/web/session.ts");
   await expect(notice(page)).toContainText("Syntax highlighting is unavailable");
   await page.getByRole("checkbox", { name: "Mark reviewed", exact: true }).click();
   await ready(page);
   await expect(
-    page.getByRole("checkbox", { name: "Mark reviewed: config/settings.json", exact: true }),
+    page.getByRole("checkbox", { name: "Mark reviewed: src/web/session.ts", exact: true }),
   ).toBeChecked();
-  await open(page, "src/web/session.ts");
+  await open(page, "src/greeting.rs");
   await expect(notice(page)).toHaveCount(0);
   await expect(page.locator(".jj-diff-cell .jj-token-Keyword").first()).toBeVisible();
 });

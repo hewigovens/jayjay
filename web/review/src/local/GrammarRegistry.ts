@@ -17,7 +17,8 @@ export class GrammarRegistry {
 
   // False when the language's grammar could not load, so its files render without syntax; a trap is rethrown for the worker to recover from.
   async ensure(language: string): Promise<boolean> {
-    if (language === "plaintext") return true;
+    if (!this.manifest.languages.has(language))
+      return language === "plaintext" || this.engine.supports_lexical_syntax(language);
     try {
       await this.language(language);
       return true;
@@ -34,13 +35,14 @@ export class GrammarRegistry {
   }
 
   disable(language: string): boolean {
+    if (!this.manifest.languages.has(language)) return false;
     const newlyDisabled = !this.failedLanguages.has(language);
     this.failedLanguages.add(language);
     return newlyDisabled;
   }
 
-  enable(language: string) {
-    this.failedLanguages.delete(language);
+  hasLanguage(language: string): boolean {
+    return this.languages.has(language);
   }
 
   private language(language: string): Promise<void> {

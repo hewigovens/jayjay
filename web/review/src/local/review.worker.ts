@@ -16,6 +16,7 @@ let active:
       bundle: ReviewBundle;
       raw: string;
       loaded: Set<number>;
+      plainFences: Set<number>;
       session: ReviewSession;
       instance: number;
       version: number;
@@ -44,17 +45,24 @@ function restart() {
 }
 
 // Grammar code runs while a grammar links, so a trap there restarts the engine without that language; a restart while this awaits drops linked grammars, so it checks again.
-async function syntax(registry: GrammarRegistry, language: string): Promise<boolean> {
+async function syntax(
+  registry: GrammarRegistry,
+  primary: string,
+  languages: Set<string>,
+): Promise<boolean> {
   for (;;) {
     const instance = engineInstance();
-    let available: boolean;
-    try {
-      available = await registry.ensure(language);
-    } catch (error) {
-      if (!isTrap(error)) throw error;
-      restart();
-      registry.disable(language);
-      available = false;
+    let available = true;
+    for (const language of languages) {
+      try {
+        const loaded = await registry.ensure(language);
+        if (language === primary) available = loaded;
+      } catch (error) {
+        if (!isTrap(error)) throw error;
+        restart();
+        registry.disable(language);
+      }
+      if (instance !== engineInstance()) break;
     }
     if (instance === engineInstance()) return available;
   }
@@ -77,15 +85,27 @@ async function render(
   const source = selected.bundle.files[file];
   const wasm = bindings;
   if (!wasm) throw new Error("The review engine is not loaded");
-  grammars ??= new GrammarRegistry(wasm);
+  const registry = (grammars ??= new GrammarRegistry(wasm));
   const language = wasm.language_for(source?.path ?? "", source?.after || source?.before || "");
   const state = await storage.readReview(selected.bundle.repositoryId);
   current(session);
   const backup = await storage.readStored(`review-backup:${selected.bundle.repositoryId}`);
   current(session);
+  const languages = new Set([language]);
+  if (language === "markdown") {
+    for (const text of [source?.before, source?.after]) {
+      if (text) for (const embedded of wasm.markdown_fence_languages(text)) languages.add(embedded);
+    }
+  }
   // Nothing below awaits, so the diff renders in the engine instance its grammar check ran in.
-  let syntaxUnavailable = !(await syntax(grammars, language));
+  const plainFences = selected.plainFences.has(file);
+  let syntaxUnavailable = !(await syntax(
+    registry,
+    language,
+    plainFences ? new Set([language]) : languages,
+  ));
   current(session);
+  if (plainFences && [...languages].some((name) => registry.hasLanguage(name))) restart();
   const canUndoImport = Boolean(backup && JSON.parse(backup).imported === state);
   const start = performance.now();
   const overview = JSON.parse(selected.session.overview(state));
@@ -111,15 +131,9 @@ async function render(
   } catch (error) {
     if (!isTrap(error)) throw error;
     restart();
-    const disabledHere = grammars.disable(language);
-    try {
-      diff = renderDiff();
-      syntaxUnavailable = true;
-    } catch (plain) {
-      // Without the grammar it trapped again, so the grammar was not the cause.
-      if (disabledHere) grammars.enable(language);
-      throw plain;
-    }
+    diff = renderDiff();
+    if (language === "markdown" && languages.size > 1) selected.plainFences.add(file);
+    else syntaxUnavailable ||= registry.disable(language);
   }
   const review =
     source && loaded
@@ -161,6 +175,7 @@ async function handle(request: WorkerRequest): Promise<unknown> {
         bundle,
         raw,
         loaded: new Set(),
+        plainFences: new Set(),
         session,
         instance: engineInstance(),
         version: ++version,

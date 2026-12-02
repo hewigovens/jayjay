@@ -1,4 +1,4 @@
-// Renders a sample of every language natively and in the web engine with run-time grammars, and fails on any difference.
+// Renders a sample of every language natively and in the web engine with built-in and run-time highlighting, and fails on any difference.
 // Run after scripts/build-diff-web.sh: node scripts/web-grammar-parity.mjs
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -9,6 +9,8 @@ import { compileGrammar, linkGrammar } from "../web/review/src/local/linkGrammar
 const root = join(import.meta.dirname, "..");
 const wasm = join(root, "web/review/src/wasm");
 const samples = {
+  "README.md":
+    "# Title\n\nSome *emphasis*, `code`, and [a link](https://example.com).\n\n```rust\nfn x() {}\n```\n",
   "src/lib.rs": '// note\npub fn answer(name: &str) -> String {\n    format!("hi {name}")\n}\n',
   "Sources/App.swift":
     '// note\nstruct App { let name = "hi"\n  func run() -> Int { return 1 } }\n',
@@ -35,8 +37,6 @@ const samples = {
   "index.php": "<?php\n// note\nfunction greet($name) { return <<<EOT\nHello {$name}\nEOT; }\n",
   "Cargo.toml": '# note\n[package]\nname = "x"\nversion = 1\n',
   "ci.yml": "# note\non: push\njobs: { build: { runs-on: ubuntu } }\n",
-  "README.md":
-    "# Title\n\nSome *emphasis*, `code`, and [a link](https://example.com).\n\n```rust\nfn x() {}\n```\n",
   "query.sql": "-- note\nSELECT name FROM users WHERE id = 'a' LIMIT 10;\n",
   "Info.plist": '<?xml version="1.0"?>\n<!-- note -->\n<plist><key>Name</key></plist>\n',
   "build.ps1": '# note\nfunction Get-Hi { param($Name) Write-Host "hi $Name" }\n',
@@ -52,6 +52,12 @@ const samples = {
   Dockerfile: '# note\nFROM rust:1.90 AS build\nENTRYPOINT ["/app"]\n',
   justfile: '# note\nset shell := ["bash", "-c"]\nbuild:\n  cargo build\n',
   "api.proto": '// note\nsyntax = "proto3";\nmessage User { string name = 1; }\n',
+  "main.tf": '# café\nresource "example" "web" {}\n',
+  "Build.scala": '/* nested /* café */ */\nobject Build { val x = """界""" }\n',
+  "query.gql": "query Find($id: ID!) { node(id: $id) { name } }\n",
+  "theme.scss": "@mixin theme($color) { color: $color; }\n",
+  Jenkinsfile: "@Library('shared')\npipeline { agent any }\n",
+  "doc.tex": "\\section{Café} % note\n$x + 1$\n",
   "analysis.R": '# note\nscore <- function(x) if (x > 0) "up" else "down"\n',
   "main.tf":
     '# note\nresource "aws_s3_bucket" "logs" {\n  bucket = "jayjay-logs"\n  enabled = true\n}\n',
@@ -93,7 +99,8 @@ const covered = new Set();
 let failures = 0;
 for (const [path, source] of Object.entries(samples)) {
   const language = engine.language_for(path, source);
-  if (manifest.languages[language]) await register(language);
+  const required = language === "markdown" ? engine.markdown_fence_languages(source) : [language];
+  for (const name of required) if (manifest.languages[name]) await register(name);
   const web = engine.render_diff(path, "", source, false, true, false);
   const highlighted = JSON.parse(web).rows.some((row) =>
     row.cells.some((cell) => cell?.spans.some((span) => span.token !== "Plain")),
@@ -103,8 +110,43 @@ for (const [path, source] of Object.entries(samples)) {
   if (!same) failures++;
   console.log(`${same ? "same" : "DIFFERENT"}  ${language.padEnd(12)} ${path}`);
 }
-const missing = Object.keys(manifest.languages).filter(
-  (language) => !covered.has(language) && !["jsx", "bash", "markdown_inline"].includes(language),
+const lexical = [
+  "batch",
+  "cmake",
+  "csharp",
+  "dart",
+  "dockerfile",
+  "fluent",
+  "graphql",
+  "groovy",
+  "hcl",
+  "ini",
+  "json",
+  "just",
+  "kotlin",
+  "latex",
+  "make",
+  "markdown",
+  "php",
+  "proto",
+  "r",
+  "ruby",
+  "scala",
+  "scss",
+  "solidity",
+  "sql",
+  "toml",
+  "xml",
+  "yaml",
+];
+for (const language of lexical) {
+  if (manifest.languages[language]) {
+    failures++;
+    console.log(`unexpected grammar asset for built-in language: ${language}`);
+  }
+}
+const missing = [...lexical, ...Object.keys(manifest.languages)].filter(
+  (language) => !covered.has(language) && !["jsx", "bash"].includes(language),
 );
 if (missing.length) {
   failures++;

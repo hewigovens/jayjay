@@ -29,6 +29,8 @@ all-languages = [
     "lang-fish",
     "lang-fluent",
     "lang-go",
+    "lang-graphql",
+    "lang-groovy",
     "lang-hcl",
     "lang-html",
     "lang-ini",
@@ -37,6 +39,7 @@ all-languages = [
     "lang-json",
     "lang-just",
     "lang-kotlin",
+    "lang-latex",
     "lang-lua",
     "lang-make",
     "lang-markdown",
@@ -49,6 +52,7 @@ all-languages = [
     "lang-ruby",
     "lang-rust",
     "lang-scala",
+    "lang-scss",
     "lang-solidity",
     "lang-sql",
     "lang-swift",
@@ -59,47 +63,49 @@ all-languages = [
     "lang-zig",
 ]
 lang-bash = ["dep:tree-sitter-bash", "syntax"]
-lang-batch = ["dep:tree-sitter-batch", "syntax"]
+lang-batch = ["syntax"]
 lang-c = ["dep:tree-sitter-c", "syntax"]
-lang-cmake = ["dep:tree-sitter-cmake", "syntax"]
+lang-cmake = ["syntax"]
 lang-cpp = ["dep:tree-sitter-cpp", "dep:tree-sitter-c", "syntax"]
-lang-csharp = ["wasm-grammars"]
+lang-csharp = ["syntax"]
 lang-css = ["dep:tree-sitter-css", "syntax"]
-lang-dart = ["wasm-grammars"]
-lang-dockerfile = ["wasm-grammars"]
+lang-dart = ["syntax"]
+lang-dockerfile = ["syntax"]
 lang-fish = ["dep:tree-sitter-fish", "syntax"]
-lang-fluent = ["dep:tree-sitter-fluent", "syntax"]
+lang-fluent = ["syntax"]
 lang-go = ["dep:tree-sitter-go", "syntax"]
-lang-hcl = ["wasm-grammars"]
+lang-graphql = ["syntax"]
+lang-groovy = ["syntax"]
+lang-hcl = ["syntax"]
 lang-html = ["dep:tree-sitter-html", "syntax"]
-lang-ini = ["dep:tree-sitter-ini", "syntax"]
+lang-ini = ["syntax"]
 lang-java = ["dep:tree-sitter-java", "syntax"]
 lang-javascript = ["dep:tree-sitter-javascript", "syntax"]
-lang-json = ["dep:tree-sitter-json", "syntax"]
-lang-just = ["wasm-grammars"]
-lang-kotlin = ["wasm-grammars"]
+lang-json = ["syntax"]
+lang-just = ["syntax"]
+lang-kotlin = ["syntax"]
+lang-latex = ["syntax"]
 lang-lua = ["dep:tree-sitter-lua", "syntax"]
-lang-make = ["dep:tree-sitter-make", "syntax"]
-lang-markdown = ["dep:tree-sitter-md", "syntax"]
+lang-make = ["syntax"]
+lang-markdown = ["syntax"]
 lang-nix = ["dep:tree-sitter-nix", "syntax"]
-lang-php = ["wasm-grammars"]
+lang-php = ["syntax"]
 lang-powershell = ["dep:tree-sitter-powershell", "syntax"]
-lang-proto = ["wasm-grammars"]
+lang-proto = ["syntax"]
 lang-python = ["dep:tree-sitter-python", "syntax"]
-lang-r = ["wasm-grammars"]
-lang-ruby = ["wasm-grammars"]
+lang-r = ["syntax"]
+lang-ruby = ["syntax"]
 lang-rust = ["dep:tree-sitter-rust", "syntax"]
-lang-scala = ["wasm-grammars"]
-lang-solidity = ["dep:tree-sitter-solidity", "syntax"]
-lang-sql = ["wasm-grammars"]
+lang-scala = ["syntax"]
+lang-scss = ["syntax"]
+lang-solidity = ["syntax"]
+lang-sql = ["syntax"]
 lang-swift = ["dep:tree-sitter-swift", "syntax"]
-lang-toml = ["dep:tree-sitter-toml-ng", "syntax"]
+lang-toml = ["syntax"]
 lang-typescript = ["dep:tree-sitter-typescript", "dep:tree-sitter-javascript", "syntax"]
-lang-xml = ["dep:tree-sitter-xml", "syntax"]
-lang-yaml = ["dep:tree-sitter-yaml", "syntax"]
+lang-xml = ["syntax"]
+lang-yaml = ["syntax"]
 lang-zig = ["dep:tree-sitter-zig", "syntax"]
-# Grammars in grammars/wasm run as interpreted WebAssembly on native targets, so a language costs a few hundred kilobytes.
-wasm-grammars = ["dep:tree-sitter", "dep:wasmtime", "dep:flate2", "syntax"]
 hotpath = ["dep:hotpath", "hotpath/hotpath"]
 hotpath-alloc = ["hotpath", "hotpath/hotpath-alloc"]
 hotpath-cloud = ["hotpath", "hotpath/hotpath-cloud"]
@@ -116,27 +122,12 @@ unicode-segmentation = { workspace = true }
 tree-sitter-highlight = { workspace = true }
 tree-sitter = { workspace = true }
 
-# Never built: pins the grammars `just wasm-grammars` compiles to WebAssembly in Cargo.lock.
-[target.'cfg(any())'.dependencies]
-tree-sitter-c-sharp = { workspace = true }
-tree-sitter-kotlin-sg = { workspace = true }
-tree-sitter-php = { workspace = true }
-tree-sitter-ruby = { workspace = true }
-tree-sitter-sequel = { workspace = true }
-tree-sitter-containerfile = { workspace = true }
-tree-sitter-dart = { workspace = true }
-tree-sitter-proto = { workspace = true }
-tree-sitter-r = { workspace = true }
-tree-sitter-hcl = { workspace = true }
-tree-sitter-scala = { workspace = true }
-
 # The web build links grammars into its engine at run time instead.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 tree-sitter-rust = { workspace = true, optional = true }
 tree-sitter-javascript = { workspace = true, optional = true }
 tree-sitter-typescript = { workspace = true, optional = true }
 tree-sitter-python = { workspace = true, optional = true }
-tree-sitter-json = { workspace = true, optional = true }
 tree-sitter-css = { workspace = true, optional = true }
 tree-sitter-html = { workspace = true, optional = true }
 tree-sitter-go = { workspace = true, optional = true }
@@ -145,24 +136,11 @@ tree-sitter-cpp = { workspace = true, optional = true }
 tree-sitter-bash = { workspace = true, optional = true }
 tree-sitter-fish = { workspace = true, optional = true }
 tree-sitter-java = { workspace = true, optional = true }
-tree-sitter-toml-ng = { workspace = true, optional = true }
-tree-sitter-md = { workspace = true, optional = true }
-tree-sitter-yaml = { workspace = true, optional = true }
 tree-sitter-swift = { workspace = true, optional = true }
-tree-sitter-solidity = { workspace = true, optional = true }
-tree-sitter-xml = { workspace = true, optional = true }
 tree-sitter-zig = { workspace = true, optional = true }
 tree-sitter-nix = { workspace = true, optional = true }
-tree-sitter-make = { workspace = true, optional = true }
 tree-sitter-powershell = { workspace = true, optional = true }
-tree-sitter-batch = { workspace = true, optional = true }
-tree-sitter-ini = { workspace = true, optional = true }
-tree-sitter-cmake = { workspace = true, optional = true }
 tree-sitter-lua = { workspace = true, optional = true }
-tree-sitter-fluent = { workspace = true, optional = true }
-tree-sitter = { workspace = true, features = ["wasm"], optional = true }
-wasmtime = { workspace = true, optional = true }
-flate2 = { workspace = true, optional = true }
 
 # std's Instant panics on wasm32-unknown-unknown.
 [target.'cfg(target_family = "wasm")'.dependencies]

@@ -116,8 +116,15 @@ impl SideHighlights {
     #[cfg_attr(feature = "hotpath", hotpath::measure(impl_type = "SideHighlights"))]
     pub(crate) fn full(source: &str, line_index: &LineIndex, language: &str) -> Arc<Self> {
         // A grammar the web engine has not linked yet may arrive later, so its plain result is not cached.
-        if language == "plaintext" || source.is_empty() || syntax::grammar(language).is_none() {
+        if language == "plaintext"
+            || source.is_empty()
+            || (!syntax::lex::supports(language) && syntax::grammar(language).is_none())
+        {
             return Arc::new(Self::default());
+        }
+        // A Markdown fence can gain a grammar after a transient download failure.
+        if cfg!(target_family = "wasm") && language == "markdown" {
+            return Arc::new(Self::uncached(source, line_index, language));
         }
         HIGHLIGHTS.get_or_insert_with(source, language, || {
             Self::uncached(source, line_index, language)

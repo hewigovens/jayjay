@@ -1,13 +1,9 @@
-#[cfg(wasm_grammars)]
-mod bundled;
 #[cfg(all(feature = "syntax", not(target_family = "wasm")))]
 mod cache;
-#[cfg(feature = "lang-markdown")]
-mod markdown;
+pub(crate) mod lex;
+pub use lex::{markdown_fence_languages, supports as supports_lexical_syntax};
 #[cfg(target_family = "wasm")]
 mod runtime;
-#[cfg(wasm_grammars)]
-mod wasm_grammar;
 #[cfg(all(feature = "syntax", not(target_family = "wasm")))]
 mod web_grammar;
 
@@ -18,20 +14,9 @@ pub(crate) use runtime::{grammar, with_config_for_language};
 #[cfg(all(feature = "syntax", not(target_family = "wasm")))]
 pub use web_grammar::WebGrammar;
 
+#[cfg(not(target_family = "wasm"))]
 use tree_sitter::Language;
 use tree_sitter_highlight::{HighlightConfiguration, HighlightEvent, Highlighter};
-
-#[cfg(wasm_grammars)]
-pub(crate) use wasm_grammar::with_wasm_store;
-
-#[cfg(not(wasm_grammars))]
-pub(crate) fn with_wasm_store<T, R>(
-    owner: &mut T,
-    _language: &Language,
-    run: impl FnOnce(&mut T) -> R,
-) -> R {
-    run(owner)
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SyntaxToken {
@@ -130,29 +115,15 @@ pub(crate) struct HighlightSpan {
 
 #[cfg_attr(feature = "hotpath", hotpath::measure)]
 pub(crate) fn highlight(source: &str, language: &str) -> Vec<HighlightSpan> {
-    let Some(spans) =
-        with_config_for_language(language, |config| highlight_with_config(source, config))
-    else {
-        return vec![];
-    };
-    #[cfg(feature = "lang-markdown")]
-    if language == "markdown" {
-        return markdown::merge_block_and_inline(source, spans);
+    if let Some(spans) = lex::highlight(source, language) {
+        return spans;
     }
-    spans
+    with_config_for_language(language, |config| highlight_with_config(source, config))
+        .unwrap_or_default()
 }
 
 fn highlight_with_config(source: &str, config: &HighlightConfiguration) -> Vec<HighlightSpan> {
-    with_wasm_store(&mut Highlighter::new(), &config.language, |highlighter| {
-        highlight_spans(highlighter, source, config)
-    })
-}
-
-fn highlight_spans(
-    highlighter: &mut Highlighter,
-    source: &str,
-    config: &HighlightConfiguration,
-) -> Vec<HighlightSpan> {
+    let mut highlighter = Highlighter::new();
     let highlights = match highlighter.highlight(config, source.as_bytes(), None, None, |_| None) {
         Ok(h) => h,
         Err(_) => return vec![],
@@ -179,27 +150,6 @@ fn highlight_spans(
     spans
 }
 
-#[cfg(all(feature = "syntax", not(target_family = "wasm")))]
-trait Grammar {
-    fn language(&self) -> Option<Language>;
-}
-
-#[cfg(all(feature = "syntax", not(target_family = "wasm")))]
-impl<T: Clone + Into<Language>> Grammar for T {
-    fn language(&self) -> Option<Language> {
-        Some(self.clone().into())
-    }
-}
-
-// tree-sitter-solidity 1.2.13 anchors a capture inside a grouped pattern, which tree-sitter 0.27 rejects, so the whole query failed to compile and Solidity was never highlighted.
-#[cfg(all(feature = "lang-solidity", not(target_family = "wasm")))]
-static SOLIDITY_HIGHLIGHT_QUERY: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
-    tree_sitter_solidity::HIGHLIGHT_QUERY.replace(
-        "((expression(identifier)) @type .)",
-        "(expression (identifier)) @type",
-    )
-});
-
 // Some grammars ship Neovim-dialect queries: tree-sitter-highlight keeps the last of `@comment @spell` and ignores `#lua-match?`, which would apply its capture to every node.
 #[cfg(all(feature = "syntax", not(target_family = "wasm")))]
 fn without_neovim_extensions(query: &str) -> String {
@@ -211,14 +161,14 @@ fn without_neovim_extensions(query: &str) -> String {
         .replace("%d", "\\d")
 }
 
-/// One table drives highlighting, the syntax matcher, and the grammar files the web build links at run time, so every surface supports the same languages.
+/// Tree-sitter grammars shared by highlighting, structural matching, and the web asset exporter.
 macro_rules! languages {
     ($($feature:literal: $name:literal $(| $alias:literal)* $(from $file:literal)? => $grammar:expr, $query:expr;)*) => {
         #[cfg(not(target_family = "wasm"))]
         pub(crate) fn grammar(language: &str) -> Option<Language> {
             match language {
                 $(#[cfg(feature = $feature)]
-                $name $(| $alias)* => $grammar.language(),)*
+                $name $(| $alias)* => Some($grammar.into()),)*
                 _ => None,
             }
         }
@@ -233,7 +183,7 @@ macro_rules! languages {
                 $name $(| $alias)* => {
                     fn build_config() -> Option<HighlightConfiguration> {
                         let mut config =
-                            HighlightConfiguration::new($grammar.language()?, $name, &without_neovim_extensions($query), "", "").ok()?;
+                            HighlightConfiguration::new($grammar.into(), $name, &without_neovim_extensions($query), "", "").ok()?;
                         config.configure(&HIGHLIGHT_NAMES);
                         Some(config)
                     }
@@ -275,44 +225,20 @@ languages! {
     "lang-python": "python" => tree_sitter_python::LANGUAGE, tree_sitter_python::HIGHLIGHTS_QUERY;
     "lang-go": "go" => tree_sitter_go::LANGUAGE, tree_sitter_go::HIGHLIGHTS_QUERY;
     "lang-c": "c" => tree_sitter_c::LANGUAGE, tree_sitter_c::HIGHLIGHT_QUERY;
-    "lang-csharp": "csharp" from "c_sharp" => bundled::CSHARP, bundled::CSHARP_QUERY;
     "lang-cpp": "cpp" => tree_sitter_cpp::LANGUAGE, &[
         tree_sitter_c::HIGHLIGHT_QUERY,
         tree_sitter_cpp::HIGHLIGHT_QUERY,
     ].join("\n");
-    "lang-json": "json" => tree_sitter_json::LANGUAGE, tree_sitter_json::HIGHLIGHTS_QUERY;
-    "lang-toml": "toml" => tree_sitter_toml_ng::LANGUAGE, tree_sitter_toml_ng::HIGHLIGHTS_QUERY;
-    "lang-ruby": "ruby" => bundled::RUBY, bundled::RUBY_QUERY;
     "lang-java": "java" => tree_sitter_java::LANGUAGE, tree_sitter_java::HIGHLIGHTS_QUERY;
-    "lang-kotlin": "kotlin" => bundled::KOTLIN, bundled::KOTLIN_QUERY;
-    "lang-php": "php" => bundled::PHP, bundled::PHP_QUERY;
-    "lang-markdown": "markdown" => tree_sitter_md::LANGUAGE, tree_sitter_md::HIGHLIGHT_QUERY_BLOCK;
-    "lang-markdown": "markdown_inline" => tree_sitter_md::INLINE_LANGUAGE, tree_sitter_md::HIGHLIGHT_QUERY_INLINE;
     "lang-css": "css" => tree_sitter_css::LANGUAGE, tree_sitter_css::HIGHLIGHTS_QUERY;
     "lang-html": "html" => tree_sitter_html::LANGUAGE, tree_sitter_html::HIGHLIGHTS_QUERY;
     "lang-bash": "shell" | "bash" from "bash" => tree_sitter_bash::LANGUAGE, tree_sitter_bash::HIGHLIGHT_QUERY;
-    "lang-batch": "batch" => tree_sitter_batch::LANGUAGE, tree_sitter_batch::HIGHLIGHTS_QUERY;
     "lang-fish": "fish" => tree_sitter_fish::language(), tree_sitter_fish::HIGHLIGHTS_QUERY;
-    "lang-fluent": "fluent" => tree_sitter_fluent::LANGUAGE, tree_sitter_fluent::HIGHLIGHTS_QUERY;
     "lang-powershell": "powershell" => tree_sitter_powershell::LANGUAGE, tree_sitter_powershell::HIGHLIGHTS_QUERY;
-    "lang-yaml": "yaml" => tree_sitter_yaml::LANGUAGE, tree_sitter_yaml::HIGHLIGHTS_QUERY;
     "lang-swift": "swift" => tree_sitter_swift::LANGUAGE, tree_sitter_swift::HIGHLIGHTS_QUERY;
-    "lang-solidity": "solidity" => tree_sitter_solidity::LANGUAGE, SOLIDITY_HIGHLIGHT_QUERY.as_str();
-    "lang-sql": "sql" => bundled::SQL, bundled::SQL_QUERY;
-    "lang-xml": "xml" => tree_sitter_xml::LANGUAGE_XML, tree_sitter_xml::XML_HIGHLIGHT_QUERY;
     "lang-zig": "zig" => tree_sitter_zig::LANGUAGE, tree_sitter_zig::HIGHLIGHTS_QUERY;
     "lang-nix": "nix" => tree_sitter_nix::LANGUAGE, tree_sitter_nix::HIGHLIGHTS_QUERY;
-    "lang-make": "make" => tree_sitter_make::LANGUAGE, tree_sitter_make::HIGHLIGHTS_QUERY;
-    "lang-cmake": "cmake" => tree_sitter_cmake::LANGUAGE, tree_sitter_cmake::HIGHLIGHTS_QUERY;
-    "lang-ini": "ini" => tree_sitter_ini::LANGUAGE, tree_sitter_ini::HIGHLIGHTS_QUERY;
     "lang-lua": "lua" => tree_sitter_lua::LANGUAGE, tree_sitter_lua::HIGHLIGHTS_QUERY;
-    "lang-dart": "dart" => bundled::DART, bundled::DART_QUERY;
-    "lang-dockerfile": "dockerfile" from "containerfile" => bundled::DOCKERFILE, bundled::DOCKERFILE_QUERY;
-    "lang-hcl": "hcl" => bundled::HCL, bundled::HCL_QUERY;
-    "lang-just": "just" => bundled::JUST, bundled::JUST_QUERY;
-    "lang-proto": "proto" => bundled::PROTO, bundled::PROTO_QUERY;
-    "lang-r": "r" => bundled::R, bundled::R_QUERY;
-    "lang-scala": "scala" => bundled::SCALA, bundled::SCALA_QUERY;
 }
 
 /// The extension decides; a file it does not place is read by its shebang.
@@ -420,6 +346,7 @@ fn language_for_path(path: &str) -> &'static str {
     let basename = path.rsplit('/').next().unwrap_or(path);
     match basename {
         "Makefile" | "makefile" | "GNUmakefile" | "Makefile.am" => return "make",
+        "Jenkinsfile" => return "groovy",
         "CMakeLists.txt" => return "cmake",
         "Gemfile" | "Rakefile" | "Podfile" | "Fastfile" | "Appfile" | "Matchfile" | "Brewfile"
         | "Vagrantfile" | "Guardfile" | "Dangerfile" => return "ruby",
@@ -474,7 +401,13 @@ fn language_for_path(path: &str) -> &'static str {
         "fish" => "fish",
         "ftl" => "fluent",
         "html" | "htm" | "vue" | "svelte" => "html",
-        "css" | "scss" | "pcss" | "postcss" => "css",
+        "hcl" | "tf" | "tfvars" | "tofu" => "hcl",
+        "scala" | "sc" | "sbt" => "scala",
+        "graphql" | "gql" => "graphql",
+        "scss" | "sass" | "less" => "scss",
+        "groovy" | "gradle" => "groovy",
+        "tex" | "latex" | "sty" | "cls" => "latex",
+        "css" | "pcss" | "postcss" => "css",
         "json" | "jsonc" | "jsonl" | "ndjson" | "geojson" | "webmanifest" | "xcstrings"
         | "tfstate" | "code-workspace" => "json",
         "php" | "phtml" => "php",
@@ -501,11 +434,9 @@ fn language_for_path(path: &str) -> &'static str {
         "mk" | "mak" => "make",
         "dart" => "dart",
         "dockerfile" | "containerfile" => "dockerfile",
-        "hcl" | "tf" | "tfvars" | "tofu" => "hcl",
         "just" | "justfile" => "just",
         "proto" => "proto",
         "r" => "r",
-        "scala" | "sc" | "sbt" => "scala",
         _ => "plaintext",
     }
 }

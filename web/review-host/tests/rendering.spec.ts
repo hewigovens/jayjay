@@ -2,10 +2,10 @@ import { expect, test } from "@playwright/test";
 import { bundle, ready } from "./support";
 
 test("reviews a file without syntax when its grammar cannot load", async ({ page }) => {
-  await page.route("**/assets/json-*.wasm", (route) => route.abort("failed"));
+  await page.route("**/assets/typescript-*.wasm", (route) => route.abort("failed"));
   await page.goto("/");
   await ready(page);
-  await page.getByRole("button", { name: "config/settings.json", exact: true }).click();
+  await page.getByRole("button", { name: "src/web/session.ts", exact: true }).click();
   await ready(page);
   await expect(page.locator(".jj-review-detail .jj-notice")).toContainText(
     "Syntax highlighting is unavailable",
@@ -13,7 +13,7 @@ test("reviews a file without syntax when its grammar cannot load", async ({ page
   await page.getByRole("checkbox", { name: "Mark reviewed", exact: true }).click();
   await ready(page);
   await expect(
-    page.getByRole("checkbox", { name: "Mark reviewed: config/settings.json", exact: true }),
+    page.getByRole("checkbox", { name: "Mark reviewed: src/web/session.ts", exact: true }),
   ).toBeChecked();
 });
 

@@ -54,18 +54,22 @@ jj-diff = { version = "0.1", default-features = false, features = ["lang-rust", 
 | `lang-c` | `.c`, `.h` |
 | `lang-cpp` | `.cpp`, `.cc`, `.cxx`, `.hpp` |
 | `lang-csharp` | `.cs` |
-| `lang-css` | `.css`, `.scss` |
+| `lang-css` | `.css` |
 | `lang-dart` | `.dart` |
 | `lang-dockerfile` | `Dockerfile`, `Dockerfile.*`, `Containerfile`, `.dockerfile`, `.containerfile` |
 | `lang-fish` | `.fish` |
 | `lang-fluent` | `.ftl` |
 | `lang-go` | `.go` |
+| `lang-graphql` | `.gql`, `.graphql` |
+| `lang-groovy` | `.gradle`, `.groovy`, `Jenkinsfile` |
+| `lang-hcl` | `.hcl`, `.tf`, `.tfvars`, `.tofu` |
 | `lang-html` | `.html`, `.htm` |
 | `lang-java` | `.java` |
 | `lang-javascript` | `.js`, `.cjs`, `.mjs`, `.jsx` |
 | `lang-json` | `.json` |
 | `lang-just` | `justfile`, `.justfile`, `.just` |
 | `lang-kotlin` | `.kt`, `.kts` |
+| `lang-latex` | `.tex`, `.latex`, `.sty`, `.cls` |
 | `lang-make` | `Makefile`, `.mk` |
 | `lang-markdown` | `.md`, `.markdown` |
 | `lang-nix` | `.nix` |
@@ -75,6 +79,8 @@ jj-diff = { version = "0.1", default-features = false, features = ["lang-rust", 
 | `lang-r` | `.R`, `.r` |
 | `lang-ruby` | `.rb` |
 | `lang-rust` | `.rs` |
+| `lang-scala` | `.scala`, `.sc`, `.sbt` |
+| `lang-scss` | `.scss`, `.sass`, `.less` |
 | `lang-solidity` | `.sol` |
 | `lang-sql` | `.sql` |
 | `lang-swift` | `.swift` |
@@ -84,7 +90,7 @@ jj-diff = { version = "0.1", default-features = false, features = ["lang-rust", 
 | `lang-yaml` | `.yaml`, `.yml` |
 | `lang-zig` | `.zig` |
 
-On native targets, `lang-csharp`, `lang-dart`, `lang-dockerfile`, `lang-just`, `lang-kotlin`, `lang-php`, `lang-proto`, `lang-r`, `lang-ruby`, and `lang-sql` load gzipped WebAssembly builds of their grammars into wasmtime's Pulley interpreter instead of linking them, so each costs a few hundred kilobytes at most; building them needs `cmake` on the host. The web review engine loads each language’s grammar on demand, including Dart, Dockerfile, Just, Protobuf, and R.
+Lexical languages compile directly into the native and web engines. Structural matching uses Tree-sitter grammars, which link into the native engine and load on demand in the web engine.
 
 ## License
 

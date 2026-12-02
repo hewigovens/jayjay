@@ -1,9 +1,11 @@
+#![forbid(unsafe_code)]
+
+mod lexical;
+
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::{ControlFlow, Range};
 
 use tree_sitter::{Language, Node, ParseOptions, Parser};
-
-use crate::syntax::with_wasm_store;
 
 const MAX_ATOMS: usize = 16_000;
 const ROOT: u16 = u16::MAX;
@@ -30,12 +32,24 @@ struct Frame {
 }
 
 impl<'a> SyntaxTree<'a> {
+    pub(super) fn parse_lexical(
+        text: &'a str,
+        language: &str,
+        check: &dyn Fn() -> Option<()>,
+    ) -> Option<Self> {
+        check()?;
+        let atoms = lexical::tokenize(text, language, check)?;
+        let subtrees = lexical::subtrees(text, language, &atoms, check)?;
+        Some(Self { atoms, subtrees })
+    }
+
     pub(super) fn parse(
         text: &'a str,
         language: &Language,
         check: &dyn Fn() -> Option<()>,
     ) -> Option<Self> {
-        let tree = with_wasm_store(&mut Parser::new(), language, |parser| {
+        let tree = {
+            let mut parser = Parser::new();
             parser.set_language(language).ok()?;
             let mut progress = |_: &tree_sitter::ParseState| {
                 check().map_or(ControlFlow::Break(()), ControlFlow::Continue)
@@ -45,7 +59,7 @@ impl<'a> SyntaxTree<'a> {
                 None,
                 Some(ParseOptions::new().progress_callback(&mut progress)),
             )
-        });
+        };
         check()?;
         let tree = tree.filter(|tree| !tree.root_node().has_error())?;
         let mut syntax = Self {
