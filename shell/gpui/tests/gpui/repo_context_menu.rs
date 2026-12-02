@@ -3,6 +3,7 @@ use gpui::{
     Entity, Focusable, KeyDownEvent, Keystroke, Modifiers, MouseButton, TestAppContext,
     VisualTestContext, px,
 };
+use jayjay_core::Repo;
 use jayjay_gpui::app::config;
 use jayjay_gpui::repo::RepoWindow;
 use jj_test::{LinearFixture, run_jj_in};
@@ -131,8 +132,10 @@ fn an_open_menu_does_not_intercept_another_windows_typing(cx: &mut TestAppContex
 #[gpui::test]
 fn keyboard_menu_reveals_a_selected_change_scrolled_out_of_view(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
+    let repo = Repo::open(&fixture.path).expect("open repo");
     for n in 0..30 {
-        run_jj_in(&fixture.path, &["new", "-m", &format!("filler {n}")]);
+        repo.new_change("@", &format!("filler {n}"))
+            .expect("new change");
     }
     let (view, cx) = open_focused(&fixture, cx);
     let row_selector = selector(format!("dag-change-{}", selected_commit_id(&view, cx)));

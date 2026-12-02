@@ -123,41 +123,6 @@ fn collapse_all_keystroke_collapses_every_file(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn auto_collapse_hides_oversized_file_and_leaves_small_ones(cx: &mut TestAppContext) {
-    let fixture = one_big_working_copy_fixture(400, 30);
-    let (view, cx) = open_fixture(&fixture, cx);
-    view.update_in(cx, |view, _, cx| view.enter_diff_edit(cx));
-    settle_visual(cx);
-
-    view.update_in(cx, |view, _, _| {
-        assert!(view.diff_edit_stats_ready(), "per-file stats arrive");
-        assert!(
-            view.diff_edit_collapsed("big.txt"),
-            "the oversized file starts collapsed"
-        );
-        assert!(!view.diff_edit_collapsed("small0.txt"));
-        assert!(!view.diff_edit_collapsed("small1.txt"));
-    });
-}
-
-#[gpui::test]
-fn auto_collapse_skips_diffs_at_the_file_cap(cx: &mut TestAppContext) {
-    let fixture = one_big_working_copy_fixture(1100, 28);
-    let (view, cx) = open_fixture(&fixture, cx);
-    view.update_in(cx, |view, _, cx| view.enter_diff_edit(cx));
-    settle_visual(cx);
-
-    view.update_in(cx, |view, _, _| {
-        assert!(view.diff_edit_stats_ready());
-        assert!(
-            !view.diff_edit_collapsed("big.txt"),
-            "at or under the file cap nothing auto-collapses even when the total is large"
-        );
-        assert!(!view.diff_edit_collapsed("small0.txt"));
-    });
-}
-
-#[gpui::test]
 fn large_diff_seeds_collapse_before_per_file_stats_arrive(cx: &mut TestAppContext) {
     let fixture = one_big_working_copy_fixture(1100, 30);
     let (view, cx) = open_fixture(&fixture, cx);

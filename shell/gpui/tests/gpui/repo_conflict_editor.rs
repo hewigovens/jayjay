@@ -4,38 +4,7 @@ use std::path::Path;
 use crate::harness::{open_repo, scroll_wheel, scrollable_merge_side, settle_visual};
 use gpui::{Modifiers, TestAppContext, px};
 use jayjay_core::{MergePane, Repo};
-use jj_test::{init_jj_repo, run_git, run_jj_in};
-
-fn conflicted_repo() -> tempfile::TempDir {
-    let temp_dir = init_jj_repo();
-    let path = temp_dir.path().join("repo");
-
-    fs::write(
-        path.join("greeting.rs"),
-        "fn greeting(name: &str) -> String {\n    format!(\"Hello, {name}\")\n}\n",
-    )
-    .expect("write base");
-    run_jj_in(&path, &["describe", "-m", "base"]);
-    run_jj_in(&path, &["new", "@"]);
-    fs::write(
-        path.join("greeting.rs"),
-        "fn greeting(name: &str) -> String {\n    format!(\"Welcome from left, {name}\")\n}\n",
-    )
-    .expect("write left");
-    run_jj_in(&path, &["describe", "-m", "left"]);
-    run_jj_in(&path, &["bookmark", "create", "left", "-r", "@"]);
-    run_jj_in(&path, &["new", "@-"]);
-    fs::write(
-        path.join("greeting.rs"),
-        "fn greeting(name: &str) -> String {\n    format!(\"Welcome from right, {name}\")\n}\n",
-    )
-    .expect("write right");
-    run_jj_in(&path, &["describe", "-m", "right"]);
-    run_jj_in(&path, &["new", "left", "@"]);
-    without_user_merge_editor(&path);
-
-    temp_dir
-}
+use jj_test::{conflicted_repo, init_jj_repo, run_git, run_jj_in};
 
 fn scrollable_conflicted_repo() -> tempfile::TempDir {
     let temp_dir = init_jj_repo();

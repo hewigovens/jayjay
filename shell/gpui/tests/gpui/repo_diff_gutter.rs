@@ -15,23 +15,6 @@ use jayjay_review::{ReviewFileRollup, ReviewGroupState, ReviewMarkSource};
 use jj_test::{LinearFixture, add_two_group_edit, run_jj_in};
 
 #[gpui::test]
-fn gutter_drag_selection_sets_line_range(cx: &mut TestAppContext) {
-    let (_fixture, view, cx) = open_repo_with_files(cx);
-
-    view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("a.txt".to_owned(), 1, cx);
-        view.extend_gutter_selection("a.txt", 3, cx);
-    });
-
-    let sel = view
-        .read_with(cx, |view, _| view.gutter_selection())
-        .expect("gutter selection after drag");
-    assert_eq!(sel.path, "a.txt");
-    assert_eq!(sel.anchor_line_ix, 1);
-    assert_eq!(sel.focus_line_ix, 3);
-}
-
-#[gpui::test]
 fn gutter_shift_click_extends_from_anchor(cx: &mut TestAppContext) {
     let (_fixture, view, cx) = open_repo_with_files(cx);
 

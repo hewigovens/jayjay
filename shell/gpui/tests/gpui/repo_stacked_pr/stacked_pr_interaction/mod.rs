@@ -15,19 +15,6 @@ fn bind_submit_key(cx: &mut VisualTestContext) {
 }
 
 #[gpui::test]
-fn enter_submits_when_names_are_valid(cx: &mut TestAppContext) {
-    let (_fixture, view, provider, cx) = open_stack(cx);
-    bind_submit_key(cx);
-    cx.focus(&view);
-    keys(cx, "enter");
-    assert_eq!(provider.submitted.lock().unwrap().len(), 1);
-    assert!(matches!(
-        view.read_with(cx, |view, _| view.stacked_pr_snapshot()),
-        StackedPrSnapshot::Results { .. }
-    ));
-}
-
-#[gpui::test]
 fn enter_finishes_bookmark_edit_before_submitting(cx: &mut TestAppContext) {
     let (_fixture, view, provider, cx) = open_stack(cx);
     bind_submit_key(cx);

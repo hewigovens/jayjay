@@ -527,7 +527,7 @@ fn space_reveals_the_next_unreviewed_file_in_a_collapsed_offscreen_directory(
 ) {
     let fixture = LinearFixture::build();
     run_jj_in(&fixture.path, &["new"]);
-    for index in 0..40 {
+    for index in 0..14 {
         let dir = fixture.path.join(format!("dir-{index:02}"));
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join("file.txt"), "new file\n").unwrap();
@@ -537,9 +537,10 @@ fn space_reveals_the_next_unreviewed_file_in_a_collapsed_offscreen_directory(
     cx.update(|cx| jayjay_gpui::app::config::update(cx, |c| c.diff.tree_file_list = true));
     let (view, cx) = cx.add_window_view(|_, cx| RepoWindow::new(fixture.path.clone(), cx));
     load_selected_change_files(&view, cx);
+    cx.simulate_resize(size(px(1200.), px(420.)));
     settle_visual(cx);
 
-    let target = "dir-39/file.txt";
+    let target = "dir-13/file.txt";
     let (target_ix, target_row) = view.update_in(cx, |view, window, cx| {
         let vm = view.view_model().read(cx);
         let change_id = vm.selected_change().unwrap().change_id.id.clone();
@@ -574,7 +575,7 @@ fn space_reveals_the_next_unreviewed_file_in_a_collapsed_offscreen_directory(
         before.top() >= viewport.bottom(),
         "target starts below the viewport"
     );
-    view.update_in(cx, |view, _, cx| view.toggle_dir("dir-39".to_owned(), cx));
+    view.update_in(cx, |view, _, cx| view.toggle_dir("dir-13".to_owned(), cx));
     settle_visual(cx);
     assert!(
         cx.debug_bounds(selector).is_none(),

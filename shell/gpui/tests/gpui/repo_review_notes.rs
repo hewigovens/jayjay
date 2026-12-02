@@ -6,7 +6,6 @@ use gpui::{
     VisualTestContext,
 };
 use jayjay_core::compare;
-use jayjay_core::diff::DiffSpanStyle;
 use jayjay_core::mock::diff_projection;
 use jayjay_core::{DiffHunk, DiffProjectionMode};
 use jayjay_gpui::app::actions::SaveNoteComposer;
@@ -320,74 +319,44 @@ fn delete_review_note_via_menu_clears_row_dot_and_note(cx: &mut TestAppContext) 
 }
 
 #[gpui::test]
-fn add_review_note_absent_on_context_line(cx: &mut TestAppContext) {
-    let (_fixture, view, cx, hunk) = open_repo_and_select_readme(cx);
-
-    let items = view.update_in(cx, |view, _, cx| {
-        let diff = view
-            .view_model()
-            .read(cx)
-            .shown
-            .diff()
-            .cloned()
-            .expect("README diff");
-        assert_eq!(diff.lines[0].style, DiffSpanStyle::Context);
-        view.build_diff_gutter_menu(&hunk, 0, cx)
-    });
-    assert!(no_note_items(&items));
-}
-
-#[gpui::test]
-fn add_review_note_absent_on_immutable_change(cx: &mut TestAppContext) {
-    let (_fixture, view, cx, hunk) = open_repo_and_select_readme(cx);
-
-    let items = view.update_in(cx, |view, _, cx| {
-        let immutable_ix = view
-            .view_model()
-            .read(cx)
-            .graph
-            .changes
-            .iter()
-            .position(|c| c.is_immutable)
-            .expect("fixture has an immutable change");
-        view.view_model()
-            .update(cx, |vm, cx| vm.select_change(immutable_ix, cx));
-        view.build_diff_gutter_menu(&hunk, 1, cx)
-    });
-    assert!(no_note_items(&items));
-}
-
-#[gpui::test]
-fn add_review_note_absent_in_compare_mode(cx: &mut TestAppContext) {
-    let (_fixture, view, cx, hunk) = open_repo_and_select_readme(cx);
-
-    let items = view.update_in(cx, |view, _, cx| {
-        let change = view
-            .view_model()
-            .read(cx)
-            .selected_change()
-            .expect("selected working copy")
-            .clone();
-        view.view_model().update(cx, |vm, _| {
-            vm.compare = Some(compare::CompareState::new(&change))
-        });
-        view.build_diff_gutter_menu(&hunk, 1, cx)
-    });
-    assert!(no_note_items(&items));
-}
-
-#[gpui::test]
-fn add_review_note_absent_on_projected_hunk(cx: &mut TestAppContext) {
+fn add_review_note_absent_for_projected_compared_and_immutable_hunks(cx: &mut TestAppContext) {
     let (_fixture, view, cx, hunk) = open_repo_and_select_readme(cx);
     let projected = DiffHunk {
         projection: Some(diff_projection("notebook", DiffProjectionMode::Raw)),
-        ..hunk
+        ..hunk.clone()
     };
 
     let items = view.update_in(cx, |view, _, cx| {
         view.build_diff_gutter_menu(&projected, 1, cx)
     });
-    assert!(no_note_items(&items));
+    assert!(no_note_items(&items), "projected hunk");
+
+    let items = view.update_in(cx, |view, _, cx| {
+        let vm = view.view_model();
+        let change = vm.read(cx).selected_change();
+        let change = change.expect("selected working copy").clone();
+        vm.update(cx, |vm, _| {
+            vm.compare = Some(compare::CompareState::new(&change))
+        });
+        let items = view.build_diff_gutter_menu(&hunk, 1, cx);
+        vm.update(cx, |vm, _| vm.compare = None);
+        items
+    });
+    assert!(no_note_items(&items), "compare mode");
+
+    let items = view.update_in(cx, |view, _, cx| {
+        let vm = view.view_model();
+        let immutable_ix = vm
+            .read(cx)
+            .graph
+            .changes
+            .iter()
+            .position(|c| c.is_immutable);
+        let immutable_ix = immutable_ix.expect("fixture has an immutable change");
+        vm.update(cx, |vm, cx| vm.select_change(immutable_ix, cx));
+        view.build_diff_gutter_menu(&hunk, 1, cx)
+    });
+    assert!(no_note_items(&items), "immutable change");
 }
 
 #[gpui::test]

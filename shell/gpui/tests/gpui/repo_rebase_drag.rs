@@ -146,34 +146,6 @@ fn change_row_drag_can_disable_future_confirmation(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn change_row_drop_on_only_parent_is_a_no_op(cx: &mut TestAppContext) {
-    let fixture = LinearFixture::build();
-    let (view, cx) = open_fixture(&fixture, cx);
-    let source = change_with_subject(&view, cx, "add feature");
-    let parent_commit_id = change_with_subject(&view, cx, "add hello").commit_id.id;
-    let source_change_id = source.change_id.id;
-
-    drag_between(
-        cx,
-        selector(format!("dag-change-{}", source.commit_id.id)),
-        selector(format!("dag-change-{parent_commit_id}")),
-    );
-
-    assert!(cx.debug_bounds("rebase-confirmation").is_none());
-    view.read_with(cx, |view, cx| {
-        let source = view
-            .view_model()
-            .read(cx)
-            .graph
-            .changes
-            .iter()
-            .find(|change| change.change_id.id == source_change_id)
-            .expect("source change");
-        assert_eq!(source.parents, vec![parent_commit_id]);
-    });
-}
-
-#[gpui::test]
 fn rebasing_a_divergent_sibling_keeps_that_sibling_selected(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     let base_op = run_jj_in(

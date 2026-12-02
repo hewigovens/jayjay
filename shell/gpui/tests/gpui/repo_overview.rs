@@ -1,5 +1,6 @@
 use crate::harness::*;
 use gpui::{TestAppContext, VisualContext, VisualTestContext, px};
+use jayjay_core::Repo;
 use jayjay_gpui::app::actions::{OpenOverview, OpenOverviewFilter};
 use jayjay_gpui::windows::overview::OverviewView;
 use jj_test::{LinearFixture, run_jj_in};
@@ -168,14 +169,14 @@ fn tall_overview_lanes(
     ] {
         run_jj_in(&fixture.path, &["config", "set", "--repo", key, value]);
     }
-    run_jj_in(&fixture.path, &["new", "main", "-m", "spine 0"]);
+    let repo = Repo::open(&fixture.path).expect("open repo");
+    repo.new_change("main", "spine 0").expect("spine");
     for i in 1..=FORKS {
         let parent = format!("subject(\"spine {}\")", i - 1);
-        run_jj_in(&fixture.path, &["new", &parent, "-m", &format!("side {i}")]);
-        run_jj_in(
-            &fixture.path,
-            &["new", &parent, "-m", &format!("spine {i}")],
-        );
+        repo.new_change(&parent, &format!("side {i}"))
+            .expect("side");
+        repo.new_change(&parent, &format!("spine {i}"))
+            .expect("spine");
     }
     let (view, repo_cx) = open_fixture(&fixture, cx);
     let lanes: Vec<&'static str> = (1..=FORKS)

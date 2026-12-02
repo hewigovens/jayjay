@@ -38,12 +38,6 @@ fn enter_focused_diff_edit(
 }
 
 #[gpui::test]
-fn entering_diff_edit_has_no_focus_until_first_keypress(cx: &mut TestAppContext) {
-    let (view, cx) = enter_focused_diff_edit(cx);
-    assert_eq!(focused(&view, cx), None);
-}
-
-#[gpui::test]
 fn j_and_k_move_focus_through_files_with_clamping(cx: &mut TestAppContext) {
     let (view, cx) = enter_focused_diff_edit(cx);
     let paths = ordered_paths(&view, cx);

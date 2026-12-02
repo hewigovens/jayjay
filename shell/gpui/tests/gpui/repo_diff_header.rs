@@ -572,6 +572,8 @@ fn oversized_svg_previews_stay_inside_the_media_pane(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn raster_previews_fit_without_covering_the_header(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let mut previews = Vec::new();
     for (extension, format) in [
         ("png", image::ImageFormat::Png),
         ("jpg", image::ImageFormat::Jpeg),
@@ -596,29 +598,40 @@ fn raster_previews_fit_without_covering_the_header(cx: &mut TestAppContext) {
             };
             let mut bytes = std::io::Cursor::new(Vec::new());
             bitmap.write_to(&mut bytes, format).unwrap();
-            let (_fixture, _view, cx) = open_repo_with_selected_file_content(
-                cx,
-                &format!("preview.{extension}"),
-                bytes.into_inner(),
-            );
-            cx.simulate_resize(size(px(1200.), px(800.)));
-            settle_visual(cx);
-            cx.update(|window, cx| window.simulate_next_frame(cx));
-            settle_visual(cx);
-            let pane = cx.debug_bounds("image-preview-pane").expect("image pane");
-            let image = cx.debug_bounds("image-preview-image").expect("image");
-            assert!(
-                image.size.width > px(0.) && image.size.height > px(0.),
-                "{extension}: {image:?}"
-            );
-            assert!(
-                pane.contains(&image.origin) && pane.contains(&image.bottom_right()),
-                "{extension} {width}x{height}: {image:?} must fit {pane:?}"
-            );
-            assert!(image.size.width <= px(width as f32));
-            assert!(image.size.height <= px(height as f32));
-            assert!(image.origin.y >= cx.debug_bounds("diff-copy-path").unwrap().bottom());
+            let name = format!("preview-{width}x{height}.{extension}");
+            fs::write(fixture.path.join(&name), bytes.into_inner()).expect("write preview");
+            previews.push((name, width, height));
         }
+    }
+    run_jj_in(&fixture.path, &["st"]);
+
+    install_test_globals(cx);
+    let (view, cx) = cx.add_window_view(|_, cx| RepoWindow::new(fixture.path.clone(), cx));
+    let cx: &mut VisualTestContext = cx;
+    load_selected_change_files(&view, cx);
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    settle_visual(cx);
+
+    for (name, width, height) in previews {
+        select_file(&view, &name, cx);
+        cx.update(|window, cx| window.simulate_next_frame(cx));
+        settle_visual(cx);
+        let pane = cx.debug_bounds("image-preview-pane").expect("image pane");
+        let image = cx.debug_bounds("image-preview-image").expect("image");
+        assert!(
+            image.size.width > px(0.) && image.size.height > px(0.),
+            "{name}: {image:?}"
+        );
+        assert!(
+            pane.contains(&image.origin) && pane.contains(&image.bottom_right()),
+            "{name}: {image:?} must fit {pane:?}"
+        );
+        assert!(image.size.width <= px(width as f32), "{name}");
+        assert!(image.size.height <= px(height as f32), "{name}");
+        assert!(
+            image.origin.y >= cx.debug_bounds("diff-copy-path").unwrap().bottom(),
+            "{name}"
+        );
     }
 }
 

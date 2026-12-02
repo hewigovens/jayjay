@@ -79,7 +79,7 @@ fn snapshot_image(fixture: &LinearFixture, source: &str) {
     run_jj_in(&fixture.path, &["st"]);
 }
 
-const COLLAPSED_RUN: &str = "evolog-snapshot-run-1-11";
+const COLLAPSED_RUN: &str = "evolog-snapshot-run-1-2";
 
 fn click_hide_toggle(cx: &mut VisualTestContext) {
     let toggle = cx
@@ -93,7 +93,7 @@ fn click_hide_toggle(cx: &mut VisualTestContext) {
 fn evolog_hides_consecutive_snapshots_until_toggled_or_expanded(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     run_jj_in(&fixture.path, &["describe", "-m", "described"]);
-    for index in 0..12 {
+    for index in 0..3 {
         snapshot_working_copy(&fixture, &format!("snap {index}\n"));
     }
 

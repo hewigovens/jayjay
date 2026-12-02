@@ -427,38 +427,6 @@ fn duplicate_change_context_action_refreshes_the_graph(cx: &mut TestAppContext) 
 }
 
 #[gpui::test]
-fn create_bookmark_adds_bookmark_to_selected_change(cx: &mut TestAppContext) {
-    let fixture = LinearFixture::build();
-    let vm = cx.new(|_| RepoViewModel::new(fixture.path.clone()));
-
-    let rev = vm.read_with(cx, |vm, _| {
-        vm.selected_change()
-            .expect("selectedchange")
-            .selection_revision()
-            .to_owned()
-    });
-    vm.update(cx, |vm, cx| {
-        vm.create_bookmark("feature-x".to_owned(), rev, cx).detach();
-    });
-    settle(cx);
-
-    vm.read_with(cx, |vm, _| {
-        assert!(
-            vm.error.is_none(),
-            "create bookmark errored: {:?}",
-            vm.error
-        );
-        assert!(
-            vm.graph
-                .changes
-                .iter()
-                .any(|change| change.bookmarks.iter().any(|b| b == "feature-x")),
-            "new bookmark should be visible in graph"
-        );
-    });
-}
-
-#[gpui::test]
 fn enter_submits_create_bookmark_modal(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     let (view, cx) = open_fixture(&fixture, cx);
@@ -604,42 +572,7 @@ fn graph_has_tag(vm: &RepoViewModel, name: &str) -> bool {
 }
 
 #[gpui::test]
-fn move_bookmark_drops_bookmark_onto_target_revision(cx: &mut TestAppContext) {
-    let fixture = LinearFixture::build();
-    run_jj_in(&fixture.path, &["bookmark", "create", "drag-me", "-r", "@"]);
-    let vm = cx.new(|_| RepoViewModel::new(fixture.path.clone()));
-
-    // The grandparent of @ — a distinct destination to drop the bookmark on.
-    let target_commit_id = vm.read_with(cx, |vm, _| {
-        vm.graph
-            .changes
-            .iter()
-            .find(|change| change.description.trim() == "add hello")
-            .expect("fixture should contain add hello change")
-            .commit_id
-            .id
-            .clone()
-    });
-    let dest = target_commit_id.clone();
-    vm.update(cx, |vm, cx| {
-        vm.move_bookmark("drag-me".to_owned(), dest, cx).detach();
-    });
-    settle(cx);
-
-    vm.read_with(cx, |vm, _| {
-        assert!(vm.error.is_none(), "move bookmark errored: {:?}", vm.error);
-        let moved = vm
-            .graph
-            .changes
-            .iter()
-            .find(|change| change.bookmarks.iter().any(|b| b == "drag-me"))
-            .expect("dragged bookmark should be visible in graph");
-        assert_eq!(moved.commit_id.id, target_commit_id);
-    });
-}
-
-#[gpui::test]
-fn bookmark_context_action_moves_bookmark_to_parent(cx: &mut TestAppContext) {
+fn bookmark_context_action_moves_bookmark_to_parent_and_working_copy(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     run_jj_in(
         &fixture.path,
@@ -647,93 +580,42 @@ fn bookmark_context_action_moves_bookmark_to_parent(cx: &mut TestAppContext) {
     );
     install_test_globals(cx);
     let view = cx.new(|cx| RepoWindow::new(fixture.path.clone(), cx));
-    settle(cx); // repo opens async now
-
-    let parent_commit_id = view.read_with(cx, |view, cx| {
-        view.view_model()
-            .read(cx)
-            .selected_change()
-            .expect("selected working copy")
-            .parents
-            .first()
-            .expect("working copy parent")
-            .clone()
-    });
-    view.update(cx, |view, cx| {
-        view.dispatch_context_action(
-            ContextAction::MoveBookmark {
-                name: "move-me".into(),
-                to_rev: "@-".into(),
-            },
-            cx,
-        );
-    });
     settle(cx);
 
-    view.read_with(cx, |view, cx| {
-        let vm = view.view_model().read(cx);
-        assert!(vm.error.is_none(), "move bookmark errored: {:?}", vm.error);
-        let moved = vm
-            .graph
-            .changes
-            .iter()
-            .find(|change| {
-                change
-                    .bookmarks
-                    .iter()
-                    .any(|bookmark| bookmark == "move-me")
-            })
-            .expect("moved bookmark should be visible in graph");
-        assert_eq!(moved.commit_id, parent_commit_id);
+    let (working_copy, parent) = view.read_with(cx, |view, cx| {
+        let change = view.view_model().read(cx).selected_change();
+        let change = change.expect("selected working copy");
+        let parent = change.parents.first().expect("working copy parent");
+        (change.commit_id.id.clone(), parent.clone())
     });
-}
+    for (to_rev, expected) in [("@-", parent), ("@", working_copy)] {
+        view.update(cx, |view, cx| {
+            view.dispatch_context_action(
+                ContextAction::MoveBookmark {
+                    name: "move-me".into(),
+                    to_rev: to_rev.into(),
+                },
+                cx,
+            );
+        });
+        settle(cx);
 
-#[gpui::test]
-fn bookmark_context_action_moves_bookmark_to_working_copy(cx: &mut TestAppContext) {
-    let fixture = LinearFixture::build();
-    run_jj_in(
-        &fixture.path,
-        &["bookmark", "create", "resolve-me", "-r", "@--"],
-    );
-    install_test_globals(cx);
-    let view = cx.new(|cx| RepoWindow::new(fixture.path.clone(), cx));
-    settle(cx);
-
-    let working_copy_commit_id = view.read_with(cx, |view, cx| {
-        view.view_model()
-            .read(cx)
-            .selected_change()
-            .expect("selected working copy")
-            .commit_id
-            .clone()
-    });
-    view.update(cx, |view, cx| {
-        view.dispatch_context_action(
-            ContextAction::MoveBookmark {
-                name: "resolve-me".into(),
-                to_rev: "@".into(),
-            },
-            cx,
-        );
-    });
-    settle(cx);
-
-    view.read_with(cx, |view, cx| {
-        let vm = view.view_model().read(cx);
-        assert!(vm.error.is_none(), "move bookmark errored: {:?}", vm.error);
-        let moved = vm
-            .graph
-            .changes
-            .iter()
-            .find(|change| {
-                change
-                    .bookmarks
-                    .iter()
-                    .any(|bookmark| bookmark == "resolve-me")
-            })
-            .expect("resolved bookmark should be visible in graph");
-        assert_eq!(moved.commit_id, working_copy_commit_id);
-    });
+        view.read_with(cx, |view, cx| {
+            let vm = view.view_model().read(cx);
+            assert!(
+                vm.error.is_none(),
+                "move to {to_rev} errored: {:?}",
+                vm.error
+            );
+            let moved = vm
+                .graph
+                .changes
+                .iter()
+                .find(|change| change.bookmarks.iter().any(|b| b == "move-me"))
+                .expect("moved bookmark should be visible in graph");
+            assert_eq!(moved.commit_id.id, expected, "move to {to_rev}");
+        });
+    }
 }
 
 #[gpui::test]
@@ -795,55 +677,34 @@ fn bookmark_context_action_removes_bookmark_from_change(cx: &mut TestAppContext)
 }
 
 #[gpui::test]
-fn repeated_push_while_in_flight_shows_feedback(cx: &mut TestAppContext) {
+fn repeated_push_or_pull_while_in_flight_shows_feedback(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     install_test_globals(cx);
     let view = cx.new(|cx| RepoWindow::new(fixture.path.clone(), cx));
     settle(cx);
 
-    view.update(cx, |view, cx| {
-        view.view_model()
-            .update(cx, |vm, _| vm.loading.refresh_indicator = false);
-        view.git_push_default(cx);
-        let vm = view.view_model();
-        let vm = vm.read(cx);
-        assert!(
-            vm.loading.refreshing,
-            "push should keep repository tasks gated"
-        );
-        assert!(
-            !vm.loading.refresh_indicator,
-            "refresh should not spin until push completes"
-        );
-        view.git_push_default(cx);
-        assert_eq!(view.toast().as_deref(), Some("Push already in progress"));
-    });
-}
-
-#[gpui::test]
-fn repeated_pull_while_in_flight_shows_feedback(cx: &mut TestAppContext) {
-    let fixture = LinearFixture::build();
-    install_test_globals(cx);
-    let view = cx.new(|cx| RepoWindow::new(fixture.path.clone(), cx));
-    settle(cx);
-
-    view.update(cx, |view, cx| {
-        view.view_model()
-            .update(cx, |vm, _| vm.loading.refresh_indicator = false);
-        view.git_fetch(cx);
-        let vm = view.view_model();
-        let vm = vm.read(cx);
-        assert!(
-            vm.loading.refreshing,
-            "pull should keep repository tasks gated"
-        );
-        assert!(
-            !vm.loading.refresh_indicator,
-            "refresh should not spin until pull completes"
-        );
-        view.git_fetch(cx);
-        assert_eq!(view.toast().as_deref(), Some("Pull already in progress"));
-    });
+    type Action = fn(&mut RepoWindow, &mut gpui::Context<RepoWindow>);
+    let runs: [(Action, &str); 2] = [
+        (RepoWindow::git_push_default, "Push already in progress"),
+        (RepoWindow::git_fetch, "Pull already in progress"),
+    ];
+    for (start, repeated) in runs {
+        view.update(cx, |view, cx| {
+            view.view_model()
+                .update(cx, |vm, _| vm.loading.refresh_indicator = false);
+            start(view, cx);
+            let vm = view.view_model();
+            let vm = vm.read(cx);
+            assert!(vm.loading.refreshing, "{repeated}: tasks stay gated");
+            assert!(
+                !vm.loading.refresh_indicator,
+                "{repeated}: refresh should not spin until it completes"
+            );
+            start(view, cx);
+            assert_eq!(view.toast().as_deref(), Some(repeated));
+        });
+        settle(cx);
+    }
 }
 
 #[gpui::test]

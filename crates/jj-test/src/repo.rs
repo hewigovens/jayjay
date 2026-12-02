@@ -10,6 +10,7 @@ use crate::template::copy_of;
 use crate::{configure_test_user, init_colocated, run_git, run_jj_in};
 
 static TEMPLATE: OnceLock<TempDir> = OnceLock::new();
+static CONFLICT_TEMPLATE: OnceLock<TempDir> = OnceLock::new();
 
 pub fn current_op_id(repo_path: &Path) -> String {
     let output = run_jj_in(repo_path, &["op", "log", "--no-graph", "--limit", "1"]);
@@ -22,11 +23,40 @@ pub fn current_op_id(repo_path: &Path) -> String {
 }
 
 pub fn init_jj_repo() -> TempDir {
-    copy_of(&TEMPLATE, |repo_path| {
-        init_colocated(repo_path);
-        configure_test_user(repo_path);
-        fs::write(repo_path.join("hello.txt"), "hello from jayjay\n").expect("write initial file");
-        run_jj_in(repo_path, &["describe", "-m", "initial change"]);
+    copy_of(&TEMPLATE, build_initial_repo)
+}
+
+fn build_initial_repo(repo_path: &Path) {
+    init_colocated(repo_path);
+    configure_test_user(repo_path);
+    fs::write(repo_path.join("hello.txt"), "hello from jayjay\n").expect("write initial file");
+    run_jj_in(repo_path, &["describe", "-m", "initial change"]);
+}
+
+/// `@` merges the bookmarked `left` change with `right`, which conflict in `greeting.rs`; the repo config pins the builtin merge editor over the developer's own.
+pub fn conflicted_repo() -> TempDir {
+    copy_of(&CONFLICT_TEMPLATE, |path| {
+        build_initial_repo(path);
+        let greeting = |salutation: &str| {
+            let body = format!(
+                "fn greeting(name: &str) -> String {{\n    format!(\"{salutation}, {{name}}\")\n}}\n"
+            );
+            fs::write(path.join("greeting.rs"), body).expect("write greeting");
+        };
+        greeting("Hello");
+        run_jj_in(path, &["describe", "-m", "base"]);
+        run_jj_in(path, &["new", "@"]);
+        greeting("Welcome from left");
+        run_jj_in(path, &["describe", "-m", "left"]);
+        run_jj_in(path, &["bookmark", "create", "left", "-r", "@"]);
+        run_jj_in(path, &["new", "@-"]);
+        greeting("Welcome from right");
+        run_jj_in(path, &["describe", "-m", "right"]);
+        run_jj_in(path, &["new", "left", "@"]);
+        run_jj_in(
+            path,
+            &["config", "set", "--repo", "ui.merge-editor", ":builtin"],
+        );
     })
 }
 
