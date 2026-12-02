@@ -13,5 +13,8 @@
   },
   "devDependencies": {
     "oxfmt": "^0.76.0"
+  },
+  "overrides": {
+    "ws": "8.23.1"
   }
 }
