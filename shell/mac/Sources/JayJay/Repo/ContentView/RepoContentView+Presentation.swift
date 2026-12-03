@@ -21,6 +21,12 @@ extension RepoContentView {
                     LoadingStatus(label: Localized.Repo.openingRepositoryEllipsis)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(.background)
+                        .overlay(alignment: .leading) {
+                            if !settings.sidebarHidden {
+                                PaneSeparator(paneEdge: .trailing)
+                                    .padding(.leading, sidebarShownWidth)
+                            }
+                        }
                 case let .toast(toast):
                     RepoToastView(
                         toast: toast,
