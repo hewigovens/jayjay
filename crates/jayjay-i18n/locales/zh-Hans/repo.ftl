@@ -212,6 +212,7 @@ repo-push-already-in-progress = 推送已在进行中
 repo-push-canceled = 推送已取消
 repo-fetch-complete = 获取完成
 repo-fetch-failed = 获取失败
+repo-fetch-more-lines = …以及另外 { $count } 项
 repo-push-complete = 推送完成
 repo-push-failed = 推送失败
 repo-nothing-to-push = 没有需要推送的内容：没有书签领先于 { $remote }。

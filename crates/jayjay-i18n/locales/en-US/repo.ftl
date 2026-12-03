@@ -212,6 +212,7 @@ repo-push-already-in-progress = Push already in progress
 repo-push-canceled = Push canceled
 repo-fetch-complete = Fetch complete
 repo-fetch-failed = Fetch failed
+repo-fetch-more-lines = …and { $count } more
 repo-push-complete = Push complete
 repo-push-failed = Push failed
 repo-nothing-to-push = Nothing to push: no bookmark is ahead of { $remote }.

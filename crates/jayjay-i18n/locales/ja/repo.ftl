@@ -212,6 +212,7 @@ repo-push-already-in-progress = プッシュはすでに実行中です
 repo-push-canceled = プッシュをキャンセルしました
 repo-fetch-complete = フェッチが完了しました
 repo-fetch-failed = フェッチに失敗しました
+repo-fetch-more-lines = …ほか { $count } 件
 repo-push-complete = プッシュが完了しました
 repo-push-failed = プッシュに失敗しました
 repo-nothing-to-push = { $remote } より先行しているブックマークがないため、プッシュするものはありません。

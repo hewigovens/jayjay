@@ -129,12 +129,8 @@ impl Repo {
         if let Some(args) = configured_command(self.get_repo().settings(), SYNC_COMMAND) {
             let _enter = sync.enter();
             let args: Vec<&str> = args.iter().map(String::as_str).collect();
-            return Ok(FetchResult {
-                message: self.run_remote_command(&args, "sync failed", sync)?,
-                abandoned_changes: Vec::new(),
-                abandoned_bookmarks: Vec::new(),
-                suggest_abandon_bookmarks: Vec::new(),
-            });
+            let message = self.run_remote_command(&args, "sync failed", sync)?;
+            return fetch_result(message, Ok(Default::default()));
         }
         self.pull(sync, |repo| repo.git_fetch_raw("", ""), None)
     }
@@ -343,7 +339,7 @@ fn fetch_result(
     cleanup: JayResult<(Vec<String>, Vec<String>, Vec<String>)>,
 ) -> JayResult<FetchResult> {
     let mut result = FetchResult {
-        message,
+        message: summarize_fetch_output(message),
         abandoned_changes: Vec::new(),
         abandoned_bookmarks: Vec::new(),
         suggest_abandon_bookmarks: Vec::new(),
@@ -360,6 +356,34 @@ fn fetch_result(
             .push_str(&format!("\nPost-fetch cleanup failed: {error}")),
     }
     Ok(result)
+}
+
+const FETCH_BOOKMARK_LINES: usize = 8;
+
+/// A remote with hundreds of bookmarks reports every one, so keep a few, tracked first, and count the rest; other lines stay.
+fn summarize_fetch_output(output: String) -> String {
+    let is_report = |line: &&str| line.starts_with("bookmark: ");
+    let (untracked, mut reports): (Vec<_>, Vec<_>) = output
+        .lines()
+        .filter(is_report)
+        .partition(|line| line.ends_with(" untracked"));
+    reports.extend(untracked);
+    if reports.len() <= FETCH_BOOKMARK_LINES {
+        return output;
+    }
+    let hidden = (reports.len() - FETCH_BOOKMARK_LINES).to_string();
+    reports.truncate(FETCH_BOOKMARK_LINES);
+    let more = jayjay_i18n::repo::fetch_more_lines(&hidden);
+    reports.push(&more);
+    let mut lines = Vec::new();
+    for line in output.lines() {
+        if !is_report(&line) {
+            lines.push(line);
+        } else if !reports.is_empty() {
+            lines.append(&mut reports);
+        }
+    }
+    lines.join("\n")
 }
 
 fn exact_pattern(name: &str) -> String {
@@ -403,8 +427,33 @@ fn combine_output(stdout: &str, stderr: &str) -> String {
 mod tests {
     use jj_test::{init_jj_repo, run_git, run_jj_in};
 
+    use super::summarize_fetch_output;
     use crate::repo::Repo;
     use crate::types::JayError;
+
+    #[test]
+    fn a_long_fetch_report_lists_tracked_updates_and_counts_the_rest() {
+        let mut output = "Fetching from Git remotes: origin".to_owned();
+        for index in 0..20 {
+            output += &format!("\nbookmark: b{index:02}@origin [new] untracked");
+        }
+        output += "\nbookmark: main@origin [updated] tracked";
+        for index in 0..10 {
+            output += &format!("\nHint: line {index}");
+        }
+
+        let summary = summarize_fetch_output(output);
+
+        let lines: Vec<_> = summary.lines().collect();
+        assert_eq!(lines.len(), 20);
+        assert_eq!(lines[1], "bookmark: main@origin [updated] tracked");
+        assert_eq!(lines[2], "bookmark: b00@origin [new] untracked");
+        assert_eq!(lines[9], "…and 13 more");
+        assert_eq!(
+            lines[19], "Hint: line 9",
+            "lines that are not bookmark reports all stay"
+        );
+    }
 
     #[test]
     fn a_cleanup_failure_keeps_the_successful_fetch_result() {
