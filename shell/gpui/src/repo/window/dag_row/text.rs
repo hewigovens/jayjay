@@ -35,7 +35,7 @@ pub(crate) fn format_when(ts_millis: i64) -> String {
     let Ok(ts) = Timestamp::from_millisecond(ts_millis) else {
         return String::new();
     };
-    ts.to_zoned(TimeZone::system())
+    ts.to_zoned_datetime(TimeZone::system())
         .strftime("%Y-%m-%d %H:%M")
         .to_string()
 }

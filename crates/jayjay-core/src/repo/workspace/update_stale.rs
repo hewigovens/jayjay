@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use jj_lib::op_store::OpStoreError;
 use jj_lib::repo::{ReadonlyRepo, Repo as _};
-use jj_lib::working_copy::create_and_check_out_recovery_commit;
+use jj_lib::workspace::create_and_check_out_recovery_commit;
 
 use super::super::Repo;
 use super::super::support::{block_on, block_on_result, load_workspace_internal};

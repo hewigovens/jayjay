@@ -94,7 +94,7 @@ impl Log for LogFile {
         }
         let line = format!(
             "{} {:<5} {} {}\n",
-            jiff::Zoned::now().strftime("%Y-%m-%d %H:%M:%S%.3f"),
+            jiff::ZonedDateTime::now().strftime("%Y-%m-%d %H:%M:%S%.3f"),
             record.level(),
             record.target(),
             record.args()

@@ -6,7 +6,6 @@ use jayjay_core::dag::{DagLayout, SelectionGraph};
 use jayjay_core::{DEFAULT_REVSET, Repo};
 use jj_lib::config::StackedConfig;
 use jj_lib::default_backend_factories::default_backend_factories;
-use jj_lib::repo::RepoLoader;
 use jj_lib::settings::UserSettings;
 use jj_lib::workspace::{DefaultWorkspaceLoaderFactory, WorkspaceLoaderFactory as _};
 
@@ -94,12 +93,9 @@ fn assert_single_op_head(path: &Path) {
         .expect("load workspace");
     let settings = UserSettings::from_config_and_home_dir(StackedConfig::with_defaults(), None)
         .expect("settings");
-    let loader = RepoLoader::init_from_file_system(
-        &settings,
-        workspace.repo_path(),
-        &default_backend_factories(),
-    )
-    .expect("load repo");
+    let loader = default_backend_factories()
+        .load_repo(&settings, workspace.repo_path())
+        .expect("load repo");
     let heads = pollster::block_on(loader.op_heads_store().get_op_heads()).expect("op heads");
     assert!(
         heads.len() == 1,

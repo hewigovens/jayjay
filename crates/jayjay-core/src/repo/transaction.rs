@@ -81,10 +81,14 @@ impl Repo {
         message: &str,
         context: &str,
     ) -> JayResult<()> {
-        let write = repo_mut
-            .rewrite_commit(commit)
-            .set_description(message)
-            .write();
+        let write = async {
+            repo_mut
+                .rewrite_commit(commit)
+                .await
+                .set_description(message)
+                .write()
+                .await
+        };
         block_on_result(context, write)?;
         Ok(())
     }
@@ -96,7 +100,14 @@ impl Repo {
         tree: MergedTree,
         context: &str,
     ) -> JayResult<()> {
-        let write = repo_mut.rewrite_commit(commit).set_tree(tree).write();
+        let write = async {
+            repo_mut
+                .rewrite_commit(commit)
+                .await
+                .set_tree(tree)
+                .write()
+                .await
+        };
         block_on_result(context, write)?;
         Ok(())
     }

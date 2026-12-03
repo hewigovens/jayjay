@@ -9,8 +9,8 @@ use jj_lib::hex_util::encode_reverse_hex;
 use jj_lib::object_id::ObjectId;
 use jj_lib::op_store::OperationId;
 use jj_lib::op_walk;
-use jj_lib::repo::Repo as JjRepo;
-use jj_lib::repo::{ReadonlyRepo, StoreLoadError};
+use jj_lib::repo::{ReadonlyRepo, Repo as JjRepo};
+use jj_lib::store_factories::StoreLoadError;
 use jj_lib::workspace::{
     DefaultWorkspaceLoaderFactory, Workspace, WorkspaceLoadError, WorkspaceLoaderFactory as _,
 };

@@ -33,8 +33,7 @@ impl Repo {
         #[allow(clippy::borrowed_box)]
         let empty_extensions: &[&Box<dyn SymbolResolverExtension>] = &[];
         let resolver = SymbolResolver::new(repo.as_ref(), empty_extensions);
-        let domain = user_domain
-            .resolve_user_expression(repo.as_ref(), &resolver)
+        let domain = block_on(user_domain.resolve_user_expression(repo.as_ref(), &resolver))
             .map_err(|e| JayError::Internal {
                 message: format!("resolve annotate domain: {e}"),
             })?
@@ -102,7 +101,7 @@ fn format_timestamp(commit: &JjCommit) -> String {
     let Ok(ts) = Timestamp::from_millisecond(millis) else {
         return String::new();
     };
-    ts.to_zoned(TimeZone::system())
+    ts.to_zoned_datetime(TimeZone::system())
         .strftime("%Y-%m-%d %H:%M:%S")
         .to_string()
 }

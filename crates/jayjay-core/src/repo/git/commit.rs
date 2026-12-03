@@ -9,10 +9,14 @@ impl Repo {
         self.refresh_working_copy()?;
         self.with_resolved_commit_transaction("@", "commit", true, |repo, commit, repo_mut| {
             self.ensure_commit_mutable(repo, commit, "@")?;
-            let described = repo_mut
-                .rewrite_commit(commit)
-                .set_description(message)
-                .write();
+            let described = async {
+                repo_mut
+                    .rewrite_commit(commit)
+                    .await
+                    .set_description(message)
+                    .write()
+                    .await
+            };
             let described = block_on_result("commit", described)?;
             let new_commit = repo_mut
                 .new_commit(vec![described.id().clone()], described.tree())

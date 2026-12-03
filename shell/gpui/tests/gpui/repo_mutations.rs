@@ -518,6 +518,7 @@ fn tag_is_created_from_its_modal_and_deleted_from_its_chip_menu(cx: &mut TestApp
 fn hidden_tag_can_be_deleted_and_pushed_from_the_change_menu(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     let remote = fixture.add_bare_origin();
+    run_jj_in(&fixture.path, &["describe", "-m", "tagged"]);
     run_jj_in(
         &fixture.path,
         &["bookmark", "create", &"long-bookmark".repeat(12), "-r", "@"],

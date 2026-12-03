@@ -15,8 +15,8 @@ use jj_lib::repo::{ReadonlyRepo, Repo as _};
 use jj_lib::repo_path::RepoPathBuf;
 use jj_lib::settings::{HumanByteSize, UserSettings};
 use jj_lib::transaction::Transaction;
-use jj_lib::working_copy::{SnapshotOptions, WorkingCopyFreshness};
-use jj_lib::workspace::{LockedWorkspace, Workspace};
+use jj_lib::working_copy::SnapshotOptions;
+use jj_lib::workspace::{LockedWorkspace, WorkingCopyFreshness, Workspace};
 
 use super::Repo;
 use super::support::{block_on, block_on_result, load_workspace_internal};
@@ -318,13 +318,14 @@ impl Repo {
         }
         let new_tree = block_on_result(context, builder.write_tree())?;
         let mut tx = repo.start_transaction();
-        let new_commit = block_on_result(
-            context,
+        let new_commit = block_on_result(context, async {
             tx.repo_mut()
                 .rewrite_commit(&wc_commit)
+                .await
                 .set_tree(new_tree)
-                .write(),
-        )?;
+                .write()
+                .await
+        })?;
         block_on_result(context, locked_ws.locked_wc().reset(&new_commit))?;
         // A path the ignore rules do not actually cover comes straight back in this snapshot and is reported below.
         let snapshot_tree = self.snapshot_tree(&repo, &mut locked_ws, context)?;
@@ -336,13 +337,14 @@ impl Repo {
                 )));
             }
             // Concurrent edits landed in the validation snapshot; they stay in the change, since the snapshot already advanced the file monitor past them.
-            block_on_result(
-                context,
+            block_on_result(context, async {
                 tx.repo_mut()
                     .rewrite_commit(&new_commit)
+                    .await
                     .set_tree(snapshot_tree)
-                    .write(),
-            )?;
+                    .write()
+                    .await
+            })?;
         }
         block_on_result("rebase descendants", tx.repo_mut().rebase_descendants())?;
         self.sync_colocated_git(&mut tx)?;

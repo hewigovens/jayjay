@@ -1052,7 +1052,6 @@ fn bookmark_picker_deletes_a_bookmark_on_a_divergent_change(cx: &mut TestAppCont
             "bookmark",
             "set",
             "doomed",
-            "--allow-backwards",
             "-r",
             "subject(\"add hello (alt)\")",
         ],

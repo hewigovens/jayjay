@@ -97,15 +97,16 @@ impl Repo {
             .collect::<JayResult<Vec<_>>>()?;
         let tree = self.on_parents(&repo, &fetched, &parents)?;
         let mut tx = repo.start_transaction();
-        block_on_result(
-            "take Gerrit patch set",
+        block_on_result("take Gerrit patch set", async {
             tx.repo_mut()
                 .rewrite_commit(&local)
+                .await
                 .set_parents(parents)
                 .set_tree(tree)
                 .set_description(fetched.description())
-                .write(),
-        )?;
+                .write()
+                .await
+        })?;
         self.commit_transaction_rebase(tx, "update change from Gerrit")?;
         GerritUploadStore::load().record(
             &self.gerrit_repository_key(),

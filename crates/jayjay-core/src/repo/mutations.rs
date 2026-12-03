@@ -19,7 +19,7 @@ use jj_lib::rewrite::{
 use jj_lib::settings::UserSettings;
 
 use super::Repo;
-use super::support::block_on_result;
+use super::support::{block_on, block_on_result};
 use crate::types::*;
 
 impl Repo {
@@ -576,7 +576,7 @@ impl Repo {
         let legacy_bookmark_behavior = legacy_split_bookmark_behavior(repo.settings())?;
         let mut tx = repo.start_transaction();
         let first = {
-            let mut builder = tx.repo_mut().rewrite_commit(target).detach();
+            let mut builder = block_on(tx.repo_mut().rewrite_commit(target)).detach();
             builder.set_tree(selected_tree).set_description(message);
             block_on_result("write split commit", builder.write(tx.repo_mut()))?
         };
@@ -586,7 +586,7 @@ impl Repo {
             } else {
                 vec![first.id().clone()]
             };
-            let mut builder = tx.repo_mut().rewrite_commit(target).detach();
+            let mut builder = block_on(tx.repo_mut().rewrite_commit(target)).detach();
             builder.set_parents(parents).set_tree(remainder_tree);
             builder.clear_rewrite_source();
             builder.generate_new_change_id();

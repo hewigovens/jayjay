@@ -41,11 +41,12 @@ impl Repo {
         #[allow(clippy::borrowed_box)]
         let empty_extensions: &[&Box<dyn revset::SymbolResolverExtension>] = &[];
         let symbol_resolver = SymbolResolver::new(repo.as_ref(), empty_extensions);
-        let resolved = expression
-            .resolve_user_expression(repo.as_ref(), &symbol_resolver)
-            .map_err(|e| JayError::RevNotFound {
-                rev: format!("{rev}: {e}"),
-            })?;
+        let resolved = block_on(
+            expression.resolve_user_expression(repo.as_ref(), &symbol_resolver),
+        )
+        .map_err(|e| JayError::RevNotFound {
+            rev: format!("{rev}: {e}"),
+        })?;
 
         let revset = resolved.evaluate().map_err(|e| JayError::Internal {
             message: format!("revset eval: {e}"),

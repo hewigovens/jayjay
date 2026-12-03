@@ -28,7 +28,7 @@ impl Repo {
             aliases_map,
             local_variables: HashMap::new(),
             user_email,
-            current_time: jiff::Zoned::now(),
+            current_time: jiff::ZonedDateTime::now(),
             default_ignored_remote: Some(REMOTE_NAME_FOR_LOCAL_GIT_REPO),
             fileset_aliases_map,
             extensions: &extensions,

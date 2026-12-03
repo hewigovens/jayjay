@@ -532,14 +532,14 @@ fixture_picker() {
   copy_fixture simple picker
   (
     cd "$fixtures/picker"
-    jj workspace add --name feature "$fixtures/picker-feature"
+    jj workspace add -r @- --name feature "$fixtures/picker-feature"
   )
 }
 
 fixture_workspace_delete() {
   copy_fixture simple workspace-delete
   for name in first second third; do
-    jj -R "$fixtures/workspace-delete" workspace add --name "$name" "$fixtures/workspace-delete-$name"
+    jj -R "$fixtures/workspace-delete" workspace add -r @- --name "$name" "$fixtures/workspace-delete-$name"
   done
 }
 
@@ -547,8 +547,8 @@ fixture_workspace_switch() {
   copy_fixture simple workspace-switch
   (
     cd "$fixtures/workspace-switch"
-    jj workspace add --name first "$fixtures/workspace-switch-first"
-    jj workspace add --name broken "$fixtures/workspace-switch-broken"
+    jj workspace add -r @- --name first "$fixtures/workspace-switch-first"
+    jj workspace add -r @- --name broken "$fixtures/workspace-switch-broken"
   )
   # Preserve the recorded root so the broken checkout remains selectable.
   rm -rf "$fixtures/workspace-switch-broken/.jj"

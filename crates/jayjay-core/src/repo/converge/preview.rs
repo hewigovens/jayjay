@@ -54,7 +54,7 @@ impl Repo {
 }
 
 impl ConvergeAnalysis {
-    // Orchestration follows jj 0.47.1 cli/src/commands/converge.rs.
+    // Orchestration follows jj 0.48.0 cli/src/commands/converge.rs.
     pub fn new(
         handle: &Repo,
         repo: &Arc<ReadonlyRepo>,

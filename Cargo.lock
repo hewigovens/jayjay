@@ -2724,7 +2724,7 @@ dependencies = [
  "bstr",
  "gix-error",
  "itoa",
- "jiff",
+ "jiff 0.2.46",
 ]
 
 [[package]]
@@ -4348,11 +4348,11 @@ dependencies = [
 
 [[package]]
 name = "interim"
-version = "0.2.1"
+version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a9ce9099a85f468663d3225bf87e85d0548968441e1db12248b996b24f0f5b5a"
+checksum = "a49337120b4838faac82a256cf05db0efb679a1567453f1ddbc7d999c1c35ee6"
 dependencies = [
- "jiff",
+ "jiff 1.1.0",
  "logos",
 ]
 
@@ -4516,7 +4516,7 @@ dependencies = [
  "jayjay-network",
  "jayjay-primitives",
  "jayjay-review",
- "jiff",
+ "jiff 1.1.0",
  "jj-diff",
  "jj-lib",
  "jj-test",
@@ -4562,7 +4562,7 @@ dependencies = [
  "jayjay-markdown",
  "jayjay-network",
  "jayjay-review",
- "jiff",
+ "jiff 1.1.0",
  "jj-test",
  "libc",
  "log",
@@ -4679,9 +4679,25 @@ version = "0.2.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "175dc66334db3b9ab9985bf8b61cfed50dc16d20964bb47f9e479adcae984a7f"
 dependencies = [
- "jiff-core",
- "jiff-static",
- "jiff-tzdb-platform",
+ "jiff-core 0.1.8",
+ "jiff-static 0.2.46",
+ "jiff-tzdb-platform 0.1.3",
+ "log",
+ "portable-atomic",
+ "portable-atomic-util",
+ "serde_core",
+ "windows-link 0.2.1",
+]
+
+[[package]]
+name = "jiff"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92"
+dependencies = [
+ "jiff-core 1.1.0",
+ "jiff-static 1.1.0",
+ "jiff-tzdb-platform 1.0.0",
  "log",
  "portable-atomic",
  "portable-atomic-util",
@@ -4699,15 +4715,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "jiff-core"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0df46fc314b4f458aee614afcd8676ed6cb3637413aa359d47d2646cbc038b79"
+dependencies = [
+ "log",
+]
+
+[[package]]
 name = "jiff-static"
 version = "0.2.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c7b1af7547d47354bc438d797e3854601bde8f8d185780c5ba4ab27afa54f1ba"
 dependencies = [
- "jiff-core",
+ "jiff-core 0.1.8",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "jiff-static"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "27b729c549d3efb5855b3c80b0ee8ee1850d56330a127382fe2760965741c1f3"
+dependencies = [
+ "jiff-core 1.1.0",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.9",
 ]
 
 [[package]]
@@ -4717,19 +4754,52 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fa8377070c6bae868759445e5a77f66d84f0b72f3a054bfb00e6d038b8282da7"
 
 [[package]]
+name = "jiff-tzdb"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
+
+[[package]]
 name = "jiff-tzdb-platform"
 version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "875a5a69ac2bab1a891711cf5eccbec1ce0341ea805560dcd90b7a2e925132e8"
 dependencies = [
- "jiff-tzdb",
+ "jiff-tzdb 0.1.9",
+]
+
+[[package]]
+name = "jiff-tzdb-platform"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
+dependencies = [
+ "jiff-tzdb 1.0.0",
+]
+
+[[package]]
+name = "jj-config"
+version = "0.48.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1a4a2bc90486817696fc0b4d40a663a22fe73a5768694ea5daef19d3e5debae0"
+dependencies = [
+ "itertools 0.15.0",
+ "jj-core",
+ "jj-local-util",
+ "prost",
+ "rand 0.10.3",
+ "rand_chacha 0.10.0",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.21",
+ "toml_edit 0.25.17+spec-1.1.0",
 ]
 
 [[package]]
 name = "jj-core"
-version = "0.47.1"
+version = "0.48.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eba631c4b2a4cb0e7eca54e416eadfd1a61346eaaee96688e8fa6b1260facb57"
+checksum = "89c475d90634b7de9227bcf69e17f046f99b6baed9d310c6fbd8684656b64de1"
 dependencies = [
  "async-trait",
  "blake2",
@@ -4743,7 +4813,7 @@ dependencies = [
  "indexmap",
  "interim",
  "itertools 0.15.0",
- "jiff",
+ "jiff 1.1.0",
  "jj-core-proc-macros",
  "pollster 1.0.1",
  "ref-cast",
@@ -4756,9 +4826,9 @@ dependencies = [
 
 [[package]]
 name = "jj-core-proc-macros"
-version = "0.47.1"
+version = "0.48.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6ac4753be113180892863776c8420d8b53133009781a7891e142cde4933ae23c"
+checksum = "1396938ee3d0cec658de60aa55db186649c489f514e2643f582472632f300adf"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4767,9 +4837,9 @@ dependencies = [
 
 [[package]]
 name = "jj-default-index"
-version = "0.47.1"
+version = "0.48.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0477524efdd0f5a8959b3442129452309354360dadf3565e9482f592464e986d"
+checksum = "81f71b7cb0d4112850dcf5efd55ae2647769130b8bf5e64048370a904956a379"
 dependencies = [
  "async-trait",
  "blake2",
@@ -4845,9 +4915,9 @@ dependencies = [
 
 [[package]]
 name = "jj-dsl"
-version = "0.47.1"
+version = "0.48.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "45dd9b5fd81bcb594aafb87c89eec71d1405ce385143c943f29c6014922546c1"
+checksum = "45635e6be589181abd0d08f2a1aec61483a9795088882ab7a50690e1e0f790a4"
 dependencies = [
  "itertools 0.15.0",
  "jj-core",
@@ -4859,20 +4929,18 @@ dependencies = [
 
 [[package]]
 name = "jj-git-backend"
-version = "0.47.1"
+version = "0.48.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6144feaf22f59dd2c65333c34187a664634d545c216f0242c02a7cf688edd56"
+checksum = "56a355b5dfbfab78a30796410614ac2abcbfbce9f671c388b57006429fa2adc3"
 dependencies = [
  "async-trait",
  "blake2",
- "dunce",
  "futures 0.3.34",
  "gix",
  "itertools 0.15.0",
  "jj-core",
  "jj-local-util",
  "once_cell",
- "pollster 1.0.1",
  "prost",
  "smallvec",
  "tempfile",
@@ -4882,35 +4950,35 @@ dependencies = [
 
 [[package]]
 name = "jj-lib"
-version = "0.47.1"
+version = "0.48.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "55cf027ca97220abebfc8c87613f69126730535836a3e8f3968bdf64b3022f17"
+checksum = "aeefee32b0dde90e071bdd64f7712f903d2f2bb4c983aa4a562104969f9dc951"
 dependencies = [
  "async-trait",
  "blake2",
  "bstr",
  "digest 0.11.3",
- "dunce",
  "either",
  "futures 0.3.34",
  "gix",
- "gix-ignore",
  "globset",
  "indexmap",
  "itertools 0.15.0",
- "jiff",
+ "jiff 1.1.0",
+ "jj-config",
  "jj-core",
  "jj-default-index",
  "jj-dsl",
  "jj-git-backend",
  "jj-local-util",
+ "jj-local-working-copy",
+ "jj-simple-stores",
+ "jj-working-copy",
  "maplit",
  "memchr",
  "once_cell",
- "pollster 1.0.1",
  "prost",
  "rand 0.10.3",
- "rand_chacha 0.10.0",
  "rayon",
  "ref-cast",
  "regex",
@@ -4918,19 +4986,17 @@ dependencies = [
  "smallvec",
  "tempfile",
  "thiserror 2.0.21",
- "tokio",
- "toml_edit 0.25.17+spec-1.1.0",
  "tracing",
- "watchman_client",
 ]
 
 [[package]]
 name = "jj-local-util"
-version = "0.47.1"
+version = "0.48.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1d32a882ff2453e9becbbca1dee041d8162240aaf020e11994a4ab88643c2e9"
+checksum = "16b0ec8d6b5d26ba42f459cc6c81b2f9cd238f723872950574ae70cb400ac1ae"
 dependencies = [
  "blake2",
+ "dunce",
  "futures 0.3.34",
  "itertools 0.15.0",
  "jj-core",
@@ -4945,12 +5011,72 @@ dependencies = [
 ]
 
 [[package]]
+name = "jj-local-working-copy"
+version = "0.48.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "160a6020c59b438c3d506e9f7b5781ca3c2c61636829ede442fdfd0fa5204882"
+dependencies = [
+ "async-trait",
+ "bstr",
+ "either",
+ "futures 0.3.34",
+ "itertools 0.15.0",
+ "jj-config",
+ "jj-core",
+ "jj-local-util",
+ "jj-working-copy",
+ "once_cell",
+ "pollster 1.0.1",
+ "prost",
+ "rayon",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "watchman_client",
+]
+
+[[package]]
+name = "jj-simple-stores"
+version = "0.48.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ad0ee315323f97e0736c829dad9c509cb7c82c835c6279d2ba9f53331b2b6997"
+dependencies = [
+ "async-trait",
+ "blake2",
+ "futures 0.3.34",
+ "itertools 0.15.0",
+ "jj-core",
+ "jj-local-util",
+ "pollster 1.0.1",
+ "prost",
+ "smallvec",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
 name = "jj-test"
 version = "0.1.0"
 dependencies = [
  "jayjay-core",
  "plist",
  "tempfile",
+]
+
+[[package]]
+name = "jj-working-copy"
+version = "0.48.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3fb9556a3b3054a3c64ccadfc867d1df9f20e224421d08481d0066c8ea3f5c16"
+dependencies = [
+ "async-trait",
+ "gix-ignore",
+ "jj-config",
+ "jj-core",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

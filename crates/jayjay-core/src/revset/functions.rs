@@ -106,7 +106,7 @@ mod tests {
             aliases_map: &aliases,
             local_variables: HashMap::new(),
             user_email: "jayjay@example.com",
-            current_time: jiff::Zoned::now(),
+            current_time: jiff::ZonedDateTime::now(),
             default_ignored_remote: None,
             fileset_aliases_map: &filesets,
             extensions: &extensions,

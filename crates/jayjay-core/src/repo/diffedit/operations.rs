@@ -107,10 +107,14 @@ impl Repo {
                     &partitions,
                     TreeSide::Remaining,
                 )?;
-                let write = repo_mut
-                    .rewrite_commit(commit)
-                    .set_tree(remaining_tree)
-                    .write();
+                let write = async {
+                    repo_mut
+                        .rewrite_commit(commit)
+                        .await
+                        .set_tree(remaining_tree)
+                        .write()
+                        .await
+                };
                 block_on_result("rewrite source commit", write)?;
                 Ok(())
             },
@@ -225,13 +229,14 @@ impl Repo {
                     &partitions,
                     TreeSide::Remaining,
                 )?;
-                let rewritten_source = block_on_result(
-                    "rewrite source commit",
+                let rewritten_source = block_on_result("rewrite source commit", async {
                     repo_mut
                         .rewrite_commit(commit)
+                        .await
                         .set_tree(remaining_tree)
-                        .write(),
-                )?;
+                        .write()
+                        .await
+                })?;
                 let child_tree = self.apply_selection_to_tree(
                     &source_selection,
                     rewritten_source.tree(),
@@ -273,10 +278,14 @@ impl Repo {
                     &partitions,
                     TreeSide::Remaining,
                 )?;
-                let write = repo_mut
-                    .rewrite_commit(commit)
-                    .set_tree(remaining_tree)
-                    .write();
+                let write = async {
+                    repo_mut
+                        .rewrite_commit(commit)
+                        .await
+                        .set_tree(remaining_tree)
+                        .write()
+                        .await
+                };
                 block_on_result("rewrite source commit", write)?;
                 let parallel_description = self.diffedit_message(message, commit);
                 let write = repo_mut

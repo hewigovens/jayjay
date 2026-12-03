@@ -333,11 +333,11 @@ impl Repo {
         #[allow(clippy::borrowed_box)]
         let empty_extensions: &[&Box<dyn revset::SymbolResolverExtension>] = &[];
         let symbol_resolver = SymbolResolver::new(repo, empty_extensions);
-        expression
-            .resolve_user_expression(repo, &symbol_resolver)
-            .map_err(|e| JayError::Internal {
+        block_on(expression.resolve_user_expression(repo, &symbol_resolver)).map_err(|e| {
+            JayError::Internal {
                 message: format!("resolve revset: {e}"),
-            })
+            }
+        })
     }
 
     /// The symbols of `revset_str` resolved against `repo`, for jj-lib calls that take a revset rather than its commits.
