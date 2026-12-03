@@ -1,9 +1,12 @@
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
+use jj_lib::commit::Commit;
+use jj_lib::config::ConfigGetResultExt as _;
 use jj_lib::git::{GitSubprocessOptions, get_git_backend, unlink_worktree};
 use jj_lib::local_working_copy::LocalWorkingCopyFactory;
 use jj_lib::ref_name::{WorkspaceName, WorkspaceNameBuf};
-use jj_lib::repo::Repo as _;
+use jj_lib::repo::{ReadonlyRepo, Repo as _};
 use jj_lib::rewrite::merge_commit_trees;
 use jj_lib::workspace::Workspace;
 
@@ -14,7 +17,7 @@ use super::listing::existing_dir;
 use crate::types::*;
 
 impl Repo {
-    /// `jj workspace add`: a new checkout of this repo at `dest` whose working copy starts on `rev`, or on the current working copy's parents when `rev` is empty.
+    /// `jj workspace add`: a new checkout of this repo at `dest` whose working copy starts on `rev`, or on `revsets.workspace-add` when `rev` is empty.
     pub fn workspace_add(&self, dest: &str, name: &str, rev: &str) -> JayResult<String> {
         let _write = self.write_guard()?;
         if !name.is_empty() && !is_valid_workspace_name(name) {
@@ -40,7 +43,7 @@ impl Repo {
             )));
         }
         let parents = if rev.is_empty() {
-            block_on_result("load parents", self.working_copy_commit(&repo)?.parents())?
+            self.default_workspace_parents(&repo)?
         } else {
             vec![self.resolve_current_commit(&repo, rev)?]
         };
@@ -105,6 +108,23 @@ impl Repo {
         block_on_result(context, locked_ws.finish(new_repo.op_id().clone()))?;
         self.set_repo(new_repo);
         Ok(format!("Created workspace in \"{}\"", dest.display()))
+    }
+
+    /// jj's default is the closest immutable ancestors of `@`, so the workspaces share no mutable commit that one could rewrite under the other.
+    fn default_workspace_parents(&self, repo: &Arc<ReadonlyRepo>) -> JayResult<Vec<Commit>> {
+        let revset = repo
+            .settings()
+            .get_string("revsets.workspace-add")
+            .optional()
+            .map_err(JayError::internal)?
+            .unwrap_or_else(|| "heads(::@ & immutable())".to_owned());
+        let ids = self.revset_commits(repo, &revset)?;
+        if ids.is_empty() {
+            return Err(JayError::RevNotFound { rev: revset });
+        }
+        ids.iter()
+            .map(|id| repo.store().get_commit(id).map_err(JayError::internal))
+            .collect()
     }
 
     /// `expected_root` prevents a stale workspace row from forgetting a replacement with the same name.
