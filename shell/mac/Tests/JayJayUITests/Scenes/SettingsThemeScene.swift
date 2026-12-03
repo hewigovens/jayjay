@@ -9,6 +9,8 @@ final class SettingsThemeScene: SceneBase {
         [
             "-jayjay.autoExpandDescription", "NO",
             "-jayjay.hideReviewedFiles", "NO",
+            "-jayjay.sideBySideDiff", "NO",
+            "-jayjay.showAllFileDiffs", "NO",
             "-jayjay.appearanceMode", "dark",
             "-jayjay.tintWindowWithWallpaper", "NO"
         ]
