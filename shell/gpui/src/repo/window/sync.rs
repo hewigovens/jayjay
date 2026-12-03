@@ -228,10 +228,29 @@ impl RepoWindow {
     }
 
     pub(crate) fn show_repo_in_file_manager(&mut self, cx: &mut Context<Self>) {
-        let repo_path = self.vm.read(cx).repo_path.to_string();
-        if !crate::app::tools::show_in_file_manager(&repo_path, None) {
-            self.show_toast(jayjay_i18n::repo::repository_could_not_be_shown_in(), cx);
-        }
+        self.show_in_file_manager(None, cx);
+    }
+
+    pub(super) fn show_in_file_manager(
+        &mut self,
+        file: Option<gpui::SharedString>,
+        cx: &mut Context<Self>,
+    ) {
+        let failure = if file.is_some() {
+            jayjay_i18n::menu::file_could_not_be_shown_in
+        } else {
+            jayjay_i18n::repo::repository_could_not_be_shown_in
+        };
+        let task = crate::app::tools::show_in_file_manager(&self.vm.read(cx).repo_path, file, cx);
+        Self::spawn_update(
+            cx,
+            |_| task,
+            move |view, opened, cx| {
+                if !opened {
+                    view.show_toast(failure(), cx);
+                }
+            },
+        );
     }
 
     pub(crate) fn open_remote_repository(&mut self, cx: &mut Context<Self>) {

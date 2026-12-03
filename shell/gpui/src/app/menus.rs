@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use gpui::{App, Menu, MenuItem, PathPromptOptions};
+use gpui::{App, AppContext, Menu, MenuItem, PathPromptOptions};
 
 use super::actions::{
     ClearRecentRepositories, CloneRepository, FilterByRevset, NewWorkspace,
@@ -211,9 +211,10 @@ fn register_global_actions(cx: &mut App) {
     });
     cx.on_action(|_: &ReportIssue, cx| crate::app::links::open_url(cx, REPORT_ISSUE_URL));
     cx.on_action(|_: &SendFeedback, cx| crate::app::feedback::open(cx));
-    cx.on_action(|_: &RevealLogs, _| {
+    cx.on_action(|_: &RevealLogs, cx| {
         if let Some(path) = jayjay_core::LogFile::path() {
-            crate::platform::reveal_path(&path);
+            cx.background_spawn(async move { crate::platform::reveal_path(&path) })
+                .detach();
         }
     });
     cx.on_action(|_: &ZoomIn, cx| config::update(cx, |c| c.zoom(1.)));

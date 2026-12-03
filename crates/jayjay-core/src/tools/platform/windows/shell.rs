@@ -1,6 +1,6 @@
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::Foundation::{LocalFree, RPC_E_CHANGED_MODE};
@@ -88,8 +88,8 @@ pub(super) fn detached(task: impl FnOnce() -> bool + Send + 'static) -> bool {
 }
 
 pub fn open(target: impl AsRef<OsStr>) -> bool {
-    let target = simplified(target.as_ref());
-    detached(move || shell_execute(None, &target, None))
+    let target = dunce::simplified(Path::new(target.as_ref())).to_owned();
+    detached(move || shell_execute(None, target.as_os_str(), None))
 }
 
 pub(super) fn launch(program: impl AsRef<OsStr> + Send + 'static, arguments: String) -> bool {
@@ -124,19 +124,21 @@ fn shell_execute(verb: Option<&str>, target: &OsStr, arguments: Option<&str>) ->
     }
 }
 
-pub fn reveal(path: &Path) -> bool {
-    let path = simplified(path.as_os_str());
-    detached(move || {
-        if Path::new(&path).is_dir() {
-            shell_execute(None, &path, None)
-        } else {
-            select_in_folder(&path)
-        }
-    })
+// Explorer's shell parser requires native separators even when the filesystem accepts '/'.
+fn explorer_path(path: &Path) -> std::io::Result<PathBuf> {
+    std::path::absolute(dunce::simplified(path))
 }
 
-fn simplified(target: &OsStr) -> OsString {
-    dunce::simplified(Path::new(target)).as_os_str().to_owned()
+/// Run on a worker thread because shell calls can re-enter the UI message loop.
+pub fn reveal(path: &Path) -> bool {
+    let Ok(path) = explorer_path(path) else {
+        return false;
+    };
+    if path.is_dir() {
+        shell_execute(None, path.as_os_str(), None)
+    } else {
+        select_in_folder(path.as_os_str())
+    }
 }
 
 fn select_in_folder(path: &OsStr) -> bool {
@@ -155,5 +157,25 @@ fn select_in_folder(path: &OsStr) -> bool {
             CoTaskMemFree(item.cast());
         }
         opened
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::{explorer_path, reveal};
+
+    #[test]
+    fn nested_repo_paths_use_explorer_separators() {
+        let root = Path::new(r"C:\repo");
+        let target = explorer_path(&root.join("src/ui/file.rs")).unwrap();
+        assert_eq!(target.as_os_str(), r"C:\repo\src\ui\file.rs");
+    }
+
+    #[test]
+    fn reveal_reports_shell_failure_for_a_missing_nested_file() {
+        let folder = tempfile::tempdir().unwrap();
+        assert!(!reveal(&folder.path().join("missing/file.txt")));
     }
 }

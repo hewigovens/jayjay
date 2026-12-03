@@ -2,7 +2,7 @@
 //! out of `AppConfig` and forwards. Real launcher logic lives in core so
 //! both shells share it.
 
-use gpui::App;
+use gpui::{App, AppContext, SharedString, Task};
 use std::path::{Component, Path, PathBuf};
 
 use crate::app::config;
@@ -54,11 +54,21 @@ pub(crate) fn open_in_terminal(repo_path: &str, cx: &App) -> bool {
     jayjay_core::open_in_terminal(repo_path, None, &cfg(cx))
 }
 
-pub(crate) fn show_in_file_manager(repo_path: &str, file_path: Option<&str>) -> bool {
+pub(crate) fn show_in_file_manager(
+    repo_path: &str,
+    file_path: Option<SharedString>,
+    cx: &App,
+) -> Task<bool> {
     if RemoteLocation::from_path(repo_path).is_some() {
-        return false;
+        return Task::ready(false);
     }
-    reveal_path(&file_viewer_selection_path(repo_path, file_path))
+    let repo_path = repo_path.to_owned();
+    cx.background_spawn(async move {
+        reveal_path(&file_viewer_selection_path(
+            &repo_path,
+            file_path.as_deref(),
+        ))
+    })
 }
 
 fn cfg(cx: &App) -> jayjay_core::ToolsConfig {

@@ -92,7 +92,7 @@ impl OverviewView {
                 cx.defer(move |cx| open_repo_window(PathBuf::from(path), cx));
             }
             OverviewAction::RevealWorkspace(path) => {
-                crate::app::tools::show_in_file_manager(&path, None);
+                crate::app::tools::show_in_file_manager(&path, None, cx).detach();
             }
             OverviewAction::RebaseOntoTrunk(root) => {
                 if let Ok(task) = self.vm.update(cx, |vm, cx| {

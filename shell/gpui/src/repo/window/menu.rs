@@ -206,7 +206,7 @@ impl RepoWindow {
                 let repo_path = self.vm.read(cx).repo_path.to_string();
                 crate::app::tools::open_in_editor(&repo_path, path.as_ref(), line, cx);
             }
-            ContextAction::ShowInFileManager(path) => self.show_file_in_manager(path, cx),
+            ContextAction::ShowInFileManager(path) => self.show_in_file_manager(Some(path), cx),
             ContextAction::OpenWorkspaceAt(path) => self.open_workspace_at(path, cx),
             ContextAction::SetRepositoryPinned { path, pinned } => {
                 crate::app::repositories::set_pinned_keep_listed(
@@ -260,13 +260,6 @@ impl RepoWindow {
             });
         })
         .detach();
-    }
-
-    fn show_file_in_manager(&mut self, path: SharedString, cx: &mut Context<Self>) {
-        let repo_path = self.vm.read(cx).repo_path.to_string();
-        if !crate::app::tools::show_in_file_manager(&repo_path, Some(path.as_ref())) {
-            self.show_toast(jayjay_i18n::menu::file_could_not_be_shown_in(), cx);
-        }
     }
 
     fn track_bookmark(&mut self, name: String, remote: String, cx: &mut Context<Self>) {

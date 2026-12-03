@@ -407,7 +407,7 @@ pub(super) const ACTIONS: &[PaletteAction] = &[
             if let Some(view) = ctx.repo_window.clone() {
                 view.update(cx, |view, cx| view.show_repo_in_file_manager(cx));
             } else {
-                tools::show_in_file_manager(ctx.repo_path, None);
+                tools::show_in_file_manager(ctx.repo_path, None, cx).detach();
             }
         },
     },
