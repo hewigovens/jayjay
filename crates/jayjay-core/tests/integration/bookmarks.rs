@@ -160,6 +160,26 @@ fn a_push_with_no_bookmark_ahead_says_so_in_one_sentence() {
 }
 
 #[test]
+fn a_push_goes_through_when_jj_is_set_to_confirm_first() {
+    let (fixture, origin, repo) = pushed_main();
+    run_jj_in(
+        &fixture.path,
+        &[
+            "config",
+            "set",
+            "--repo",
+            "git.confirm-before-push",
+            "always",
+        ],
+    );
+    run_jj_in(&fixture.path, &["describe", "-m", "ahead of origin"]);
+    run_jj_in(&fixture.path, &["bookmark", "set", "main", "-r", "@"]);
+    repo.git_push("main", &repo.sync_token()).expect("push");
+    let head = repo.log("main").expect("log main")[0].commit_id.id.clone();
+    assert_eq!(git_stdout(origin.path(), &["rev-parse", "main"]), head);
+}
+
+#[test]
 fn a_push_jj_held_back_keeps_its_warning() {
     let (fixture, _origin, repo) = pushed_main();
     run_jj_in(

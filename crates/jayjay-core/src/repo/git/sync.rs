@@ -14,6 +14,9 @@ use crate::repo::tags::tag_remotes;
 use crate::repo::{Repo, SyncToken};
 use crate::types::*;
 
+/// The action that started the push is the confirmation; with no terminal jj answers its own prompt "no" and pushes nothing.
+const GIT_PUSH: [&str; 3] = ["git", "push", "--config=git.confirm-before-push=never"];
+
 impl Repo {
     /// Returns a message describing what happened (warnings, errors, or success).
     /// Tracks only an explicitly requested bookmark before pushing.
@@ -21,7 +24,7 @@ impl Repo {
         let _enter = sync.enter();
         let remote = self.default_remote();
         let pattern = exact_pattern(bookmark);
-        let mut args = vec!["git", "push"];
+        let mut args = GIT_PUSH.to_vec();
         if !bookmark.is_empty() {
             let _ = self.track_bookmark(bookmark, &remote);
             args.extend(["--bookmark", &pattern]);
@@ -36,17 +39,14 @@ impl Repo {
         let remotes = tag_remotes(self.get_repo().view(), RefName::new(tag));
         if remotes.is_empty() {
             let remote = self.default_remote();
-            return self.run_push(&["git", "push", "--tag", &pattern], tag, &remote, sync);
+            let args = [&GIT_PUSH[..], &["--tag", &pattern]].concat();
+            return self.run_push(&args, tag, &remote, sync);
         }
         let mut messages = Vec::new();
         for remote in &remotes {
             let arg = format!("--remote={remote}");
-            messages.push(self.run_push(
-                &["git", "push", &arg, "--tag", &pattern],
-                tag,
-                remote,
-                sync,
-            )?);
+            let args = [&GIT_PUSH[..], &[&arg, "--tag", &pattern]].concat();
+            messages.push(self.run_push(&args, tag, remote, sync)?);
         }
         Ok(messages.join("\n"))
     }
@@ -111,7 +111,7 @@ impl Repo {
         // `--bookmark` creates and tracks new remote bookmarks on its own; jj 0.42
         // has no `--allow-new` flag.
         let patterns: Vec<String> = bookmarks.iter().map(|name| exact_pattern(name)).collect();
-        let mut args = vec!["git", "push"];
+        let mut args = GIT_PUSH.to_vec();
         for pattern in &patterns {
             args.extend(["--bookmark", pattern]);
         }
