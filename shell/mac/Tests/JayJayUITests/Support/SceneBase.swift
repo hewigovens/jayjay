@@ -326,6 +326,17 @@ class SceneBase: XCTestCase {
 
     // MARK: - Key input
 
+    /// On a cold CI runner the click that follows the first paste is occasionally dropped, and the next keystrokes would land in the field focused before it.
+    func focus(_ input: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0 ..< 2 {
+            input.click()
+            if wait(for: NSPredicate(format: "hasKeyboardFocus == YES"), object: input, timeout: 2) {
+                return
+            }
+        }
+        XCTFail("\(input) did not take keyboard focus", file: file, line: line)
+    }
+
     /// Types via the pasteboard: XCUIElement.typeText is flaky against custom key handling.
     @nonobjc
     func paste(_ text: String) {

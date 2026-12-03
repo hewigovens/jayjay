@@ -9,10 +9,10 @@ final class DescriptionEditingScene: SceneBase {
         let app = try XCTUnwrap(app)
         let draftSummary = app.textFields[AID.CommitBox.summary]
         XCTAssertTrue(draftSummary.waitForExistence(timeout: 10))
-        draftSummary.click()
+        focus(draftSummary)
         paste("Keep WIP summary")
         let draftBody = app.textViews[AID.CommitBox.draft]
-        draftBody.click()
+        focus(draftBody)
         paste("Keep WIP body")
 
         selectEditable(in: app)

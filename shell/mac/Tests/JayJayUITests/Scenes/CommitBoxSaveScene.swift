@@ -78,9 +78,14 @@ final class CommitBoxSaveScene: SceneBase {
         let originalTopId = rows.element(boundBy: 0).identifier
         let summary = app.textFields[AID.CommitBox.summary]
         XCTAssertTrue(summary.waitForExistence(timeout: 5), "CommitBox summary field not found")
-        summary.click()
+        focus(summary)
         paste("described before committing")
-        app.buttons[AID.CommitBox.save].click()
+        let save = app.buttons[AID.CommitBox.save]
+        save.click()
+        // On a cold CI runner the click that follows the paste is occasionally dropped.
+        if !summary.waitForNonExistence(timeout: 5), save.exists {
+            save.click()
+        }
         XCTAssertTrue(summary.waitForNonExistence(timeout: 10), "The saved working copy still shows the sidebar commit box")
 
         rows.element(boundBy: 0).rightClick()
