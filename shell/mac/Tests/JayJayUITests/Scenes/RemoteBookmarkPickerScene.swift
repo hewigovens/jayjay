@@ -13,8 +13,18 @@ final class RemoteBookmarkPickerScene: SceneBase {
         let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bookmarks'")).firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         picker.click()
+        let remoteSection = app.buttons[AID.Picker.row("section-remote")]
+        XCTAssertTrue(remoteSection.waitForExistence(timeout: 5))
         let originRow = app.buttons[AID.Picker.row("remote-bookmark-10:other-workorigin")]
+        XCTAssertFalse(originRow.exists, "Remote-only bookmarks start collapsed")
+        remoteSection.click()
         XCTAssertTrue(originRow.waitForExistence(timeout: 5), "Browsing must leave this bookmark remote-only")
+        remoteSection.click()
+        XCTAssertTrue(originRow.waitForNonExistence(timeout: 5))
+        for _ in 0 ..< 8 where !originRow.exists {
+            keyStroke(.downArrow)
+        }
+        XCTAssertTrue(originRow.waitForExistence(timeout: 5), "Moving down past the last bookmark opens the section")
         originRow.click()
         XCTAssertTrue(rows.firstMatch.wait(for: \.isSelected, toEqual: false, timeout: 5), "A bookmark row did not select its change")
         XCTAssertEqual(bar.value as? String, defaultRevset, "Selecting a shown bookmark must not change the filter")

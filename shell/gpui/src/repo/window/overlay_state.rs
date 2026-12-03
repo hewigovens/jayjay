@@ -7,6 +7,7 @@ use crate::ui::context_menu::ContextMenuState;
 #[derive(Default)]
 pub(crate) struct OverlayState {
     pub(crate) bookmark_picker: Option<BookmarkPickerState>,
+    pub(crate) remote_bookmarks_expanded: bool,
     pub(crate) repo_switcher: Option<RepoSwitcherState>,
     pub(crate) revset_popup: Option<RevsetPopupState>,
     pub(crate) context_menu: Option<ContextMenuState>,

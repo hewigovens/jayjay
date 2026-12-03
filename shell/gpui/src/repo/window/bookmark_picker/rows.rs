@@ -4,18 +4,20 @@ use gpui::{
 };
 use jayjay_core::BookmarkInfo;
 
-use super::BookmarkPickerState;
 use super::entry::BookmarkPickerEntry;
 use crate::app::theme::{Theme, ui_size};
 use crate::repo::window::RepoWindow;
 use crate::repo::window::picker::{PickerSection, row, sections_by_best_match};
 use crate::ui::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::{self, glyph};
+use crate::ui::primitives::HelpTag;
 
 pub(super) fn bookmark_sections(
-    state: &BookmarkPickerState,
+    query: &str,
+    remote_expanded: bool,
     bookmarks: &[BookmarkInfo],
 ) -> Vec<PickerSection<BookmarkPickerEntry>> {
+    let browsing = query.trim().is_empty();
     let (mut tracked, mut local): (Vec<_>, Vec<_>) = bookmarks
         .iter()
         .filter(|bookmark| !bookmark.is_deleted && bookmark.has_local_target)
@@ -47,38 +49,40 @@ pub(super) fn bookmark_sections(
                 "bookmark-picker-tracked",
                 jayjay_i18n::repo::tracked(),
                 tracked,
+                false,
             ),
             (
                 "bookmark-picker-local",
                 jayjay_i18n::repo::local_only(),
                 local,
+                false,
             ),
             (
                 "bookmark-picker-remote",
                 jayjay_i18n::repo::remote_only(),
                 remote,
+                browsing,
             ),
         ]
         .into_iter()
-        .filter_map(|(id, title, rows)| {
-            PickerSection::filtered(
-                id,
-                Some(title.into()),
-                rows,
-                state.query.input.text(),
-                |entry| {
-                    let bookmark = &entry.bookmark;
-                    if entry.remote.is_some() {
-                        return entry.label();
-                    }
-                    format!(
-                        "{} {} {}",
-                        bookmark.name,
-                        bookmark.tracked_remotes.join(" "),
-                        bookmark.available_remotes.join(" ")
-                    )
-                },
-            )
+        .filter_map(|(id, title, rows, collapsible)| {
+            let section = PickerSection::filtered(id, Some(title.into()), rows, query, |entry| {
+                let bookmark = &entry.bookmark;
+                if entry.remote.is_some() {
+                    return entry.label();
+                }
+                format!(
+                    "{} {} {}",
+                    bookmark.name,
+                    bookmark.tracked_remotes.join(" "),
+                    bookmark.available_remotes.join(" ")
+                )
+            })?;
+            Some(if collapsible {
+                section.collapsible(remote_expanded, RepoWindow::toggle_remote_bookmarks)
+            } else {
+                section
+            })
         }),
     )
 }
@@ -105,6 +109,7 @@ pub(super) fn bookmark_row(
     let remote = entry.remote.clone();
     row(entry.id(), selected, height, t)
         .cursor_pointer()
+        .help(label.clone())
         .on_mouse_down(MouseButton::Left, move |_: &MouseDownEvent, _, cx| {
             cx.stop_propagation();
             if let Some(target) = &target {
@@ -206,8 +211,8 @@ mod tests {
     use jayjay_core::{BookmarkInfo, bookmark_filter_revset};
 
     use super::super::entry::BookmarkPickerEntry;
-    use super::{BookmarkPickerState, bookmark_sections};
-    use crate::repo::window::picker::{PickerQuery, PickerSection, picker_actions};
+    use super::bookmark_sections;
+    use crate::repo::window::picker::{PickerSection, picker_actions};
 
     fn picker_revsets(sections: &[PickerSection<BookmarkPickerEntry>]) -> Vec<(String, usize)> {
         picker_actions(sections)
@@ -226,12 +231,9 @@ mod tests {
 
     #[test]
     fn sections_keep_tracked_and_local_only_bookmarks_separate() {
-        let state = BookmarkPickerState {
-            query: PickerQuery::new(),
-        };
-
         let sections = bookmark_sections(
-            &state,
+            "",
+            false,
             &[bookmark("local", false), bookmark("tracked", true)],
         );
 
@@ -250,16 +252,16 @@ mod tests {
     }
 
     #[test]
-    fn remote_rows_browse_each_remote_and_filter_by_qualified_name() {
-        let mut state = BookmarkPickerState {
-            query: PickerQuery::new(),
-        };
+    fn collapsed_remote_rows_show_once_expanded_or_matched() {
         let mut remote = bookmark("odd&name", false);
         remote.has_local_target = false;
         remote.available_remotes = vec!["upstream".to_owned(), "origin".to_owned()];
         let bookmarks = [bookmark("local", false), remote];
-        let sections = bookmark_sections(&state, &bookmarks);
-        assert_eq!(sections[1].title.as_deref(), Some("Remote Only"));
+        let collapsed = &bookmark_sections("", false, &bookmarks)[1];
+        assert_eq!(collapsed.title.as_deref(), Some("Remote Only"));
+        assert!(collapsed.rows.is_empty());
+        assert_eq!(collapsed.disclosure.map(|d| d.count), Some(2));
+        let sections = bookmark_sections("", true, &bookmarks);
         assert_eq!(
             sections[1]
                 .rows
@@ -268,8 +270,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["odd&name@origin", "odd&name@upstream"]
         );
-        state.query.input.set_text("upstream".to_owned());
-        let sections = bookmark_sections(&state, &bookmarks);
+        let sections = bookmark_sections("upstream", false, &bookmarks);
         assert_eq!(
             picker_revsets(&sections),
             [(bookmark_filter_revset("odd&name", Some("upstream")), 1)]
@@ -278,14 +279,11 @@ mod tests {
 
     #[test]
     fn deleted_bookmark_keeps_its_untracked_remote() {
-        let state = BookmarkPickerState {
-            query: PickerQuery::new(),
-        };
         let mut remote = bookmark("feature", true);
         remote.has_local_target = false;
         remote.is_deleted = true;
         remote.available_remotes = vec!["origin".to_owned(), "upstream".to_owned()];
-        let sections = bookmark_sections(&state, &[remote.clone()]);
+        let sections = bookmark_sections("", true, &[remote.clone()]);
         let labels: Vec<_> = sections
             .iter()
             .flat_map(|section| &section.rows)
@@ -294,7 +292,7 @@ mod tests {
         assert_eq!(labels, ["feature@upstream"]);
 
         remote.tracked_remotes.push("upstream".to_owned());
-        assert!(bookmark_sections(&state, &[remote]).is_empty());
+        assert!(bookmark_sections("", true, &[remote]).is_empty());
     }
 
     #[test]

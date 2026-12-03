@@ -23,7 +23,7 @@ struct PickerPanelRoot: View {
 
     /// Sized before SwiftUI lays out, so rows declare their heights.
     static func idealSize(sections: [PickerSection], width: CGFloat = Self.width) -> NSSize {
-        let rows = sections.flatMap(\.rows)
+        let rows = sections.flatMap(\.browsedRows)
         let content = rows.reduce(0) { $0 + $1.height }
             + CGFloat(sections.filter { $0.title != nil }.count) * sectionTitleHeight
             + headerHeight + 14
@@ -41,8 +41,16 @@ struct PickerPanelRoot: View {
         }
     }
 
+    private var expandedSectionIDs: [String] {
+        sections.filter { $0.disclosure?.isExpanded == true }.map(\.id)
+    }
+
+    private static func titleID(_ sectionID: String) -> String {
+        "section-title-\(sectionID)"
+    }
+
     private var activatableRows: [PickerRow] {
-        filteredSections.flatMap(\.rows).filter { $0.action != nil }
+        filteredSections.flatMap(\.browsedRows).filter { $0.action != nil }
     }
 
     var body: some View {
@@ -110,14 +118,15 @@ struct PickerPanelRoot: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(filteredSections) { section in
                         if let title = section.title {
-                            Text(title)
+                            sectionTitle(title, section: section)
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(.secondary)
                                 .padding(.horizontal, 14)
                                 .padding(.top, 8)
                                 .padding(.bottom, 3)
+                                .id(Self.titleID(section.id))
                         }
-                        ForEach(section.rows) { row in
+                        ForEach(section.browsedRows) { row in
                             rowView(row)
                         }
                     }
@@ -139,6 +148,34 @@ struct PickerPanelRoot: View {
                 guard let index, activatableRows.indices.contains(index) else { return }
                 proxy.scrollTo(activatableRows[index].id, anchor: .center)
             }
+            .onChange(of: expandedSectionIDs) { old, new in
+                guard let opened = new.first(where: { !old.contains($0) }) else { return }
+                // Scrolling in the same pass as the panel resize loops AppKit's constraint update until it throws.
+                DispatchQueue.main.async {
+                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.titleID(opened), anchor: .top) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sectionTitle(_ title: String, section: PickerSection) -> some View {
+        if let disclosure = section.disclosure {
+            Button(action: disclosure.toggle) {
+                HStack(spacing: 5) {
+                    Text(title)
+                    Text(section.rows.count.formatted())
+                        .fontWeight(.regular)
+                    Spacer(minLength: 8)
+                    Image(systemName: disclosure.isExpanded ? "chevron.down" : "chevron.right")
+                        .imageScale(.small)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(AID.Picker.row("section-\(section.id)"))
+        } else {
+            Text(title)
         }
     }
 
@@ -187,9 +224,15 @@ struct PickerPanelRoot: View {
     }
 
     private func move(_ delta: Int) {
-        guard !activatableRows.isEmpty else { return }
+        let count = activatableRows.count
         let current = selectedIndex ?? (delta > 0 ? -1 : 0)
-        selectedIndex = max(0, min(activatableRows.count - 1, current + delta))
+        // Moving down past the last row opens a collapsed section, so the keyboard can browse it.
+        if delta > 0, current == count - 1, let collapsed = filteredSections.compactMap(\.disclosure).first(where: { !$0.isExpanded }) {
+            collapsed.toggle()
+            selectedIndex = count
+        } else if count > 0 {
+            selectedIndex = max(0, min(count - 1, current + delta))
+        }
         hoveredID = nil
     }
 

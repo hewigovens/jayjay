@@ -276,6 +276,133 @@ fn bookmark_picker_groups_filters_and_applies_bookmark_revsets(cx: &mut TestAppC
 }
 
 #[gpui::test]
+fn bookmark_picker_width_counts_collapsed_remote_names(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let name = "billing-migrate-webhooks-to-the-event-bus";
+    let _remote = create_tracked_bookmark(&fixture, name);
+    run_jj_in(
+        &fixture.path,
+        &["bookmark", "untrack", &format!("{name}@origin")],
+    );
+    run_jj_in(&fixture.path, &["bookmark", "delete", name]);
+    let (view, repo_cx) = open_fixture(&fixture, cx);
+    repo_cx.focus(&view);
+    let button = repo_cx
+        .debug_bounds("bookmarks-button-1")
+        .expect("bookmark picker button");
+    repo_cx.simulate_click(button.center(), Modifiers::default());
+    settle_visual(repo_cx);
+    let panel_width = |cx: &mut VisualTestContext| {
+        cx.debug_bounds("bookmark-picker-panel")
+            .expect("bookmark picker panel")
+            .size
+            .width
+    };
+    let collapsed = panel_width(repo_cx);
+    assert!(
+        collapsed > px(280.) && collapsed < px(480.),
+        "the panel fits the collapsed remote name: {collapsed:?}"
+    );
+    let header = repo_cx
+        .debug_bounds("bookmark-picker-remote")
+        .expect("remote section");
+    repo_cx.simulate_click(header.center(), Modifiers::default());
+    settle_visual(repo_cx);
+    assert_eq!(panel_width(repo_cx), collapsed);
+}
+
+#[gpui::test]
+fn expanding_remote_bookmarks_scrolls_them_into_view(cx: &mut TestAppContext) {
+    const COUNT: usize = 30;
+    let fixture = LinearFixture::build();
+    let _remote = create_tracked_bookmark(&fixture, "far-seed");
+    let far: Vec<String> = (0..COUNT).map(|i| format!("far-{i:02}")).collect();
+    let mut create = vec!["bookmark", "create", "-r", "main"];
+    create.extend(far.iter().map(String::as_str));
+    run_jj_in(&fixture.path, &create);
+    let mut push = vec!["git", "push", "--remote", "origin"];
+    push.extend(far.iter().flat_map(|name| ["--bookmark", name.as_str()]));
+    run_jj_in(&fixture.path, &push);
+    let mut forget = vec!["bookmark", "forget", "far-seed"];
+    forget.extend(far.iter().map(String::as_str));
+    run_jj_in(&fixture.path, &forget);
+    let local: Vec<String> = (0..COUNT).map(|i| format!("bulk-{i:02}")).collect();
+    let mut create = vec!["bookmark", "create", "-r", "@-"];
+    create.extend(local.iter().map(String::as_str));
+    run_jj_in(&fixture.path, &create);
+    let (view, repo_cx) = open_fixture(&fixture, cx);
+    repo_cx.focus(&view);
+
+    let button = repo_cx
+        .debug_bounds(selector(format!("bookmarks-button-{}", COUNT + 1)))
+        .expect("bookmark picker button");
+    repo_cx.simulate_click(button.center(), Modifiers::default());
+    settle_visual(repo_cx);
+    let panel = repo_cx
+        .debug_bounds("bookmark-picker-panel")
+        .expect("bookmark picker panel");
+    // Each wheel event only reaches the rows the list has measured so far.
+    for _ in 0..3 {
+        scroll_wheel(repo_cx, panel.center(), px(-5000.));
+    }
+    let header = repo_cx
+        .debug_bounds("bookmark-picker-remote")
+        .expect("remote section at the end of the list");
+    assert!(header.origin.y > panel.center().y);
+
+    repo_cx.simulate_click(header.center(), Modifiers::default());
+    settle_visual(repo_cx);
+    let header = repo_cx
+        .debug_bounds("bookmark-picker-remote")
+        .expect("remote section");
+    assert!(
+        header.origin.y < panel.center().y,
+        "the header moves up to show the rows under it"
+    );
+    assert!(
+        repo_cx
+            .debug_bounds("bookmark-picker-remote-row-6:far-00origin")
+            .is_some()
+    );
+
+    repo_cx.simulate_click(header.center(), Modifiers::default());
+    settle_visual(repo_cx);
+    assert!(
+        repo_cx.debug_bounds("bookmark-picker-remote").is_some(),
+        "collapsing keeps the header in view"
+    );
+}
+
+#[gpui::test]
+fn moving_down_past_the_last_bookmark_opens_remote_only(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let _remote = create_tracked_bookmark(&fixture, "remote-picker");
+    run_jj_in(&fixture.path, &["bookmark", "forget", "remote-picker"]);
+    let (view, repo_cx) = open_fixture(&fixture, cx);
+    repo_cx.focus(&view);
+    let button = repo_cx
+        .debug_bounds("bookmarks-button-1")
+        .expect("bookmark picker button");
+    repo_cx.simulate_click(button.center(), Modifiers::default());
+    settle_visual(repo_cx);
+
+    repo_cx.simulate_keystrokes("down down");
+    settle_visual(repo_cx);
+    assert!(
+        repo_cx
+            .debug_bounds("bookmark-picker-remote-row-13:remote-pickerorigin")
+            .is_some(),
+        "the second step leaves the only local bookmark and opens the section"
+    );
+    repo_cx.simulate_keystrokes("enter");
+    settle_visual(repo_cx);
+    assert!(
+        repo_cx.debug_bounds("bookmark-picker-panel").is_none(),
+        "the remote row is selected, so Enter activates it"
+    );
+}
+
+#[gpui::test]
 fn bookmark_picker_browses_remote_history_without_tracking(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     let _remote = create_tracked_bookmark(&fixture, "remote-picker");
@@ -292,14 +419,21 @@ fn bookmark_picker_browses_remote_history_without_tracking(cx: &mut TestAppConte
     );
 
     let button = repo_cx
-        .debug_bounds("bookmarks-button-2")
-        .expect("bookmark picker");
+        .debug_bounds("bookmarks-button-1")
+        .expect("the count leaves out remote-only bookmarks");
     repo_cx.simulate_click(button.center(), Modifiers::default());
     settle_visual(repo_cx);
-    assert!(repo_cx.debug_bounds("bookmark-picker-remote").is_some());
-    let row = repo_cx
-        .debug_bounds("bookmark-picker-remote-row-13:remote-pickerorigin")
-        .expect("remote row");
+    let remote_row = "bookmark-picker-remote-row-13:remote-pickerorigin";
+    assert!(
+        repo_cx.debug_bounds(remote_row).is_none(),
+        "remote-only bookmarks start collapsed"
+    );
+    let header = repo_cx
+        .debug_bounds("bookmark-picker-remote")
+        .expect("remote section");
+    repo_cx.simulate_click(header.center(), Modifiers::default());
+    settle_visual(repo_cx);
+    let row = repo_cx.debug_bounds(remote_row).expect("remote row");
     repo_cx.simulate_mouse_down(row.center(), MouseButton::Right, Modifiers::default());
     settle_visual(repo_cx);
     assert!(menu_shows(repo_cx, "Track remote-picker@origin"));
@@ -339,8 +473,8 @@ fn bookmark_picker_browses_remote_history_without_tracking(cx: &mut TestAppConte
     repo_cx.simulate_click(button.center(), Modifiers::default());
     settle_visual(repo_cx);
     let row = repo_cx
-        .debug_bounds("bookmark-picker-remote-row-13:remote-pickerorigin")
-        .unwrap();
+        .debug_bounds(remote_row)
+        .expect("the section stays expanded when the picker reopens");
     repo_cx.simulate_mouse_down(row.center(), MouseButton::Right, Modifiers::default());
     settle_visual(repo_cx);
     let track = repo_cx

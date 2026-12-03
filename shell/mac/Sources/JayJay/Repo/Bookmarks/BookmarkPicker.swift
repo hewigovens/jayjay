@@ -10,12 +10,6 @@ struct BookmarkPicker: View {
         bookmarks.filter { $0.hasLocalTarget && !$0.isDeleted }
     }
 
-    private var bookmarkCount: Int {
-        bookmarks.filter { bookmark in
-            !bookmark.isDeleted || bookmark.availableRemotes.contains { !bookmark.trackedRemotes.contains($0) }
-        }.count
-    }
-
     private var trackedBookmarks: [BookmarkInfo] {
         localBookmarks
             .filter(\.isTrackingRemote)
@@ -36,23 +30,36 @@ struct BookmarkPicker: View {
         if !localOnlyBookmarks.isEmpty {
             sections.append(PickerSection(id: "local", title: Localized.Repo.localOnly, rows: localOnlyBookmarks.map(bookmarkRow)))
         }
-        let remoteRows = bookmarks
+        let remoteRows = remoteOnlyBookmarks.map { remoteRow($0.bookmark, remote: $0.remote) }
+        if !remoteRows.isEmpty {
+            let disclosure = PickerDisclosure(isExpanded: showsRemoteOnly) { showsRemoteOnly.toggle() }
+            sections.append(PickerSection(id: "remote", title: Localized.Repo.remoteOnly, rows: remoteRows, disclosure: disclosure))
+        }
+        return sections
+    }
+
+    private var remoteOnlyBookmarks: [(bookmark: BookmarkInfo, remote: String)] {
+        bookmarks
             .filter { !$0.hasLocalTarget }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             .flatMap { bookmark in
                 bookmark.availableRemotes
                     .filter { !bookmark.trackedRemotes.contains($0) }
                     .sorted()
-                    .map { remoteRow(bookmark, remote: $0) }
+                    .map { (bookmark, $0) }
             }
-        if !remoteRows.isEmpty {
-            sections.append(PickerSection(id: "remote", title: Localized.Repo.remoteOnly, rows: remoteRows))
-        }
-        return sections
+    }
+
+    /// Counts collapsed names too, so expanding the section never resizes the panel.
+    private var panelWidth: CGFloat {
+        let remoteNames = remoteOnlyBookmarks.map { BookmarkRowView.name($0.bookmark, remote: $0.remote) }
+        let widest = (localBookmarks.map(\.name) + remoteNames).map(BookmarkRowView.width(forName:)).max() ?? 0
+        return min(max(widest, 280), 480)
     }
 
     @State private var anchor = PickerAnchor()
     @State private var panel = PickerPanel()
+    @State private var showsRemoteOnly = false
     @State private var showingCreate = false
     @State private var newBookmarkName = ""
     @State private var renamingBookmark: String?
@@ -66,8 +73,8 @@ struct BookmarkPicker: View {
                 Text(Localized.Repo.bookmarks)
                     .jayjayFont(12, weight: .medium)
                     .lineLimit(1)
-                if bookmarkCount > 0 {
-                    Text("\(bookmarkCount)")
+                if !localBookmarks.isEmpty {
+                    Text("\(localBookmarks.count)")
                         .jayjayFont(11)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 5)
@@ -84,7 +91,7 @@ struct BookmarkPicker: View {
         .buttonStyle(.plain)
         .fixedSize()
         .background(PickerAnchorView(anchor: anchor))
-        .accessibilityLabel(bookmarkCount == 0 ? Localized.Repo.bookmarks : Localized.Repo.bookmarksCount(count: bookmarkCount))
+        .accessibilityLabel(localBookmarks.isEmpty ? Localized.Repo.bookmarks : Localized.Repo.bookmarksCount(count: localBookmarks.count))
         .help(Localized.Repo.showABookmarksChangeOrManage)
         .popover(isPresented: $showingCreate) {
             createPopover
@@ -102,6 +109,7 @@ struct BookmarkPicker: View {
         // A panel opened while loading shows the bookmarks once they arrive.
         .onChange(of: isLoaded) { refreshVisiblePanel() }
         .onChange(of: bookmarks) { refreshVisiblePanel() }
+        .onChange(of: showsRemoteOnly) { refreshVisiblePanel() }
     }
 
     private func togglePanel() {
@@ -133,7 +141,7 @@ struct BookmarkPicker: View {
             loadingText: isLoaded ? nil : Localized.Repo.loadingBookmarksEllipsis,
             onDismiss: { [weak panel] in panel?.dismiss() }
         )
-        panel.show(under: anchorView, size: PickerPanelRoot.idealSize(sections: sections, width: 280), content: root)
+        panel.show(under: anchorView, size: PickerPanelRoot.idealSize(sections: sections, width: panelWidth), content: root)
     }
 
     private func bookmarkRow(_ bookmark: BookmarkInfo) -> PickerRow {
@@ -150,7 +158,7 @@ struct BookmarkPicker: View {
 
     private func remoteRow(_ bookmark: BookmarkInfo, remote: String) -> PickerRow {
         let name = bookmark.name
-        let symbol = "\(name)@\(remote)"
+        let symbol = BookmarkRowView.name(bookmark, remote: remote)
         let target = target(bookmark, remote: remote)
         return PickerRow(
             id: "remote-bookmark-\(name.utf8.count):\(name)\(remote)",
@@ -174,7 +182,7 @@ struct BookmarkPicker: View {
     }
 
     private func target(_ bookmark: BookmarkInfo, remote: String?) -> BookmarkFilterTarget? {
-        let name = remote.map { "\(bookmark.name)@\($0)" } ?? bookmark.name
+        let name = BookmarkRowView.name(bookmark, remote: remote)
         return bookmarkFilterTargets(bookmarks: [bookmark]).first { $0.name == name }
     }
 

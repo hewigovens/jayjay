@@ -7,7 +7,7 @@ use gpui::{
 use jayjay_core::dag::GraphCounts;
 
 use super::bisect_row_styles::BisectRowStyles;
-use super::bookmark_picker::{bookmarks_header_button, listed_bookmark_count};
+use super::bookmark_picker::{bookmarks_header_button, local_bookmark_count};
 use super::dag::{DagRowLanes, dag_column};
 use super::dag_drag::DagDragSelection;
 use super::dag_row::{ChipMenus, ChipRightClick, DagDrop, DagRow, dag_row};
@@ -83,7 +83,7 @@ pub(super) fn sidebar(
             .border_b_1()
             .border_color(rgb(t.border))
             .child(bookmarks_header_button(
-                listed_bookmark_count(&bookmarks),
+                local_bookmark_count(&bookmarks),
                 view.overlays.bookmarks_button_bounds.clone(),
                 t,
                 cx,

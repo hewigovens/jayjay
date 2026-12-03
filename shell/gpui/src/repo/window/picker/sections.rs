@@ -1,4 +1,6 @@
-use gpui::SharedString;
+use gpui::{Context, SharedString};
+
+use crate::repo::window::RepoWindow;
 
 pub(crate) trait PickerRow {
     type Action: Clone;
@@ -10,10 +12,35 @@ pub(crate) struct PickerSection<R> {
     pub(crate) id: &'static str,
     pub(crate) title: Option<SharedString>,
     pub(crate) rows: Vec<R>,
+    pub(crate) disclosure: Option<PickerDisclosure>,
     best_score: u32,
 }
 
+/// A section header that shows and hides its rows; `count` outlives the hidden rows.
+#[derive(Clone, Copy)]
+pub(crate) struct PickerDisclosure {
+    pub(crate) expanded: bool,
+    pub(crate) count: usize,
+    pub(crate) toggle: fn(&mut RepoWindow, &mut Context<RepoWindow>),
+}
+
 impl<R> PickerSection<R> {
+    pub(crate) fn collapsible(
+        mut self,
+        expanded: bool,
+        toggle: fn(&mut RepoWindow, &mut Context<RepoWindow>),
+    ) -> Self {
+        self.disclosure = Some(PickerDisclosure {
+            expanded,
+            count: self.rows.len(),
+            toggle,
+        });
+        if !expanded {
+            self.rows.clear();
+        }
+        self
+    }
+
     pub(crate) fn filtered(
         id: &'static str,
         title: Option<SharedString>,
@@ -33,6 +60,7 @@ impl<R> PickerSection<R> {
             id,
             title,
             rows,
+            disclosure: None,
             best_score,
         })
     }
@@ -70,6 +98,7 @@ pub(crate) enum PickerItem<R> {
     Header {
         id: &'static str,
         title: SharedString,
+        disclosure: Option<PickerDisclosure>,
     },
     Row {
         row: R,
@@ -90,6 +119,7 @@ pub(crate) fn picker_items<R: PickerRow>(
             items.push(PickerItem::Header {
                 id: section.id,
                 title,
+                disclosure: section.disclosure,
             });
         }
         for row in section.rows {
@@ -126,12 +156,14 @@ mod tests {
                 id: "workspaces",
                 title: Some("Workspaces".into()),
                 rows: vec![Row(None), Row(Some("open workspace"))],
+                disclosure: None,
                 best_score: 0,
             },
             PickerSection {
                 id: "global",
                 title: None,
                 rows: vec![Row(Some("repository list"))],
+                disclosure: None,
                 best_score: 0,
             },
         ];

@@ -6,7 +6,7 @@ use gpui::{
 
 use super::super::{PanelBoundsSlot, RepoWindow};
 use super::query::PickerQuery;
-use super::sections::PickerItem;
+use super::sections::{PickerDisclosure, PickerItem};
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons::{self, glyph};
 use crate::ui::input::{LineInput, line_input_content};
@@ -91,7 +91,16 @@ pub(crate) fn panel<R: Clone + 'static>(
     }
     let theme = t.clone();
     let body = list(query.list.clone(), move |ix, _, _| match &items[ix] {
-        PickerItem::Header { id, title } => section_header(id, title.clone(), &theme),
+        PickerItem::Header {
+            id,
+            title,
+            disclosure: None,
+        } => section_header(id, title.clone(), &theme),
+        PickerItem::Header {
+            id,
+            title,
+            disclosure: Some(disclosure),
+        } => disclosure_header(id, title.clone(), *disclosure, &theme),
         PickerItem::Row { row, selected } => render_row(row.clone(), *selected, &theme),
         PickerItem::Empty(label) => empty(label.clone(), &theme),
     })
@@ -185,6 +194,45 @@ pub(crate) fn section_header(
     label: impl Into<SharedString>,
     t: &Theme,
 ) -> AnyElement {
+    section_header_base(id, t)
+        .child(label.into())
+        .into_any_element()
+}
+
+fn disclosure_header(
+    id: &'static str,
+    label: SharedString,
+    disclosure: PickerDisclosure,
+    t: &Theme,
+) -> AnyElement {
+    let caret = if disclosure.expanded {
+        glyph::CARET_DOWN
+    } else {
+        glyph::CARET_RIGHT
+    };
+    section_header_base(id, t)
+        .flex()
+        .items_center()
+        .gap(ui_size(5.))
+        .cursor_pointer()
+        .on_mouse_down(MouseButton::Left, move |_: &MouseDownEvent, window, cx| {
+            cx.stop_propagation();
+            if let Some(view) = window.root::<RepoWindow>().flatten() {
+                view.update(cx, disclosure.toggle);
+            }
+        })
+        .child(label)
+        .child(
+            div()
+                .font_weight(gpui::FontWeight::NORMAL)
+                .child(SharedString::from(disclosure.count.to_string())),
+        )
+        .child(div().flex_1())
+        .child(icons::icon(caret, 10., t.fg_dim))
+        .into_any_element()
+}
+
+fn section_header_base(id: &'static str, t: &Theme) -> Stateful<Div> {
     div()
         .id(id)
         .debug_selector(move || id.to_owned())
@@ -194,8 +242,6 @@ pub(crate) fn section_header(
         .text_size(ui_size(11.))
         .font_weight(gpui::FontWeight::SEMIBOLD)
         .text_color(rgb(t.fg_dim))
-        .child(label.into())
-        .into_any_element()
 }
 
 pub(crate) fn empty(label: impl Into<SharedString>, t: &Theme) -> AnyElement {

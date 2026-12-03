@@ -33,4 +33,15 @@ struct PickerSection: Identifiable {
     let id: String
     let title: String?
     let rows: [PickerRow]
+    /// Makes the title a disclosure control; a collapsed section's rows still match the filter.
+    var disclosure: PickerDisclosure?
+
+    var browsedRows: [PickerRow] {
+        disclosure?.isExpanded == false ? [] : rows
+    }
+}
+
+struct PickerDisclosure {
+    let isExpanded: Bool
+    let toggle: () -> Void
 }

@@ -494,21 +494,13 @@ impl RepoWindow {
                     picker_ime_focus.clone(),
                 )
             });
-        let bookmark_picker_overlay = self
-            .overlays
-            .bookmark_picker
-            .as_ref()
-            .zip(self.overlays.bookmarks_button_bounds.get())
-            .map(|(state, button)| {
-                render_bookmark_picker(
-                    state,
-                    button,
-                    &graph.bookmarks,
-                    t,
-                    &cx.entity(),
-                    picker_ime_focus.clone(),
-                )
-            });
+        let bookmark_picker_overlay = render_bookmark_picker(
+            &self.overlays,
+            &graph.bookmarks,
+            t,
+            &cx.entity(),
+            picker_ime_focus.clone(),
+        );
         let revset_popup_overlay = self
             .overlays
             .revset_popup

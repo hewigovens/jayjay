@@ -1,23 +1,34 @@
 use gpui::ScrollStrategy;
 use gpui::{
-    AnyElement, Bounds, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Pixels, SharedString, Styled, div,
-    px, rgb,
+    AnyElement, App, Context, Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
+    ListOffset, MouseButton, MouseDownEvent, ParentElement, SharedString, Styled, div, px, rgb,
 };
 use jayjay_core::{BookmarkFilterTarget, BookmarkInfo};
 
 mod entry;
 mod rows;
 
-use super::picker::{self, PickerOutcome, PickerQuery, picker_actions, picker_items};
+use entry::BookmarkPickerEntry;
+
+use super::overlay_state::OverlayState;
+use super::picker::{
+    self, PickerOutcome, PickerQuery, PickerSection, picker_actions, picker_items,
+};
 use super::{PanelBoundsSlot, RepoWindow};
+use crate::app::fonts::ui_text_width;
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons::{self, glyph};
 use crate::ui::input::LineInput;
+use crate::ui::navigation::{ListNav, ListNavKeys, list_nav_from_key};
 use rows::{bookmark_row, bookmark_sections};
+
+const MIN_PANEL_WIDTH: f32 = 280.;
+const MAX_PANEL_WIDTH: f32 = 480.;
 
 pub(crate) struct BookmarkPickerState {
     pub(super) query: PickerQuery,
+    /// Measured once on open over every name, so filtering and expanding never resize the panel.
+    width: f32,
 }
 
 impl RepoWindow {
@@ -28,8 +39,10 @@ impl RepoWindow {
         }
         self.overlays.context_menu = None;
         self.close_repo_switcher(cx);
+        let sections = bookmark_sections("", true, &self.vm.read(cx).graph.bookmarks);
         self.overlays.bookmark_picker = Some(BookmarkPickerState {
             query: PickerQuery::new(),
+            width: panel_width(&sections, cx),
         });
         LineInput::show_for_owner(self, cx, Self::bookmark_picker_input);
         cx.notify();
@@ -44,6 +57,62 @@ impl RepoWindow {
 
     fn bookmark_picker_input(view: &mut Self) -> Option<&mut LineInput> {
         Self::bookmark_picker_query(view).map(|query| &mut query.input)
+    }
+
+    pub(super) fn toggle_remote_bookmarks(&mut self, cx: &mut Context<Self>) {
+        let expanded = !self.overlays.remote_bookmarks_expanded;
+        self.overlays.remote_bookmarks_expanded = expanded;
+        let sections = bookmark_sections("", expanded, &self.vm.read(cx).graph.bookmarks);
+        let count: usize = sections
+            .iter()
+            .map(|section| section.rows.len() + usize::from(section.title.is_some()))
+            .sum();
+        let remote_rows = sections.last().map_or(0, |section| section.rows.len());
+        if let Some(query) = Self::bookmark_picker_query(self) {
+            query.selected = None;
+            query.list.reset(count);
+            // Brings the header to the top so the rows it revealed are in view.
+            query.list.scroll_to(ListOffset {
+                item_ix: count.saturating_sub(remote_rows + 1),
+                offset_in_item: px(0.),
+            });
+        }
+        cx.notify();
+    }
+
+    /// Moving down past the last listed row opens the collapsed section, so the keyboard can browse it.
+    fn expand_remote_bookmarks_past_the_end(
+        &mut self,
+        event: &KeyDownEvent,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if list_nav_from_key(event, ListNavKeys::COMMAND_PALETTE) != Some(ListNav::Next) {
+            return false;
+        }
+        let Some(state) = self.overlays.bookmark_picker.as_ref() else {
+            return false;
+        };
+        let sections = bookmark_sections(
+            state.query.input.text(),
+            self.overlays.remote_bookmarks_expanded,
+            &self.vm.read(cx).graph.bookmarks,
+        );
+        let collapsed = sections
+            .iter()
+            .any(|section| section.disclosure.is_some_and(|d| !d.expanded));
+        let listed = picker_actions(&sections).len();
+        let at_end = state
+            .query
+            .selected
+            .map_or(listed == 0, |ix| ix + 1 == listed);
+        if !(collapsed && at_end) {
+            return false;
+        }
+        self.toggle_remote_bookmarks(cx);
+        if let Some(query) = Self::bookmark_picker_query(self) {
+            query.selected = Some(listed);
+        }
+        true
     }
 
     pub(crate) fn close_bookmark_picker(&mut self, cx: &mut Context<Self>) {
@@ -96,6 +165,9 @@ impl RepoWindow {
         event: &KeyDownEvent,
         cx: &mut Context<Self>,
     ) -> bool {
+        if self.expand_remote_bookmarks_past_the_end(event, cx) {
+            return true;
+        }
         let Some(outcome) = self.drive_picker(
             event,
             Self::bookmark_picker_query,
@@ -121,35 +193,49 @@ impl RepoWindow {
         );
     }
 
-    fn bookmark_picker_actions(&self, cx: &gpui::App) -> Vec<(BookmarkFilterTarget, usize)> {
+    fn bookmark_picker_actions(&self, cx: &App) -> Vec<(BookmarkFilterTarget, usize)> {
         let Some(state) = self.overlays.bookmark_picker.as_ref() else {
             return Vec::new();
         };
-        picker_actions(&bookmark_sections(state, &self.vm.read(cx).graph.bookmarks))
+        picker_actions(&bookmark_sections(
+            state.query.input.text(),
+            self.overlays.remote_bookmarks_expanded,
+            &self.vm.read(cx).graph.bookmarks,
+        ))
     }
 }
 
 pub(crate) fn render_bookmark_picker(
-    state: &BookmarkPickerState,
-    button: Bounds<Pixels>,
+    overlays: &OverlayState,
     bookmarks: &[BookmarkInfo],
     t: &Theme,
     view: &Entity<RepoWindow>,
     ime_focus: Option<FocusHandle>,
-) -> AnyElement {
+) -> Option<AnyElement> {
+    let state = overlays.bookmark_picker.as_ref()?;
+    let button = overlays.bookmarks_button_bounds.get()?;
     let close_view = view.clone();
-    picker::overlay(
+    let panel = menu_panel(
+        state,
+        overlays.remote_bookmarks_expanded,
+        bookmarks,
+        t,
+        view,
+        ime_focus,
+    );
+    Some(picker::overlay(
         "bookmark-picker-backdrop",
         button,
-        menu_panel(state, bookmarks, t, view, ime_focus),
+        panel,
         move |_: &MouseDownEvent, _, cx| {
             close_view.update(cx, |view, cx| view.close_bookmark_picker(cx));
         },
-    )
+    ))
 }
 
 fn menu_panel(
     state: &BookmarkPickerState,
+    remote_expanded: bool,
     bookmarks: &[BookmarkInfo],
     t: &Theme,
     view: &Entity<RepoWindow>,
@@ -182,12 +268,13 @@ fn menu_panel(
 
     let has_any_bookmarks = bookmarks.iter().any(|bookmark| !bookmark.is_deleted);
     let row_view = view.clone();
+    let sections = bookmark_sections(state.query.input.text(), remote_expanded, bookmarks);
     picker::panel(
         "bookmark-picker-panel",
-        280.,
+        state.width,
         header,
         picker_items(
-            bookmark_sections(state, bookmarks),
+            sections,
             state.query.selected,
             if has_any_bookmarks {
                 jayjay_i18n::repo::no_matches()
@@ -201,17 +288,20 @@ fn menu_panel(
     )
 }
 
-/// Bookmarks the picker lists: live ones, plus deleted ones still on a remote the user does not track.
-pub(crate) fn listed_bookmark_count(bookmarks: &[BookmarkInfo]) -> usize {
+/// Fits the longest listed name in unscaled units, plus the cloud icon, gap and row insets.
+fn panel_width(sections: &[PickerSection<BookmarkPickerEntry>], cx: &App) -> f32 {
+    let widest = sections
+        .iter()
+        .flat_map(|section| &section.rows)
+        .map(|entry| f32::from(ui_text_width(cx, &entry.label(), px(13.))))
+        .fold(0., f32::max);
+    (widest.ceil() + 56.).clamp(MIN_PANEL_WIDTH, MAX_PANEL_WIDTH)
+}
+
+pub(crate) fn local_bookmark_count(bookmarks: &[BookmarkInfo]) -> usize {
     bookmarks
         .iter()
-        .filter(|bookmark| {
-            !bookmark.is_deleted
-                || bookmark
-                    .available_remotes
-                    .iter()
-                    .any(|remote| !bookmark.tracked_remotes.contains(remote))
-        })
+        .filter(|bookmark| bookmark.has_local_target && !bookmark.is_deleted)
         .count()
 }
 
