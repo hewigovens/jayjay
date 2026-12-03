@@ -23,7 +23,8 @@ runs:
         URL: ${{ steps.asset.outputs.url }}
       run: |
         mkdir -p "$RUNNER_TEMP/jj-bin"
-        curl -fsSL "$URL" | tar -xz -C "$RUNNER_TEMP/jj-bin" ./jj
+        curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/jj.tar.gz" "$URL"
+        tar -xzf "$RUNNER_TEMP/jj.tar.gz" -C "$RUNNER_TEMP/jj-bin" ./jj
         echo "$RUNNER_TEMP/jj-bin" >> "$GITHUB_PATH"
         "$RUNNER_TEMP/jj-bin/jj" --version
 
@@ -33,7 +34,7 @@ runs:
       env:
         URL: ${{ steps.asset.outputs.url }}
       run: |
-        Invoke-WebRequest $env:URL -OutFile "$env:RUNNER_TEMP/jj.zip"
+        Invoke-WebRequest $env:URL -OutFile "$env:RUNNER_TEMP/jj.zip" -MaximumRetryCount 5 -RetryIntervalSec 5
         Expand-Archive "$env:RUNNER_TEMP/jj.zip" "$env:RUNNER_TEMP/jj-bin"
         Add-Content $env:GITHUB_PATH "$env:RUNNER_TEMP/jj-bin"
         & "$env:RUNNER_TEMP/jj-bin/jj.exe" --version
