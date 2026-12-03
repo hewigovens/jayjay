@@ -68,7 +68,7 @@ impl RepoWindow {
         let range = match jayjay_core::compose_bisect_range(&good, &bad, &range) {
             Ok(range) => range,
             Err(error) => {
-                self.show_toast(crate::app::error_text(error), cx);
+                self.show_error(error, cx);
                 return;
             }
         };

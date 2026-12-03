@@ -286,9 +286,10 @@ fn a_move_whose_source_or_selection_changed_since_it_was_shown_is_cancelled(
     cx.simulate_keystrokes("enter");
     settle_visual(cx);
     assert_eq!(current_op_id(&fixture.path), op_before);
-    view.read_with(cx, |view, _| {
-        assert_eq!(view.toast().as_deref(), Some(cancelled));
+    view.read_with(cx, |view, cx| {
+        assert_eq!(view.view_model().read(cx).error.as_deref(), Some(cancelled));
     });
+    click(cx, "error-ok");
 
     view.update_in(cx, |view, _, cx| view.enter_diff_edit(cx));
     settle_visual(cx);

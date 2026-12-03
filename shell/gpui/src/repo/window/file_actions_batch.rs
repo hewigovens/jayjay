@@ -315,7 +315,7 @@ impl RepoWindow {
         cx: &mut Context<Self>,
     ) {
         if !self.move_ends_shown(&payload.source_commit_id, destination, cx) {
-            self.show_toast(
+            self.show_error(
                 jayjay_i18n::repo::move_cancelled_the_changes_were_rewritten(),
                 cx,
             );

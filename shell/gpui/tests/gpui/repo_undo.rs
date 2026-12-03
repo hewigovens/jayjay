@@ -139,6 +139,9 @@ fn undo_toast_undoes_its_rewrite_and_nothing_after_the_repo_moved_on(cx: &mut Te
     let fixture = LinearFixture::build();
     let (view, cx) = open_fixture(&fixture, cx);
     duplicate_hello(&view, cx);
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(4));
+    settle_visual(cx);
     click(cx, "toast-undo");
     assert_eq!(hello_copies(&view, cx), 1);
 

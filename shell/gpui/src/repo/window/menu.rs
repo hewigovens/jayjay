@@ -264,17 +264,11 @@ impl RepoWindow {
 
     fn track_bookmark(&mut self, name: String, remote: String, cx: &mut Context<Self>) {
         self.close_bookmark_picker(cx);
-        let task = self.vm.update(cx, |vm, cx| {
-            vm.bookmark_write(move |repo| repo.track_bookmark(&name, &remote), cx)
-        });
-        cx.spawn(async move |this, cx| {
-            if let Err(error) = task.await {
-                let _ = this.update(cx, |view, cx| {
-                    view.show_toast(crate::app::error_text(error), cx);
-                });
-            }
-        })
-        .detach();
+        self.vm
+            .update(cx, |vm, cx| {
+                vm.bookmark_write(move |repo| repo.track_bookmark(&name, &remote), cx)
+            })
+            .detach();
     }
 
     fn toggle_file_annotate(&mut self, path: SharedString, cx: &mut Context<Self>) {

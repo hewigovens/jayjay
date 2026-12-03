@@ -89,7 +89,7 @@ impl RepoWindow {
                 }
                 cx.notify();
             }
-            Err(message) => self.show_toast(message, cx),
+            Err(message) => self.show_error(message, cx),
         }
     }
 }

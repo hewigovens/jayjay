@@ -26,7 +26,7 @@ impl RepoWindow {
         };
         let repo_path = self.vm.read(cx).repo_path.to_string();
         if !crate::app::tools::open_in_editor(&repo_path, &path, None, cx) {
-            self.show_toast(jayjay_i18n::repo::editor_could_not_be_opened(), cx);
+            self.show_error(jayjay_i18n::repo::editor_could_not_be_opened(), cx);
         }
     }
 

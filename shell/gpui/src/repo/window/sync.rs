@@ -216,14 +216,14 @@ impl RepoWindow {
     pub(crate) fn open_repo_in_editor(&mut self, cx: &mut Context<Self>) {
         let repo_path = self.vm.read(cx).repo_path.to_string();
         if !crate::app::tools::open_in_editor(&repo_path, ".", None, cx) {
-            self.show_toast(jayjay_i18n::repo::editor_could_not_be_opened(), cx);
+            self.show_error(jayjay_i18n::repo::editor_could_not_be_opened(), cx);
         }
     }
 
     pub(crate) fn open_repo_in_terminal(&mut self, cx: &mut Context<Self>) {
         let repo_path = self.vm.read(cx).repo_path.to_string();
         if !crate::app::tools::open_in_terminal(&repo_path, cx) {
-            self.show_toast(jayjay_i18n::repo::terminal_could_not_be_opened(), cx);
+            self.show_error(jayjay_i18n::repo::terminal_could_not_be_opened(), cx);
         }
     }
 
@@ -247,7 +247,7 @@ impl RepoWindow {
             |_| task,
             move |view, opened, cx| {
                 if !opened {
-                    view.show_toast(failure(), cx);
+                    view.show_error(failure(), cx);
                 }
             },
         );
@@ -265,7 +265,7 @@ impl RepoWindow {
                 if let Some(url) = url {
                     crate::app::links::open_url(cx, &url);
                 } else {
-                    view.show_toast(jayjay_i18n::repo::couldnt_determine_a_web_url_for(), cx);
+                    view.show_error(jayjay_i18n::repo::couldnt_determine_a_web_url_for(), cx);
                 }
             },
         );

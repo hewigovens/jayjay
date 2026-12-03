@@ -245,7 +245,7 @@ impl Default for ScrollHandles {
     }
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 pub(crate) struct Toast {
     pub(crate) message: SharedString,
     pub(crate) undo_operation_id: Option<String>,
@@ -255,6 +255,7 @@ pub(crate) struct Toast {
 pub(crate) struct FeedbackState {
     pub(crate) recently_copied: Option<SharedString>,
     pub(crate) toast: Option<Toast>,
+    pub(crate) toast_dismiss: Option<gpui::Task<()>>,
     pub(crate) pending_push_bookmark: Option<SharedString>,
 }
 

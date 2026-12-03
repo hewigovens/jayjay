@@ -301,10 +301,7 @@ impl RepoViewModel {
             Some(shown) if shown.change_id.id == target.change_id.id => {
                 self.reload_change_in_place(ix, restore_path, cx);
             }
-            _ => {
-                self.pending_file_selection = restore_path;
-                self.select_change(ix, cx);
-            }
+            _ => self.replace_selected_change(ix, restore_path, cx),
         }
     }
 }

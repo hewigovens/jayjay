@@ -137,7 +137,7 @@ struct RepoContentView: View {
             )
             .overlay { presentationOverlay }
             .animation(.easeOut(duration: 0.3), value: toast?.id)
-            .alert(Localized.Repo.error, isPresented: isErrorPresented, presenting: viewModel.error) { _ in
+            .alert(Localized.Repo.operationFailed, isPresented: isErrorPresented, presenting: viewModel.error) { _ in
                 Button(Localized.Repo.ok) { viewModel.error = nil }
             } message: { message in
                 Text(message)

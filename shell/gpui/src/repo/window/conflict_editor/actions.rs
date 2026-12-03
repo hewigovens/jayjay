@@ -133,7 +133,7 @@ impl RepoWindow {
                 self.conflict_editor.selected_source = None;
                 self.move_conflict_hunk(1, window, cx);
             }
-            Err(error) => self.show_toast(crate::app::error_text(error), cx),
+            Err(error) => self.show_error(error, cx),
         }
     }
 

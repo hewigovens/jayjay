@@ -38,6 +38,15 @@ impl RepoViewModel {
         // Consumed synchronously so a superseded `select_change` can't leave it for an unrelated later selection.
         let restore_path = self.pending_file_selection.take();
         self.clear_error();
+        self.replace_selected_change(ix, restore_path, cx);
+    }
+
+    pub(super) fn replace_selected_change(
+        &mut self,
+        ix: usize,
+        restore_path: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
         self.clear_detail_state();
         // Bump pr_gen so a stale fetch from the prior selection can't overwrite this reset.
         self.loading.pr_gen = self.loading.pr_gen.wrapping_add(1);

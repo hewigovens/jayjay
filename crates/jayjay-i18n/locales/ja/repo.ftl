@@ -327,7 +327,6 @@ repo-undo = 取り消す
 repo-creates-a-new-working-copy-in = 隣のディレクトリに新しい作業コピーを作成します
 repo-git-pull-fetch-rebase = Git プル（フェッチ + リベース）
 repo-git-push = Git プッシュ
-repo-error = エラー
 repo-already-its-parent = すでにその親です
 repo-cant-rebase-onto-its-own-descendant = 自身の子孫にはリベースできません
 repo-working-copy-drag-onto-a-change = 作業コピー — チェンジの上にドラッグするとここへ移動します

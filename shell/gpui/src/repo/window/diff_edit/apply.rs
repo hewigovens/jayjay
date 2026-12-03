@@ -178,7 +178,7 @@ impl RepoWindow {
                 .selected_change_for_file_ops()
                 .is_some_and(|change| change.commit_id.id == source_commit_id);
         if !selection_unchanged || !self.move_ends_shown(source_commit_id, destination, cx) {
-            self.show_toast(
+            self.show_error(
                 jayjay_i18n::repo::move_cancelled_the_changes_were_rewritten(),
                 cx,
             );

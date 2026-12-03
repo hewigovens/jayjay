@@ -64,7 +64,7 @@ pub struct RepoViewModel {
     pub notes: NotesState,
     /// One-shot, consumed synchronously by `select_change` so a superseded call can't leak it into an unrelated selection.
     pub(super) pending_file_selection: Option<String>,
-    /// Shown once the next refresh lands, since re-selecting the refreshed change clears `error`; a new action drops it.
+    /// Shown after the mutation refresh completes. A new action drops it.
     pub(crate) pending_error: Option<SharedString>,
     pub bisect: BisectModel,
     pub(super) selection_cache: RefCell<Option<SelectionCache>>,

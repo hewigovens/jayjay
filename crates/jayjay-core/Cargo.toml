@@ -64,6 +64,7 @@ hotpath = ["dep:hotpath", "hotpath/hotpath", "jj-diff/hotpath"]
 hotpath-alloc = ["hotpath", "hotpath/hotpath-alloc"]
 
 [dependencies]
+unicode-width = { workspace = true }
 cap-fs-ext = { version = "4.0.3", optional = true }
 cap-std = { version = "4.0.3", optional = true }
 sha2 = { workspace = true, optional = true }

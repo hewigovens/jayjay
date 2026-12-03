@@ -232,7 +232,7 @@ extension RepoContentView {
             onCancel: { modal = nil },
             onConfirm: {
                 modal = nil
-                runDAGRebase(request)
+                viewModel.rebase(request: request)
             },
             content: {
                 VStack(alignment: .leading, spacing: 12) {

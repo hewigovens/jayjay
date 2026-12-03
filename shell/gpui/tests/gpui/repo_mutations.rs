@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::harness::*;
 use gpui::{AppContext, Modifiers, MouseButton, TestAppContext, VisualContext};
@@ -769,7 +770,7 @@ fn clicking_pull_or_push_again_cancels_it_quietly(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn failed_bookmark_track_toasts_the_unwrapped_error(cx: &mut TestAppContext) {
+fn failed_bookmark_track_shows_the_error_until_acknowledged(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     let (view, cx) = open_fixture(&fixture, cx);
 
@@ -782,15 +783,22 @@ fn failed_bookmark_track_toasts_the_unwrapped_error(cx: &mut TestAppContext) {
             cx,
         );
     });
-    settle(cx);
-
+    settle_visual(cx);
+    run_jj_in(&fixture.path, &["abandon", "@"]);
+    view.update(cx, |view, cx| {
+        view.view_model().update(cx, |vm, cx| vm.refresh(true, cx));
+    });
+    settle_visual(cx);
+    cx.executor().advance_clock(Duration::from_secs(9));
+    settle_visual(cx);
+    assert!(cx.debug_bounds("error-ok").is_some());
     view.read_with(cx, |view, cx| {
-        let toast = view.toast().expect("track failure toast");
-        assert_eq!(toast, "no such remote bookmark: main@not a remote");
+        assert_eq!(view.toast(), None);
         assert_eq!(
             view.view_model().read(cx).error.as_deref(),
-            Some(toast.as_ref()),
-            "toast and banner should show the same sentence"
+            Some("no such remote bookmark: main@not a remote")
         );
     });
+    click(cx, "error-ok");
+    assert!(cx.debug_bounds("error-ok").is_none());
 }

@@ -301,9 +301,9 @@ fn rebase_confirmation_is_cancelled_when_the_source_was_rewritten_meanwhile(
     settle_visual(cx);
 
     assert!(cx.debug_bounds("rebase-confirmation").is_none());
-    view.read_with(cx, |view, _| {
+    view.read_with(cx, |view, cx| {
         assert_eq!(
-            view.toast().as_deref(),
+            view.view_model().read(cx).error.as_deref(),
             Some("Rebase cancelled: the changes moved while confirming")
         );
     });

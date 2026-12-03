@@ -49,6 +49,7 @@ mod shortcuts;
 #[cfg(feature = "desktop")]
 mod ssh;
 mod theme;
+mod toast;
 mod tool_config;
 mod trunk;
 mod types;

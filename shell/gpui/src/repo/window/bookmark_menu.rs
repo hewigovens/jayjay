@@ -233,7 +233,7 @@ impl RepoWindow {
                 .await;
             let _ = this.update(cx, move |view, cx| match result {
                 Ok(url) => crate::app::links::open_url(cx, &url),
-                Err(error) => view.show_toast(crate::app::error_text(error), cx),
+                Err(error) => view.show_error(error, cx),
             });
         })
         .detach();

@@ -4537,6 +4537,7 @@ dependencies = [
  "socket2",
  "stacker",
  "tempfile",
+ "unicode-width",
  "url",
  "windows-native-keyring-store",
  "windows-sys 0.61.2",

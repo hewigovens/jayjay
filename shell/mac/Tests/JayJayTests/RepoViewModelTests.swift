@@ -582,10 +582,9 @@ final class RepoViewModelTests: RepoViewModelTestCase {
         try viewModel.repo.describe(rev: first.changeId.id, message: "first, reworded")
         try viewModel.setGraph(viewModel.repo.logGraph(revset: "all()"))
 
-        var failure: String?
-        viewModel.rebase(request: request, onFailure: { _, message in failure = message })
+        viewModel.rebase(request: request)
 
-        XCTAssertEqual(failure, "Rebase cancelled: the changes moved while confirming")
+        XCTAssertEqual(viewModel.error, "Rebase cancelled: the changes moved while confirming")
         XCTAssertNil(viewModel.actionNotice)
         XCTAssertEqual(try runJj(["log", "--no-graph", "-r", "parents(\(first.changeId.id))", "-T", "description"], in: repoPath), "base")
     }

@@ -89,7 +89,7 @@ impl RepoWindow {
             .all(|id| shown.contains(id))
         };
         if !all_shown {
-            self.show_toast(
+            self.show_error(
                 jayjay_i18n::repo::rebase_cancelled_the_changes_moved_while(),
                 cx,
             );

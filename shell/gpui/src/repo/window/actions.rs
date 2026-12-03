@@ -175,40 +175,37 @@ impl RepoWindow {
         .detach();
     }
 
+    pub(super) fn show_error(&mut self, error: impl std::fmt::Display, cx: &mut Context<Self>) {
+        self.vm.update(cx, |vm, cx| {
+            vm.present_error(error);
+            cx.notify();
+        });
+    }
+
     pub(crate) fn show_toast(&mut self, message: impl Into<SharedString>, cx: &mut Context<Self>) {
         self.present_toast(message.into(), None, cx);
     }
 
-    /// Stays up longer when it offers Undo, so there is time to reach the button.
     pub(crate) fn present_toast(
         &mut self,
         message: SharedString,
         undo_operation_id: Option<String>,
         cx: &mut Context<Self>,
     ) {
-        let duration = if undo_operation_id.is_some() {
-            5000
-        } else {
-            1800
-        };
-        let toast = Toast {
+        let seconds = jayjay_core::toast::duration_seconds(&message, undo_operation_id.is_some());
+        let duration = std::time::Duration::from_secs_f64(seconds);
+        self.feedback.toast = Some(Toast {
             message,
             undo_operation_id,
-        };
-        self.feedback.toast = Some(toast.clone());
-        cx.notify();
-        cx.spawn(async move |this, cx| {
-            cx.background_executor()
-                .timer(std::time::Duration::from_millis(duration))
-                .await;
-            let _ = this.update(cx, move |view, cx| {
-                if view.feedback.toast.as_ref() == Some(&toast) {
-                    view.feedback.toast = None;
-                    cx.notify();
-                }
+        });
+        self.feedback.toast_dismiss = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(duration).await;
+            let _ = this.update(cx, |view, cx| {
+                view.feedback.toast = None;
+                cx.notify();
             });
-        })
-        .detach();
+        }));
+        cx.notify();
     }
 
     pub fn toggle_dir(&mut self, path: String, cx: &mut Context<Self>) {

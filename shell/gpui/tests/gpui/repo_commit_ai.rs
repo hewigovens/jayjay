@@ -263,6 +263,21 @@ fn generate_without_provider_shows_actionable_toast(cx: &mut TestAppContext) {
         );
         assert_eq!(view.summary_input().read(cx).text(), "");
     });
+
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(3));
+    settle_visual(cx);
+    assert!(view.read_with(cx, |view, _| view.toast().is_some()));
+    view.update_in(cx, |view, _, cx| view.generate_commit_message(cx));
+    settle_visual(cx);
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(3));
+    settle_visual(cx);
+    assert!(view.read_with(cx, |view, _| view.toast().is_some()));
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(1));
+    settle_visual(cx);
+    assert!(view.read_with(cx, |view, _| view.toast().is_none()));
 }
 
 #[gpui::test]
@@ -297,7 +312,7 @@ fn generate_on_empty_working_copy_toasts_without_calling_provider(cx: &mut TestA
 }
 
 #[gpui::test]
-fn provider_failure_surfaces_toast_and_keeps_fields(cx: &mut TestAppContext) {
+fn provider_failure_shows_error_and_keeps_fields(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     fixture.add_tracked_working_copy_edits();
     install_test_globals(cx);
@@ -317,10 +332,9 @@ fn provider_failure_surfaces_toast_and_keeps_fields(cx: &mut TestAppContext) {
     assert_eq!(mock.calls(), 1);
     view.read_with(cx, |view, cx| {
         assert!(!view.is_generating_commit_message());
-        let toast = view.toast().expect("failure toast");
-        assert!(
-            toast.contains("Claude CLI failed"),
-            "unexpected toast: {toast}"
+        assert_eq!(
+            view.view_model().read(cx).error.as_deref(),
+            Some("Claude CLI failed")
         );
         assert_eq!(view.summary_input().read(cx).text(), "");
         assert_eq!(view.description_input().read(cx).text(), "");

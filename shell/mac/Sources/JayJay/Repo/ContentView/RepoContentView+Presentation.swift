@@ -110,8 +110,7 @@ extension RepoContentView {
     func showToast(_ message: String, action: RepoToastAction?) {
         toastDismissTask?.cancel()
         toast = RepoToastState(message: message, action: action)
-        let words = message.split(whereSeparator: \.isWhitespace).count
-        let seconds = min(max(Double(words) / 3.0, 2), 8)
+        let seconds = toastDurationSeconds(message: message, hasAction: action != nil)
         toastDismissTask = Task {
             try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
@@ -122,14 +121,6 @@ extension RepoContentView {
     private func dismissToast() {
         toastDismissTask?.cancel()
         toast = nil
-    }
-
-    func runDAGRebase(_ request: DAGRebaseRequest) {
-        viewModel.rebase(request: request, onFailure: { _, message in showToast(message) })
-    }
-
-    func runRebase(_ command: RepoRebaseCommand) {
-        viewModel.rebase(command, onFailure: { _, message in showToast(message) })
     }
 
     func showActionNotice(_ notice: RepoActionNotice) {

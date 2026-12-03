@@ -223,7 +223,7 @@ impl RepoWindow {
             GenerateOutcome::EmptyDiff => {
                 self.show_toast(jayjay_i18n::repo::working_copy_has_no_changes_to(), cx);
             }
-            GenerateOutcome::Failed(message) => self.show_toast(message, cx),
+            GenerateOutcome::Failed(message) => self.show_error(message, cx),
         }
     }
 }

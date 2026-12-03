@@ -66,6 +66,7 @@ pub mod repositories;
 pub mod revset;
 pub mod shortcuts;
 pub mod theme;
+pub mod toast;
 #[cfg(feature = "repository")]
 pub mod tools;
 pub mod trunk;

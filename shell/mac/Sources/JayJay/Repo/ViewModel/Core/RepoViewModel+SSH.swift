@@ -55,7 +55,7 @@ extension RepoViewModel {
             try repo.disconnectSsh()
             sshState = .disconnected
         } catch {
-            info = error.friendlyDescription
+            present(error: error)
         }
     }
 
@@ -76,7 +76,7 @@ extension RepoViewModel {
             case .success: refresh(isAutoTriggered: true)
             case let .failure(error):
                 sshConnectionError = error.friendlyDescription
-                info = error.friendlyDescription
+                present(error: error)
         }
     }
 }

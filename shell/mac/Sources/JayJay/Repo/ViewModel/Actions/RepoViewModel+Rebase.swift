@@ -13,27 +13,17 @@ private struct RepoRebaseRefreshResult {
 }
 
 extension RepoViewModel {
-    func rebase(
-        request: DAGRebaseRequest,
-        onFailure: @escaping @MainActor (RepoViewModel, String) -> Void = { viewModel, message in
-            viewModel.error = message
-        }
-    ) {
+    func rebase(request: DAGRebaseRequest) {
         // The confirmation can stay open across a refresh; never rebase commits it did not show.
         let shown = Set(graphEntries.map(\.change.commitId.id))
         guard ([request.sourceCommitId, request.destCommitId] + request.selectionCommitIds).allSatisfy(shown.contains) else {
-            MainActor.assumeIsolated { onFailure(self, Localized.Repo.rebaseCancelledTheChangesMovedWhile) }
+            error = Localized.Repo.rebaseCancelledTheChangesMovedWhile
             return
         }
-        rebase(request.command, onFailure: onFailure)
+        rebase(request.command)
     }
 
-    func rebase(
-        _ command: RepoRebaseCommand,
-        onFailure: @escaping @MainActor (RepoViewModel, String) -> Void = { viewModel, message in
-            viewModel.error = message
-        }
-    ) {
+    func rebase(_ command: RepoRebaseCommand) {
         lastInternalMutationAt = Date()
         isRefreshingInFlight = true
         error = nil
@@ -70,7 +60,7 @@ extension RepoViewModel {
             viewModel.isLoading = false
             viewModel.isRefreshingInFlight = false
             viewModel.resumePendingBackgroundRefresh(afterFailure: true)
-            onFailure(viewModel, error.friendlyDescription)
+            viewModel.present(error: error)
         }
     }
 

@@ -41,14 +41,14 @@ extension RepoContentView {
                 if settings.confirmDragRebase {
                     modal = .confirmChange(.rebase(request: drop))
                 } else {
-                    runDAGRebase(drop)
+                    viewModel.rebase(request: drop)
                 }
             case let .rebaseCommand(command):
-                runRebase(command)
+                viewModel.rebase(command)
             case let .rebaseOntoTrunk(change):
-                runRebase(.ontoTrunk(change, trunkName: viewModel.trunkName))
+                viewModel.rebase(.ontoTrunk(change, trunkName: viewModel.trunkName))
             case let .rebaseSelectionOntoTrunk(revisions):
-                runRebase(.selection(revisions, onto: "trunk()", destLabel: viewModel.trunkName))
+                viewModel.rebase(.selection(revisions, onto: "trunk()", destLabel: viewModel.trunkName))
             default:
                 break
         }

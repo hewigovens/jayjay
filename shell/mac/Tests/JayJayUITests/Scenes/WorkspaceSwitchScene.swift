@@ -88,7 +88,7 @@ final class WorkspaceSwitchScene: SceneBase {
 
         let errorSheet = app.sheets.firstMatch
         XCTAssertTrue(errorSheet.waitForExistence(timeout: 10))
-        XCTAssertTrue(errorSheet.staticTexts["Error"].exists)
+        XCTAssertTrue(errorSheet.staticTexts["Operation failed"].exists)
         XCTAssertTrue(source.exists)
         XCTAssertEqual(app.windows.count, 1)
         errorSheet.buttons["OK"].click()

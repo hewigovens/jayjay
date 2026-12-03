@@ -327,7 +327,6 @@ repo-undo = 還原
 repo-creates-a-new-working-copy-in = 在相鄰目錄中建立新的工作副本
 repo-git-pull-fetch-rebase = Git 拉取（取得 + 重定基底）
 repo-git-push = Git 推送
-repo-error = 錯誤
 repo-already-its-parent = 已經是其父變更
 repo-cant-rebase-onto-its-own-descendant = 無法重定基底到自己的後代
 repo-working-copy-drag-onto-a-change = 工作副本 — 拖移到某個變更上即可移到該處

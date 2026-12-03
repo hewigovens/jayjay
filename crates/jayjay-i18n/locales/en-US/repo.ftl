@@ -340,7 +340,6 @@ repo-undo = Undo
 repo-creates-a-new-working-copy-in = Creates a new working copy in a sibling directory
 repo-git-pull-fetch-rebase = Git Pull (fetch + rebase)
 repo-git-push = Git Push
-repo-error = Error
 repo-already-its-parent = Already its parent
 repo-cant-rebase-onto-its-own-descendant = Can't rebase onto its own descendant
 repo-working-copy-drag-onto-a-change = Working copy — drag onto a change to move it here
