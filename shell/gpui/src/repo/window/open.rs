@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use gpui::{
-    AnyWindowHandle, App, AppContext, Bounds, Entity, Point, TitlebarOptions, Window, WindowBounds,
-    WindowHandle, WindowOptions, px, size,
+    AnyWindowHandle, App, AppContext, Entity, Point, TitlebarOptions, Window, WindowHandle,
+    WindowOptions, px,
 };
 use jayjay_core::repositories::normalize_repository_path;
 
@@ -20,18 +20,14 @@ pub fn open_repo_window(path: PathBuf, cx: &mut App) {
         RepoListWindow::close(cx);
         return;
     }
-    let bounds = Bounds::centered(None, size(px(1080.), px(720.)), cx);
-    if RepoWindow::open(path, WindowBounds::Windowed(bounds), cx).is_ok() {
+    if RepoWindow::open(path, cx).is_ok() {
         cx.defer(RepoListWindow::close);
     }
 }
 
 impl RepoWindow {
-    pub(crate) fn open(
-        path: PathBuf,
-        bounds: WindowBounds,
-        cx: &mut App,
-    ) -> gpui::Result<WindowHandle<Self>> {
+    pub(crate) fn open(path: PathBuf, cx: &mut App) -> gpui::Result<WindowHandle<Self>> {
+        let bounds = config::current(cx).window.window_bounds(cx);
         let handle = cx.open_window(
             WindowOptions {
                 window_bounds: Some(bounds),

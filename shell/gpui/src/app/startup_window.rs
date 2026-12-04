@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use gpui::{App, Bounds, Point, Size, WindowBounds, px, size};
+use gpui::App;
 
 use super::config;
 use crate::repo::RepoWindow;
@@ -31,8 +31,7 @@ pub(super) fn resolve_repo_path(
 }
 
 pub fn open_startup_window(path: Option<PathBuf>, cx: &mut App) {
-    let cfg = config::current(cx);
-    if !cfg.onboarding.completed {
+    if !config::current(cx).onboarding.completed {
         OnboardingView::open_window(
             move |cx| {
                 let repo_opened_meanwhile = cx
@@ -52,27 +51,7 @@ pub fn open_startup_window(path: Option<PathBuf>, cx: &mut App) {
         cx.activate(true);
         return;
     };
-    let initial_bounds = if cfg.window.is_set() {
-        Bounds {
-            origin: Point {
-                x: px(cfg.window.x),
-                y: px(cfg.window.y),
-            },
-            size: Size {
-                width: px(cfg.window.width),
-                height: px(cfg.window.height),
-            },
-        }
-    } else {
-        Bounds::centered(None, size(px(1080.), px(720.)), cx)
-    };
-    let initial_window_bounds = if cfg.window.maximized {
-        WindowBounds::Maximized(initial_bounds)
-    } else {
-        WindowBounds::Windowed(initial_bounds)
-    };
-
-    if let Err(error) = RepoWindow::open(path, initial_window_bounds, cx) {
+    if let Err(error) = RepoWindow::open(path, cx) {
         log::error!("failed to open window: {error}");
         cx.quit();
         return;

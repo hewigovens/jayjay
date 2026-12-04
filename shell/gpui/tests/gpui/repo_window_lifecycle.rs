@@ -1,5 +1,7 @@
 use crate::harness::{focus_view, install_test_globals, keys, settle, settle_visual};
-use gpui::{Focusable, KeyBinding, Modifiers, TestAppContext, VisualTestContext};
+use gpui::{
+    AnyWindowHandle, Focusable, KeyBinding, Modifiers, TestAppContext, VisualTestContext, px, size,
+};
 use jayjay_gpui::app::actions::{CloseWindow, Dismiss};
 use jayjay_gpui::app::config;
 use jayjay_gpui::repo::{RepoWindow, open_repo_window};
@@ -94,18 +96,28 @@ fn cmd_w_remembers_the_window_bounds(cx: &mut TestAppContext) {
 fn native_close_of_last_repo_window_opens_repo_list(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     install_test_globals(cx);
-    cx.update(|cx| open_repo_window(fixture.path.clone(), cx));
-    let repo_window = cx
-        .windows()
-        .into_iter()
-        .find(|handle| handle.downcast::<RepoWindow>().is_some())
-        .expect("repo window");
-    let mut visual = VisualTestContext::from_window(repo_window, cx);
+    let mut visual = VisualTestContext::from_window(open_repo(&fixture, cx), cx);
 
     assert!(visual.simulate_close(), "native close should be accepted");
     settle_visual(&mut visual);
 
     assert_eq!(repo_list_count(&visual.cx), 1);
+}
+
+#[gpui::test]
+fn reopened_repo_window_takes_the_remembered_bounds(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    install_test_globals(cx);
+    let resized = size(px(1333.), px(777.));
+    let mut visual = VisualTestContext::from_window(open_repo(&fixture, cx), cx);
+    visual.update(|window, _| window.resize(resized));
+    assert!(visual.simulate_close());
+    visual.update(|window, _| window.remove_window());
+    settle(cx);
+
+    let mut reopened = VisualTestContext::from_window(open_repo(&fixture, cx), cx);
+
+    assert_eq!(reopened.update(|window, _| window.bounds().size), resized);
 }
 
 #[gpui::test]
@@ -208,6 +220,14 @@ fn opening_a_repo_or_its_subdirectory_activates_one_window(cx: &mut TestAppConte
     cx.update(|cx| open_repo_window(plain.path().to_owned(), cx));
     settle(cx);
     assert_eq!(repo_window_count(cx), 2);
+}
+
+fn open_repo(fixture: &LinearFixture, cx: &mut TestAppContext) -> AnyWindowHandle {
+    cx.update(|cx| open_repo_window(fixture.path.clone(), cx));
+    cx.windows()
+        .into_iter()
+        .find(|handle| handle.downcast::<RepoWindow>().is_some())
+        .expect("repo window")
 }
 
 fn repo_window_count(cx: &TestAppContext) -> usize {
