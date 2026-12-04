@@ -150,7 +150,8 @@ public final class DiffTextContainerView: NSView {
     }
 
     func reportContentHeightIfNeeded() {
-        guard let onContentHeightChanged else { return }
+        // Until layout applies the real width, the text wraps at its initial width and measures a height the host would show for one pass.
+        guard let onContentHeightChanged, lastContentWidth > 0 else { return }
         let height = max(documentHeight(of: textView), documentHeight(of: gutterTextView))
         guard height > 0, abs(height - lastReportedHeight) > 0.5 else { return }
         lastReportedHeight = height
