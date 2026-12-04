@@ -69,7 +69,7 @@ pub(crate) fn toast_overlay(
         .line_height(ui_size(18.))
         .font_weight(gpui::FontWeight::MEDIUM)
         .text_color(rgb(t.fg))
-        .child(toast.message);
+        .child(div().min_w_0().child(toast.message));
     if let Some(operation_id) = toast.undo_operation_id {
         card = card.child(
             small_button("toast-undo", jayjay_i18n::repo::undo(), t)
