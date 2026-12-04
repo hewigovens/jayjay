@@ -42,6 +42,10 @@ fn mutations_refuse_to_rewrite_an_immutable_commit() {
             "rebase selected",
             Box::new(|| repo.rebase_many(&[rev.to_owned(), "@".to_owned()], "root()")),
         ),
+        (
+            "set parents",
+            Box::new(|| repo.set_parents(rev, &["@".to_owned()]).map(drop)),
+        ),
         ("squash", Box::new(|| repo.squash(rev, Some("@")))),
         (
             "squash selected",

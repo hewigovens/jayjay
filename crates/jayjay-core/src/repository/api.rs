@@ -167,6 +167,7 @@ api! {
         fn rebase_many(revs: Strings, dest: Text) -> ();
         fn squash_many(revs: Strings) -> String;
         fn merge(parent_revs: Strings) -> ();
+        fn set_parents(rev: Text, parent_revs: Strings) -> String;
         fn duplicate(rev: Text) -> String;
         fn absorb(rev: Text) -> MutationEffect;
         fn revert_change(rev: Text) -> String;

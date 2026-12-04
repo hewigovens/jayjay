@@ -36,6 +36,7 @@ mod review_notes;
 mod review_prune;
 mod review_snapshot;
 mod revset_vocabulary;
+mod set_parents;
 mod stacked_pr;
 mod support;
 mod tags;

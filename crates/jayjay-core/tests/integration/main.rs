@@ -34,6 +34,7 @@ mod review_marks;
 mod review_note_output;
 mod review_notes;
 mod revsets;
+mod set_parents;
 mod small_stack;
 mod ssh;
 mod stacked_pr;

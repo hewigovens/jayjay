@@ -13,8 +13,8 @@ use jj_lib::object_id::ObjectId as _;
 use jj_lib::repo::{ReadonlyRepo, Repo as _};
 use jj_lib::revset::{ResolvedRevsetExpression, RevsetStreamExt as _, UserRevsetExpression};
 use jj_lib::rewrite::{
-    CommitWithSelection, MoveCommitsLocation, MoveCommitsStats, MoveCommitsTarget, RebaseOptions,
-    RebasedCommit, restore_tree, squash_commits,
+    CommitWithSelection, MoveCommitsLocation, MoveCommitsTarget, RebaseOptions, RebasedCommit,
+    restore_tree, squash_commits,
 };
 use jj_lib::settings::UserSettings;
 
@@ -250,22 +250,24 @@ impl Repo {
             });
         }
         let root_ids = roots.iter().map(|root| root.id().clone()).collect();
-        let stats = self.move_onto(&repo, MoveCommitsTarget::Roots(root_ids), &dest_commit)?;
-        Ok(match stats.rebased_commits.get(commit.id()) {
-            Some(RebasedCommit::Rewritten(new_commit)) => new_commit.id().hex(),
-            _ => commit.id().hex(),
-        })
+        self.move_onto(
+            &repo,
+            MoveCommitsTarget::Roots(root_ids),
+            vec![dest_commit.id().clone()],
+            &commit,
+        )
     }
 
-    /// Runs on `repo`, the snapshot the operands were resolved against, so a concurrent operation is merged rather than handed stale ids.
-    fn move_onto(
+    /// Runs on `repo`, the snapshot the operands were resolved against, so a concurrent operation is merged rather than handed stale ids. Returns the commit id of `followed` afterwards.
+    pub(super) fn move_onto(
         &self,
         repo: &Arc<ReadonlyRepo>,
         target: MoveCommitsTarget,
-        dest: &Commit,
-    ) -> JayResult<MoveCommitsStats> {
+        new_parent_ids: Vec<CommitId>,
+        followed: &Commit,
+    ) -> JayResult<String> {
         let location = MoveCommitsLocation {
-            new_parent_ids: vec![dest.id().clone()],
+            new_parent_ids,
             new_child_ids: Vec::new(),
             target,
         };
@@ -278,7 +280,10 @@ impl Repo {
         if tx.repo().has_changes() {
             self.commit_transaction_rebase(tx, "rebase")?;
         }
-        Ok(stats)
+        Ok(match stats.rebased_commits.get(followed.id()) {
+            Some(RebasedCommit::Rewritten(new_commit)) => new_commit.id().hex(),
+            _ => followed.id().hex(),
+        })
     }
 
     /// `roots(dest..rev)`: the bottom of every line of work leading to `rev` that `dest` does not already contain.
@@ -329,8 +334,13 @@ impl Repo {
         .evaluate(repo.as_ref())
         .map_err(|e| JayError::internal(format!("order selection: {e}")))?;
         let ids = block_on_result("order selection", ordered.stream().try_collect())?;
-        self.move_onto(&repo, MoveCommitsTarget::Commits(ids), &dest_commit)
-            .map(drop)
+        self.move_onto(
+            &repo,
+            MoveCommitsTarget::Commits(ids),
+            vec![dest_commit.id().clone()],
+            &dest_commit,
+        )
+        .map(drop)
     }
 
     /// Squash a newest-first, consecutive linear selection into its oldest change.
