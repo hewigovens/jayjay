@@ -1,0 +1,29 @@
+<h2>Errors and notices</h2>
+<ul>
+  <li>A failed rebase, or a failed SSH reconnect or disconnect, shows an <strong>Operation failed</strong> dialog that stays until you dismiss it, instead of a notice that could disappear before you read it.</li>
+  <li>Notices stay longer the more text they hold, including Japanese and Chinese text. A notice with a button, such as <strong>Undo</strong>, stays for at least five seconds.</li>
+</ul>
+
+<h2>Bookmarks and sync</h2>
+<ul>
+  <li>The <strong>Bookmarks</strong> picker starts with Remote Only collapsed behind a header that shows its count, and widens to fit long bookmark names. The filter still searches remote-only bookmarks.</li>
+  <li>Fetching from a remote with hundreds of bookmarks summarizes the report instead of filling the window with it.</li>
+  <li>Push works when jj 0.48 is set to confirm before pushing (<code>git.confirm-before-push</code>). Starting the push in JayJay is the confirmation.</li>
+</ul>
+
+<h2>jj 0.48</h2>
+<ul>
+  <li>JayJay is built on jj 0.48.</li>
+  <li>A new workspace starts on the closest immutable ancestor of your working copy, or on the revset in jj’s <code>revsets.workspace-add</code> setting, so two workspaces do not share a change that one could rewrite under the other.</li>
+</ul>
+
+<h2>Read code in diffs</h2>
+<ul>
+  <li>Diffs highlight Objective-C, Elixir, Haskell, PureScript, OCaml, F#, Clojure, Common Lisp, Emacs Lisp, Scheme, Racket, Elm, Crystal, Starlark, WGSL, GLSL, HLSL, and Metal.</li>
+  <li>Astro, ERB, Handlebars, Jinja, and HEEx templates are highlighted, along with RON, xcconfig, old-style property lists, <code>go.mod</code>, <code>go.work</code>, ignore files, <code>.gitattributes</code>, and <code>CODEOWNERS</code>.</li>
+</ul>
+
+<h2>Fixes</h2>
+<ul>
+  <li>The sidebar separator stays in place while a repository opens.</li>
+</ul>
