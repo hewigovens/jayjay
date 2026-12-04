@@ -124,7 +124,7 @@ extension ChangeDetailView {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if shown.count > 1 {
                 ScrollViewReader { proxy in
-                    ScrollView {
+                    StableWidthScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(shown, id: \.path) { hunk in
                                 diffSection(for: hunk, stackScroll: proxy)
