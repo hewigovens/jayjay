@@ -152,6 +152,13 @@ release:
   just worker::check-migrations
   just shell::release
 
+release-build:
+  just worker::check-migrations
+  just shell::release-build
+
+sign:
+  just shell::sign
+
 release-dry-run:
   just worker::check-migrations
   just shell::release-dry-run

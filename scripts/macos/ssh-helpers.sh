@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packs the SSH helpers CI built for main@origin as gzipped release assets; the app bundles only manifest.json and downloads a host's helper on first connect.
+# Packs the SSH helpers CI built from main@origin's helper sources as gzipped release assets; the app bundles only manifest.json and downloads a host's helper on first connect.
 set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -10,10 +10,23 @@ targets=(aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-musl x86
 staged="$root/build/ssh-helpers"
 assets="$release_dir/ssh-helpers"
 commit=$(jj --ignore-working-copy -R "$root" log --no-graph -r 'main@origin' -T 'commit_id')
+inputs=()
+while IFS= read -r path; do
+  inputs+=("root-glob:\"$path\"")
+done < <(awk '/^  push:/ { on = 1 } /^[a-z]/ { on = 0 } on && /^ +- "/ { gsub(/^ +- "|"$/, ""); print }' "$root/.github/workflows/ssh-helpers.yml")
+[[ ${#inputs[@]} -gt 0 ]] || { echo "Could not read the helper build paths from the SSH helpers workflow." >&2; exit 1; }
 
+# A run for an older main commit is reused while the paths that trigger the workflow are unchanged since.
 find_run() {
-  gh run list -R "$repo" --workflow ssh-helpers.yml --branch main --commit "$commit" --limit 20 --json databaseId,status,conclusion \
-    --jq '[.[] | select(.status != "completed" or .conclusion == "success")][0].databaseId // empty'
+  local runs id sha
+  runs=$(gh run list -R "$repo" --workflow ssh-helpers.yml --branch main --limit 20 --json databaseId,headSha,event,status,conclusion \
+    --jq '.[] | select(.event != "pull_request" and (.status != "completed" or .conclusion == "success")) | "\(.databaseId) \(.headSha)"') || return
+  while read -r id sha; do
+    if [[ -z "$(jj --ignore-working-copy -R "$root" diff --from "$sha" --to "$commit" --summary "${inputs[@]}" 2>/dev/null || echo unknown)" ]]; then
+      echo "$id"
+      return
+    fi
+  done <<<"$runs"
 }
 run=$(find_run)
 if [[ -z "$run" ]]; then
@@ -26,7 +39,14 @@ if [[ -z "$run" ]]; then
   done
   [[ -n "$run" ]] || { echo "No SSH helpers run started for $commit; is main@origin still the head of main?" >&2; exit 1; }
 fi
-gh run watch "$run" -R "$repo" --exit-status --compact -i 30 >/dev/null || { echo "SSH helpers run $run failed: gh run view $run -R $repo" >&2; exit 1; }
+for attempt in 1 2 3; do
+  gh run watch "$run" -R "$repo" --exit-status --compact -i 30 >/dev/null && break
+  if [[ $attempt == 3 || "$(gh run view "$run" -R "$repo" --json status --jq .status || true)" == completed ]]; then
+    echo "SSH helpers run $run failed: gh run view $run -R $repo" >&2
+    exit 1
+  fi
+  sleep 10
+done
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

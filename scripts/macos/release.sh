@@ -5,36 +5,54 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 mode="$1"
 version="$2"
+app_path="$derived_data/Build/Products/Release/$app_name.app"
+stamp="$app_path.release-build"
+zip_path="$release_dir/$app_name-$version.zip"
+staged="$root/build/ssh-helpers"
+provisioning_profile="$project/JayJay.provisionprofile"
 case "$mode" in
-  release)
+  build) build_number="$3" ;;
+  sign)
     channel="$3"
     build_number="$4"
     signing_identity="${DEVELOPER_ID_APPLICATION:-$5}"
     notary_profile="${NOTARY_PROFILE:-notarytool}"
-    provisioning_profile="$project/JayJay.provisionprofile"
-    if [[ ! -f "$provisioning_profile" ]]; then
-      echo "Missing $provisioning_profile: download the Developer ID profile for dev.hewig.jayjay." >&2
-      exit 1
-    fi
-    bash "$root/scripts/version.sh" check "$version" "$build_number"
     ;;
   dry-run) ;;
-  *) echo "usage: $0 {release <version> <channel> <build> <signing-identity>|dry-run <version>}" >&2; exit 2 ;;
+  *) echo "usage: $0 {build <version> <build>|sign <version> <channel> <build> <signing-identity>|dry-run <version>}" >&2; exit 2 ;;
 esac
+if [[ "$mode" != dry-run ]]; then
+  if [[ ! -f "$provisioning_profile" ]]; then
+    echo "Missing $provisioning_profile: download the Developer ID profile for dev.hewig.jayjay." >&2
+    exit 1
+  fi
+  bash "$root/scripts/version.sh" check "$version" "$build_number"
+  built="$version $build_number $(jj --ignore-working-copy -R "$root" log --no-graph -r '@-' -T commit_id)"
+fi
 
-app_path="$derived_data/Build/Products/Release/$app_name.app"
-zip_path="$release_dir/$app_name-$version.zip"
-# Debug bundles copy the same folder and must not pick up the release manifest.
-trap 'rm -f "$root/build/ssh-helpers/manifest.json"' EXIT
-bash "$root/scripts/macos/ssh-helpers.sh" "$version"
-rm -rf "$app_path"
-bash "$root/scripts/macos/build.sh" Release
-helpers="$app_path/Contents/Resources/ssh-helpers"
-if [[ "$(ls "$helpers")" != manifest.json ]] || ! grep -q "/v$version/" "$helpers/manifest.json"; then
-  echo "The app must bundle only the SSH helper manifest for v$version." >&2
+if [[ "$mode" != sign ]]; then
+  # The bundle copies this folder, and locally built helpers must not ship.
+  rm -rf "$app_path" "$stamp" "$staged"
+  mkdir -p "$staged"
+  bash "$root/scripts/macos/build.sh" Release
+  if [[ "$mode" == build ]]; then
+    echo "$built" > "$stamp"
+    echo "Built $app_path. Run 'just sign' with the keychain unlocked."
+    exit 0
+  fi
+elif [[ ! -d "$app_path" || "$(cat "$stamp" 2>/dev/null)" != "$built" ]]; then
+  echo "$app_path was not built for $version ($build_number) on the current main. Run 'just release-build' first." >&2
   exit 1
 fi
-if [[ "$mode" == release ]]; then
+
+# Debug bundles copy the same folder and must not pick up the release manifest.
+trap 'rm -f "$staged/manifest.json"' EXIT
+bash "$root/scripts/macos/ssh-helpers.sh" "$version"
+helpers="$app_path/Contents/Resources/ssh-helpers"
+rm -rf "$helpers"
+mkdir -p "$helpers"
+cp "$staged/manifest.json" "$helpers/"
+if [[ "$mode" == sign ]]; then
   echo "Signing with ${signing_identity}..."
   cp "$provisioning_profile" "$app_path/Contents/embedded.provisionprofile"
   find "$app_path" -type f \( -name "*.dylib" -o -perm +111 \) -not -name "*.swift*" | while IFS= read -r binary; do

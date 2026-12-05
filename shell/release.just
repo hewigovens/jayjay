@@ -12,8 +12,15 @@ require-pngquant:
 verify-publish-base:
   bash "{{root}}/scripts/verify-release.sh" base "{{root}}" 'v{{version}}'
 
-release: verify-release-base require-pngquant ffi-release help sync-icon
-  bash "{{root}}/scripts/macos/release.sh" release "{{version}}" "{{channel}}" "{{build_number}}" "{{signing_identity}}"
+release: release-build sign
+
+# Build the Release app without the keychain, so it can run while the screen is locked.
+release-build: verify-release-base require-pngquant ffi-release help sync-icon
+  bash "{{root}}/scripts/macos/release.sh" build "{{version}}" "{{build_number}}"
+
+# Sign, notarize, and package the app that release-build produced; needs the unlocked keychain.
+sign: verify-release-base
+  bash "{{root}}/scripts/macos/release.sh" sign "{{version}}" "{{channel}}" "{{build_number}}" "{{signing_identity}}"
 
 # Publish the already-built release: create a public GitHub release, upload the zip, verify it,
 # and bump the Homebrew cask.

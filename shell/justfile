@@ -46,6 +46,8 @@ list:
   @echo "  just shell::lint             Lint Swift sources"
   @echo "  just shell::clean            Remove generated shell/macOS build artifacts"
   @echo "  just shell::release          Build, sign, notarize, and package for release"
+  @echo "  just shell::release-build    Build the Release app; works with the screen locked"
+  @echo "  just shell::sign             Sign, notarize, and package the release-build app"
   @echo "  just shell::release-dry-run  Build and package without signing/notarization"
   @echo "  just shell::gpui-run [/repo] Build and launch the GPUI shell (alpha)"
   @echo "  just shell::gpui-bundle      Build the GPUI .app bundle only"
