@@ -1,4 +1,4 @@
-<p>This stable release brings together the improvements from four betas: a reworked window layout, stacked diffs, partial commits from Edit Diff, and review as a mode you turn on.</p>
+<p>This stable release brings together the improvements from seven betas: a reworked window layout, stacked diffs, moving edits between changes, partial commits from Edit Diff, review as a mode you turn on, and jj 0.48.</p>
 
 <h2>Window layout</h2>
 <ul>
@@ -14,7 +14,20 @@
   <li>Select several files to scroll through their diffs together, or press ⌘A in the file list to select them all. Enable <strong>Show all files’ diffs in one list</strong> in Diff settings to start with the whole change.</li>
   <li>Stacked diffs support unified and side-by-side layouts, keep the current file’s header visible, and let you fold individual files. Large diffs and unavailable previews take a single compact row.</li>
   <li>File rows show the containing folder under the file name. An empty change shows <strong>No Files Changed</strong> once, and a change whose files are all filtered out says why and offers a link that undoes it.</li>
-  <li>Syntax highlighting adds Dart, Dockerfile, Just, Protobuf and R, and colors stay distinct in low-contrast themes. Large changes list their files while rename detection runs.</li>
+  <li>Large changes list their files while rename detection runs.</li>
+</ul>
+
+<h2>Read code in diffs</h2>
+<ul>
+  <li>Syntax highlighting adds Dart, Dockerfile, Just, Protobuf, R, HCL, Scala, Objective-C, Elixir, Haskell, PureScript, OCaml, F#, Clojure, Common Lisp, Emacs Lisp, Scheme, Racket, Elm, Crystal, Starlark, WGSL, GLSL, HLSL, and Metal.</li>
+  <li>HTML diffs highlight JavaScript inside script tags and CSS inside style tags. Astro, ERB, Handlebars, Jinja, and HEEx templates are highlighted, along with RON, xcconfig, old-style property lists, <code>go.mod</code>, <code>go.work</code>, ignore files, <code>.gitattributes</code>, and <code>CODEOWNERS</code>.</li>
+  <li>Themes can distinguish properties, constants, escapes, headings, and tags, and colors stay distinct in low-contrast themes.</li>
+</ul>
+
+<h2>Move edits between changes</h2>
+<ul>
+  <li>Drag files from the file list onto a mutable change in the graph, or choose <strong>Move into Change…</strong> from a file’s context menu and search for the destination.</li>
+  <li>To move only part of a file, open <strong>Edit Diff</strong>, check the lines to move, and drag the selection handle onto the destination change.</li>
 </ul>
 
 <h2>Commits and descriptions</h2>
@@ -30,11 +43,20 @@
   <li>With review mode on, each file row ends with a review checkbox, and a thin green bar under the file list tools fills as you mark files. Marking several files together saves their marks in one operation.</li>
 </ul>
 
+<h2>Errors and notices</h2>
+<ul>
+  <li>A failed rebase, or a failed SSH reconnect or disconnect, shows an <strong>Operation failed</strong> dialog that stays until you dismiss it, instead of a notice that could disappear before you read it.</li>
+  <li>Notices stay longer the more text they hold, including Japanese and Chinese text. A notice with a button, such as <strong>Undo</strong>, stays for at least five seconds.</li>
+</ul>
+
 <h2>Working copies, Git and remotes</h2>
 <ul>
+  <li>JayJay is built on jj 0.48. A new workspace starts on the closest immutable ancestor of your working copy, or on the revset in jj’s <code>revsets.workspace-add</code> setting, so two workspaces do not share a change that one could rewrite under the other.</li>
   <li>Working-copy snapshots respect <code>snapshot.auto-track</code> and <code>snapshot.max-new-file-size</code>, and a notice says when an automatic snapshot failed. When a snapshot or another workspace’s operation blocks Undo, ⌘Z explains why and offers the Operation Log.</li>
   <li>JayJay no longer manages Git submodules when you commit. The submodule sheet and automatic submodule commit are gone, and <strong>Show Git submodule changes</strong> in Diff settings only controls whether they are listed.</li>
   <li>A failed pull shows Git’s own output, and Push says plainly when there is nothing to push. A disconnected SSH repository shows a <strong>Reconnect</strong> bar, and remote operations can find the desktop SSH agent.</li>
+  <li>Push works when jj 0.48 is set to confirm before pushing (<code>git.confirm-before-push</code>); starting the push in JayJay is the confirmation. Fetching from a remote with hundreds of bookmarks summarizes the report instead of filling the window with it.</li>
+  <li>The <strong>Bookmarks</strong> picker starts with Remote Only collapsed behind a header that shows its count, and widens to fit long bookmark names. The filter still searches remote-only bookmarks.</li>
   <li>JayJay has an AppleScript dictionary: scripts can open a repository, read and set its revset, select a change, show a file, and read the selection, with each command returning once the window has settled.</li>
 </ul>
 
@@ -44,4 +66,7 @@
   <li>Launching JayJay with a repository path as its argument opens that repository.</li>
   <li>The keyboard-selected file stays in view during fast key repeat, and long renames keep their destination visible.</li>
   <li>Background rename detection preserves Edit Diff line selections, and folded files stay folded when the change is rewritten.</li>
+  <li>Stacked diffs keep a steady width when scroll bars are set to always show, and each file takes its wrapped height as soon as it appears.</li>
+  <li>The sidebar separator stays in place while a repository opens.</li>
+  <li>The built-in updater is Sparkle 2.10.1, which includes security fixes that 0.3.24 did not have.</li>
 </ul>
