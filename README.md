@@ -36,10 +36,12 @@ JayJay is a fast, keyboard-friendly GUI for people who use jj every day.
 
 ### Highlights
 
+- **Remote work over SSH:** browse and change a jj workspace on a macOS, Linux, or Windows host. Repository operations run there and review notes stay on your machine. [Connection guide](https://jayjay.hewig.dev/guide.html#remote)
 - **History:** a DAG of changes with bookmarks, tags, conflicts, divergent changes, and other workspaces' working copies; a revset bar with completion and presets; drag a change or a whole selection to rebase it, or drag bookmarks and `@` to move them.
-- **Diffs:** unified and side-by-side with syntax highlighting, word-level changes, expandable context, and rename detection; rich previews for images, SVG, Markdown, HTML, notebooks, CSV/TSV, SARIF, and property lists; edit working-copy files in place.
-- **Review:** file and per-hunk review marks that survive edits and rebases, line-anchored review notes, and a `jayjay review` CLI that lets coding agents read and resolve notes or pre-mark mechanical files.
+- **Diffs:** scroll through every file in one unified or side-by-side view. Jump between moved blocks, expand context, and see renames and word-level edits. Tree-sitter highlights source and build files including Rust, Haskell, Dockerfile, and Just. Preview images, SVG, Markdown, HTML, notebooks, CSV/TSV, SARIF, and property lists. Edit working-copy files in place.
+- **Review:** turn on review mode for a mutable change. Local file and per-hunk review marks survive edits and rebases. Leave line-anchored notes; the `jayjay review` CLI lets coding agents read and resolve them or pre-mark mechanical files.
 - **Compare and inspect:** interdiff between revisions or bookmarks, divergent-version compare, annotate, file history, and change evolution (`jj evolog`) with Restore this version.
+- **Move edits and commit selectively:** drag files or checked lines onto an existing mutable change. In Edit Diff, Commit Selected commits the checked working-copy lines and leaves the rest in place.
 - **Split work:** select files, hunks, or line ranges and move them into a child, a sibling, or the working copy; split by review state; `jj split --tool jayjay` opens the same editor.
 - **Conflicts:** a merge editor with per-conflict Accept Left, Right, or Base, a raw marker mode, one-click Use Ours and Use Theirs, and an explicit `jj resolve --tool` handoff.
 - **Operations:** new, edit, describe, squash, split, rebase (including onto trunk), merge, parallelize, duplicate, absorb, revert, abandon, push, fetch, and undo from the operation log.

@@ -65,7 +65,7 @@
       { "@type": "Question", "name": "Linux へのインストール方法は？", "acceptedAnswer": { "@type": "Answer", "text": "curl -fsSL https://jayjay.hewig.dev/install.sh | bash を実行します。このスクリプトは、チェックサムを検証したうえで、apt ベースのシステムには最新の Debian パッケージを、それ以外の x86_64 / aarch64 環境には AppImage をインストールします。アップグレードするにはもう一度実行してください。Arch Linux では AUR の jayjay-appimage をインストールします（例：yay -S jayjay-appimage）。--beta を付けると、安定版より新しいベータ版があるときにそれをインストールします。その後 jayjay /path/to/repo を実行するか、ウィンドウからリポジトリを開いてください。対応内容はガイド（英語）に記載しています。" } },
       { "@type": "Question", "name": "Arch Linux へのインストール方法は？", "acceptedAnswer": { "@type": "Answer", "text": "x86_64 または aarch64 向けに AUR の jayjay-appimage をインストールします（例：yay -S jayjay-appimage）。独自の pacman リポジトリは廃止されました。AUR 経由でアップグレードする前に、/etc/pacman.conf から [jayjay] セクション全体を削除してください。AppImage のベータ版を試すには、インストール済みのパッケージを先に削除してから、Linux インストーラを --beta 付きで実行します。手順はガイド（英語）に記載しています。" } },
       { "@type": "Question", "name": "Windows や Linux でも使えますか？", "acceptedAnswer": { "@type": "Answer", "text": "Linux と Windows は GPUI シェルを使い、macOS と Rust コアを共有しています。Linux 版は x86_64 と aarch64 向けに AppImage、Debian/Ubuntu パッケージ、AUR パッケージとして提供しています。詳しくはガイド（英語）をご覧ください。Windows 対応はベータ版です。x64 と arm64 では、winget source add --name jayjay --arg https://pkgs.hewig.dev/winget --type Microsoft.Rest --explicit で JayJay の WinGet ソースを追加してから winget install hewig.JayJay --source jayjay を実行します。アップグレードは winget upgrade hewig.JayJay --source jayjay です。Windows x64 版は Microsoft Store でも入手でき、ポータブル ZIP は GitHub Releases にあります。Windows 10 バージョン 1903 以降または Windows 11 が必要で、jj は別途インストールが必要です（winget install jj-vcs.jj）。Store 版の更新は Store が管理します。ポータブル ZIP に自動更新機能はありません。" } },
-      { "@type": "Question", "name": "SSH で別のマシンのリポジトリを開けますか？", "acceptedAnswer": { "@type": "Answer", "text": "はい、macOS アプリと Linux 版で使えます。File > Open Remote Repository… を選び、SSH 設定にあるホストを選んでリポジトリのフォルダを開きます。接続先は macOS、Linux、Windows に対応しています。初回接続時に小さなヘルパーをホストへインストールします。ホストには鍵またはエージェントで認証できる必要があります。レビューノートは手元のマシンに残ります。詳しくはガイド（英語）をご覧ください。" } }
+      { "@type": "Question", "name": "SSH で別のマシンのリポジトリを開けますか？", "acceptedAnswer": { "@type": "Answer", "text": "はい、macOS、Linux、Windows（ベータ版）で使えます。File > Open Remote Repository… を選び、SSH 設定にあるホストを選んでリポジトリのフォルダを開きます。接続先は macOS、Linux、Windows に対応しています。初回接続時に小さなヘルパーをホストへインストールします。ホストには鍵またはエージェントで認証できる必要があります。レビューメモは手元のマシンに残ります。詳しくはガイド（英語）をご覧ください。" } }
     ]
   }
   </script>
@@ -187,6 +187,16 @@
     </div>
 
     <div class="wrap">
+      <div class="show">
+        <div class="show-text">
+          <h3>移動したコードを追う</h3>
+          <p>行番号のバッジをクリックすると、同じファイル内の移動元と移動先を行き来できます。変更箇所は単語単位で強調表示。Haskell や Dockerfile、Just のレシピも構文に応じて色分けします。</p>
+        </div>
+        <div class="show-img">
+          <img class="dark-only" src="../imgs/moved-code-dark.webp" alt="移動した Rust 関数の横にある行番号のリンク" width="2200" height="1400" loading="lazy">
+          <img class="light-only" src="../imgs/moved-code.webp" alt="移動した Rust 関数の横にある行番号のリンク" width="2200" height="1400" loading="lazy">
+        </div>
+      </div>
       <div class="show rev">
         <div class="show-text">
           <div class="eyebrow">レビュー</div>
@@ -205,8 +215,9 @@
       <div class="show">
         <div class="show-text">
           <div class="eyebrow">分割</div>
-          <h3>分けたい行だけを、きっちり分割</h3>
+          <h3>選んだ行だけを分割・移動・コミット</h3>
           <p>チェンジ内のどのファイルからでもハンクや行を選び、きれいな子チェンジや並列のチェンジに切り出せます。</p>
+          <p class="note">以前のチェンジに修正を加えるには、「差分を編集」で対象の行にチェックを入れ、選択ハンドルをグラフ上のチェンジにドラッグします。作業コピーで「選択部分をコミット」を選ぶと、チェックした行だけがコミットされ、残りの編集は作業コピーに残ります。</p>
         </div>
         <div class="show-img" data-captions="0 チェンジで「差分を編集」を開く|1.8 2 つのファイルから行を選ぶ|7.5 新しいチェンジの説明を書く|11.2 新しいチェンジに分割">
           <div class="loop-stage">
@@ -280,6 +291,14 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="remote">
+    <div class="wrap spot">
+      <h2 class="sec-h">SSH でリモートの jj ワークスペースを操作</h2>
+      <p class="sec-sub">SSH 設定からホストを選び、リポジトリを開きます。差分の確認もチェンジの分割やリベースも接続先で行えます。レビューメモは手元のマシンに残ります。</p>
+      <p class="sec-sub"><a hreflang="en" href="../guide.html#remote">SSH 接続の設定方法（英語）</a></p>
     </div>
   </section>
 
@@ -437,7 +456,7 @@
         </details>
         <details>
           <summary>SSH で別のマシンのリポジトリを開けますか？</summary>
-          <p>はい、macOS アプリと Linux 版で使えます。<strong>File &gt; Open Remote Repository…</strong> を選び、SSH 設定にあるホストを選んでリポジトリのフォルダを開きます。接続先は macOS、Linux、Windows に対応しています。初回接続時に小さなヘルパーをホストへインストールします。ホストには鍵またはエージェントで認証できる必要があります。レビューノートは手元のマシンに残ります。詳しくは<a hreflang="en" href="../guide.html#remote">ガイド</a>（英語）をご覧ください。</p>
+          <p>はい、macOS、Linux、Windows（ベータ版）で使えます。<strong>File &gt; Open Remote Repository…</strong> を選び、SSH 設定にあるホストを選んでリポジトリのフォルダを開きます。接続先は macOS、Linux、Windows に対応しています。初回接続時に小さなヘルパーをホストへインストールします。ホストには鍵またはエージェントで認証できる必要があります。レビューメモは手元のマシンに残ります。詳しくは<a hreflang="en" href="../guide.html#remote">ガイド</a>（英語）をご覧ください。</p>
         </details>
       </div>
     </div>

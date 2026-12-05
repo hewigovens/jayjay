@@ -60,8 +60,8 @@ press-space-to-review-a-file = <kbd>スペース</kbd> キーでファイルを�
 # Coding agents can read your notes and mark files with the <code>jayjay</code> CLI. Install the <a href="https://github.com/hewigovens/jayjay/tree/main/skills/jayjay">JayJay skill</a> with <code>npx skills add hewigovens/jayjay --skill jayjay</code>, or on macOS from Settings &gt; Integrations.
 coding-agents-can-read-your-notes = コーディングエージェントは <code>jayjay</code> CLI でメモを読み、ファイルをマークできます。<a href="https://github.com/hewigovens/jayjay/tree/main/skills/jayjay">JayJay スキル</a>は <code>npx skills add hewigovens/jayjay --skill jayjay</code> でインストールするか、macOS では「設定」&gt;「連携」から追加できます。
 
-# Split exactly the lines you mean
-split-exactly-the-lines-you-mean = 分けたい行だけを、きっちり分割
+# Split, move, or commit selected lines
+split-exactly-the-lines-you-mean = 選んだ行だけを分割・移動・コミット
 
 # Pick hunks or individual lines from any file in the change, then split that selection into a clean child or parallel change.
 pick-hunks-or-individual-lines-from = チェンジ内のどのファイルからでもハンクや行を選び、きれいな子チェンジや並列のチェンジに切り出せます。
@@ -267,8 +267,8 @@ linux-and-windows-use-the-gpui = Linux と Windows は GPUI シェルを使い�
 # Can JayJay open a repository on another machine over SSH?
 can-jayjay-open-a-repository-on = SSH で別のマシンのリポジトリを開けますか？
 
-# Yes, in the macOS app and on Linux. Choose <strong>File &gt; Open Remote Repository…</strong>, pick a host from your SSH config, and browse to the repository. macOS, Linux, and Windows hosts are supported; on first connect JayJay installs a small helper on the host, and the host must accept key or agent authentication. Review notes stay on your machine. The <a href="guide.html#remote">guide</a> has the details.
-yes-in-the-macos-app-and = はい、macOS アプリと Linux 版で使えます。<strong>File &gt; Open Remote Repository…</strong> を選び、SSH 設定にあるホストを選んでリポジトリのフォルダを開きます。接続先は macOS、Linux、Windows に対応しています。初回接続時に小さなヘルパーをホストへインストールします。ホストには鍵またはエージェントで認証できる必要があります。レビューノートは手元のマシンに残ります。詳しくは<a href="guide.html#remote">ガイド</a>（英語）をご覧ください。
+# Yes, on macOS, Linux, and Windows (beta). Choose <strong>File &gt; Open Remote Repository…</strong>, pick a host from your SSH config, and browse to the repository. macOS, Linux, and Windows hosts are supported. On first connect JayJay installs a small helper on the host, and the host must accept key or agent authentication. Review notes stay on your machine. The <a href="guide.html#remote">guide</a> has the details.
+yes-in-the-macos-app-and = はい、macOS、Linux、Windows（ベータ版）で使えます。<strong>File &gt; Open Remote Repository…</strong> を選び、SSH 設定にあるホストを選んでリポジトリのフォルダを開きます。接続先は macOS、Linux、Windows に対応しています。初回接続時に小さなヘルパーをホストへインストールします。ホストには鍵またはエージェントで認証できる必要があります。レビューメモは手元のマシンに残ります。詳しくは<a href="guide.html#remote">ガイド</a>（英語）をご覧ください。
 
 # Writing on jj and its neighbors
 writing-on-jj-and-its-neighbors = jj とその周辺について
@@ -533,3 +533,24 @@ press-z-to-undo-it = ⌘Z で取り消す
 
 # Find the undo in the operation log
 find-the-undo-in-the-operation = 操作ログで取り消しを確認する
+
+# Follow a moved block
+follow-move = 移動したコードを追う
+
+# Click a line-number badge to jump between the old and new locations in the same file. Word-level highlighting singles out edits, and syntax colors cover everything from Haskell to Dockerfiles and Just recipes.
+move-badge = 行番号のバッジをクリックすると、同じファイル内の移動元と移動先を行き来できます。変更箇所は単語単位で強調表示。Haskell や Dockerfile、Just のレシピも構文に応じて色分けします。
+
+# Linked line numbers beside a moved Rust function
+move-alt = 移動した Rust 関数の横にある行番号のリンク
+
+# To put a fix in an earlier change, check its lines in Edit Diff and drag the selection handle onto that change in the graph. To commit just those lines from your working copy, choose Commit Selected. The rest stay in your working copy.
+move-selection = 以前のチェンジに修正を加えるには、「差分を編集」で対象の行にチェックを入れ、選択ハンドルをグラフ上のチェンジにドラッグします。作業コピーで「選択部分をコミット」を選ぶと、チェックした行だけがコミットされ、残りの編集は作業コピーに残ります。
+
+# Work on a remote jj workspace over SSH
+ssh-work = SSH でリモートの jj ワークスペースを操作
+
+# Choose a host from your SSH config and browse to the repository. Read diffs, split changes, and rebase directly on the host. Your review notes stay on your machine.
+ssh-host = SSH 設定からホストを選び、リポジトリを開きます。差分の確認もチェンジの分割やリベースも接続先で行えます。レビューメモは手元のマシンに残ります。
+
+# <a href="guide.html#remote">Set up an SSH connection</a>
+ssh-guide = <a href="guide.html#remote">SSH 接続の設定方法（英語）</a>

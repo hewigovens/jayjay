@@ -62,6 +62,7 @@
       { "@type": "Question", "name": "Is JayJay open source?", "acceptedAnswer": { "@type": "Answer", "text": "JayJay is free and source-available. The macOS app is BSL 1.1 (free to use, fork, modify, and redistribute; only paid app-store distribution needs permission) and converts to Apache-2.0 on 2030-03-23. The Rust crates are Apache-2.0 today." } },
       { "@type": "Question", "name": "How do I install JayJay on Linux?", "acceptedAnswer": { "@type": "Answer", "text": "Run curl -fsSL https://jayjay.hewig.dev/install.sh | bash, which installs the latest Debian package on apt-based systems and the AppImage elsewhere for x86_64 or aarch64, after verifying its checksum; run it again to upgrade. On Arch Linux, install jayjay-appimage from AUR (for example: yay -S jayjay-appimage). Add --beta to install the newest beta when it is ahead of stable. Then run jayjay /path/to/repo or open a repository from the window. See the GPUI section of the user guide at jayjay.hewig.dev/guide.html." } },
       { "@type": "Question", "name": "How do I install JayJay on Arch Linux?", "acceptedAnswer": { "@type": "Answer", "text": "Install jayjay-appimage from AUR for x86_64 or aarch64, for example with yay -S jayjay-appimage. The custom pacman repo has been retired; remove the entire [jayjay] section from /etc/pacman.conf before upgrading through AUR. To try an AppImage beta, remove the installed package first, then run the Linux installer with --beta." } },
+      { "@type": "Question", "name": "Can JayJay open a repository on another machine over SSH?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, on macOS, Linux, and Windows (beta). Choose File > Open Remote Repository…, pick a host from your SSH config, and browse to the repository. macOS, Linux, and Windows hosts are supported. On first connect JayJay installs a small helper on the host, and the host must accept key or agent authentication. Review notes stay on your machine. The guide has the details." } },
       { "@type": "Question", "name": "Does JayJay work on Windows or Linux?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Linux and Windows use the GPUI shell and share the Rust core with macOS. Linux packages are available for x86_64 and aarch64 as AppImage, Debian/Ubuntu, and AUR packages. Windows support is in beta. On x64 or arm64, add the JayJay WinGet source with winget source add --name jayjay --arg https://pkgs.hewig.dev/winget --type Microsoft.Rest --explicit, then run winget install hewig.JayJay --source jayjay, and upgrade with winget upgrade hewig.JayJay --source jayjay. Windows x64 is also on the Microsoft Store, and the portable ZIP is on GitHub Releases. Windows requires Windows 10 version 1903 or later, or Windows 11, with jj installed separately (winget install jj-vcs.jj). The Store manages its updates; the portable ZIP has no automatic updater." } }
     ]
   }
@@ -184,6 +185,16 @@
     </div>
 
     <div class="wrap">
+      <div class="show">
+        <div class="show-text">
+          <h3>Follow a moved block</h3>
+          <p>Click a line-number badge to jump between the old and new locations in the same file. Word-level highlighting singles out edits, and syntax colors cover everything from Haskell to Dockerfiles and Just recipes.</p>
+        </div>
+        <div class="show-img">
+          <img class="dark-only" src="imgs/moved-code-dark.webp" alt="Linked line numbers beside a moved Rust function" width="2200" height="1400" loading="lazy">
+          <img class="light-only" src="imgs/moved-code.webp" alt="Linked line numbers beside a moved Rust function" width="2200" height="1400" loading="lazy">
+        </div>
+      </div>
       <div class="show rev">
         <div class="show-text">
           <div class="eyebrow"><span>R</span>eview</div>
@@ -202,8 +213,9 @@
       <div class="show">
         <div class="show-text">
           <div class="eyebrow"><span>Sp</span>lit</div>
-          <h3>Split exactly the lines you mean</h3>
+          <h3>Split, move, or commit selected lines</h3>
           <p>Pick hunks or individual lines from any file in the change, then split that selection into a clean child or parallel change.</p>
+          <p class="note">To put a fix in an earlier change, check its lines in Edit Diff and drag the selection handle onto that change in the graph. To commit just those lines from your working copy, choose Commit Selected. The rest stay in your working copy.</p>
         </div>
         <div class="show-img" data-captions="0 Open Edit Diff on a change|1.8 Pick lines in two files|7.5 Describe the new change|11.2 Split them into a new change">
           <div class="loop-stage">
@@ -277,6 +289,14 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="remote">
+    <div class="wrap spot">
+      <h2 class="sec-h">Work on a remote jj workspace over SSH</h2>
+      <p class="sec-sub">Choose a host from your SSH config and browse to the repository. Read diffs, split changes, and rebase directly on the host. Your review notes stay on your machine.</p>
+      <p class="sec-sub"><a href="guide.html#remote">Set up an SSH connection</a></p>
     </div>
   </section>
 
@@ -434,7 +454,7 @@
         </details>
         <details>
           <summary>Can JayJay open a repository on another machine over SSH?</summary>
-          <p>Yes, in the macOS app and on Linux. Choose <strong>File &gt; Open Remote Repository…</strong>, pick a host from your SSH config, and browse to the repository. macOS, Linux, and Windows hosts are supported; on first connect JayJay installs a small helper on the host, and the host must accept key or agent authentication. Review notes stay on your machine. The <a href="guide.html#remote">guide</a> has the details.</p>
+          <p>Yes, on macOS, Linux, and Windows (beta). Choose <strong>File &gt; Open Remote Repository…</strong>, pick a host from your SSH config, and browse to the repository. macOS, Linux, and Windows hosts are supported. On first connect JayJay installs a small helper on the host, and the host must accept key or agent authentication. Review notes stay on your machine. The <a href="guide.html#remote">guide</a> has the details.</p>
         </details>
       </div>
     </div>

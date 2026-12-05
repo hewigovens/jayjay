@@ -60,8 +60,8 @@ press-space-to-review-a-file = 按<kbd>空白鍵</kbd>標記檔案已審查，�
 # Coding agents can read your notes and mark files with the <code>jayjay</code> CLI. Install the <a href="https://github.com/hewigovens/jayjay/tree/main/skills/jayjay">JayJay skill</a> with <code>npx skills add hewigovens/jayjay --skill jayjay</code>, or on macOS from Settings &gt; Integrations.
 coding-agents-can-read-your-notes = AI 代理程式可透過 <code>jayjay</code> CLI 讀取你的審查備註並標記檔案。用 <code>npx skills add hewigovens/jayjay --skill jayjay</code> 安裝 <a href="https://github.com/hewigovens/jayjay/tree/main/skills/jayjay">JayJay 技能</a>，或在 macOS 上從「設定」&gt;「整合」安裝。
 
-# Split exactly the lines you mean
-split-exactly-the-lines-you-mean = 想分哪行，就分哪行
+# Split, move, or commit selected lines
+split-exactly-the-lines-you-mean = 分割、移動或提交選取的行
 
 # Pick hunks or individual lines from any file in the change, then split that selection into a clean child or parallel change.
 pick-hunks-or-individual-lines-from = 從變更的任一檔案裡挑出差異區塊或個別的行，分割成乾淨的子變更或平行變更。
@@ -267,8 +267,8 @@ linux-and-windows-use-the-gpui = Linux 和 Windows 使用 GPUI 介面，並與 m
 # Can JayJay open a repository on another machine over SSH?
 can-jayjay-open-a-repository-on = JayJay 能透過 SSH 開啟另一台機器上的儲存庫嗎？
 
-# Yes, in the macOS app and on Linux. Choose <strong>File &gt; Open Remote Repository…</strong>, pick a host from your SSH config, and browse to the repository. macOS, Linux, and Windows hosts are supported; on first connect JayJay installs a small helper on the host, and the host must accept key or agent authentication. Review notes stay on your machine. The <a href="guide.html#remote">guide</a> has the details.
-yes-in-the-macos-app-and = 可以，macOS 應用程式和 Linux 版都支援。選擇 <strong>File &gt; Open Remote Repository…</strong>，從 SSH 設定中挑選主機，再瀏覽到儲存庫所在的資料夾即可。遠端主機可以是 macOS、Linux 或 Windows；首次連線時，JayJay 會在主機上安裝一個小巧的輔助程式，主機需支援金鑰或 agent 認證。審閱備註只會保存在你自己的機器上。詳見<a href="guide.html#remote">指南</a>（英文）。
+# Yes, on macOS, Linux, and Windows (beta). Choose <strong>File &gt; Open Remote Repository…</strong>, pick a host from your SSH config, and browse to the repository. macOS, Linux, and Windows hosts are supported. On first connect JayJay installs a small helper on the host, and the host must accept key or agent authentication. Review notes stay on your machine. The <a href="guide.html#remote">guide</a> has the details.
+yes-in-the-macos-app-and = 可以，macOS、Linux 和 Windows 測試版都支援。選擇 <strong>File &gt; Open Remote Repository…</strong>，從 SSH 設定中挑選主機，再瀏覽到儲存庫所在的資料夾即可。遠端主機可以是 macOS、Linux 或 Windows；首次連線時，JayJay 會在主機上安裝一個小巧的輔助程式，主機需支援金鑰或 agent 認證。審查備註只會保存在你自己的機器上。詳見<a href="guide.html#remote">指南</a>（英文）。
 
 # Writing on jj and its neighbors
 writing-on-jj-and-its-neighbors = 關於 jj 及其周邊
@@ -533,3 +533,24 @@ press-z-to-undo-it = 按 ⌘Z 還原
 
 # Find the undo in the operation log
 find-the-undo-in-the-operation = 在操作記錄中找到這次還原
+
+# Follow a moved block
+follow-move = 追蹤移動的程式碼
+
+# Click a line-number badge to jump between the old and new locations in the same file. Word-level highlighting singles out edits, and syntax colors cover everything from Haskell to Dockerfiles and Just recipes.
+move-badge = 點選行號標記，就能在同一檔案中往返程式碼移動前後的位置。修改處會逐詞標示，語法上色也支援 Haskell、Dockerfile 和 Just 配方。
+
+# Linked line numbers beside a moved Rust function
+move-alt = 移動的 Rust 函式旁的行號連結
+
+# To put a fix in an earlier change, check its lines in Edit Diff and drag the selection handle onto that change in the graph. To commit just those lines from your working copy, choose Commit Selected. The rest stay in your working copy.
+move-selection = 想把修正放進先前的變更，在「編輯差異」中勾選對應的行，把選取控點拖到圖中的目標變更上。也可以用「提交所選」只提交工作副本中勾選的行，其餘修改會留在工作副本。
+
+# Work on a remote jj workspace over SSH
+ssh-work = 透過 SSH 操作遠端 jj 工作區
+
+# Choose a host from your SSH config and browse to the repository. Read diffs, split changes, and rebase directly on the host. Your review notes stay on your machine.
+ssh-host = 從 SSH 設定選擇主機，找到儲存庫，就能直接在遠端主機上檢視差異、分割變更和重定基底。審查備註保存在本機。
+
+# <a href="guide.html#remote">Set up an SSH connection</a>
+ssh-guide = <a href="guide.html#remote">設定 SSH 連線（英文）</a>

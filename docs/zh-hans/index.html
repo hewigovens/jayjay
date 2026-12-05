@@ -65,7 +65,7 @@
       { "@type": "Question", "name": "如何在 Linux 上安装 JayJay？", "acceptedAnswer": { "@type": "Answer", "text": "运行 curl -fsSL https://jayjay.hewig.dev/install.sh | bash。该脚本会先验证校验和，然后在基于 apt 的系统上安装最新的 Debian 包，在其他 x86_64 或 aarch64 系统上安装 AppImage；再次运行即可升级。在 Arch Linux 上，请安装 AUR 中的 jayjay-appimage，例如 yay -S jayjay-appimage。添加 --beta 可在有比稳定版更新的测试版时安装它。之后运行 jayjay /path/to/repo，或在窗口中打开仓库。指南（英文）列出了支持的内容。" } },
       { "@type": "Question", "name": "如何在 Arch Linux 上安装 JayJay？", "acceptedAnswer": { "@type": "Answer", "text": "为 x86_64 或 aarch64 安装 AUR 中的 jayjay-appimage，例如 yay -S jayjay-appimage。自定义 pacman 仓库已停用；通过 AUR 升级前，请从 /etc/pacman.conf 中删除整个 [jayjay] 小节。要试用 AppImage 测试版，请先卸载已安装的软件包，然后使用 --beta 运行 Linux 安装脚本。指南（英文）中有详细步骤。" } },
       { "@type": "Question", "name": "JayJay 能在 Windows 或 Linux 上运行吗？", "acceptedAnswer": { "@type": "Answer", "text": "Linux 和 Windows 使用 GPUI 界面，并与 macOS 共享 Rust 核心。Linux 版以 AppImage、Debian/Ubuntu 包和 AUR 包的形式提供，支持 x86_64 和 aarch64；详见指南（英文）。Windows 支持处于测试阶段。在 x64 或 arm64 上，先用 winget source add --name jayjay --arg https://pkgs.hewig.dev/winget --type Microsoft.Rest --explicit 添加 JayJay 的 WinGet 源，再运行 winget install hewig.JayJay --source jayjay；升级使用 winget upgrade hewig.JayJay --source jayjay。Windows x64 版也可从 Microsoft Store 安装，便携版 ZIP 在 GitHub Releases 上。Windows 需要 Windows 10 版本 1903 或更高版本，或 Windows 11，并需另行安装 jj（winget install jj-vcs.jj）。Store 版由 Store 管理更新；便携版 ZIP 没有自动更新功能。" } },
-      { "@type": "Question", "name": "JayJay 能通过 SSH 打开另一台机器上的仓库吗？", "acceptedAnswer": { "@type": "Answer", "text": "可以，macOS 应用和 Linux 版都支持。选择 File > Open Remote Repository…，从 SSH 配置中挑选主机，再浏览到仓库所在文件夹即可。远程主机可以是 macOS、Linux 或 Windows；首次连接时，JayJay 会在主机上安装一个小巧的辅助程序，主机需支持密钥或 agent 认证。审阅备注只保存在你自己的机器上。详见指南（英文）。" } }
+      { "@type": "Question", "name": "JayJay 能通过 SSH 打开另一台机器上的仓库吗？", "acceptedAnswer": { "@type": "Answer", "text": "可以，macOS、Linux 和 Windows 测试版都支持。选择 File > Open Remote Repository…，从 SSH 配置中挑选主机，再浏览到仓库所在文件夹即可。远程主机可以是 macOS、Linux 或 Windows；首次连接时，JayJay 会在主机上安装一个小巧的辅助程序，主机需支持密钥或 agent 认证。评审备注只保存在你自己的机器上。详见指南（英文）。" } }
     ]
   }
   </script>
@@ -187,6 +187,16 @@
     </div>
 
     <div class="wrap">
+      <div class="show">
+        <div class="show-text">
+          <h3>追踪移动的代码</h3>
+          <p>点击行号标记，在同一文件中跳转到代码移动前后的位置。改动按词高亮，语法高亮也支持 Haskell、Dockerfile 和 Just 配方。</p>
+        </div>
+        <div class="show-img">
+          <img class="dark-only" src="../imgs/moved-code-dark.webp" alt="移动的 Rust 函数旁的行号链接" width="2200" height="1400" loading="lazy">
+          <img class="light-only" src="../imgs/moved-code.webp" alt="移动的 Rust 函数旁的行号链接" width="2200" height="1400" loading="lazy">
+        </div>
+      </div>
       <div class="show rev">
         <div class="show-text">
           <div class="eyebrow">评审</div>
@@ -205,8 +215,9 @@
       <div class="show">
         <div class="show-text">
           <div class="eyebrow">拆分</div>
-          <h3>想拆哪行，就拆哪行</h3>
+          <h3>拆分、移动或提交所选行</h3>
           <p>从变更的任意文件里挑出差异块或单独的行，拆成一个干净的子变更或并行变更。</p>
+          <p class="note">想把修正放进先前的变更，在“编辑差异”中勾选相应的行，把选择手柄拖到图中的目标变更上。也可以用“提交所选”只提交工作副本中勾选的行，其余改动留在工作副本中。</p>
         </div>
         <div class="show-img" data-captions="0 在变更上打开“编辑差异”|1.8 在两个文件中挑选行|7.5 为新变更写描述|11.2 拆分到新变更">
           <div class="loop-stage">
@@ -280,6 +291,14 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="remote">
+    <div class="wrap spot">
+      <h2 class="sec-h">通过 SSH 操作远程 jj 工作区</h2>
+      <p class="sec-sub">从 SSH 配置中选择主机，找到仓库，就能直接在远程主机上查看差异、拆分变更和变基。评审备注保存在本机。</p>
+      <p class="sec-sub"><a hreflang="en" href="../guide.html#remote">设置 SSH 连接（英文）</a></p>
     </div>
   </section>
 
@@ -437,7 +456,7 @@
         </details>
         <details>
           <summary>JayJay 能通过 SSH 打开另一台机器上的仓库吗？</summary>
-          <p>可以，macOS 应用和 Linux 版都支持。选择 <strong>File &gt; Open Remote Repository…</strong>，从 SSH 配置中挑选主机，再浏览到仓库所在文件夹即可。远程主机可以是 macOS、Linux 或 Windows；首次连接时，JayJay 会在主机上安装一个小巧的辅助程序，主机需支持密钥或 agent 认证。审阅备注只保存在你自己的机器上。详见<a hreflang="en" href="../guide.html#remote">指南</a>（英文）。</p>
+          <p>可以，macOS、Linux 和 Windows 测试版都支持。选择 <strong>File &gt; Open Remote Repository…</strong>，从 SSH 配置中挑选主机，再浏览到仓库所在文件夹即可。远程主机可以是 macOS、Linux 或 Windows；首次连接时，JayJay 会在主机上安装一个小巧的辅助程序，主机需支持密钥或 agent 认证。评审备注只保存在你自己的机器上。详见<a hreflang="en" href="../guide.html#remote">指南</a>（英文）。</p>
         </details>
       </div>
     </div>
