@@ -27,6 +27,7 @@ pub(crate) fn language(name: &str) -> Option<Lexer> {
         "gowork" if cfg!(feature = "lang-gowork") => Some(Scanner(&formats::GO_MODULE)),
         "haskell" if cfg!(feature = "lang-haskell") => Some(Scanner(&functional::HASKELL)),
         "purescript" if cfg!(feature = "lang-purescript") => Some(Scanner(&functional::PURESCRIPT)),
+        "lean" if cfg!(feature = "lang-lean") => Some(Scanner(&functional::LEAN)),
         "ocaml" if cfg!(feature = "lang-ocaml") => Some(Scanner(&functional::OCAML)),
         "fsharp" if cfg!(feature = "lang-fsharp") => Some(Scanner(&functional::FSHARP)),
         "commonlisp" if cfg!(feature = "lang-commonlisp") => Some(Scanner(&functional::COMMONLISP)),

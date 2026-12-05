@@ -440,6 +440,7 @@ fn language_for_extension(ext: &str) -> &'static str {
         "hs" => "haskell",
         "elm" => "elm",
         "purs" => "purescript",
+        "lean" | "lean4" => "lean",
         "ml" | "mli" => "ocaml",
         "fs" | "fsi" | "fsx" => "fsharp",
         "clj" | "cljs" | "cljc" | "edn" => "clojure",

@@ -427,7 +427,7 @@ impl LangSpec {
         {
             return (len, Property);
         }
-        if name == "just" && text.starts_with(":=") {
+        if matches!(name, "just" | "lean") && text.starts_with(":=") {
             return (2, Operator);
         }
         if name == "cmake"
@@ -515,6 +515,11 @@ impl LangSpec {
         {
             return token;
         }
+        if name == "lean"
+            && let Some(token) = lean_symbol(text)
+        {
+            return token;
+        }
         if self.lines.iter().any(|prefix| text.starts_with(prefix)) {
             return (text.find(['\r', '\n']).unwrap_or(text.len()), Comment);
         }
@@ -562,7 +567,8 @@ impl LangSpec {
                 return (1, Punctuation);
             }
         }
-        if first.is_ascii_digit() || (first == b'.' && bytes.get(1).is_some_and(u8::is_ascii_digit))
+        if first.is_ascii_digit()
+            || (first == b'.' && name != "lean" && bytes.get(1).is_some_and(u8::is_ascii_digit))
         {
             return (number_end(bytes), Number);
         }
@@ -596,8 +602,10 @@ impl LangSpec {
         {
             Keyword
         } else if self.contains(self.types, word)
-            || matches!(name, "haskell" | "purescript" | "ocaml" | "fsharp" | "wgsl")
-                && word.starts_with(char::is_uppercase)
+            || matches!(
+                name,
+                "haskell" | "purescript" | "lean" | "ocaml" | "fsharp" | "wgsl"
+            ) && word.starts_with(char::is_uppercase)
         {
             Type
         } else if self.contains(self.constants, word) {
@@ -756,6 +764,29 @@ fn plist_key(mut tail: &str) -> bool {
             return tail.starts_with('=');
         }
     }
+}
+
+fn lean_symbol(text: &str) -> Option<(usize, SyntaxToken)> {
+    if let Some(rest) = text.strip_prefix("@[") {
+        let line = rest.lines().next().unwrap_or_default();
+        let end = line.find(']').map_or(line.len(), |close| close + 1);
+        return Some((2 + end, Attribute));
+    }
+    if let Some(rest) = text.strip_prefix('«')
+        && let Some(end) = rest.lines().next().and_then(|line| line.find('»'))
+    {
+        return Some(("«»".len() + end, Variable));
+    }
+    if text.starts_with("::") {
+        return Some((2, Operator));
+    }
+    let symbol = |ch: &char| !(ch.is_ascii() || ch.is_alphabetic() || ch.is_whitespace());
+    let ch = text.chars().next().filter(symbol)?;
+    let token = match ch {
+        '⟨' | '⟩' | '⦃' | '⦄' | '⟦' | '⟧' | '‹' | '›' => Punctuation,
+        _ => Operator,
+    };
+    Some((ch.len_utf8(), token))
 }
 
 fn haskell_operator(text: &str) -> Option<(usize, SyntaxToken)> {

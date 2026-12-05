@@ -117,7 +117,7 @@ impl LiteralContext<'_> {
             "objc" | "objcpp" if text.starts_with("@\"") => spec
                 .string_end(&text.as_bytes()[1..], lang, &[])
                 .map(|len| (len + 1, StringLit)),
-            "ocaml" | "fsharp" | "purescript" | "haskell" if text.starts_with('\'') => {
+            "ocaml" | "fsharp" | "purescript" | "haskell" | "lean" if text.starts_with('\'') => {
                 spec.apostrophe(text, matches!(lang, "ocaml" | "fsharp"))
             }
             "clojure" => clojure::reader_token(spec, text),

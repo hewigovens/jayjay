@@ -137,6 +137,7 @@ impl<'a> Names<'a> {
             {
                 Constant
             }
+            "lean" => self.lean_name(word, tail, token),
             _ => token,
         };
         let kind =
@@ -235,6 +236,30 @@ impl<'a> Names<'a> {
                 }
                 _ => {}
             }
+        }
+    }
+
+    fn lean_name(&mut self, word: &'a str, tail: &str, token: SyntaxToken) -> SyntaxToken {
+        let named = matches!(
+            word,
+            "abbrev" | "axiom" | "def" | "instance" | "lemma" | "opaque" | "theorem"
+        );
+        if token == Keyword && named {
+            self.declaration = word;
+            return token;
+        }
+        if word == "rec" && self.previous == "let" {
+            return Keyword;
+        }
+        let qualifier =
+            matches!(token, Variable | Type) && tail.starts_with('.') && !tail.starts_with(".{");
+        if word == "." || qualifier {
+            return token;
+        }
+        if !std::mem::take(&mut self.declaration).is_empty() && token == Variable {
+            Function
+        } else {
+            token
         }
     }
 

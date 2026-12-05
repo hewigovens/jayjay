@@ -54,6 +54,7 @@ all-languages = [
     "lang-just",
     "lang-kotlin",
     "lang-latex",
+    "lang-lean",
     "lang-lua",
     "lang-make",
     "lang-markdown",
@@ -122,6 +123,7 @@ lang-json = ["syntax"]
 lang-just = ["syntax"]
 lang-kotlin = ["syntax"]
 lang-latex = ["syntax"]
+lang-lean = ["syntax"]
 lang-lua = ["dep:tree-sitter-lua", "syntax"]
 lang-make = ["syntax"]
 lang-markdown = ["syntax"]

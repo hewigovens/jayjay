@@ -2383,6 +2383,39 @@ fn purescript_primes_follow_nested_comments() {
     );
 }
 
+#[cfg(feature = "lang-lean")]
+#[test]
+fn lean_highlights_declarations_attributes_and_symbols() {
+    let source = "/- outer /- inner -/ fin -/\n@[simp, norm_cast] theorem Nat.add_zero' {n : ℕ} : n + 0 = n := by\n  exact h.1 -- note\n  let rec go := h\ndef letter.{u} (_ : Sort u) : Char := 'x'\ndef «--odd» := xs.head? :: []\n#check `id\ninstance : Inhabited Point := ⟨origin⟩\nexample : ∀ p, p → True := fun _ _ => ⟨⟩\n";
+    assert_tokens(
+        crate::syntax::language_for("Main.lean", source),
+        source,
+        &[
+            ("fin -/", SyntaxToken::Comment),
+            ("@[simp, norm_cast]", SyntaxToken::Attribute),
+            ("theorem", SyntaxToken::Keyword),
+            ("Nat", SyntaxToken::Type),
+            (".", SyntaxToken::Punctuation),
+            ("add_zero'", SyntaxToken::Function),
+            (":=", SyntaxToken::Operator),
+            ("ℕ", SyntaxToken::Type),
+            ("-- note", SyntaxToken::Comment),
+            ("rec", SyntaxToken::Keyword),
+            ("letter", SyntaxToken::Function),
+            ("«--odd»", SyntaxToken::Function),
+            ("head?", SyntaxToken::Variable),
+            ("::", SyntaxToken::Operator),
+            ("origin", SyntaxToken::Variable),
+            ("'x'", SyntaxToken::StringLit),
+            ("#check", SyntaxToken::Keyword),
+            ("`id", SyntaxToken::Constant),
+            ("∀", SyntaxToken::Operator),
+            ("→", SyntaxToken::Operator),
+            ("⟨⟩", SyntaxToken::Punctuation),
+        ],
+    );
+}
+
 #[cfg(feature = "lang-ocaml")]
 #[test]
 fn ocaml_distinguishes_type_variables_chars_and_quoted_strings() {
