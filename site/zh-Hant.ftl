@@ -554,3 +554,6 @@ ssh-host = 從 SSH 設定選擇主機，找到儲存庫，就能直接在遠端�
 
 # <a href="guide.html#remote">Set up an SSH connection</a>
 ssh-guide = <a href="guide.html#remote">設定 SSH 連線（英文）</a>
+
+# A repository on a Linux host open over SSH, with the host and connection state in the status bar
+ssh-alt = 透過 SSH 開啟的 Linux 主機上的儲存庫，狀態列顯示主機名稱與連線狀態

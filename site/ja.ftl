@@ -554,3 +554,6 @@ ssh-host = SSH 設定からホストを選び、リポジトリを開きます�
 
 # <a href="guide.html#remote">Set up an SSH connection</a>
 ssh-guide = <a href="guide.html#remote">SSH 接続の設定方法（英語）</a>
+
+# A repository on a Linux host open over SSH, with the host and connection state in the status bar
+ssh-alt = SSH 経由で開いた Linux ホスト上のリポジトリ。ステータスバーにホスト名と接続状態が表示されている

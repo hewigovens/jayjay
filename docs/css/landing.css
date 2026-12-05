@@ -68,7 +68,7 @@ nav { position: sticky; top: 0; z-index: 100; background: var(--nav-bg); backdro
 .brand img { width: 24px; height: 24px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px rgba(17, 24, 39, .08); }
 .nav-right { display: flex; align-items: center; gap: 24px; }
 .nav-links { display: flex; gap: 24px; font-size: 13px; color: var(--muted); }
-.nav-links a { text-decoration: none; transition: color .15s var(--ease); }
+.nav-links a { white-space: nowrap; text-decoration: none; transition: color .15s var(--ease); }
 .nav-links a:hover { color: var(--ink); }
 .nav-gh { display: inline-flex; align-items: center; gap: 6px; }
 .nav-gh svg { width: 14px; height: 14px; }
@@ -80,7 +80,8 @@ nav { position: sticky; top: 0; z-index: 100; background: var(--nav-bg); backdro
 .lang-btn svg { width: 16px; height: 16px; }
 .nav-dl { white-space: nowrap; font-size: 13px; font-weight: 500; padding: 4px 12px; border-radius: 8px; background: var(--accent-fill); color: var(--accent-ink); text-decoration: none; transition: background .15s var(--ease); }
 .nav-dl:hover { background: color-mix(in srgb, var(--accent-fill) 88%, #000); }
-@media (max-width: 860px) { .nav-links { display: none; } }
+@media (max-width: 940px) { .nav-links { display: none; } }
+@media (max-width: 1040px) { :lang(ja) .nav-links { display: none; } }
 
 /* ── Hero ── */
 .hero { text-align: center; padding-top: 64px; }

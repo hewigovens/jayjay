@@ -554,3 +554,6 @@ ssh-host = 从 SSH 配置中选择主机，找到仓库，就能直接在远程�
 
 # <a href="guide.html#remote">Set up an SSH connection</a>
 ssh-guide = <a href="guide.html#remote">设置 SSH 连接（英文）</a>
+
+# A repository on a Linux host open over SSH, with the host and connection state in the status bar
+ssh-alt = 通过 SSH 打开的 Linux 主机上的仓库，状态栏显示主机名和连接状态

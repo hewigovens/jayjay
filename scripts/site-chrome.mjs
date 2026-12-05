@@ -56,6 +56,7 @@ export function nav({ root, landing, section, home }) {
           ${link(`${home}#faq`, 'FAQ')}
           ${link(`${root}blog/`, 'Blog', 'blog')}
           ${link(`${root}guide.html`, 'Guide', 'guide')}
+          ${link('https://diff.hewig.dev', 'JayJay Diff')}
           <a class="nav-gh" href="${github}">${githubIcon}GitHub</a>
         </div>${language}
         <button class="theme-btn" aria-label="Toggle theme"><span class="theme-icon"></span></button>

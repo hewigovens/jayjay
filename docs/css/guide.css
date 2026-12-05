@@ -139,6 +139,7 @@ h3 {
 }
 
 .nav-links a {
+  white-space: nowrap;
   text-decoration: none;
   transition: color .15s;
 }
@@ -569,7 +570,7 @@ figure.shot.sheet figcaption {
   }
 }
 
-@media (max-width: 840px) {
+@media (max-width: 880px) {
   .nav-links {
     display: none;
   }
