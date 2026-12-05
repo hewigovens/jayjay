@@ -14,7 +14,6 @@ build/
 *.xcframework
 *.xcodeproj
 !/shell/mac/JayJay.xcodeproj/
-/shell/mac/JayJay.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
 .build/
 DerivedData/
 JayJayCore.swift
