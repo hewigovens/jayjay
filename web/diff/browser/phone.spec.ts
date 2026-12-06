@@ -163,7 +163,7 @@ test("refresh reloads the diff while keeping the selected file, layout, and note
     title: "Updated greeter",
     headSha: sha("f"),
     files: [
-      { path: "README.md", kind: "added", added: 1, removed: 0, sha: "new" },
+      { path: "NOTES.txt", kind: "added", added: 1, removed: 0, sha: "new" },
       ...manifest.files.map((file) => ({ ...file, sha: "c2", added: 2 })),
     ],
   };
