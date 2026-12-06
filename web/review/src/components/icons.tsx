@@ -99,3 +99,15 @@ export const NoteIcon = () => (
   />
 );
 export const CloseIcon = () => <Icon size={12} d="M4 4l8 8M12 4l-8 8" />;
+export const DocumentIcon = () => (
+  <Icon d="M3.5 2h6.25L12.5 4.75V14h-9V2ZM9.5 2v3h3M5.5 7.5h5M5.5 10.25h5" />
+);
+export const PreviewIcon = () => (
+  <Icon
+    size={12}
+    d="M1.5 8s2.5-4.25 6.5-4.25S14.5 8 14.5 8s-2.5 4.25-6.5 4.25S1.5 8 1.5 8ZM8 9.75a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5Z"
+  />
+);
+export const SourceIcon = () => (
+  <Icon size={12} d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3l-2 10" />
+);

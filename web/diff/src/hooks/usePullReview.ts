@@ -72,7 +72,11 @@ export function usePullReview(
         const opened = session;
         pending = loader
           .content(index)
-          .then(({ before, after }) => client.load(opened, index, before, after));
+          .then(({ before, after, rawBytes }) =>
+            rawBytes
+              ? client.loadBytes(opened, index, rawBytes.before, rawBytes.after)
+              : client.load(opened, index, before, after),
+          );
         supplied.set(index, pending);
         pending.catch(() => supplied.delete(index));
       }

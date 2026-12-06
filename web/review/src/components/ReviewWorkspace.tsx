@@ -20,6 +20,7 @@ import { useNoteJump } from "../hooks/useNoteJump";
 import { useOverdue } from "../hooks/useOverdue";
 import type { ReviewController } from "../hooks/useReview";
 import { useSectionJump } from "../hooks/useSectionJump";
+import { ChangeOverview } from "./diff/ChangeOverview";
 import { ReviewFileDiff } from "./diff/ReviewFileDiff";
 import { CompactFileDrawer } from "./files/CompactFileDrawer";
 import { ColumnResizer } from "./files/ColumnResizer";
@@ -118,7 +119,9 @@ export function ReviewWorkspace({
   const compact = useCompact();
   // A file picked from the list shows alone with the one-list setting still on, as in the desktop app.
   const [picked, setPicked] = useState(false);
-  const list = compact || (stacked && !picked);
+  const [showingOverview, setShowingOverview] = useState(false);
+  const overviewOpen = !compact && showingOverview && Boolean(result?.overview.description);
+  const list = compact || (stacked && !picked && !overviewOpen);
   const overdue = useOverdue(pending);
   const [target, setTarget] = useState<NoteTarget | null>(null);
   // The draft's text, which outlives its composer when switching layouts remounts the diff.
@@ -166,6 +169,7 @@ export function ReviewWorkspace({
   }, [list]);
 
   function toggleStacked() {
+    if (showingOverview) setShowingOverview(false);
     if (picked) return setPicked(false);
     // Leaving the one list opens the file being read.
     const rows = sections();
@@ -200,6 +204,7 @@ export function ReviewWorkspace({
     reviewed: (index) => reviewMode && result?.overview.files[index]?.review === "reviewed",
     go: (row) => {
       const file = Number(row.dataset.file);
+      if (showingOverview) setShowingOverview(false);
       if (!row.matches(".jj-file-select")) return jump(file);
       row.focus();
       if (list) jump(file, false);
@@ -218,6 +223,11 @@ export function ReviewWorkspace({
       );
     },
     showShortcuts,
+    toggleOverview:
+      !compact && result?.overview.description
+        ? () => setShowingOverview((open) => !open)
+        : undefined,
+    closeOverview: overviewOpen ? () => setShowingOverview(false) : undefined,
   });
 
   // Opening another file drops a note draft elsewhere; switching layouts on the same file keeps it.
@@ -227,6 +237,9 @@ export function ReviewWorkspace({
     setTarget((current) => (current?.path === pickedPath ? current : null));
     setExpanded(new Set());
   }, [list ? undefined : pickedPath]);
+  useEffect(() => {
+    setShowingOverview(false);
+  }, [result?.overview.changeId]);
   useLayoutEffect(() => {
     diffScroll.current?.scrollTo(0, 0);
   }, [path]);
@@ -256,6 +269,7 @@ export function ReviewWorkspace({
         ignoreWhitespace: target.ignoreWhitespace,
       },
       target.file,
+      list ? loadedSections.viewFor(target.file) : undefined,
     );
     if (saved) setTarget(null);
     return saved;
@@ -263,6 +277,7 @@ export function ReviewWorkspace({
 
   function locate(item: ReviewNote) {
     if (!result) return;
+    if (showingOverview) setShowingOverview(false);
     const index = result.overview.files.findIndex((entry) => entry.path === item.note.path);
     if (index < 0) return;
     const entry = result.overview.files[index];
@@ -275,6 +290,7 @@ export function ReviewWorkspace({
           showAll: options.showAll || (allLines && item.status === "current" && !folded(entry)),
         },
         index,
+        "source",
       )
     )
       jumpTarget.current = item;
@@ -285,8 +301,18 @@ export function ReviewWorkspace({
     reviewMode && result?.overview.files.some((entry) => entry.review === "reviewed")
       ? result.overview.counts.reviewed
       : result?.overview.counts.files;
-  const update = (id: string, body: string) => mutate({ kind: "updateNote", id, body });
-  const resolve = (id: string) => void mutate({ kind: "resolveNote", id });
+  const update = (id: string, body: string) =>
+    mutate(
+      { kind: "updateNote", id, body },
+      undefined,
+      list && result ? loadedSections.viewFor(result.file) : undefined,
+    );
+  const resolve = (id: string) =>
+    void mutate(
+      { kind: "resolveNote", id },
+      undefined,
+      list && result ? loadedSections.viewFor(result.file) : undefined,
+    );
   // The one list re-renders the marked file's section, which folds; the single-file layout re-renders the open file and moves on.
   async function toggleFiles(indices: number[]) {
     if (!result || !indices.length) return;
@@ -299,6 +325,7 @@ export function ReviewWorkspace({
       !(await mutate(
         { kind: "setFiles", files: indices, reviewed: marking },
         list ? indices[0] : undefined,
+        list ? loadedSections.viewFor(indices[0]) : undefined,
       )) ||
       list ||
       !marking ||
@@ -337,7 +364,9 @@ export function ReviewWorkspace({
     <DiffOptionControls
       labels={labels}
       options={options}
-      configure={configure}
+      configure={(next) =>
+        configure(next, selected, list ? loadedSections.viewFor(selected) : undefined)
+      }
       allLines={allLines}
     />
   );
@@ -441,18 +470,22 @@ export function ReviewWorkspace({
             hideChangeId={hideChangeId}
             titleReference={titleReference}
             actions={headerActions}
-            controls={compact ? undefined : list ? listControls : diffOptions}
+            controls={compact || overviewOpen ? undefined : list ? listControls : diffOptions}
             avatars={avatars}
             descriptionExpanded={descriptionExpanded}
+            inlineDescription={compact}
+            overviewOpen={overviewOpen}
+            onToggleOverview={() => setShowingOverview((open) => !open)}
           />
           {!compact && (
             <FileColumn
               onShowShortcuts={onShowShortcuts ? undefined : showShortcuts}
               header={filesHeader}
               overview={result.overview}
-              selected={list ? -1 : selected}
+              selected={list || overviewOpen ? -1 : selected}
               {...fileControls}
               select={(index) => {
+                setShowingOverview(false);
                 setPicked(stacked);
                 select(index);
               }}
@@ -509,62 +542,74 @@ export function ReviewWorkspace({
                 <div className="jj-header-actions">{listControls}</div>
               </div>
             )}
-            {!list && file && (
-              <FileHeader
-                file={file}
+            {overviewOpen ? (
+              <ChangeOverview
+                overview={result.overview}
                 labels={labels}
-                marks={reviewMode}
-                disabled={disabled}
-                toggleReviewed={() => toggleFiles([result.file])}
-                open
+                onClose={() => setShowingOverview(false)}
               />
-            )}
-            {result.syntaxUnavailable && (
-              <p className="jj-notice">
-                {labels.syntaxUnavailable}{" "}
-                <button onClick={() => select(selected)}>{labels.retry}</button>
-              </p>
-            )}
-            {!list && result.diff?.whitespaceOnlyHidden && (
-              <p className="jj-notice">{labels.whitespaceOnly}</p>
-            )}
-            <NotesBanner
-              items={unplaced}
-              labels={labels}
-              disabled={disabled}
-              resolve={resolve}
-              update={update}
-              locate={locate}
-            />
-            {list ? (
-              <div className="jj-file-sections" ref={sectionList}>
-                <StackedSections
-                  files={result.overview.files}
-                  sections={loadedSections}
-                  folding={folding}
-                  sectionList={sectionList}
-                  compact={compact}
-                  labels={labels}
-                  reviewMode={reviewMode}
-                  disabled={disabled}
-                  toggleFiles={toggleFiles}
-                  diffPane={diffPane}
-                />
-              </div>
             ) : (
-              <div
-                ref={diffScroll}
-                className="jj-diff-scroll"
-                data-path={path}
-                tabIndex={0}
-                aria-label={labels.lines}
-              >
-                {file ? (
-                  diffPane(result.file, result)
-                ) : (
-                  <p className="jj-empty-diff">{labels.noChangedFiles}</p>
+              <>
+                {!list && file && (
+                  <FileHeader
+                    file={file}
+                    labels={labels}
+                    marks={reviewMode}
+                    disabled={disabled}
+                    toggleReviewed={() => toggleFiles([result.file])}
+                    preview={result.preview}
+                    onView={(view) => select(result.file, view)}
+                    open
+                  />
                 )}
-              </div>
+                {result.syntaxUnavailable && (
+                  <p className="jj-notice">
+                    {labels.syntaxUnavailable}{" "}
+                    <button onClick={() => select(selected)}>{labels.retry}</button>
+                  </p>
+                )}
+                {!list && result.diff?.whitespaceOnlyHidden && (
+                  <p className="jj-notice">{labels.whitespaceOnly}</p>
+                )}
+                <NotesBanner
+                  items={unplaced}
+                  labels={labels}
+                  disabled={disabled}
+                  resolve={resolve}
+                  update={update}
+                  locate={locate}
+                />
+                {list ? (
+                  <div className="jj-file-sections" ref={sectionList}>
+                    <StackedSections
+                      files={result.overview.files}
+                      sections={loadedSections}
+                      folding={folding}
+                      sectionList={sectionList}
+                      compact={compact}
+                      labels={labels}
+                      reviewMode={reviewMode}
+                      disabled={disabled}
+                      toggleFiles={toggleFiles}
+                      diffPane={diffPane}
+                    />
+                  </div>
+                ) : (
+                  <div
+                    ref={diffScroll}
+                    className={`jj-diff-scroll ${result.preview?.view === "rendered" ? "jj-rich-scroll" : ""}`}
+                    data-path={path}
+                    tabIndex={0}
+                    aria-label={labels.lines}
+                  >
+                    {file ? (
+                      diffPane(result.file, result)
+                    ) : (
+                      <p className="jj-empty-diff">{labels.noChangedFiles}</p>
+                    )}
+                  </div>
+                )}
+              </>
             )}
             {statusBar && (
               <div className="jj-result-footer" aria-live="polite">

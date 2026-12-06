@@ -1,4 +1,9 @@
-import { imageType, type ImageSide, type ReviewBundle } from "@jayjay/review-web/types";
+import {
+  imageType,
+  isBinaryProjectedPath,
+  type ImageSide,
+  type ReviewBundle,
+} from "@jayjay/review-web/types";
 import type { PullError, PullFile, PullManifest } from "./PullManifest";
 import { reviewPath, type ReviewRef } from "./ReviewRef";
 
@@ -12,6 +17,7 @@ export interface FileContent {
   before: string;
   after: string;
   images: Partial<Record<ImageSide, Blob>> | null;
+  rawBytes?: { before: Uint8Array | null; after: Uint8Array | null } | null;
 }
 
 // raw.githubusercontent.com limits how fast one reader may fetch.
@@ -19,6 +25,8 @@ const concurrency = 4;
 const ahead = 10;
 const behind = 2;
 const largeFile = 3000;
+// Skip downloading oversized binary archives/plists (such as mobile app packages) just to project them in the browser.
+const maxProjectedBinaryBytes = 8 * 1024 * 1024;
 const errors = new Set<string>([
   "not-found",
   "rate-limited",
@@ -139,23 +147,40 @@ export class PullLoader {
 
   private async fetchContent(file: PullFile): Promise<FileContent> {
     const type = imageType(file.path);
-    if (file.binary && !type) return { before: "", after: "", images: null };
+    const projectedBinary = file.binary && isBinaryProjectedPath(file.path);
+    if (file.binary && !type && !projectedBinary) return { before: "", after: "", images: null };
     const { repository, baseSha, headSha } = this.manifest;
+    const cap = projectedBinary ? maxProjectedBinaryBytes : undefined;
     const [before, after] = await Promise.all([
-      file.kind === "added" ? null : this.raw(repository, baseSha, file.oldPath ?? file.path),
-      file.kind === "removed" ? null : this.raw(repository, headSha, file.path),
+      file.kind === "added" ? null : this.raw(repository, baseSha, file.oldPath ?? file.path, cap),
+      file.kind === "removed" ? null : this.raw(repository, headSha, file.path, cap),
     ]);
+    if (projectedBinary && (before === "too-large" || after === "too-large"))
+      return { before: "", after: "", images: null };
+    const oldBytes = before === "too-large" ? null : before;
+    const newBytes = after === "too-large" ? null : after;
     const images = type
       ? {
-          ...(before && { old: new Blob([before], { type }) }),
-          ...(after && { new: new Blob([after], { type }) }),
+          ...(oldBytes && { old: new Blob([oldBytes], { type }) }),
+          ...(newBytes && { new: new Blob([newBytes], { type }) }),
         }
       : null;
-    return { before: text(before), after: text(after), images };
+    if (projectedBinary)
+      return {
+        before: "",
+        after: "",
+        images: null,
+        rawBytes: { before: oldBytes, after: newBytes },
+      };
+    return {
+      before: text(oldBytes),
+      after: text(newBytes),
+      images,
+    };
   }
 
   // Null where GitHub has no blob: a submodule, or a path the API listed but the commit lacks.
-  private async raw(repository: string, sha: string, path: string) {
+  private async raw(repository: string, sha: string, path: string, maxBytes?: number) {
     const url = `https://raw.githubusercontent.com/${repository}/${sha}/${path.split("/").map(encodeURIComponent).join("/")}`;
     const response = await this.fetcher(url).catch(() => {
       throw new PullLoadError("unavailable");
@@ -163,7 +188,16 @@ export class PullLoader {
     if (response.status === 404) return null;
     if (!response.ok)
       throw new PullLoadError(response.status === 429 ? "rate-limited" : "unavailable");
-    return new Uint8Array(await response.arrayBuffer());
+    if (maxBytes !== undefined) {
+      const length = Number(response.headers.get("content-length"));
+      if (Number.isFinite(length) && length > maxBytes) {
+        await response.body?.cancel().catch(() => undefined);
+        return "too-large" as const;
+      }
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (maxBytes !== undefined && bytes.byteLength > maxBytes) return "too-large" as const;
+    return bytes;
   }
 }
 

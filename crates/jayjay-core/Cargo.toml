@@ -16,11 +16,17 @@ required-features = ["repository"]
 [features]
 default = ["repository", "watchman"]
 mock = []
+projections = [
+    "dep:csv",
+    "dep:plist",
+    "dep:serde",
+    "dep:serde_json",
+]
 repository = [
+    "projections",
     "dep:base64",
     "dep:cap-fs-ext",
     "dep:cap-std",
-    "dep:csv",
     "dep:dunce",
     "dep:etcetera",
     "dep:flate2",
@@ -43,11 +49,8 @@ repository = [
     "dep:log",
     "dep:parking_lot",
     "dep:percent-encoding",
-    "dep:plist",
     "dep:pollster",
     "dep:rand",
-    "dep:serde",
-    "dep:serde_json",
     "dep:clap",
     "dep:sha2",
     "dep:hex",

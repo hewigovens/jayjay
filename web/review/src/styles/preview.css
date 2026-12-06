@@ -1,0 +1,96 @@
+:where(.jayjay-review) .jj-overview-heading h2 {
+  font-family: inherit;
+  font-weight: 600;
+}
+:where(.jayjay-review) .jj-projection-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--jj-border);
+  background: color-mix(in srgb, var(--jj-ink) 3%, var(--jj-surface));
+  font-size: calc(12px * var(--jj-interface-scale, 1));
+  color: var(--jj-muted);
+}
+:where(.jayjay-review) .jj-projection-banner.jj-projection-error {
+  background: color-mix(in srgb, var(--jj-removed-ink) 8%, var(--jj-surface));
+  color: var(--jj-removed-ink);
+}
+:where(.jayjay-review) .jj-projection-title {
+  font-weight: 500;
+}
+:where(.jayjay-review) .jj-projection-diagnostic {
+  margin: 0;
+  font-family: var(--jj-mono);
+  font-size: calc(11px * var(--jj-interface-scale, 1));
+  overflow-wrap: anywhere;
+}
+:where(.jayjay-review) .jj-rich-scroll,
+:where(.jayjay-review) .jj-diff-scroll:has(> .jj-rich-document) {
+  background: light-dark(#ffffff, var(--jj-page));
+}
+:where(.jayjay-review) .jj-rich-document {
+  box-sizing: border-box;
+  max-width: 82ch;
+  margin-inline: auto;
+  padding: 24px 32px 40px;
+  font-size: calc(14px * var(--jj-interface-scale, 1));
+  line-height: 1.6;
+  color: var(--jj-ink);
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.25em 0 0.5em;
+  line-height: 1.25;
+  font-weight: 650;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown h1 {
+  font-size: 1.55em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--jj-border);
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown h2 {
+  font-size: 1.28em;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--jj-border);
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown h3 {
+  font-size: 1.1em;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown > :first-child {
+  margin-top: 0;
+}
+:where(.jayjay-review)
+  .jj-rich-document
+  .jj-markdown
+  :is(p, ul, ol, blockquote, pre, table, details) {
+  margin: 0 0 0.9em;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown li + li {
+  margin-top: 0.25em;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown hr {
+  border: 0;
+  border-top: 1px solid var(--jj-border);
+  margin: 1.4em 0;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown th {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--jj-ink) 5%, transparent);
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown :is(th, td) {
+  padding: 5px 10px;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown ul.contains-task-list {
+  padding-left: 0;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown li.task-list-item {
+  list-style: none;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown li.task-list-item input {
+  margin-right: 0.45em;
+}
+:where(.jayjay-review) .jj-overview-plain {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -64,6 +64,19 @@ fn diff_labels() -> Vec<(&'static str, String)> {
         ("showAll", jayjay_i18n::diff::show_all()),
         ("added", jayjay_i18n::diff::added()),
         ("removed", jayjay_i18n::diff::removed()),
+        ("overview", jayjay_i18n::repo::overview()),
+        ("preview", jayjay_i18n::common::preview()),
+        ("source", jayjay_i18n::diff::source()),
+        (
+            "showRenderedMarkdown",
+            jayjay_i18n::diff::show_rendered_markdown(),
+        ),
+        ("showSourceDiff", jayjay_i18n::diff::show_source_diff()),
+        (
+            "noPostChangeMarkdown",
+            jayjay_i18n::diff::no_post_change_markdown_content(),
+        ),
+        ("emptyMarkdown", jayjay_i18n::diff::empty_markdown()),
     ]
 }
 

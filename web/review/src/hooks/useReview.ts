@@ -3,6 +3,7 @@ import type { ReviewBackend, ReviewSelection } from "../model/backend";
 import {
   defaultOptions,
   type DiffOptions,
+  type FileView,
   type ImageSide,
   type ReviewAction,
   type ReviewResult,
@@ -53,7 +54,8 @@ export function useReview(backend: ReviewBackend) {
         kind: "render",
       };
       if (kind === "replace") setRevision((value) => value + 1);
-      if (kind === "replace" && !next.diff && next.overview.files[next.file]) unrendered = next;
+      if (kind === "replace" && !next.diff && !next.preview && next.overview.files[next.file])
+        unrendered = next;
       return true;
     } catch (error) {
       if (token === generation.current) {
@@ -84,36 +86,40 @@ export function useReview(backend: ReviewBackend) {
     };
   }, [backend]);
 
-  function select(file: number) {
+  function select(file: number, view?: FileView) {
     const active = current.current;
     if (!active || committing.current) return;
     setSelected(file);
     void run(
-      (signal) => backend.render({ session: active.session, file, options }, signal),
+      (signal) => backend.render({ session: active.session, file, options, view }, signal),
       "render",
     );
   }
 
-  function configure(next: DiffOptions, file = selected): boolean {
+  function configure(next: DiffOptions, file = selected, requestedView?: FileView): boolean {
     if (committing.current) return false;
     const active = current.current;
     setSelected(file);
     setOptions(next);
-    if (active)
+    if (active) {
+      const view = requestedView ?? (file === active.file ? active.preview?.view : undefined);
       void run(
-        (signal) => backend.render({ session: active.session, file, options: next }, signal),
+        (signal) => backend.render({ session: active.session, file, options: next, view }, signal),
         "render",
       );
+    }
     return Boolean(active);
   }
 
-  function mutate(action: ReviewAction, file?: number) {
+  function mutate(action: ReviewAction, file?: number, requestedView?: FileView) {
     const active = current.current;
     if (!active) return Promise.resolve(false);
+    const targetFile = file ?? active.file;
+    const view = requestedView ?? (targetFile === active.file ? active.preview?.view : undefined);
     return run(
       (signal) =>
         backend.mutate(
-          { session: active.session, file: file ?? active.file, options: active.options },
+          { session: active.session, file: targetFile, options: active.options, view },
           action,
           signal,
         ),
@@ -122,10 +128,10 @@ export function useReview(backend: ReviewBackend) {
   }
 
   // Renders another file of the current session for the all-files list without changing the selection.
-  function renderFile(file: number): Promise<ReviewResult> {
+  function renderFile(file: number, view?: FileView): Promise<ReviewResult> {
     const active = current.current;
     if (!active) return Promise.reject(new Error("No review is open"));
-    return backend.render({ session: active.session, file, options: active.options });
+    return backend.render({ session: active.session, file, options: active.options, view });
   }
 
   const selection: ReviewSelection | undefined = result

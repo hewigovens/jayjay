@@ -5,6 +5,8 @@ use jayjay_primitives::{
 };
 use serde::Deserialize;
 
+use crate::projection::{self, FileProjection};
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ReviewBundle {
@@ -49,6 +51,8 @@ pub(crate) struct ReviewFile {
     pub old_mode: Option<String>,
     #[serde(default)]
     pub new_mode: Option<String>,
+    #[serde(skip)]
+    pub projected: Option<FileProjection>,
 }
 
 #[derive(Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
@@ -92,6 +96,13 @@ impl ReviewFile {
 
     pub fn notice(&self) -> Option<String> {
         if self.binary {
+            if self
+                .projected
+                .as_ref()
+                .is_some_and(FileProjection::has_processed_content)
+            {
+                return None;
+            }
             return Some(jayjay_i18n::web::binary_file());
         }
         match (&self.old_mode, &self.new_mode) {
@@ -108,7 +119,20 @@ impl ReviewFile {
         }
         self.before = Some(before.to_owned());
         self.after = Some(after.to_owned());
+        self.projected = projection::project_bytes(
+            &self.path,
+            (!before.is_empty()).then_some(before.as_bytes()),
+            (!after.is_empty()).then_some(after.as_bytes()),
+        );
         Ok(())
+    }
+
+    pub fn load_bytes(&mut self, before: Option<&[u8]>, after: Option<&[u8]>) {
+        let old = before.filter(|bytes| !bytes.is_empty());
+        let new = after.filter(|bytes| !bytes.is_empty());
+        self.projected = projection::project_bytes(&self.path, old, new);
+        self.before = Some(decode_text(before));
+        self.after = Some(decode_text(after));
     }
 }
 
@@ -117,7 +141,7 @@ impl ReviewBundle {
         if json.len() > 32 * 1024 * 1024 {
             return Err("Review bundle exceeds 32 MiB".into());
         }
-        let bundle: Self = serde_json::from_str(json).map_err(|error| error.to_string())?;
+        let mut bundle: Self = serde_json::from_str(json).map_err(|error| error.to_string())?;
         if bundle.schema_version != 1
             || bundle.repository_id.is_empty()
             || bundle.change_id.is_empty()
@@ -128,14 +152,14 @@ impl ReviewBundle {
             return Err("Unsupported review bundle or missing repository/change identity".into());
         }
         let mut paths = HashSet::new();
-        for file in &bundle.files {
+        for file in &mut bundle.files {
             if !valid_path(&file.path)
                 || file
                     .old_path
                     .as_deref()
                     .is_some_and(|path| !valid_path(path))
                 || file.review_identity.is_empty()
-                || !paths.insert(&file.path)
+                || !paths.insert(file.path.clone())
                 || file.before.is_some() != file.after.is_some()
                 || file
                     .content()
@@ -143,8 +167,25 @@ impl ReviewBundle {
             {
                 return Err(format!("Invalid or duplicate review file: {}", file.path));
             }
+            if let Some((before, after)) = file.content() {
+                file.projected = projection::project_bytes(
+                    &file.path,
+                    (!before.is_empty()).then_some(before.as_bytes()),
+                    (!after.is_empty()).then_some(after.as_bytes()),
+                );
+            }
         }
         Ok(bundle)
+    }
+}
+
+fn decode_text(bytes: Option<&[u8]>) -> String {
+    let Some(bytes) = bytes else {
+        return String::new();
+    };
+    match std::str::from_utf8(bytes) {
+        Ok(text) if !text.contains('\0') => text.to_owned(),
+        _ => String::new(),
     }
 }
 

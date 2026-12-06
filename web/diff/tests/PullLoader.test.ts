@@ -123,3 +123,33 @@ test("prefetches the files near the open one, a few at a time, and skips large a
   expect(fetched).toHaveLength(20);
   expect(peak).toBeLessThanOrEqual(8);
 });
+
+test("fetches raw bytes for binary projected paths while skipping other binaries", async () => {
+  const bplist = new Uint8Array([0x62, 0x70, 0x6c, 0x69, 0x73, 0x74, 0x30, 0x30]);
+  const requests: string[] = [];
+  const loader = await open(
+    [
+      file("Info.plist", "added", { binary: true, added: 0, removed: 0 }),
+      file("blob.bin", "added", { binary: true, added: 0, removed: 0 }),
+    ],
+    blobs({ "head/Info.plist": bplist, "head/blob.bin": bplist }, requests),
+  );
+
+  const plist = await loader.content(0);
+  expect(plist.rawBytes?.before).toBeNull();
+  expect(plist.rawBytes?.after).toEqual(bplist);
+  expect(await loader.content(1)).toEqual({ before: "", after: "", images: null });
+  expect(requests).toEqual(["https://raw.githubusercontent.com/o/r/head/Info.plist"]);
+});
+
+test("skips binary projections above the size cap", async () => {
+  const loader = await open(
+    [file("app.apk", "added", { binary: true, added: 0, removed: 0 })],
+    async () =>
+      new Response("tiny", {
+        headers: { "content-length": String(20 * 1024 * 1024) },
+      }),
+  );
+
+  expect(await loader.content(0)).toEqual({ before: "", after: "", images: null });
+});

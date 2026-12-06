@@ -1,7 +1,9 @@
+use jayjay_core::projection::ProjectionView;
 use jayjay_primitives::avatar::AvatarSource;
 use jayjay_primitives::seti::SetiGlyph;
 use jayjay_primitives::{
-    NoteSide, NoteStatus, ReviewFileDiff, ReviewFileRollup, ReviewGroupState, ReviewNoteStatus,
+    DiffRenderKind, NoteSide, NoteStatus, ReviewFileDiff, ReviewFileRollup, ReviewGroupState,
+    ReviewNoteStatus,
 };
 use jayjay_review::ReviewStore;
 use jj_diff::ReviewFileSnapshot;
@@ -10,6 +12,7 @@ use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
 
 use crate::bundle::{ReviewBundle, ReviewFile};
+use crate::projection;
 
 #[wasm_bindgen]
 pub struct ReviewSession {
@@ -23,6 +26,14 @@ pub struct ReviewSession {
 
 /// Counts the host supplied, else counts from loaded content, else zero until it loads.
 fn line_counts(file: &ReviewFile) -> (u32, u32) {
+    if let Some(projected) = &file.projected
+        && projected.has_processed_content()
+        && projected.default_view != ProjectionView::Source
+        && (file.binary || file.added.is_none() || file.removed.is_none())
+    {
+        let (before, after) = projected.effective_content();
+        return jj_diff::count_changed_lines(before, after, false);
+    }
     match (file.added, file.removed, file.content()) {
         (Some(added), Some(removed), _) => (added, removed),
         (_, _, Some((before, after))) => jj_diff::count_changed_lines(before, after, false),
@@ -98,6 +109,22 @@ impl ReviewSession {
             .map_err(|error| JsError::new(&error))
     }
 
+    pub fn load_file_bytes(
+        &mut self,
+        index: usize,
+        before: Option<Vec<u8>>,
+        after: Option<Vec<u8>>,
+    ) -> Result<(), JsError> {
+        self.load_bytes(index, before.as_deref(), after.as_deref())
+            .map_err(|error| JsError::new(&error))
+    }
+
+    pub fn file_view(&self, index: usize, requested_view: &str) -> Result<String, JsError> {
+        self.describe_file_view(index, requested_view)
+            .map(|value| value.to_string())
+            .map_err(|error| JsError::new(&error))
+    }
+
     pub fn file_review(
         &self,
         index: usize,
@@ -144,6 +171,142 @@ impl ReviewSession {
         self.snapshots[index] = snapshot(file);
         self.stats[index] = line_counts(file);
         Ok(())
+    }
+
+    pub fn load_bytes(
+        &mut self,
+        index: usize,
+        before: Option<&[u8]>,
+        after: Option<&[u8]>,
+    ) -> Result<(), String> {
+        let file = self
+            .bundle
+            .files
+            .get_mut(index)
+            .ok_or("Unknown review file")?;
+        file.load_bytes(before, after);
+        self.snapshots[index] = snapshot(file);
+        self.stats[index] = line_counts(file);
+        Ok(())
+    }
+
+    pub fn describe_file_view(&self, index: usize, requested_view: &str) -> Result<Value, String> {
+        let file = self.bundle.files.get(index).ok_or("Unknown review file")?;
+        let Some((raw_before, raw_after)) = file.content() else {
+            return Err("Review file is not loaded".into());
+        };
+        let is_markdown = projection::is_markdown_path(&file.path);
+        let requested = projection::parse_view(requested_view);
+        if let Some(projected) = &file.projected {
+            let has_after = projected
+                .after
+                .as_deref()
+                .is_some_and(|text| !text.trim().is_empty());
+            let default_view = match projected.projection.render_kind {
+                DiffRenderKind::Table if has_after => ProjectionView::Rendered,
+                DiffRenderKind::Markdown
+                    if projected.default_view == ProjectionView::Rendered && !has_after =>
+                {
+                    ProjectionView::Source
+                }
+                _ => projected.default_view,
+            };
+            let view = if !projected.has_processed_content() {
+                ProjectionView::Source
+            } else {
+                match requested.unwrap_or(default_view) {
+                    ProjectionView::Rendered
+                        if projected.projection.render_kind == DiffRenderKind::Text =>
+                    {
+                        ProjectionView::Diff
+                    }
+                    other => other,
+                }
+            };
+            let meta = projected.to_json(view);
+            return Ok(match view {
+                ProjectionView::Rendered => {
+                    let source = projected.after.as_deref().unwrap_or("");
+                    let html = if source.trim().is_empty() {
+                        String::new()
+                    } else {
+                        projection::render_markdown_html(source)
+                    };
+                    json!({
+                        "view": "rendered",
+                        "path": projected.projection.virtual_path,
+                        "before": Value::Null,
+                        "after": Value::Null,
+                        "html": html,
+                        "isMarkdown": false,
+                        "hasAfterContent": !source.trim().is_empty(),
+                        "projection": meta,
+                    })
+                }
+                ProjectionView::Diff => {
+                    let (before, after) = projected.effective_content();
+                    json!({
+                        "view": "diff",
+                        "path": projected.projection.virtual_path,
+                        "before": before,
+                        "after": after,
+                        "html": Value::Null,
+                        "isMarkdown": false,
+                        "hasAfterContent": !after.is_empty(),
+                        "projection": meta,
+                    })
+                }
+                ProjectionView::Source => json!({
+                    "view": "source",
+                    "path": file.path,
+                    "before": raw_before,
+                    "after": raw_after,
+                    "html": Value::Null,
+                    "isMarkdown": false,
+                    "hasAfterContent": !raw_after.is_empty(),
+                    "projection": meta,
+                }),
+            });
+        }
+        let view = if is_markdown {
+            match requested {
+                Some(ProjectionView::Source) => ProjectionView::Source,
+                Some(ProjectionView::Rendered) => ProjectionView::Rendered,
+                _ if !raw_after.trim().is_empty() => ProjectionView::Rendered,
+                _ => ProjectionView::Source,
+            }
+        } else {
+            ProjectionView::Source
+        };
+        Ok(match view {
+            ProjectionView::Rendered => {
+                let html = if raw_after.trim().is_empty() {
+                    String::new()
+                } else {
+                    projection::render_markdown_html(raw_after)
+                };
+                json!({
+                    "view": "rendered",
+                    "path": file.path,
+                    "before": Value::Null,
+                    "after": Value::Null,
+                    "html": html,
+                    "isMarkdown": true,
+                    "hasAfterContent": !raw_after.trim().is_empty(),
+                    "projection": Value::Null,
+                })
+            }
+            _ => json!({
+                "view": "source",
+                "path": file.path,
+                "before": raw_before,
+                "after": raw_after,
+                "html": Value::Null,
+                "isMarkdown": is_markdown,
+                "hasAfterContent": !raw_after.is_empty(),
+                "projection": Value::Null,
+            }),
+        })
     }
 
     /// A note on a file whose content has not loaded yet cannot be placed; its identity still decides whether it is stale.

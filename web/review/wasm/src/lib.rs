@@ -1,6 +1,7 @@
 mod api;
 mod bundle;
 mod labels;
+mod projection;
 mod render;
 mod session;
 #[cfg(test)]

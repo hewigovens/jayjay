@@ -6,16 +6,25 @@ import { GrammarRegistry } from "./GrammarRegistry";
 import type { WorkerRequest, WorkerResponse } from "./protocol";
 import {
   defaultOptions,
+  type FilePreview,
+  type FileView,
   type ReviewBundle,
   type DiffOptions,
   type ReviewResult,
 } from "../model/review";
+
+interface ResolvedFileView extends FilePreview {
+  path: string;
+  before: string | null;
+  after: string | null;
+}
 
 let active:
   | {
       bundle: ReviewBundle;
       raw: string;
       loaded: Set<number>;
+      rawBytes: Map<number, { before: Uint8Array | null; after: Uint8Array | null }>;
       plainFences: Set<number>;
       session: ReviewSession;
       instance: number;
@@ -33,11 +42,14 @@ function restart() {
   resetEngine();
   grammars?.reset();
   if (!active) return;
-  const { bundle, raw, loaded } = active;
+  const { bundle, raw, loaded, rawBytes } = active;
   try {
     const session = new bindings.ReviewSession(raw);
-    for (const file of loaded)
-      session.load_file(file, bundle.files[file].before ?? "", bundle.files[file].after ?? "");
+    for (const file of loaded) {
+      const bytes = rawBytes.get(file);
+      if (bytes) session.load_file_bytes(file, bytes.before ?? undefined, bytes.after ?? undefined);
+      else session.load_file(file, bundle.files[file].before ?? "", bundle.files[file].after ?? "");
+    }
     Object.assign(active, { session, instance: engineInstance() });
   } catch {
     active = undefined;
@@ -83,20 +95,56 @@ async function render(
   file: number,
   options: DiffOptions,
   opening = false,
+  requestedView?: FileView,
 ): Promise<ReviewResult> {
   const selected = current(session);
   const source = selected.bundle.files[file];
   const wasm = bindings;
   if (!wasm) throw new Error("The review engine is not loaded");
   const registry = (grammars ??= new GrammarRegistry(wasm));
-  const language = wasm.language_for(source?.path ?? "", source?.after || source?.before || "");
   const state = await storage.readReview(selected.bundle.repositoryId);
   current(session);
   const backup = await storage.readStored(`review-backup:${selected.bundle.repositoryId}`);
   current(session);
+  const loaded =
+    source !== undefined &&
+    ((source.before !== undefined && source.after !== undefined) || selected.rawBytes.has(file));
+  if (source && !loaded && !opening) throw new Error("Review file is not loaded");
+  const resolved: ResolvedFileView | null =
+    source && loaded ? JSON.parse(selected.session.file_view(file, requestedView ?? "auto")) : null;
+  const effectivePath = resolved?.path ?? source?.path ?? "";
+  const effectiveBefore = resolved?.before ?? source?.before ?? "";
+  const effectiveAfter = resolved?.after ?? source?.after ?? "";
+  const preview: FilePreview | undefined = resolved
+    ? {
+        view: resolved.view,
+        html: resolved.html,
+        isMarkdown: resolved.isMarkdown,
+        hasAfterContent: resolved.hasAfterContent,
+        projection: resolved.projection,
+      }
+    : undefined;
+  const start = performance.now();
+  const canUndoImport = Boolean(backup && JSON.parse(backup).imported === state);
+  if (resolved?.view === "rendered") {
+    const overview = JSON.parse(selected.session.overview(state));
+    return {
+      overview,
+      diff: null,
+      preview,
+      groupStates: [],
+      file,
+      options,
+      session,
+      syntaxUnavailable: false,
+      canUndoImport,
+      elapsed: performance.now() - start,
+    };
+  }
+  const language = wasm.language_for(effectivePath, effectiveAfter || effectiveBefore || "");
   const languages = new Set([language]);
   if (language === "markdown") {
-    for (const text of [source?.before, source?.after]) {
+    for (const text of [effectiveBefore, effectiveAfter]) {
       if (text) for (const embedded of wasm.markdown_fence_languages(text)) languages.add(embedded);
     }
   }
@@ -109,19 +157,14 @@ async function render(
   ));
   current(session);
   if (plainFences && [...languages].some((name) => registry.hasLanguage(name))) restart();
-  const canUndoImport = Boolean(backup && JSON.parse(backup).imported === state);
-  const start = performance.now();
   const overview = JSON.parse(selected.session.overview(state));
-  const { before, after } = source ?? {};
-  const loaded = before !== undefined && after !== undefined;
-  if (source && !loaded && !opening) throw new Error("Review file is not loaded");
   const renderDiff = () =>
     source && loaded
       ? JSON.parse(
           wasm.render_diff(
-            source.path,
-            before,
-            after,
+            effectivePath,
+            effectiveBefore,
+            effectiveAfter,
             options.ignoreWhitespace,
             options.showAll,
             options.split,
@@ -139,12 +182,13 @@ async function render(
     else syntaxUnavailable ||= registry.disable(language);
   }
   const review =
-    source && loaded
+    source && loaded && resolved?.view === "source"
       ? JSON.parse(selected.session.file_review(file, state, options.ignoreWhitespace))
       : { groupStates: [] };
   return {
     overview,
     diff,
+    preview,
     ...review,
     file,
     options,
@@ -178,6 +222,7 @@ async function handle(request: WorkerRequest): Promise<unknown> {
         bundle,
         raw,
         loaded: new Set(),
+        rawBytes: new Map(),
         plainFences: new Set(),
         session,
         instance: engineInstance(),
@@ -189,21 +234,33 @@ async function handle(request: WorkerRequest): Promise<unknown> {
       const selected = current(request.session);
       selected.session.load_file(request.file, request.before, request.after);
       selected.loaded.add(request.file);
+      selected.rawBytes.delete(request.file);
       Object.assign(selected.bundle.files[request.file], {
         before: request.before,
         after: request.after,
       });
       return;
     }
+    case "loadBytes": {
+      const selected = current(request.session);
+      selected.session.load_file_bytes(
+        request.file,
+        request.before ?? undefined,
+        request.after ?? undefined,
+      );
+      selected.loaded.add(request.file);
+      selected.rawBytes.set(request.file, { before: request.before, after: request.after });
+      return;
+    }
     case "render":
-      return render(request.session, request.file, request.options);
+      return render(request.session, request.file, request.options, false, request.view);
     case "mutate": {
       const selected = current(request.session);
       await storage.updateReview(selected.bundle.repositoryId, (state) => {
         current(request.session);
         return selected.session.apply(JSON.stringify(request.action), state);
       });
-      return render(request.session, request.file, request.options);
+      return render(request.session, request.file, request.options, false, request.view);
     }
     case "export": {
       const selected = current(request.session);
@@ -222,7 +279,7 @@ async function handle(request: WorkerRequest): Promise<unknown> {
           );
         return backup.previous;
       });
-      return render(request.session, request.file, request.options);
+      return render(request.session, request.file, request.options, false, request.view);
     }
     case "importState": {
       const selected = current(request.session);
@@ -235,7 +292,7 @@ async function handle(request: WorkerRequest): Promise<unknown> {
         },
         true,
       );
-      return render(request.session, request.file, request.options);
+      return render(request.session, request.file, request.options, false, request.view);
     }
   }
 }

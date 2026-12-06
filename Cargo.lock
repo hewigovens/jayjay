@@ -4902,11 +4902,13 @@ dependencies = [
 name = "jj-diff-web"
 version = "0.3.25"
 dependencies = [
+ "jayjay-core",
  "jayjay-i18n",
  "jayjay-markdown",
  "jayjay-primitives",
  "jayjay-review",
  "jj-diff",
+ "plist",
  "serde",
  "serde_json",
  "tree-sitter",

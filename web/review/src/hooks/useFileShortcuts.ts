@@ -11,6 +11,8 @@ export interface FileNavigation {
   list: () => HTMLElement | null | undefined;
   search: () => void;
   showShortcuts: () => void;
+  toggleOverview?: () => void;
+  closeOverview?: () => void;
 }
 
 export function useFileShortcuts(navigation: FileNavigation) {
@@ -18,7 +20,17 @@ export function useFileShortcuts(navigation: FileNavigation) {
   latest.current = navigation;
   useEffect(() => {
     function keyDown(event: KeyboardEvent) {
-      const { rows, current, reviewed, go, list, search, showShortcuts } = latest.current;
+      const {
+        rows,
+        current,
+        reviewed,
+        go,
+        list,
+        search,
+        showShortcuts,
+        toggleOverview,
+        closeOverview,
+      } = latest.current;
       const target = event.target as HTMLElement;
       if (
         event.defaultPrevented ||
@@ -38,6 +50,16 @@ export function useFileShortcuts(navigation: FileNavigation) {
       if (event.key === "?") {
         event.preventDefault();
         showShortcuts();
+        return;
+      }
+      if (key === "o" && toggleOverview) {
+        event.preventDefault();
+        toggleOverview();
+        return;
+      }
+      if (key === "Escape" && closeOverview) {
+        event.preventDefault();
+        closeOverview();
         return;
       }
       const step = { j: 1, k: -1, n: 1, p: -1, ...(inList && { ArrowDown: 1, ArrowUp: -1 }) }[key];

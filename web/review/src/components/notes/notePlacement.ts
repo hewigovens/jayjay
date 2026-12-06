@@ -14,7 +14,7 @@ export function placeNotes(
   for (const { file: index, data } of diffs) {
     const filePath = data.overview.files[index]?.path;
     const entry = files.find((candidate) => candidate.path === filePath);
-    if (entry && folded(entry)) continue;
+    if ((entry && folded(entry)) || (data.preview && data.preview.view !== "source")) continue;
     for (const row of data.diff?.rows ?? [])
       for (const cell of row.cells)
         if (cell.anchor && filePath)

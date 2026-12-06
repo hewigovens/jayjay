@@ -3,7 +3,6 @@ mod copies;
 mod copy_cache;
 mod current_text;
 mod entry;
-mod formats;
 mod materialize;
 
 use std::collections::HashSet;

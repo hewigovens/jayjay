@@ -53,6 +53,10 @@ export class LocalReviewClient {
   load(session: number, file: number, before: string, after: string) {
     return this.request<void>({ kind: "load", session, file, before, after });
   }
+  /** Supplies raw bytes for a binary file that may have a format projection (such as a binary plist or zip archive). */
+  loadBytes(session: number, file: number, before: Uint8Array | null, after: Uint8Array | null) {
+    return this.request<void>({ kind: "loadBytes", session, file, before, after });
+  }
   render(selection: ReviewSelection) {
     return this.request<ReviewResult>({ kind: "render", ...selection });
   }

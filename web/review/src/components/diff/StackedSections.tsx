@@ -21,7 +21,7 @@ interface StackedSectionsProps {
 }
 export function StackedSections({
   files,
-  sections: { cacheKey, loaded, failed, load },
+  sections: { cacheKey, loaded, failed, load, setView },
   folding: { folded, toggleFold },
   sectionList,
   compact,
@@ -52,6 +52,8 @@ export function StackedSections({
               disabled={disabled}
               toggleReviewed={() => toggleFiles([index])}
               fold={{ folded: folded(entry), toggle: () => toggleFold(entry) }}
+              preview={section?.data.preview}
+              onView={section ? (view) => setView(index, view) : undefined}
             />
             <div
               className="jj-diff-scroll"

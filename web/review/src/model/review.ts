@@ -43,6 +43,54 @@ export function folderReview(files: ReviewState[]): ReviewState {
 }
 export type FileKind = "added" | "modified" | "removed" | "renamed" | "copied";
 export type ImageSide = "old" | "new";
+export type FileView = "source" | "diff" | "rendered";
+
+export interface FileProjectionInfo {
+  pluginId: string;
+  pluginLabel: string;
+  renderKind: "text" | "markdown" | "table";
+  virtualPath: string;
+  defaultView: FileView;
+  opensAutomatically: boolean;
+  showsSourceToggle: boolean;
+  diagnostics: string[];
+  showBanner: boolean;
+  bannerTitle: string;
+  help: string;
+  activeHelp: string;
+}
+
+export interface FilePreview {
+  view: FileView;
+  html: string | null;
+  isMarkdown: boolean;
+  hasAfterContent: boolean;
+  projection: FileProjectionInfo | null;
+}
+
+const BINARY_PROJECTED_EXTENSIONS = new Set([
+  "plist",
+  "zip",
+  "jar",
+  "war",
+  "ear",
+  "aar",
+  "apk",
+  "ipa",
+  "whl",
+  "nupkg",
+  "vsix",
+  "xpi",
+  "epub",
+]);
+
+/** Whether a binary file at this path may have a Rust format projection (binary plist or zip archive). */
+export function isBinaryProjectedPath(path: string): boolean {
+  const dot = path.lastIndexOf(".");
+  return dot > path.lastIndexOf("/") + 1
+    ? BINARY_PROJECTED_EXTENSIONS.has(path.slice(dot + 1).toLowerCase())
+    : false;
+}
 
 const IMAGE_TYPES = new Map([
   ["png", "image/png"],
@@ -140,6 +188,7 @@ export interface ReviewResult {
   file: number;
   session: number;
   diff: DiffView | null;
+  preview?: FilePreview;
   groupStates: ReviewState[];
   options: DiffOptions;
   elapsed: number;

@@ -5,7 +5,10 @@ export type {
   AvatarSource,
   DiffOptions,
   FileKind,
+  FilePreview,
+  FileProjectionInfo,
   FileSummary,
+  FileView,
   ImageSide,
   Overview,
   ReviewAction,
@@ -15,4 +18,4 @@ export type {
   ReviewResult,
   ReviewState,
 } from "./model/review";
-export { defaultOptions, imageType, isImagePath } from "./model/review";
+export { defaultOptions, imageType, isBinaryProjectedPath, isImagePath } from "./model/review";

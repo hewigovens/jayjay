@@ -219,3 +219,77 @@ fn one_action_marks_several_files() {
     assert_eq!(files[1]["review"], "reviewed");
     assert_eq!(files[2]["review"], "unreviewed");
 }
+
+#[test]
+fn file_views_project_markdown_notebooks_tables_sarif_and_binary_plists() {
+    let notebook = r##"{"metadata":{"language_info":{"name":"python"}},"cells":[{"cell_type":"markdown","source":["# Hi"]},{"cell_type":"code","source":["print(1)"]}]}"##;
+    let sarif = r#"{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Scanner"}},"results":[{"ruleId":"R1","message":{"text":"Watch out"}}]}]}"#;
+    let mut session = ReviewSession::parse(
+        &json!({
+            "schemaVersion": 1, "repositoryId": "repo", "changeId": "change", "title": "Review",
+            "files": [
+                {"path": "README.md", "reviewIdentity": "md", "before": "# Old\n", "after": "# New\n\nHello **world**\n"},
+                {"path": "demo.ipynb", "reviewIdentity": "nb", "before": "", "after": notebook},
+                {"path": "data.csv", "reviewIdentity": "csv", "before": "a,b\n1,2\n", "after": "a,b\n1,3\n"},
+                {"path": "scan.sarif", "reviewIdentity": "sarif", "before": "", "after": sarif},
+                {"path": "broken.ipynb", "reviewIdentity": "bad", "before": "{", "after": "{"},
+                {"path": "Info.plist", "reviewIdentity": "plist", "binary": true, "kind": "added", "added": 0, "removed": 0}
+            ]
+        })
+        .to_string(),
+    )
+    .unwrap();
+
+    let md_default = session.describe_file_view(0, "auto").unwrap();
+    assert_eq!(md_default["view"], "rendered");
+    assert_eq!(md_default["isMarkdown"], true);
+    assert!(
+        md_default["html"]
+            .as_str()
+            .unwrap()
+            .contains("<strong>world</strong>")
+    );
+    let md_source = session.describe_file_view(0, "source").unwrap();
+    assert_eq!(md_source["view"], "source");
+
+    let nb_default = session.describe_file_view(1, "auto").unwrap();
+    assert_eq!(nb_default["view"], "diff");
+    assert_eq!(nb_default["path"], "demo.ipynb.md");
+    assert!(nb_default["after"].as_str().unwrap().contains("```python"));
+    assert_eq!(nb_default["projection"]["showsSourceToggle"], true);
+    let nb_rendered = session.describe_file_view(1, "rendered").unwrap();
+    assert_eq!(nb_rendered["view"], "rendered");
+    let nb_html = nb_rendered["html"].as_str().unwrap();
+    assert!(nb_html.contains("<h1") && nb_html.contains("Hi"), "{nb_html}");
+    let nb_source = session.describe_file_view(1, "source").unwrap();
+    assert_eq!(nb_source["view"], "source");
+    assert_eq!(nb_source["path"], "demo.ipynb");
+
+    let csv_default = session.describe_file_view(2, "auto").unwrap();
+    assert_eq!(csv_default["view"], "rendered");
+    assert!(csv_default["html"].as_str().unwrap().contains("<table>"));
+    let csv_source = session.describe_file_view(2, "source").unwrap();
+    assert_eq!(csv_source["view"], "source");
+
+    let sarif_default = session.describe_file_view(3, "auto").unwrap();
+    assert_eq!(sarif_default["view"], "rendered");
+    assert!(sarif_default["html"].as_str().unwrap().contains("Scanner"));
+
+    let broken = session.describe_file_view(4, "auto").unwrap();
+    assert_eq!(broken["view"], "source");
+    assert!(!broken["projection"]["diagnostics"].as_array().unwrap().is_empty());
+
+    let mut bplist = Vec::new();
+    let mut dict = plist::Dictionary::new();
+    dict.insert("Name".into(), plist::Value::String("JayJay".into()));
+    plist::to_writer_binary(&mut bplist, &plist::Value::Dictionary(dict)).unwrap();
+    session.load_bytes(5, None, Some(&bplist)).unwrap();
+    let plist_view = session.describe_file_view(5, "auto").unwrap();
+    assert_eq!(plist_view["view"], "diff");
+    assert_eq!(plist_view["path"], "Info.plist.xml");
+    assert!(plist_view["after"].as_str().unwrap().contains("<string>JayJay</string>"));
+    assert_eq!(plist_view["projection"]["opensAutomatically"], true);
+    let overview = session.describe(r#"{"reviewed":{},"notes":[]}"#).unwrap();
+    assert_eq!(overview["files"][5]["notice"], Value::Null);
+    assert!(overview["files"][5]["added"].as_u64().unwrap() > 0);
+}

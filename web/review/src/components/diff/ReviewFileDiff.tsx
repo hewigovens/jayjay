@@ -51,6 +51,39 @@ export function ReviewFileDiff({
   const { configure, options, mutate, image, result } = review;
   const summary = data.overview.files[index];
   const filePath = summary.path;
+  const preview = data.preview;
+  const projection = preview?.projection;
+  const isSourceDiff = !preview || preview.view === "source";
+
+  const banner = projection?.showBanner ? (
+    <div
+      className={`jj-projection-banner ${projection.diagnostics.length ? "jj-projection-error" : ""}`}
+    >
+      <span className="jj-projection-title">{projection.bannerTitle}</span>
+      {projection.diagnostics.map((diagnostic) => (
+        <p key={diagnostic} className="jj-projection-diagnostic">
+          {diagnostic}
+        </p>
+      ))}
+    </div>
+  ) : null;
+
+  if (preview?.view === "rendered") {
+    return (
+      <>
+        {banner}
+        {preview.hasAfterContent && preview.html ? (
+          <article className="jj-rich-document">
+            <div className="jj-markdown" dangerouslySetInnerHTML={{ __html: preview.html }} />
+          </article>
+        ) : (
+          <p className="jj-notice">
+            {summary.kind === "removed" ? labels.noPostChangeMarkdown : labels.emptyMarkdown}
+          </p>
+        )}
+      </>
+    );
+  }
 
   const diff = data.diff && (
     <DiffPane
@@ -66,22 +99,24 @@ export function ReviewFileDiff({
       split={data.options.split}
       showAll={allLines ? () => configure({ ...options, showAll: true }) : undefined}
       review={{
-        states: reviewMode ? data.groupStates : [],
-        disabled: locked,
-        toggle: !reviewMode
-          ? undefined
-          : (group) =>
-              void mutate(
-                {
-                  kind: "setGroup",
-                  file: index,
-                  group,
-                  reviewed: data.groupStates[group] !== "reviewed",
-                  ignoreWhitespace: data.options.ignoreWhitespace,
-                },
-                index,
-              ),
-        ...(notes && lineNotes(notes, index, filePath, data, labels, locked)),
+        states: reviewMode && isSourceDiff ? data.groupStates : [],
+        disabled: locked || !isSourceDiff,
+        toggle:
+          !reviewMode || !isSourceDiff
+            ? undefined
+            : (group) =>
+                void mutate(
+                  {
+                    kind: "setGroup",
+                    file: index,
+                    group,
+                    reviewed: data.groupStates[group] !== "reviewed",
+                    ignoreWhitespace: data.options.ignoreWhitespace,
+                  },
+                  index,
+                  data.preview?.view,
+                ),
+        ...(notes && isSourceDiff && lineNotes(notes, index, filePath, data, labels, locked)),
       }}
     />
   );
@@ -105,6 +140,7 @@ export function ReviewFileDiff({
     );
   return (
     <>
+      {banner}
       {summary.notice && data.diff?.rows.length ? (
         <p className="jj-notice">{summary.notice}</p>
       ) : null}

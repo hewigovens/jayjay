@@ -13,7 +13,7 @@ use jj_lib::repo::Repo as _;
 use jj_lib::repo_path::{RepoPath, RepoPathBuf};
 
 use super::{
-    TreePair, formats,
+    TreePair,
     materialize::{
         ImagePreviewResult, extract_image_preview, git_lfs_object_placeholder,
         git_lfs_pointer_placeholder, is_image_path, materialized_to_content, parse_git_lfs_pointer,
@@ -21,6 +21,7 @@ use super::{
     },
 };
 use crate::placeholder::binary_file_size;
+use crate::projection::formats;
 use crate::repo::support::{block_on, block_on_result};
 use crate::types::*;
 

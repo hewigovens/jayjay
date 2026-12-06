@@ -1,11 +1,11 @@
 /** @jsxRuntime automatic */
 import type { Labels } from "../../model/diff";
-import type { FileSummary } from "../../model/review";
+import type { FilePreview, FileSummary, FileView } from "../../model/review";
 import { MiddlePath } from "../files/MiddlePath";
 import { ReviewToggle } from "../files/ReviewToggle";
 import { ReviewStateIcon } from "../files/ReviewStateIcon";
 import { SetiIcon } from "../files/SetiIcon";
-import { ChevronIcon } from "../icons";
+import { ChevronIcon, PreviewIcon, SourceIcon } from "../icons";
 import { CopyButton } from "./CopyButton";
 import { DiffStats } from "./DiffStats";
 
@@ -17,6 +17,8 @@ export function FileHeader({
   open = false,
   marks,
   fold,
+  preview,
+  onView,
 }: {
   file: FileSummary;
   labels: Labels;
@@ -27,8 +29,13 @@ export function FileHeader({
   marks: boolean;
   /** A chevron that folds the file's diff in the one-list layout. */
   fold?: { folded: boolean; toggle: () => void };
+  preview?: FilePreview;
+  onView?: (view: FileView) => void;
 }) {
   const kind = file.kind ?? "modified";
+  const projection = preview?.projection;
+  const canToggleProjection =
+    projection && !projection.opensAutomatically && projection.diagnostics.length === 0;
   return (
     <div className="jj-pane-heading jj-file-heading">
       <div className="jj-file-title">
@@ -58,6 +65,54 @@ export function FileHeader({
         <DiffStats added={file.added} removed={file.removed} />
       </div>
       <div className="jj-header-actions">
+        {onView && preview?.isMarkdown && (
+          <button
+            className={`jj-header-action ${preview.view === "rendered" ? "jj-active" : ""}`}
+            aria-pressed={preview.view === "rendered"}
+            title={
+              preview.view === "rendered" ? labels.showSourceDiff : labels.showRenderedMarkdown
+            }
+            disabled={disabled}
+            onClick={() => onView(preview.view === "rendered" ? "source" : "rendered")}
+          >
+            <PreviewIcon />
+            <span className="jj-label">{labels.preview}</span>
+          </button>
+        )}
+        {onView && preview && canToggleProjection && (
+          <>
+            <button
+              className={`jj-header-action ${preview.view === "rendered" ? "jj-active" : ""}`}
+              aria-pressed={preview.view === "rendered"}
+              title={preview.view === "rendered" ? projection.activeHelp : projection.help}
+              disabled={disabled}
+              onClick={() =>
+                onView(
+                  preview.view === "rendered"
+                    ? projection.showsSourceToggle
+                      ? "diff"
+                      : "source"
+                    : "rendered",
+                )
+              }
+            >
+              <PreviewIcon />
+              <span className="jj-label">{labels.preview}</span>
+            </button>
+            {projection.showsSourceToggle && (
+              <button
+                className={`jj-header-action ${preview.view === "source" ? "jj-active" : ""}`}
+                aria-pressed={preview.view === "source"}
+                title={preview.view === "source" ? projection.activeHelp : labels.showSourceDiff}
+                disabled={disabled}
+                onClick={() => onView(preview.view === "source" ? "diff" : "source")}
+              >
+                <SourceIcon />
+                <span className="jj-label">{labels.source}</span>
+              </button>
+            )}
+          </>
+        )}
         {open
           ? marks && (
               <label

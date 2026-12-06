@@ -7,7 +7,8 @@ use super::entry::{
     compute_review_identity, diff_hunk_type, first_diff_content, materialize_diff_content,
     materialize_file_bytes, resolve_diff_values,
 };
-use super::{Repo, TreePair, formats};
+use super::{Repo, TreePair};
+use crate::projection::formats;
 use crate::types::*;
 
 impl Repo {

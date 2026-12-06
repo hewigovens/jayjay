@@ -3,22 +3,10 @@ import { useState, type ReactNode } from "react";
 import type { Labels } from "../../model/diff";
 import type { Overview } from "../../model/review";
 import { Avatar } from "../Avatar";
+import { reflowDescription } from "../diff/ChangeOverview";
 import { ChevronIcon } from "../icons";
 import { ToolButton } from "../ToolButton";
 import { DiffStats } from "./DiffStats";
-
-// Joins terminal-wrapped commit message lines into paragraphs, keeping list items, indented lines and blank lines.
-function reflow(text: string): string {
-  return text
-    .split(/\n\s*\n/)
-    .map((paragraph) =>
-      paragraph.split("\n").reduce((out, line) => {
-        const keep = /^(\s|[-*+] |\d+[.)] )/.test(line);
-        return out === "" ? line : keep ? `${out}\n${line}` : `${out} ${line.trim()}`;
-      }, ""),
-    )
-    .join("\n\n");
-}
 
 export function ChangeHeader({
   overview,
@@ -29,6 +17,9 @@ export function ChangeHeader({
   controls,
   avatars,
   descriptionExpanded,
+  inlineDescription = true,
+  overviewOpen = false,
+  onToggleOverview,
 }: {
   overview: Overview;
   labels: Labels;
@@ -39,6 +30,10 @@ export function ChangeHeader({
   controls?: ReactNode;
   avatars: boolean;
   descriptionExpanded: boolean;
+  /** Shows the collapsible description inline under the title; off when desktop hosts show Overview in the detail pane. */
+  inlineDescription?: boolean;
+  overviewOpen?: boolean;
+  onToggleOverview?: () => void;
 }) {
   const [expanded, setExpanded] = useState(descriptionExpanded);
   const added = overview.files.reduce((sum, file) => sum + file.added, 0);
@@ -64,19 +59,33 @@ export function ChangeHeader({
             overview.title
           )}
         </h1>
-        {overview.description && (
-          <ToolButton
-            className="jj-description-toggle"
-            aria-expanded={expanded}
-            label={toggleLabel}
-            onClick={() => setExpanded(!expanded)}
-          >
-            <ChevronIcon open={expanded} />
-          </ToolButton>
-        )}
+        {overview.description &&
+          (inlineDescription ? (
+            <ToolButton
+              className="jj-description-toggle"
+              aria-expanded={expanded}
+              label={toggleLabel}
+              onClick={() => setExpanded(!expanded)}
+            >
+              <ChevronIcon open={expanded} />
+            </ToolButton>
+          ) : (
+            onToggleOverview && (
+              <ToolButton
+                className="jj-description-toggle"
+                aria-pressed={overviewOpen}
+                aria-keyshortcuts="o"
+                label={labels.overview}
+                onClick={onToggleOverview}
+              >
+                <ChevronIcon open={overviewOpen} />
+              </ToolButton>
+            )
+          ))}
         {actions && <div className="jj-change-actions">{actions}</div>}
       </div>
-      {overview.description &&
+      {inlineDescription &&
+        overview.description &&
         (overview.descriptionHtml ? (
           <div
             className={`jj-change-description jj-markdown ${expanded ? "jj-expanded" : ""}`}
@@ -84,7 +93,7 @@ export function ChangeHeader({
           />
         ) : (
           <p className={`jj-change-description ${expanded ? "jj-expanded" : ""}`}>
-            {reflow(overview.description)}
+            {reflowDescription(overview.description)}
           </p>
         ))}
       <div className="jj-byline">

@@ -55,11 +55,28 @@ vi.mock("../../review/src/local/engine", () => ({
         return JSON.stringify({ linked: [...state.linked] });
       },
       ReviewSession: class {
+        private files: { path: string; before?: string; after?: string }[];
+        constructor(raw: string) {
+          this.files = JSON.parse(raw).files ?? [];
+        }
         overview() {
           return "{}";
         }
         file_review() {
           return "{}";
+        }
+        file_view(index: number) {
+          const file = this.files[index];
+          return JSON.stringify({
+            view: "source",
+            path: file?.path ?? "",
+            before: file?.before ?? "",
+            after: file?.after ?? "",
+            html: null,
+            isMarkdown: Boolean(file?.path.endsWith(".md")),
+            hasAfterContent: Boolean(file?.after),
+            projection: null,
+          });
         }
         free() {}
       },

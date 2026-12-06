@@ -1,9 +1,10 @@
-import type { DiffOptions, ImageSide, ReviewAction, ReviewResult } from "./review";
+import type { DiffOptions, FileView, ImageSide, ReviewAction, ReviewResult } from "./review";
 
 export interface ReviewSelection {
   session: number;
   file: number;
   options: DiffOptions;
+  view?: FileView;
 }
 
 /** Backends own source loading, canonical review state, and acknowledgement after durable writes. */
