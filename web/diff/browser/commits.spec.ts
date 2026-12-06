@@ -32,9 +32,7 @@ test("the commit sidebar opens commits in place of the picker, and stays hidden 
   await expect(sidebar).toBeHidden();
 });
 
-test("a pull request's body opens collapsed and a commit's message opens expanded", async ({
-  page,
-}) => {
+test("a pull request's body and a commit's message open in the Overview pane", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.route("**/api/octo/demo/pull/7", (route) =>
     route.fulfill({ json: { ...manifest, body: "Greets in Spanish too." } }),
@@ -48,13 +46,15 @@ test("a pull request's body opens collapsed and a commit's message opens expande
     route.fulfill({ body: route.request().url().includes(sha("a")) ? "a\n" : "b\n" }),
   );
   await page.goto("/octo/demo/pull/7");
-  const description = page.locator(".jj-change-description");
-  await expect(description).toHaveText("Greets in Spanish too.");
-  await expect(description).not.toHaveClass(/jj-expanded/);
+  const overview = page.getByRole("button", { name: "Overview", exact: true });
+  await expect(overview).toHaveAttribute("aria-pressed", "false");
+  await overview.click();
+  await expect(page.locator(".jj-rich-document")).toHaveText("Greets in Spanish too.");
   await page
     .getByRole("complementary", { name: "Commits", exact: true })
     .getByRole("button", { name: /Add the greeting/ })
     .click();
-  await expect(description).toHaveText("Says hello.");
-  await expect(description).toHaveClass(/jj-expanded/);
+  await expect(overview).toHaveAttribute("aria-pressed", "false");
+  await overview.click();
+  await expect(page.locator(".jj-rich-document")).toHaveText("Says hello.");
 });

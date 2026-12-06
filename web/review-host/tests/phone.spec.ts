@@ -68,7 +68,9 @@ test.describe("phone portrait", () => {
       has: page.locator('.jj-diff-scroll[data-path="Cargo.toml"]'),
     });
     await cargo.scrollIntoViewIfNeeded();
-    await expect(page.locator(".jj-file-section .jj-diff-lines")).toHaveCount(5);
+    await expect(
+      page.locator(".jj-file-section :is(.jj-diff-lines, .jj-rich-document)"),
+    ).toHaveCount(5);
     const group = cargo.getByRole("checkbox", { name: /Change group 1/ });
     await group.tap();
     await ready(page);
@@ -124,7 +126,9 @@ test.describe("phone portrait", () => {
       .getByRole("dialog", { name: "Files" })
       .getByRole("button", { name: "Cargo.toml", exact: true })
       .click();
-    await expect(page.locator(".jj-file-section .jj-diff-lines")).toHaveCount(5);
+    await expect(
+      page.locator(".jj-file-section :is(.jj-diff-lines, .jj-rich-document)"),
+    ).toHaveCount(5);
     await expect(
       page.getByRole("checkbox", { name: "Mark reviewed: Cargo.toml", exact: true }),
     ).toBeInViewport();
@@ -419,7 +423,9 @@ test.describe("phone portrait", () => {
       has: page.locator('.jj-diff-scroll[data-path="Cargo.toml"]'),
     });
     await cargo.scrollIntoViewIfNeeded();
-    await expect(page.locator(".jj-file-section .jj-diff-lines")).toHaveCount(4);
+    await expect(
+      page.locator(".jj-file-section :is(.jj-diff-lines, .jj-rich-document)"),
+    ).toHaveCount(4);
     await cargo.getByRole("button", { name: "Retry", exact: true }).click();
     await expect(cargo.locator(".jj-diff-cell").first()).toBeVisible();
   });
