@@ -5,7 +5,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 version="$1"
 channel="$2"
-build_number="$3"
 
 if [ "${channel}" = "beta" ]; then
   echo "Beta release: skipping Homebrew cask update."
@@ -24,7 +23,7 @@ if [ ! -d "$(dirname "$cask_path")" ]; then
 fi
 sha256=$(shasum -a 256 "$zip_path" | cut -d' ' -f1)
 # Render the whole cask from the in-repo template so its structure is reviewed here, not hand-edited in the tap.
-sed -e "s/__VERSION__/${version},${build_number}/" \
+sed -e "s/__VERSION__/${version}/" \
     -e "s|__SHA256__|$sha256|" \
     "$template" > "$cask_path"
-echo "Rendered $cask_path from template (version ${version},${build_number}, sha256 $sha256)"
+echo "Rendered $cask_path from template (version ${version}, sha256 $sha256)"

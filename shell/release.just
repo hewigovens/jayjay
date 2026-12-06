@@ -72,7 +72,7 @@ verify-public-release:
 
 # Update the Homebrew cask at ../tap/Casks/jayjay.rb with the current version and SHA.
 update-cask:
-  bash "{{root}}/scripts/macos/update-cask.sh" "{{version}}" "{{channel}}" "{{build_number}}"
+  bash "{{root}}/scripts/macos/update-cask.sh" "{{version}}" "{{channel}}"
 
 release-dry-run: verify-release-base require-pngquant ffi-release help sync-icon
   bash "{{root}}/scripts/macos/release.sh" dry-run "{{version}}"
