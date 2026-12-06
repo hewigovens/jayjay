@@ -230,6 +230,28 @@ jobs:
             fi
           done
 
+  omarchy:
+    name: Update the Omarchy pull request
+    if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease && !contains(github.event.release.tag_name, '-')
+    needs: release-assets
+    runs-on: ubuntu-latest
+    environment: release
+    concurrency:
+      group: omarchy-pr
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Update the open omarchy-pkgs pull request
+        env:
+          GH_TOKEN: ${{ secrets.PACKAGE_PRS_GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download "$TAG_NAME" --pattern 'jayjay-gpui-*.AppImage.sha256' --dir checksums
+          bash dist/package-prs/omarchy.sh "${TAG_NAME#v}" checksums
+
   deb-build:
     name: Build Debian package (${{ matrix.deb_arch }})
     needs: [appimage, smoke]
