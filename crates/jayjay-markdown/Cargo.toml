@@ -19,7 +19,7 @@ pulldown-cmark = { workspace = true }
 roxmltree = { version = "0.21", optional = true }
 
 [dev-dependencies]
-resvg = "0.50"
+resvg = { workspace = true }
 
 [lints]
 workspace = true
