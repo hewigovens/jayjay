@@ -56,7 +56,7 @@
     "mainEntity": [
       { "@type": "Question", "name": "JayJay 是什么？", "acceptedAnswer": { "@type": "Answer", "text": "Jujutsu (jj) 的原生图形客户端，支持 macOS 和 Linux。Jujutsu 是一个重新构想 git 模型的版本控制系统，使用可变历史，用变更取代提交，用书签取代分支。JayJay 使用 Rust（直接封装 jj-lib，不解析 CLI 输出）和 SwiftUI 构建。" } },
       { "@type": "Question", "name": "Jujutsu 有图形界面吗？", "acceptedAnswer": { "@type": "Answer", "text": "有。JayJay 是适用于 macOS 和 Linux 的全功能原生 jj 图形客户端：DAG 可视化、带 tree-sitter 高亮的统一和并排差异、interdiff、差异编辑模式、文件逐行追溯、一键解决冲突，以及所有常用 jj 操作（squash、split、absorb、revert、merge、duplicate、describe、abandon），无需记忆命令参数。" } },
-      { "@type": "Question", "name": "如何在 macOS 上安装 JayJay？", "acceptedAnswer": { "@type": "Answer", "text": "最简单的方式是 brew install --cask hewigovens/tap/jayjay，Homebrew 6.0 会在首次安装时信任该 cask。也可以从 GitHub Releases 下载已签名并公证的应用。需要 macOS 26 或更高版本。" } },
+      { "@type": "Question", "name": "如何在 macOS 上安装 JayJay？", "acceptedAnswer": { "@type": "Answer", "text": "最简单的方式是 brew install --cask jayjay，会同时安装 jj。也可以从 GitHub Releases 下载已签名并公证的应用。需要 macOS 26 或更高版本。" } },
       { "@type": "Question", "name": "JayJay 支持 interdiff（比较两个修订）吗？", "acceptedAnswer": { "@type": "Answer", "text": "支持。在 DAG 中按住 Shift 点击两个修订，即可像 PR 一样比较它们：使用同样的统一和并排视图及词级高亮，呈现两个变更内容之间的差异。" } },
       { "@type": "Question", "name": "JayJay 支持并排差异吗？", "acceptedAnswer": { "@type": "Answer", "text": "支持。一键切换统一和并排视图，两者都使用 tree-sitter 语法高亮和词级高亮。图片文件（PNG、JPG、SVG、HEIC 等）以实际的前后图片显示；当源文本不够直观时，Markdown、Notebook、CSV/TSV、SARIF 和二进制属性列表还有富预览。" } },
       { "@type": "Question", "name": "JayJay 能把单独的行或差异块提取到新变更吗？", "acceptedAnswer": { "@type": "Answer", "text": "能，这就是差异编辑模式。选择文件、差异块或行范围，然后把它们拆分到新的子变更或并行变更中。在工作副本上，还可以右键 →“放弃所选行”来丢弃个别修改。" } },
@@ -375,8 +375,8 @@
         <div class="card" role="tabpanel" id="install-macos" aria-labelledby="os-macos">
           <h3>macOS</h3>
           <p class="req">macOS 26 或更高版本 · Apple 芯片 · 已签名并公证</p>
-          <pre><span class="c"># Homebrew 首次安装时信任该 cask</span>
-<span class="p">$ </span>brew install --cask hewigovens/tap/jayjay
+          <pre><span class="c"># 用 Homebrew 安装 JayJay 和 jj</span>
+<span class="p">$ </span>brew install --cask jayjay
 <span class="p">$ </span>jayjay ~/my-project</pre>
           <p class="after">或<a class="link" href="https://github.com/hewigovens/jayjay/releases/latest">下载应用</a>。</p>
         </div>
@@ -431,7 +431,7 @@
         </details>
         <details>
           <summary>如何在 macOS 上安装 JayJay？</summary>
-          <p>最简单的方式是 <code>brew install --cask hewigovens/tap/jayjay</code>，Homebrew 6.0 会在首次安装时信任该 cask。也可以从 <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a> 下载已签名并公证的应用。需要 macOS 26 或更高版本。</p>
+          <p>最简单的方式是 <code>brew install --cask jayjay</code>，会同时安装 jj。也可以从 <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a> 下载已签名并公证的应用。需要 macOS 26 或更高版本。</p>
         </details>
         <details>
           <summary>JayJay 支持 interdiff（比较两个修订）吗？</summary>

@@ -60,7 +60,7 @@ See the [full feature guide](https://jayjay.hewig.dev/guide.html) for screenshot
 Requires **macOS 26 or later**.
 
 ```bash
-brew install --cask hewigovens/tap/jayjay
+brew install --cask jayjay
 ```
 
 Or download the latest `.zip` from [GitHub Releases](https://github.com/hewigovens/jayjay/releases/latest), unzip it, and move JayJay to Applications. JayJay updates itself through Sparkle; choose **JayJay → Check for Updates** to check now.

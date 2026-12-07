@@ -213,8 +213,8 @@ yes-jayjay-is-a-full-featured = 有。JayJay 是适用于 macOS 和 Linux 的全
 # How do I install JayJay on macOS?
 how-do-i-install-jayjay-on = 如何在 macOS 上安装 JayJay？
 
-# <code>brew install --cask hewigovens/tap/jayjay</code> is the easiest path — Homebrew 6.0 trusts the cask the first time you install it. Or download the signed, notarized app from <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a>. Requires macOS 26 or later.
-brew-install-cask-hewigovens-tap-jayjay = 最简单的方式是 <code>brew install --cask hewigovens/tap/jayjay</code>，Homebrew 6.0 会在首次安装时信任该 cask。也可以从 <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a> 下载已签名并公证的应用。需要 macOS 26 或更高版本。
+# <code>brew install --cask jayjay</code> is the easiest path, and it installs jj too. Or download the signed, notarized app from <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a>. Requires macOS 26 or later.
+brew-install-cask-jayjay-is-the = 最简单的方式是 <code>brew install --cask jayjay</code>，会同时安装 jj。也可以从 <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a> 下载已签名并公证的应用。需要 macOS 26 或更高版本。
 
 # Does JayJay support interdiff (comparing two revisions)?
 does-jayjay-support-interdiff-comparing-two = JayJay 支持 interdiff（比较两个修订）吗？
@@ -399,8 +399,8 @@ replay = 重播
 # Close
 close = 关闭
 
-# Homebrew trusts the cask the first time
-homebrew-trusts-the-cask-the-first = Homebrew 首次安装时信任该 cask
+# Homebrew installs JayJay and jj
+homebrew-installs-jayjay-and-jj = 用 Homebrew 安装 JayJay 和 jj
 
 # Debian package or AppImage; checksum verified
 debian-package-or-appimage-checksum-verified = Debian 包或 AppImage；已验证校验和

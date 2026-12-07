@@ -22,7 +22,7 @@ Beta updates are opt-in via the Beta update channel in Settings. Anonymous build
 
 ## Install
 
-macOS: `brew install --cask hewigovens/tap/jayjay` (Homebrew 6.0 trusts the cask on first install), or download the signed, notarized app from GitHub Releases. Requires macOS 26 or later.
+macOS: `brew install --cask jayjay` (installs jj too), or download the signed, notarized app from GitHub Releases. Requires macOS 26 or later.
 
 Linux: `curl -fsSL https://jayjay.hewig.dev/install.sh | bash` installs the latest Debian package on apt-based systems and the AppImage elsewhere, verifying its checksum. AppImages use `~/.local` with a `jayjay` launcher and desktop entry. On Arch, use `jayjay-appimage` from AUR.
 

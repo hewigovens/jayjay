@@ -54,7 +54,7 @@
     "mainEntity": [
       { "@type": "Question", "name": "What is JayJay?", "acceptedAnswer": { "@type": "Answer", "text": "JayJay is a native GUI for Jujutsu (jj) on macOS and Linux, the version control system that reimagines the git model with mutable history, changes instead of commits, and bookmarks instead of branches. It is built with Rust (wrapping jj-lib directly, not scraping the CLI) and SwiftUI." } },
       { "@type": "Question", "name": "Is there a GUI for Jujutsu?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. JayJay is a full-featured native jj GUI for macOS and Linux with DAG visualization, unified and side-by-side diffs with tree-sitter syntax highlighting, interdiff (PR-style revision comparison), diff edit mode, file annotate, one-click conflict resolution, and every common jj operation (squash, split, absorb, revert, merge, duplicate, describe, abandon)." } },
-      { "@type": "Question", "name": "How do I install JayJay on macOS?", "acceptedAnswer": { "@type": "Answer", "text": "Run brew install --cask hewigovens/tap/jayjay, or download the signed, notarized app from GitHub Releases. Homebrew 6.0 trusts the cask the first time you install it. JayJay requires macOS 26 or later." } },
+      { "@type": "Question", "name": "How do I install JayJay on macOS?", "acceptedAnswer": { "@type": "Answer", "text": "Run brew install --cask jayjay, which installs jj too, or download the signed, notarized app from GitHub Releases. JayJay requires macOS 26 or later." } },
       { "@type": "Question", "name": "Does JayJay support interdiff (comparing two revisions)?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Shift-click two revisions in the DAG to compare them PR-style, with the same unified and side-by-side diff views and word-level highlighting, rendering the difference between the two change contents." } },
       { "@type": "Question", "name": "Does JayJay support side-by-side diffs?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Toggle between unified and side-by-side with one click. Both use tree-sitter syntax highlighting and word-level change highlights. Image files render as before/after images, and supported text/data formats can switch between raw diffs and rich previews." } },
       { "@type": "Question", "name": "Can JayJay extract individual lines or hunks into a new change?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, via diff edit mode. Select files, hunks, or line ranges across a change and split them into a new child or parallel change. On the working copy you can also right-click to abandon selected lines." } },
@@ -373,8 +373,8 @@
         <div class="card" role="tabpanel" id="install-macos" aria-labelledby="os-macos">
           <h3>macOS</h3>
           <p class="req">macOS 26 or later · Apple silicon · signed and notarized</p>
-          <pre><span class="c"># Homebrew trusts the cask the first time</span>
-<span class="p">$ </span>brew install --cask hewigovens/tap/jayjay
+          <pre><span class="c"># Homebrew installs JayJay and jj</span>
+<span class="p">$ </span>brew install --cask jayjay
 <span class="p">$ </span>jayjay ~/my-project</pre>
           <p class="after">Or <a class="link" href="https://github.com/hewigovens/jayjay/releases/latest">download the app</a>.</p>
         </div>
@@ -429,7 +429,7 @@
         </details>
         <details>
           <summary>How do I install JayJay on macOS?</summary>
-          <p><code>brew install --cask hewigovens/tap/jayjay</code> is the easiest path — Homebrew 6.0 trusts the cask the first time you install it. Or download the signed, notarized app from <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a>. Requires macOS 26 or later.</p>
+          <p><code>brew install --cask jayjay</code> is the easiest path, and it installs jj too. Or download the signed, notarized app from <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a>. Requires macOS 26 or later.</p>
         </details>
         <details>
           <summary>Does JayJay support interdiff (comparing two revisions)?</summary>

@@ -56,7 +56,7 @@
     "mainEntity": [
       { "@type": "Question", "name": "JayJay とは何ですか？", "acceptedAnswer": { "@type": "Answer", "text": "macOS と Linux で使える Jujutsu (jj) のネイティブ GUI です。Jujutsu は、書き換え可能な履歴、コミットの代わりの「チェンジ」、ブランチの代わりの「ブックマーク」によって git のモデルを再考したバージョン管理システムです。JayJay は Rust（CLI の出力解析ではなく jj-lib を直接利用）と SwiftUI で構築されています。" } },
       { "@type": "Question", "name": "Jujutsu の GUI はありますか？", "acceptedAnswer": { "@type": "Answer", "text": "はい。JayJay は macOS と Linux 向けのフル機能のネイティブ jj GUI です。DAG の可視化、tree-sitter ハイライト付きの統合・左右並べての差分、interdiff、差分編集モード、ファイル注釈、ワンクリックの競合解決に加え、jj の一般的な操作（squash、split、absorb、revert、merge、duplicate、describe、abandon）をフラグを覚えずに実行できます。" } },
-      { "@type": "Question", "name": "macOS へのインストール方法は？", "acceptedAnswer": { "@type": "Answer", "text": "brew install --cask hewigovens/tap/jayjay が最も簡単です。Homebrew 6.0 は、初回インストール時にこの cask を信頼します。または、署名・公証済みのアプリを GitHub Releases からダウンロードしてください。macOS 26 以降が必要です。" } },
+      { "@type": "Question", "name": "macOS へのインストール方法は？", "acceptedAnswer": { "@type": "Answer", "text": "brew install --cask jayjay が最も簡単で、jj も一緒にインストールされます。または、署名・公証済みのアプリを GitHub Releases からダウンロードしてください。macOS 26 以降が必要です。" } },
       { "@type": "Question", "name": "interdiff（2 つのリビジョンの比較）はできますか？", "acceptedAnswer": { "@type": "Answer", "text": "はい。DAG で 2 つのリビジョンを Shift キーを押しながらクリックすると、PR のように比較できます。同じ統合・左右並べての表示と単語単位のハイライトで、2 つのチェンジの内容の違いを表示します。" } },
       { "@type": "Question", "name": "左右並べての差分表示はできますか？", "acceptedAnswer": { "@type": "Answer", "text": "はい。統合表示と左右並べての表示はワンクリックで切り替えられます。どちらも tree-sitter の構文ハイライトと単語単位のハイライトを使います。画像ファイル（PNG、JPG、SVG、HEIC など）は変更前後の実際の画像として表示され、Markdown、ノートブック、CSV/TSV、SARIF、バイナリのプロパティリストには、ソーステキストだけでは足りないときのためのリッチプレビューがあります。" } },
       { "@type": "Question", "name": "個々の行やハンクを新しいチェンジに取り出せますか？", "acceptedAnswer": { "@type": "Answer", "text": "はい、それが差分編集モードです。ファイル、ハンク、行範囲を選んで、新しい子または並列のチェンジに分割できます。作業コピーでは、右クリック →「選択した行を破棄」で個々の編集を取り除くこともできます。" } },
@@ -375,8 +375,8 @@
         <div class="card" role="tabpanel" id="install-macos" aria-labelledby="os-macos">
           <h3>macOS</h3>
           <p class="req">macOS 26 以降 · Apple シリコン · 署名・公証済み</p>
-          <pre><span class="c"># Homebrew は初回にこの cask を信頼します</span>
-<span class="p">$ </span>brew install --cask hewigovens/tap/jayjay
+          <pre><span class="c"># Homebrew で JayJay と jj をインストール</span>
+<span class="p">$ </span>brew install --cask jayjay
 <span class="p">$ </span>jayjay ~/my-project</pre>
           <p class="after">または<a class="link" href="https://github.com/hewigovens/jayjay/releases/latest">アプリをダウンロード</a>。</p>
         </div>
@@ -431,7 +431,7 @@
         </details>
         <details>
           <summary>macOS へのインストール方法は？</summary>
-          <p><code>brew install --cask hewigovens/tap/jayjay</code> が最も簡単です。Homebrew 6.0 は、初回インストール時にこの cask を信頼します。または、署名・公証済みのアプリを <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a> からダウンロードしてください。macOS 26 以降が必要です。</p>
+          <p><code>brew install --cask jayjay</code> が最も簡単で、jj も一緒にインストールされます。または、署名・公証済みのアプリを <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a> からダウンロードしてください。macOS 26 以降が必要です。</p>
         </details>
         <details>
           <summary>interdiff（2 つのリビジョンの比較）はできますか？</summary>

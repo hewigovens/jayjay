@@ -213,8 +213,8 @@ yes-jayjay-is-a-full-featured = はい。JayJay は macOS と Linux 向けのフ
 # How do I install JayJay on macOS?
 how-do-i-install-jayjay-on = macOS へのインストール方法は？
 
-# <code>brew install --cask hewigovens/tap/jayjay</code> is the easiest path — Homebrew 6.0 trusts the cask the first time you install it. Or download the signed, notarized app from <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a>. Requires macOS 26 or later.
-brew-install-cask-hewigovens-tap-jayjay = <code>brew install --cask hewigovens/tap/jayjay</code> が最も簡単です。Homebrew 6.0 は、初回インストール時にこの cask を信頼します。または、署名・公証済みのアプリを <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a> からダウンロードしてください。macOS 26 以降が必要です。
+# <code>brew install --cask jayjay</code> is the easiest path, and it installs jj too. Or download the signed, notarized app from <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a>. Requires macOS 26 or later.
+brew-install-cask-jayjay-is-the = <code>brew install --cask jayjay</code> が最も簡単で、jj も一緒にインストールされます。または、署名・公証済みのアプリを <a href="https://github.com/hewigovens/jayjay/releases/latest">GitHub Releases</a> からダウンロードしてください。macOS 26 以降が必要です。
 
 # Does JayJay support interdiff (comparing two revisions)?
 does-jayjay-support-interdiff-comparing-two = interdiff（2 つのリビジョンの比較）はできますか？
@@ -399,8 +399,8 @@ replay = もう一度再生
 # Close
 close = 閉じる
 
-# Homebrew trusts the cask the first time
-homebrew-trusts-the-cask-the-first = Homebrew は初回にこの cask を信頼します
+# Homebrew installs JayJay and jj
+homebrew-installs-jayjay-and-jj = Homebrew で JayJay と jj をインストール
 
 # Debian package or AppImage; checksum verified
 debian-package-or-appimage-checksum-verified = Debian パッケージまたは AppImage（チェックサム検証済み）
