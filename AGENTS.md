@@ -30,7 +30,7 @@ Within the authorized scope, choose the approach from the code and evidence. Res
 | run or drive the app, debug a CI or test-runner failure | [Run & Debug](agents/run-debug.md) |
 | recording product or guide videos, writing a scene | [Video](agents/video.md) |
 | dispatching subagents or parallel search | [Subagents](agents/subagents.md) |
-| pre-mark straightforward changes before a human review | skill `review-triage` in `.agents/skills/` |
+| pre-mark straightforward changes in large diffs | skill `review-triage` in `.agents/skills/` |
 | audit or close GPUI Linux/Windows parity gaps | skill `gpui-parity-audit` in `.agents/skills/` |
 | refresh agent guidance from past sessions | skill `refresh-agent-guidance` in `.agents/skills/` |
 
@@ -43,7 +43,7 @@ Within the authorized scope, choose the approach from the code and evidence. Res
 
 ## Feature Loop
 
-Order: understand → implement → focused validation → cleanup → revalidate affected behavior → prove → describe → triage. Lint gates apply when committing or publishing; see below. Triage runs the `review-triage` skill on the described change (`jayjay review status`, `mark` straightforward files, leave judgment calls unreviewed, notes only for concrete unresolved critical risks).
+Order: understand → implement → focused validation → cleanup → revalidate affected behavior → prove → describe. Lint gates apply when committing or publishing; see below. When the described change reaches 30 changed files or 800 changed lines, run the [review-triage skill](.agents/skills/review-triage/SKILL.md#when-to-use). Count generated files and lockfiles only toward the file threshold.
 
 A task is not done without proof matched to what changed, shown or linked in the final report (keep proof files in the session scratchpad, outside source):
 
@@ -53,7 +53,7 @@ A task is not done without proof matched to what changed, shown or linked in the
 - **Performance:** a before/after measurement with its command and conditions.
 - **Documentation:** the diff plus link and command checks.
 
-Before reporting done, verify the loop's tail: proof for the change, `jj describe` (not `jj commit`), the triage `status` summary, and task-completion cleanup (quit launched app PIDs per [Run & Debug](agents/run-debug.md), remove scratch repos/fixtures/logs except linked proof files, remove temporary debug code, and run `printf 'y\n' | JJ_INTERACTIVE=1 jj config gc` after fixture or workspace removal). A described change without a triage pass is not done.
+Before reporting done, verify the loop's tail: proof for the change, `jj describe` (not `jj commit`), the triage `status` summary when triage applies, and task-completion cleanup (quit launched app PIDs per [Run & Debug](agents/run-debug.md), remove scratch repos/fixtures/logs except linked proof files, remove temporary debug code, and run `printf 'y\n' | JJ_INTERACTIVE=1 jj config gc` after fixture or workspace removal).
 
 Implement in a **sibling jj workspace** (`jj workspace add --name <topic> -r 'main@origin' ../<topic>`) unless the change is pure documentation, you are already in a task sibling, the user said to stay, or the edit is a one-line fix. Never use git worktrees or hidden agent worktrees. Load [Version Control](agents/version-control.md#workspace-policy) for workspace lifecycle, review bookmarks, and cleanup rules.
 

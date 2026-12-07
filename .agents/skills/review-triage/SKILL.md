@@ -1,18 +1,21 @@
 ---
 name: review-triage
-description: Pre-mark straightforward files and hunks of a change as reviewed through the jayjay review CLI, and flag only critical risks before a human review starts. Run it after `jj describe` on every finished task change (the Feature Loop's last step), or when asked to triage or pre-review a change.
+description: Pre-mark straightforward files and hunks of a change as reviewed through the jayjay review CLI, and flag only critical risks before a human review starts. Run on diffs with at least 30 changed files or 800 changed lines, excluding generated files and lockfiles from the line count.
 argument-hint: "[workspace-path]"
 ---
 
 # Review Triage
 
-Clears straightforward changes so the reviewer starts on what matters. Marks written here carry an agent tag in the app and in `jayjay review status`; a false "reviewed" hides a change from the reviewer, so when unsure leave the file unreviewed. Unreviewed status already directs human attention; it does not need an explanatory note. Load [Review State](../../../agents/review-state.md) first.
+Clears straightforward changes so the reviewer starts on what matters. Marks written here carry an agent tag in the app and in `jayjay review status`; a false "reviewed" hides a change from the reviewer, so when unsure leave the file unreviewed. Unreviewed status already directs human attention; it does not need an explanatory note.
 
 ## When to use
 
-- A task's change was just described; this is the Feature Loop's last step, not an optional extra.
-- The user asks to triage, pre-review, or clear the trivial files of a change before reviewing it.
-- Complements human review; leave changes requiring human judgment unreviewed.
+After `jj describe`, use `jj --ignore-working-copy diff -r @ --stat` in the task workspace. Read the final summary:
+
+- **30 or more changed files:** run triage. Every changed file counts, including generated files and lockfiles.
+- **Fewer than 30 files:** add insertions and deletions. If the total reaches 800 and the diff includes generated files or lockfiles, rerun the stat with those paths excluded. For example, append `-- '~(file:"Cargo.lock" | file:"package-lock.json" | glob:"**/generated/**")'`, extending the fileset for other generated outputs or lockfiles in the diff. Run triage if the eligible total is at least 800.
+
+If neither threshold is met, skip the entire pass. Otherwise read [Review State](../../../agents/review-state.md) and continue below.
 
 ## Inputs
 
