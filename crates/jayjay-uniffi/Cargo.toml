@@ -10,6 +10,7 @@ repository.workspace = true
 
 [features]
 default = ["desktop"]
+jj-server = ["desktop", "jayjay-core/jj-server"]
 desktop = [
     "jayjay-core/repository",
     "jayjay-core/watchman",

@@ -382,6 +382,9 @@ impl JayJayRepo {
         self.inner.repository_context()
     }
 
+    fn is_read_only(&self) -> bool {
+        self.inner.is_read_only()
+    }
     fn is_remote(&self) -> bool {
         self.inner.is_remote()
     }

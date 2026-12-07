@@ -65,7 +65,7 @@ portable() {
 case "$1" in
   debug)
     staticlib="${target_dir}/debug/${lib_name}"
-    cargo build -p jayjay-uniffi
+    cargo build -p jayjay-uniffi --features "${JAYJAY_FFI_FEATURES:-}"
     bash "$root/scripts/ssh-helper.sh" "" debug
     test -f "$staticlib"
     if cmp -s "$staticlib" "${xcframework}/macos-arm64/${lib_name}" \

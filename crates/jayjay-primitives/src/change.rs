@@ -114,6 +114,12 @@ pub struct ChangeInfo {
 }
 
 impl ChangeInfo {
+    pub fn is_root(&self) -> bool {
+        self.parents.is_empty()
+            && !self.commit_id.id.is_empty()
+            && self.commit_id.id.bytes().all(|b| b == b'0')
+    }
+
     /// Divergent siblings share a change id, so only the commit id names one of them.
     pub fn selection_revision(&self) -> &str {
         if self.is_divergent {
@@ -156,7 +162,7 @@ impl ChangeInfo {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct NewChangeEligibility {
     pub on_top: bool,
     pub before: bool,

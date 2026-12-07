@@ -112,11 +112,12 @@ extension RepoContentView {
     private func toolbarButton(
         _ stop: KeyboardFocusStop,
         help: String,
+        available: Bool = true,
         action: @escaping () -> Void,
         @ViewBuilder label: () -> some View
     ) -> some View {
         Button(action: action) {
-            label().keyboardFocusStop(stop, action: action)
+            label().keyboardFocusStop(stop, isAvailable: available, action: action)
         }
         .help(help)
     }
@@ -143,11 +144,15 @@ extension RepoContentView {
         badged: Bool = false,
         toggle: @escaping () -> Void
     ) -> some View {
-        toolbarButton(
+        let server = viewModel.repo.isReadOnly()
+        let disabled = server && direction == .push
+        let help = server
+            ? (disabled ? Localized.Repo.serverBrowser : Localized.Repo.refreshFromServer)
+            : (inFlight ? Localized.Repo.cancelDirection(direction: direction.label) : ([direction.help] + status).joined(separator: "\n"))
+        return toolbarButton(
             direction.focusStop,
-            help: inFlight
-                ? Localized.Repo.cancelDirection(direction: direction.label)
-                : ([direction.help] + status).joined(separator: "\n"),
+            help: help,
+            available: !disabled,
             action: toggle,
             label: {
                 SyncArrowIndicator(direction: direction, animating: inFlight)
@@ -159,7 +164,8 @@ extension RepoContentView {
             }
         )
         .accessibilityValue(status.joined(separator: ", "))
-        .disabled(!viewModel.sshConnected && !inFlight)
+        .disabled(disabled || (!viewModel.sshConnected && !inFlight))
+        .help(help)
         .accessibilityIdentifier(direction.accessibilityIdentifier)
     }
 

@@ -26,6 +26,45 @@ fn click(cx: &mut VisualTestContext, selector: &'static str) {
     settle_visual(cx);
 }
 
+#[cfg(feature = "jj-server")]
+#[gpui::test]
+#[ignore = "requires a JJ Server greeting fixture with tip = greeting, chosen(x) = latest(ancestors(x)), and on_remote(x) = remote_bookmarks(exact:x)"]
+fn server_revset_bar_expands_default_and_configured_aliases(cx: &mut TestAppContext) {
+    let path = std::env::var_os("JAYJAY_TEST_SERVER_WORKSPACE").unwrap();
+    install_test_globals(cx);
+    let (view, cx) = cx.add_window_view(|_, cx| RepoWindow::new(path.into(), cx));
+    settle_visual(cx);
+    assert!(cx.debug_bounds("server-read-only-bar").is_some());
+    click(cx, "revset-summary");
+    cx.simulate_keystrokes("secondary-a");
+    cx.simulate_input("ancestors(trunk())");
+    keys(cx, "enter");
+    view.read_with(cx, |view, cx| {
+        let vm = view.view_model().read(cx);
+        assert_eq!(vm.revset(), "ancestors(trunk())");
+        assert_eq!(vm.graph.changes.len(), 1, "{:?}", vm.error);
+        assert!(vm.graph.changes[0].is_root());
+    });
+    click(cx, "revset-summary");
+    cx.simulate_keystrokes("secondary-a");
+    cx.simulate_input("chosen(tip) | on_remote(\"main\")");
+    keys(cx, "enter");
+    click(cx, "tb-push");
+    click(cx, "tb-pull");
+    view.read_with(cx, |view, cx| {
+        let vm = view.view_model().read(cx);
+        assert!(vm.error.is_none(), "{:?}", vm.error);
+        assert_eq!(vm.revset(), "chosen(tip) | on_remote(\"main\")");
+        assert_eq!(vm.graph.changes.len(), 1, "{:?}", vm.error);
+        assert!(
+            vm.graph.changes[0]
+                .bookmarks
+                .iter()
+                .any(|name| name == "greeting")
+        );
+    });
+}
+
 #[gpui::test]
 fn change_list_divergent_badge_filters_to_divergent_changes(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();

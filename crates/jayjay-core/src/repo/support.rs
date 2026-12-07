@@ -16,6 +16,7 @@ use jj_lib::workspace::{
 };
 
 use super::config::ConfigEnv;
+use super::workspace_path::is_server_repo;
 use crate::types::*;
 
 /// Shell worker threads (Swift's cooperative pool, GCD) give Rust 512 KiB of stack, which jj-lib's merge and rebase futures overflow; work entered with less than the red zone left moves to a grown stack, while the CLI's main thread pays nothing. Growing maps a fresh 32 MiB stack each time, so wrap a loop of `block_on` calls in one `on_worker_stack` rather than paying that per item.
@@ -54,6 +55,13 @@ pub(crate) fn load_workspace(path: &Path) -> Result<Workspace, String> {
     let loader = DefaultWorkspaceLoaderFactory
         .create(path)
         .map_err(error_chain)?;
+    if is_server_repo(loader.repo_path()) {
+        return Err(if cfg!(feature = "jj-server") {
+            jayjay_i18n::repo::server_action_unavailable()
+        } else {
+            jayjay_i18n::repo::server_build_unavailable()
+        });
+    }
     let settings = ConfigEnv::from_environment()
         .settings_for_workspace(loader.as_ref())
         .map_err(|error| error.to_string())?;

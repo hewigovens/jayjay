@@ -557,6 +557,7 @@ impl RepoWindow {
             pull_status.push(jayjay_i18n::repo::last_fetched(&format_relative(fetched)));
         }
         let activity = ToolbarActivity {
+            read_only: vm.repo.as_ref().is_some_and(|repo| repo.is_read_only()),
             is_refreshing: vm.loading.refresh_indicator,
             refresh: vm.refresh_mode(),
             is_fetching,

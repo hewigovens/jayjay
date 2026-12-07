@@ -282,11 +282,9 @@ impl RepoViewModel {
         })
         .detach();
         // Snapshot small repos on open so the WC is current; huge checkouts defer (snapshot is slow).
-        if self
-            .repo
-            .as_ref()
-            .is_some_and(|repo| repo.is_remote() || !repo.working_copy_is_large())
-        {
+        if self.repo.as_ref().is_some_and(|repo| {
+            !repo.is_read_only() && (repo.is_remote() || !repo.working_copy_is_large())
+        }) {
             self.refresh(false, cx);
         } else if let Some(ix) = self.selected {
             self.select_change(ix, cx);

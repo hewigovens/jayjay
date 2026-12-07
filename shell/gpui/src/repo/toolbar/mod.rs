@@ -17,6 +17,7 @@ use crate::ui::primitives::{TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_WIDTH};
 use jayjay_core::ToolMark;
 
 pub(crate) struct ToolbarActivity {
+    pub(crate) read_only: bool,
     pub(crate) is_refreshing: bool,
     pub(crate) refresh: RefreshMode,
     pub(crate) is_fetching: bool,

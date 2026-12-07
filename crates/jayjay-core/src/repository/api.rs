@@ -1,4 +1,5 @@
-use super::session::{Backend, Repo};
+use super::backend::match_backend;
+use super::session::Repo;
 use crate::overview::OverviewSnapshot;
 use crate::*;
 use serde_json::Value;
@@ -113,16 +114,18 @@ macro_rules! api {
      values { $(fn $value:ident($($varg:ident: $vkind:ident),*) -> $vret:ty;)* }) => {
         impl Repo {
             $(pub fn $name(&self, $($arg: arg_type!($kind)),*) -> JayResult<$ret> {
-                match &self.backend {
-                    Backend::Local(repo) => repo.$name($($arg),*),
-                    Backend::Remote(repo) => repo.call(stringify!($name), vec![$(wire_arg!($kind, $arg, repo)),*], { let tokens: &[Option<&SyncToken>] = &[$(sync_arg!($kind, $arg)),*]; tokens.iter().copied().flatten().next() }, qualifies!($($mark)?)),
-                }
+                match_backend!(&self.backend,
+                    Local(repo) => repo.$name($($arg),*),
+                    Remote(repo) => repo.call(stringify!($name), vec![$(wire_arg!($kind, $arg, repo)),*], { let tokens: &[Option<&SyncToken>] = &[$(sync_arg!($kind, $arg)),*]; tokens.iter().copied().flatten().next() }, qualifies!($($mark)?)),
+                    Server(_server) => crate::server_workspace::dispatch::server_read!(_server, $name $(, $arg)*),
+                )
             })*
             $(pub fn $value(&self, $($varg: arg_type!($vkind)),*) -> $vret {
-                match &self.backend {
-                    Backend::Local(repo) => repo.$value($($varg),*),
-                    Backend::Remote(repo) => or_default(|| repo.call(stringify!($value), vec![$(wire_arg!($vkind, $varg, repo)),*], None, false)),
-                }
+                match_backend!(&self.backend,
+                    Local(repo) => repo.$value($($varg),*),
+                    Remote(repo) => or_default(|| repo.call(stringify!($value), vec![$(wire_arg!($vkind, $varg, repo)),*], None, false)),
+                    Server(_server) => crate::server_workspace::dispatch::server_value!(_server, $value $(, $varg)*),
+                )
             })*
         }
         pub(crate) fn dispatch(repo: &crate::repo::Repo, method: &str, args: Vec<Value>, sync_token: &SyncToken) -> JayResult<Value> {

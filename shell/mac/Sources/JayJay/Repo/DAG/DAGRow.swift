@@ -91,7 +91,7 @@ struct DAGRow: View {
                 .accessibilityLabel(Localized.Repo.commitLabel(id: change.commitId.compact))
                 CommitAvatar(author: change.author, size: 14)
                 Text(change.author.name)
-                Text(Date.relativeLabel(millis: change.committedAtMillis)).foregroundStyle(.secondary)
+                Text(change.isRoot ? Localized.Repo.rootChange : Date.relativeLabel(millis: change.committedAtMillis)).foregroundStyle(.secondary)
             }
             .jayjayFont(11).lineLimit(1).truncationMode(.tail).foregroundStyle(.secondary)
         }

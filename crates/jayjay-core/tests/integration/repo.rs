@@ -1,7 +1,9 @@
 use std::fs;
 
 use jayjay_core::diff::{ConflictLineKind, compute_file_diff_full};
-use jayjay_core::{OpLogEntry, RecentOperations, Repo};
+use jayjay_core::{
+    OpLogEntry, RecentOperations, Repo, ReviewOutputFormat, review_notes_output, workspace_root,
+};
 use jj_test::{
     DestinationPlacement, MoveFixture, change_by_description, changed_paths, current_op_id,
     find_change, git_stdout, init_jj_repo, run_git, run_jj, run_jj_in,
@@ -1618,4 +1620,43 @@ fn deferred_summary_lists_files_before_pairing_many_renames() {
         .expect("summary after detection");
     assert!(!cached.renames_pending, "known renames were left out");
     assert_eq!(cached.diff.len(), 101);
+}
+
+#[test]
+fn server_workspace_review_cli_refuses_server_before_loading_legacy_config() {
+    let fixture = jj_test::LinearFixture::build();
+    let dir = fixture.path.join(".jj/repo");
+    fs::write(dir.join("store/type"), "jj_server").unwrap();
+    let legacy = dir.join("config.toml");
+    fs::write(&legacy, "[revset-aliases]\nexample = 'root()'").unwrap();
+    let before = fs::read(dir.join("config-id")).ok();
+    let expected = if cfg!(feature = "jj-server") {
+        jayjay_i18n::repo::server_action_unavailable()
+    } else {
+        assert_eq!(
+            workspace_root(&fixture.path).as_deref(),
+            Some(dunce::canonicalize(&fixture.path).unwrap().as_path())
+        );
+        let err = Repo::open(&fixture.path)
+            .err()
+            .expect("default build must refuse JJ Server");
+        let message = jayjay_i18n::repo::server_build_unavailable();
+        assert!(err.to_string().contains(&message), "{err}");
+        message
+    };
+    let error = review_notes_output(&fixture.path, ReviewOutputFormat::Text, false).unwrap_err();
+    assert!(error.to_string().contains(&expected), "{error}");
+    assert_eq!(fs::read(dir.join("config-id")).ok(), before);
+    assert!(!legacy.is_symlink());
+    assert_eq!(
+        fs::read_to_string(legacy).unwrap(),
+        "[revset-aliases]\nexample = 'root()'"
+    );
+}
+
+#[test]
+fn server_workspace_git_checkout_still_uses_the_local_session() {
+    let fixture = jj_test::LinearFixture::build();
+    let repo = Repo::open(&fixture.path).unwrap();
+    assert!(!repo.log_graph("@").unwrap().is_empty());
 }

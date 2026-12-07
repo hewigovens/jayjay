@@ -689,3 +689,9 @@ repo-moved-lines-into =
         [one] Moved { $count } line into { $destination }.
        *[other] Moved { $count } lines into { $destination }.
     }
+repo-server-browser = JJ Server
+repo-server-read-only = Read-only JJ Server workspace
+repo-server-build-unavailable = This build of JayJay does not support JJ Server workspaces.
+repo-server-action-unavailable = This action is unavailable in a read-only JJ Server workspace. Open a local jj workspace to use it.
+repo-root-change = Root
+repo-refresh-from-server = Refresh from JJ Server

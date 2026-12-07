@@ -5,7 +5,7 @@ use etcetera::BaseStrategy as _;
 use jj_lib::config::{
     ConfigLayer, ConfigLoadError, ConfigResolutionContext, ConfigSource, StackedConfig,
 };
-use jj_lib::secure_config::SecureConfig;
+use jj_lib::secure_config::{SecureConfig, metadata_path, read_metadata};
 use jj_lib::settings::UserSettings;
 use jj_lib::store_factories::read_commit_backend_type;
 use jj_lib::workspace::WorkspaceLoader;
@@ -95,26 +95,44 @@ impl ConfigEnv {
         &self,
         loader: &dyn WorkspaceLoader,
     ) -> JayResult<UserSettings> {
-        let repo_path = canonicalize(loader.repo_path());
-        let workspace_path = canonicalize(loader.workspace_root());
+        self.workspace_settings(loader.repo_path(), loader.workspace_root(), false)
+    }
+
+    pub(crate) fn workspace_settings(
+        &self,
+        repo: &Path,
+        workspace: &Path,
+        read_only: bool,
+    ) -> JayResult<UserSettings> {
+        let repo_path = canonicalize(repo);
+        let workspace_path = canonicalize(workspace);
 
         let mut config = self
             .file_config()
             .map_err(|failure| JayError::internal(failure.message))?;
-        if let Some(path) =
-            self.secure_config_path(SecureConfig::new_repo(repo_path.clone()), "repos")?
-        {
-            config
-                .load_file(ConfigSource::Repo, path)
-                .map_err(JayError::internal)?;
-        }
-        if let Some(path) = self.secure_config_path(
-            SecureConfig::new_workspace(workspace_path.join(".jj")),
-            "workspaces",
-        )? {
-            config
-                .load_file(ConfigSource::Workspace, path)
-                .map_err(JayError::internal)?;
+        let workspace_dir = workspace_path.join(".jj");
+        for (dir, id_file, kind, source) in [
+            (&repo_path, "config-id", "repos", ConfigSource::Repo),
+            (
+                &workspace_dir,
+                "workspace-config-id",
+                "workspaces",
+                ConfigSource::Workspace,
+            ),
+        ] {
+            let path = if read_only {
+                self.existing_config_path(dir, id_file, kind)?
+            } else {
+                let secure = if source == ConfigSource::Repo {
+                    SecureConfig::new_repo(dir.clone())
+                } else {
+                    SecureConfig::new_workspace(dir.clone())
+                };
+                self.secure_config_path(secure, kind)?
+            };
+            if let Some(path) = path {
+                config.load_file(source, path).map_err(JayError::internal)?;
+            }
         }
         config.add_layer(self.env_overrides_layer());
 
@@ -185,6 +203,33 @@ impl ConfigEnv {
             loaded.map_err(|error| ConfigLoadFailure::from_load(error, path))?;
         }
         Ok(config)
+    }
+
+    // SecureConfig::maybe_load_config can migrate or create files. A reader only accepts an already associated config.
+    fn existing_config_path(
+        &self,
+        dir: &Path,
+        id_file: &str,
+        kind: &str,
+    ) -> JayResult<Option<PathBuf>> {
+        let Some(root) = &self.root_config_dir else {
+            return Ok(None);
+        };
+        let id = match std::fs::read_to_string(dir.join(id_file)) {
+            Ok(id) => id,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(JayError::internal(e)),
+        };
+        if id.len() != 20 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(JayError::internal("Invalid jj config ID"));
+        }
+        let config_dir = root.join(kind).join(id);
+        let file = config_dir.join("config.toml");
+        if !file.is_file() {
+            return Ok(None);
+        }
+        let metadata = read_metadata(&config_dir).map_err(JayError::internal)?;
+        Ok((metadata_path(&metadata).map_err(JayError::internal)? == Some(dir)).then_some(file))
     }
 
     /// Per-repo and per-workspace config live under the user config dir, keyed by the id file jj keeps next to the repo.

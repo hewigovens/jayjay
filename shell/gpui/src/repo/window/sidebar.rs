@@ -58,8 +58,10 @@ pub(super) fn sidebar(
 
     let show_commit_box = {
         let vm = view.vm.read(cx);
-        vm.selected_change()
-            .is_some_and(|change| change.is_working_copy)
+        !vm.repo.as_ref().is_some_and(|repo| repo.is_read_only())
+            && vm
+                .selected_change()
+                .is_some_and(|change| change.is_working_copy)
             && !vm.has_multiple_change_selection()
             && view.shows_working_copy_draft(cx)
     };

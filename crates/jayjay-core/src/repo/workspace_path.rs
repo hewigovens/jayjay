@@ -2,6 +2,16 @@ use std::path::{Path, PathBuf};
 
 use jj_lib::workspace::{DefaultWorkspaceLoaderFactory, WorkspaceLoaderFactory as _};
 
+pub(crate) fn is_server_repo(repo: &Path) -> bool {
+    jj_lib::store_factories::read_commit_backend_type(repo)
+        .is_ok_and(|kind| kind.trim() == "jj_server")
+}
+
+pub(crate) fn server_store(root: &Path) -> Option<PathBuf> {
+    let loader = DefaultWorkspaceLoaderFactory.create(root).ok()?;
+    is_server_repo(loader.repo_path()).then(|| loader.repo_path().join("store"))
+}
+
 /// Like `workspace_root` without the load check, so a broken workspace still reports its error.
 pub fn enclosing_workspace_root(path: &Path) -> Option<PathBuf> {
     let path = dunce::canonicalize(path).ok()?;
@@ -11,6 +21,9 @@ pub fn enclosing_workspace_root(path: &Path) -> Option<PathBuf> {
 /// Discover and validate the containing workspace without loading the repository at its operation head.
 pub fn workspace_root(path: &Path) -> Option<PathBuf> {
     let root = enclosing_workspace_root(path)?;
+    if server_store(&root).is_some() {
+        return Some(root);
+    }
     super::support::load_workspace(&root)
         .ok()
         .map(|workspace| workspace.workspace_root().to_owned())

@@ -35,6 +35,8 @@ mod review_marks;
 mod review_note_output;
 mod review_notes;
 mod revsets;
+#[cfg(feature = "jj-server")]
+mod server_workspace;
 mod set_parents;
 mod small_stack;
 mod ssh;

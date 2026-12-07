@@ -773,7 +773,7 @@ impl RepoWindow {
         let Some(repo) = repo else {
             return;
         };
-        if repo_path.is_empty() {
+        if repo_path.is_empty() || repo.is_read_only() {
             return;
         }
         let path = std::path::PathBuf::from(&repo_path);

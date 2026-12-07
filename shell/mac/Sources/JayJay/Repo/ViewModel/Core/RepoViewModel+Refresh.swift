@@ -128,7 +128,7 @@ extension RepoViewModel {
     }
 
     func revsetError(_ revset: String) -> String? {
-        if repo.isRemote() {
+        if repo.isRemote() || repo.isReadOnly() {
             return nil
         }
         do {
@@ -160,6 +160,7 @@ extension RepoViewModel {
         }
         let currentSelection = selectedChangeId
         let requestedRevset = revset
+        let snapshotWorkingCopy = snapshotWorkingCopy && !repo.isReadOnly()
         let shouldLoadBeforeSnapshot = graphEntries.isEmpty && snapshotWorkingCopy
         // A requested revision wins the first pass; later passes preserve subsequent user selections.
         let initialSelectionBaseline = preferredRev == nil ? selectedChangeIds : nil

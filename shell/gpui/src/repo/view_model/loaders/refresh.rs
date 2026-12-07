@@ -335,7 +335,11 @@ impl From<JayError> for RefreshFailure {
 }
 
 fn refresh_graph_blocking(repo: &Repo, revset: &str) -> Result<RefreshData, RefreshFailure> {
-    let working_copy_stale = match repo.refresh_working_copy() {
+    let working_copy_stale = match if repo.is_read_only() {
+        Ok(())
+    } else {
+        repo.refresh_working_copy()
+    } {
         Ok(()) => false,
         Err(JayError::WorkingCopyStale) => true,
         Err(error) => {

@@ -140,7 +140,9 @@ impl RepoViewModel {
                             vm.selected_file_ix = Some(ix);
                             let hunk = files[ix].clone();
                             vm.load_diff_async(rev, hunk, cx);
-                            vm.preload_diffs_async(files.clone(), cx);
+                            if !repo.is_read_only() {
+                                vm.preload_diffs_async(files.clone(), cx);
+                            }
                         }
                         if is_working_copy && !files.is_empty() {
                             vm.load_tracked_lfs_paths(files, cx);

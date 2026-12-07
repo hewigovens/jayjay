@@ -4,6 +4,10 @@ import JayJayCore
 
 extension RepoViewModel {
     func gitFetch() {
+        if repo.isReadOnly() {
+            refresh(snapshotWorkingCopy: false)
+            return
+        }
         let root = primaryRoot
         performPull { repo, sync in
             let result = try repo.gitFetch(sync: sync)
@@ -39,7 +43,8 @@ extension RepoViewModel {
 
     @discardableResult
     func gitPushIfIdle(bookmark: String) -> Bool {
-        performPush { repo, sync in
+        guard !repo.isReadOnly() else { return false }
+        return performPush { repo, sync in
             try repo.gitPush(bookmark: bookmark, sync: sync)
         }
     }

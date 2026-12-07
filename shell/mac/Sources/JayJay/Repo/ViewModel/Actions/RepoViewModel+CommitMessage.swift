@@ -19,7 +19,8 @@ extension RepoViewModel {
 
 extension RepoViewModel {
     var showsWorkingCopyDraft: Bool {
-        workingCopyDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !commitDraftIsClean(
+        guard !repo.isReadOnly() else { return false }
+        return workingCopyDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !commitDraftIsClean(
             summary: commitSummaryDraft, body: commitDescriptionDraft, message: workingCopyDescription
         )
     }

@@ -52,6 +52,8 @@ pub mod projection;
 mod repo;
 #[cfg(feature = "repository")]
 mod repository;
+#[cfg(feature = "jj-server")]
+mod server_workspace;
 #[cfg(feature = "repository")]
 pub use operation_receipt::{capture_mutation_operation_id, take_mutation_operation_id};
 #[cfg(feature = "repository")]
