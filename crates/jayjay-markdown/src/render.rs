@@ -2,7 +2,7 @@ use pulldown_cmark::{Options, Parser};
 
 use crate::{MarkdownImages, html};
 
-const DOCUMENT_PREFIX: &str = r#"<!DOCTYPE html>
+pub(crate) const DOCUMENT_PREFIX: &str = r#"<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
@@ -69,6 +69,7 @@ code {
     padding: 0.12em 0.32em;
     border-radius: 4px;
     background: rgba(128, 128, 128, 0.14);
+    overflow-wrap: anywhere;
 }
 pre {
     overflow-x: auto;
@@ -81,6 +82,7 @@ pre code {
     border-radius: 0;
     background: transparent;
     font-size: 1em;
+    overflow-wrap: normal;
 }
 .mermaid-diagram { position: relative; margin: 0 0 1em; overflow-x: auto; }
 .mermaid-diagram svg { display: block; max-width: 100%; height: auto; }
@@ -126,13 +128,64 @@ hr {
     border-top: 1px solid rgba(128, 128, 128, 0.28);
     margin: 1.4em 0;
 }
+.md-diff-block {
+    padding: 4px 10px 4px 12px;
+    border-radius: 4px;
+    margin: 0 0 0.85em;
+}
+.md-diff-block > :first-child { margin-top: 0; }
+.md-diff-block > :last-child { margin-bottom: 0; }
+.md-diff-added {
+    border-left: 3px solid rgba(46, 160, 67, 0.72);
+    background: rgba(46, 160, 67, 0.08);
+}
+.md-diff-removed {
+    border-left: 3px solid rgba(229, 83, 75, 0.72);
+    background: rgba(229, 83, 75, 0.08);
+}
+tr.md-diff-added td, tr.md-diff-added th {
+    background: rgba(46, 160, 67, 0.12);
+}
+tr.md-diff-removed td, tr.md-diff-removed th {
+    background: rgba(229, 83, 75, 0.12);
+}
+details.md-diff-collapsed, .md-diff-collapsed-static {
+    margin: 0.55em 0 0.9em;
+    border: 1px solid rgba(128, 128, 128, 0.22);
+    border-radius: 6px;
+    background: rgba(128, 128, 128, 0.05);
+}
+.md-diff-collapsed-static, details.md-diff-collapsed > summary {
+    padding: 6px 10px;
+    font-size: 12px;
+    color: GrayText;
+    user-select: none;
+}
+details.md-diff-collapsed > summary { cursor: pointer; }
+.md-diff-collapsed-body {
+    padding: 10px 12px 2px;
+    border-top: 1px solid rgba(128, 128, 128, 0.16);
+}
+tr.md-diff-collapsed-row > td {
+    padding: 0;
+}
+tr.md-diff-collapsed-row details.md-diff-collapsed,
+tr.md-diff-collapsed-row .md-diff-collapsed-static {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+}
+table.md-diff-nested-table {
+    margin: 0;
+    border-top: 1px solid rgba(128, 128, 128, 0.16);
+}
 </style>
 </head>
 <body>
 <main>
 "#;
 
-const DOCUMENT_SUFFIX: &str = r#"
+pub(crate) const DOCUMENT_SUFFIX: &str = r#"
 </main>
 </body>
 </html>

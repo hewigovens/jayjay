@@ -110,3 +110,5 @@ diff-edit-discards = 將捨棄 { $count } 行
 diff-edit-discard-title = 要捨棄 { $count } 行未選取的內容嗎？
 diff-edit-discard-message = 此變更中只會保留選取的行。可以用還原（⌘Z）找回被捨棄的行。
 diff-edit-discard-confirm = 捨棄並保留所選
+diff-unchanged-sections = { $count } 個未變更區塊
+diff-unchanged-rows = { $count } 列未變更

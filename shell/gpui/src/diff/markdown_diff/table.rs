@@ -3,14 +3,15 @@
 //! any leftover space, so short Yes/No-style columns don't waste width and long
 //! description columns get the room to wrap.
 use gpui::{
-    AnyElement, Font, FontWeight, InteractiveElement, IntoElement, ParentElement, Pixels,
-    SharedString, Styled, TextRun, Window, black, div, px, rgb,
+    AnyElement, Context, Font, FontWeight, InteractiveElement, IntoElement, ParentElement, Pixels,
+    SharedString, StatefulInteractiveElement, Styled, TextRun, Window, black, div, px, rgb,
 };
-use jayjay_markdown::MarkdownTableRow;
+use jayjay_markdown::{MarkdownChangeKind, MarkdownDiffTableRow, MarkdownTableRow};
 
 use crate::app::theme::{Theme, ui_size};
+use crate::repo::window::RepoWindow;
 
-use super::blocks::MarkdownDocumentStyle;
+use super::blocks::{MarkdownDocumentStyle, MarkdownRenderContext};
 
 // Doc column horizontal padding (`markdown_document`'s `.px(...)`) that the table's
 // available width sits inside, plus the fixed 1px borders around it.
@@ -27,25 +28,116 @@ pub(super) fn table_block(
     t: &Theme,
     window: &Window,
 ) -> AnyElement {
-    let mut table = div()
+    let mut table = table_container(style, t);
+    let row_refs: Vec<&MarkdownTableRow> = rows.iter().collect();
+    let column_count = rows.iter().map(|row| row.cells.len()).max().unwrap_or(0);
+    let widths = column_widths(&row_refs, column_count, style, available_width, window);
+    for row in rows {
+        table = table.child(table_row(row, MarkdownChangeKind::Context, style, &widths, t));
+    }
+    wrap_table(table, style)
+}
+
+pub(super) fn table_diff_block(
+    section_idx: usize,
+    rows: &[MarkdownDiffTableRow],
+    render: &MarkdownRenderContext<'_>,
+    cx: &Context<RepoWindow>,
+) -> AnyElement {
+    let style = render.style;
+    let t = render.theme;
+    let mut table = table_container(style, t);
+
+    let visible_rows: Vec<&MarkdownTableRow> = rows
+        .iter()
+        .enumerate()
+        .flat_map(|(row_idx, entry)| match entry {
+            MarkdownDiffTableRow::Row { row, .. } => std::slice::from_ref(row),
+            MarkdownDiffTableRow::Collapsed { rows }
+                if render.is_expanded((section_idx, Some(row_idx))) =>
+            {
+                rows.as_slice()
+            }
+            MarkdownDiffTableRow::Collapsed { .. } => &[],
+        })
+        .collect();
+    let column_count = visible_rows
+        .iter()
+        .map(|row| row.cells.len())
+        .max()
+        .unwrap_or(0);
+    let widths = column_widths(
+        &visible_rows,
+        column_count,
+        style,
+        render.available_width,
+        render.window,
+    );
+
+    for (row_idx, entry) in rows.iter().enumerate() {
+        match entry {
+            MarkdownDiffTableRow::Row { kind, row } => {
+                table = table.child(table_row(row, *kind, style, &widths, t));
+            }
+            MarkdownDiffTableRow::Collapsed { rows: hidden } => {
+                let is_expanded = render.is_expanded((section_idx, Some(row_idx)));
+                let summary = jayjay_i18n::diff::unchanged_rows(hidden.len() as i64);
+                let prefix = if is_expanded { "▾ " } else { "▸ " };
+                table = table.child(
+                    div()
+                        .id(("markdown-collapsed-rows", section_idx * 100_000 + row_idx))
+                        .debug_selector(|| "markdown-diff-collapsed-rows".to_owned())
+                        .flex()
+                        .items_center()
+                        .min_h(ui_size(24.))
+                        .px(ui_size(10.))
+                        .py(ui_size(4.))
+                        .border_b_1()
+                        .border_color(rgb(t.border))
+                        .bg(rgb(t.row_alt_bg))
+                        .cursor_pointer()
+                        .text_size(ui_size(12.))
+                        .text_color(rgb(t.fg_dim))
+                        .hover(|s| s.text_color(rgb(t.fg)))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.toggle_markdown_collapsed((section_idx, Some(row_idx)), cx);
+                        }))
+                        .child(SharedString::from(format!("{prefix}{summary}"))),
+                );
+                if is_expanded {
+                    for row in hidden {
+                        table = table.child(table_row(
+                            row,
+                            MarkdownChangeKind::Context,
+                            style,
+                            &widths,
+                            t,
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
+    wrap_table(table, style)
+}
+
+fn table_container(style: MarkdownDocumentStyle, t: &Theme) -> gpui::Div {
+    let table = div()
         .flex()
         .flex_col()
         .border_1()
         .border_color(rgb(t.border));
     if style.is_table_projection() {
-        table = table
+        table
             .w_full()
-            .debug_selector(|| "markdown-table-preview".to_owned());
+            .debug_selector(|| "markdown-table-preview".to_owned())
     } else {
-        table = table.min_w(ui_size(360.)).rounded_sm();
+        table.min_w(ui_size(360.)).rounded_sm()
     }
+}
 
-    let column_count = rows.iter().map(|row| row.cells.len()).max().unwrap_or(0);
-    let widths = column_widths(rows, column_count, style, available_width, window);
-    for row in rows {
-        table = table.child(table_row(row, style, &widths, t));
-    }
-
+fn wrap_table(table: gpui::Div, style: MarkdownDocumentStyle) -> AnyElement {
     let mut wrapper = div();
     if style.is_table_projection() {
         wrapper = wrapper.w_full();
@@ -55,11 +147,17 @@ pub(super) fn table_block(
 
 fn table_row(
     row: &MarkdownTableRow,
+    kind: MarkdownChangeKind,
     style: MarkdownDocumentStyle,
     widths: &[Pixels],
     t: &Theme,
 ) -> AnyElement {
     let mut el = div().flex().flex_row();
+    let row_bg = match kind {
+        MarkdownChangeKind::Added => Some(t.diff_added_bg),
+        MarkdownChangeKind::Removed => Some(t.diff_removed_bg),
+        MarkdownChangeKind::Context => None,
+    };
     for (i, cell) in row.cells.iter().enumerate() {
         let mut cell_el = div()
             .px(ui_size(8.))
@@ -84,7 +182,12 @@ fn table_row(
             Some(&width) => cell_el.w(width).flex_none(),
             None => cell_el.min_w(ui_size(120.)).flex_1(),
         };
-        if row.header {
+        if let Some(bg) = row_bg {
+            cell_el = cell_el.bg(rgb(bg));
+            if row.header {
+                cell_el = cell_el.font_weight(FontWeight::SEMIBOLD);
+            }
+        } else if row.header {
             cell_el = cell_el
                 .bg(rgb(if style.is_table_projection() {
                     t.row_alt_bg
@@ -99,7 +202,7 @@ fn table_row(
 }
 
 fn column_widths(
-    rows: &[MarkdownTableRow],
+    rows: &[&MarkdownTableRow],
     column_count: usize,
     style: MarkdownDocumentStyle,
     available_width: Option<Pixels>,
@@ -146,7 +249,7 @@ fn cell_padding(style: MarkdownDocumentStyle) -> f32 {
 }
 
 fn measure_columns(
-    rows: &[MarkdownTableRow],
+    rows: &[&MarkdownTableRow],
     column_count: usize,
     style: MarkdownDocumentStyle,
     window: &Window,

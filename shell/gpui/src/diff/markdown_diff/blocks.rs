@@ -1,16 +1,21 @@
 use gpui::{
-    AnyElement, FontWeight, InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels,
-    SharedString, Styled, StyledImage, Window, div, img, px, rgb,
+    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ObjectFit, ParentElement,
+    Pixels, SharedString, StatefulInteractiveElement, Styled, StyledImage, Window, div, img, px,
+    rgb,
 };
 use std::sync::Arc;
 
-use jayjay_markdown::{MarkdownBlock, MarkdownDocument, MarkdownImageAlign, MarkdownListItem};
+use jayjay_markdown::{
+    MarkdownBlock, MarkdownChangeKind, MarkdownDiffDocument, MarkdownDiffSection,
+    MarkdownImageAlign, MarkdownListItem,
+};
 
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, ui_size};
+use crate::repo::window::{MarkdownExpandedSections, RepoWindow};
 
 use super::images::{MarkdownImages, ResolvedImage};
-use super::table::table_block;
+use super::table::{table_block, table_diff_block};
 
 const DOCUMENT_PADDING_X: f32 = 18.;
 
@@ -26,14 +31,28 @@ impl MarkdownDocumentStyle {
     }
 }
 
+pub(super) struct MarkdownRenderContext<'a> {
+    pub(super) document: &'a Arc<MarkdownDiffDocument>,
+    pub(super) expanded: &'a MarkdownExpandedSections,
+    pub(super) style: MarkdownDocumentStyle,
+    pub(super) available_width: Option<Pixels>,
+    pub(super) images: &'a MarkdownImages<'a>,
+    pub(super) theme: &'a Theme,
+    pub(super) window: &'a Window,
+}
+
+impl MarkdownRenderContext<'_> {
+    pub(super) fn is_expanded(&self, key: (usize, Option<usize>)) -> bool {
+        self.expanded.is_expanded(self.document, key)
+    }
+}
+
 pub(super) fn markdown_document(
-    document: &Arc<MarkdownDocument>,
-    style: MarkdownDocumentStyle,
-    available_width: Option<Pixels>,
-    images: &MarkdownImages<'_>,
-    t: &Theme,
-    window: &Window,
+    document: &Arc<MarkdownDiffDocument>,
+    render: &MarkdownRenderContext<'_>,
+    cx: &Context<RepoWindow>,
 ) -> AnyElement {
+    let t = render.theme;
     let mut col = div()
         .debug_selector(|| "markdown-document".to_owned())
         .flex()
@@ -42,7 +61,7 @@ pub(super) fn markdown_document(
         .flex_none()
         .w_full()
         .text_color(rgb(t.fg));
-    if style.is_table_projection() {
+    if render.style.is_table_projection() {
         col = col.px(ui_size(22.)).py(ui_size(18.));
     } else {
         col = col
@@ -51,8 +70,8 @@ pub(super) fn markdown_document(
             .py(ui_size(16.));
     }
 
-    images.sync(document);
-    if document.blocks().is_empty() {
+    render.images.sync(document);
+    if document.is_empty() {
         col = col.child(
             div()
                 .text_size(ui_size(13.))
@@ -61,17 +80,141 @@ pub(super) fn markdown_document(
         );
     }
 
-    for block in document.blocks() {
-        col = col.child(block_element(
-            block,
-            style,
-            available_width,
-            images,
-            t,
-            window,
-        ));
+    for (section_idx, section) in document.sections().iter().enumerate() {
+        col = col.child(section_element(section_idx, section, render, cx));
     }
     col.into_any_element()
+}
+
+fn section_element(
+    section_idx: usize,
+    section: &MarkdownDiffSection,
+    render: &MarkdownRenderContext<'_>,
+    cx: &Context<RepoWindow>,
+) -> AnyElement {
+    match section {
+        MarkdownDiffSection::Block { kind, block } => {
+            let inner_width = match kind {
+                MarkdownChangeKind::Context => render.available_width,
+                MarkdownChangeKind::Added | MarkdownChangeKind::Removed => inset_width(
+                    render.available_width,
+                    px(2.) + ui_size(20.).to_pixels(render.window.rem_size()),
+                ),
+            };
+            let content = block_element(
+                block,
+                render.style,
+                inner_width,
+                render.images,
+                render.theme,
+                render.window,
+            );
+            wrap_change_kind(*kind, content, render.theme)
+        }
+        MarkdownDiffSection::Table { rows } => table_diff_block(section_idx, rows, render, cx),
+        MarkdownDiffSection::Collapsed { blocks } => {
+            collapsed_section_element(section_idx, blocks, render, cx)
+        }
+    }
+}
+
+fn wrap_change_kind(kind: MarkdownChangeKind, content: AnyElement, t: &Theme) -> AnyElement {
+    match kind {
+        MarkdownChangeKind::Context => content,
+        MarkdownChangeKind::Added => div()
+            .debug_selector(|| "markdown-diff-added".to_owned())
+            .w_full()
+            .border_l_2()
+            .border_color(rgb(t.diff_gutter_added_fg))
+            .bg(rgb(t.diff_added_bg))
+            .rounded_sm()
+            .px(ui_size(10.))
+            .py(ui_size(6.))
+            .child(content)
+            .into_any_element(),
+        MarkdownChangeKind::Removed => div()
+            .debug_selector(|| "markdown-diff-removed".to_owned())
+            .w_full()
+            .border_l_2()
+            .border_color(rgb(t.diff_gutter_removed_fg))
+            .bg(rgb(t.diff_removed_bg))
+            .rounded_sm()
+            .px(ui_size(10.))
+            .py(ui_size(6.))
+            .child(content)
+            .into_any_element(),
+    }
+}
+
+fn collapsed_section_element(
+    section_idx: usize,
+    blocks: &[MarkdownBlock],
+    render: &MarkdownRenderContext<'_>,
+    cx: &Context<RepoWindow>,
+) -> AnyElement {
+    let t = render.theme;
+    let is_expanded = render.is_expanded((section_idx, None));
+    let summary = jayjay_i18n::diff::unchanged_sections(blocks.len() as i64);
+    let prefix = if is_expanded { "▾ " } else { "▸ " };
+    let header = div()
+        .id(("markdown-collapsed-section", section_idx))
+        .debug_selector(|| "markdown-diff-collapsed".to_owned())
+        .flex()
+        .items_center()
+        .min_h(ui_size(24.))
+        .px(ui_size(10.))
+        .py(ui_size(4.))
+        .cursor_pointer()
+        .text_size(ui_size(12.))
+        .text_color(rgb(t.fg_dim))
+        .hover(|s| s.text_color(rgb(t.fg)))
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.toggle_markdown_collapsed((section_idx, None), cx);
+        }))
+        .child(SharedString::from(format!("{prefix}{summary}")));
+
+    let mut container = div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .border_1()
+        .border_color(rgb(t.border))
+        .rounded_sm()
+        .bg(rgb(t.row_alt_bg))
+        .child(header);
+
+    if is_expanded {
+        let inner_width = inset_width(
+            render.available_width,
+            px(2.) + ui_size(24.).to_pixels(render.window.rem_size()),
+        );
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .gap(ui_size(10.))
+            .border_t_1()
+            .border_color(rgb(t.border))
+            .bg(rgb(t.detail_bg))
+            .px(ui_size(12.))
+            .py(ui_size(10.));
+        for block in blocks {
+            body = body.child(block_element(
+                block,
+                render.style,
+                inner_width,
+                render.images,
+                t,
+                render.window,
+            ));
+        }
+        container = container.child(body);
+    }
+
+    container.into_any_element()
+}
+
+fn inset_width(available_width: Option<Pixels>, inset: Pixels) -> Option<Pixels> {
+    available_width.map(|width| (width - inset).max(px(1.)))
 }
 
 fn block_element(

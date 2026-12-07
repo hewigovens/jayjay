@@ -231,6 +231,7 @@ fn file_body(
                     document_path: &hunk.path,
                     cache: &state.markdown_images,
                 },
+                expanded: state.markdown_expanded,
                 scroll: state.markdown_scroll.clone(),
                 bounds: state.markdown_bounds.clone(),
                 render_kind: projection_render_kind,

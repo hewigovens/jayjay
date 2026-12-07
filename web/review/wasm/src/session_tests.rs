@@ -241,16 +241,16 @@ fn file_views_project_markdown_notebooks_tables_sarif_and_binary_plists() {
     .unwrap();
 
     let md_default = session.describe_file_view(0, "auto").unwrap();
-    assert_eq!(md_default["view"], "rendered");
+    assert_eq!(md_default["view"], "source");
     assert_eq!(md_default["isMarkdown"], true);
+    let md_rendered = session.describe_file_view(0, "rendered").unwrap();
+    assert_eq!(md_rendered["view"], "rendered");
     assert!(
-        md_default["html"]
+        md_rendered["html"]
             .as_str()
             .unwrap()
             .contains("<strong>world</strong>")
     );
-    let md_source = session.describe_file_view(0, "source").unwrap();
-    assert_eq!(md_source["view"], "source");
 
     let nb_default = session.describe_file_view(1, "auto").unwrap();
     assert_eq!(nb_default["view"], "diff");
@@ -266,10 +266,10 @@ fn file_views_project_markdown_notebooks_tables_sarif_and_binary_plists() {
     assert_eq!(nb_source["path"], "demo.ipynb");
 
     let csv_default = session.describe_file_view(2, "auto").unwrap();
-    assert_eq!(csv_default["view"], "rendered");
-    assert!(csv_default["html"].as_str().unwrap().contains("<table>"));
-    let csv_source = session.describe_file_view(2, "source").unwrap();
-    assert_eq!(csv_source["view"], "source");
+    assert_eq!(csv_default["view"], "source");
+    let csv_rendered = session.describe_file_view(2, "rendered").unwrap();
+    assert_eq!(csv_rendered["view"], "rendered");
+    assert!(csv_rendered["html"].as_str().unwrap().contains("<table>"));
 
     let sarif_default = session.describe_file_view(3, "auto").unwrap();
     assert_eq!(sarif_default["view"], "rendered");
@@ -292,4 +292,33 @@ fn file_views_project_markdown_notebooks_tables_sarif_and_binary_plists() {
     let overview = session.describe(r#"{"reviewed":{},"notes":[]}"#).unwrap();
     assert_eq!(overview["files"][5]["notice"], Value::Null);
     assert!(overview["files"][5]["added"].as_u64().unwrap() > 0);
+}
+
+#[test]
+fn markdown_and_csv_rendered_views_scope_to_changes_and_collapse_unchanged() {
+    let before_md = "# Title\n\nOne.\n\nTwo.\n\nThree.\n\nOld text.\n";
+    let after_md = "# Title\n\nOne.\n\nTwo.\n\nThree.\n\nNew text.\n";
+    let session = ReviewSession::parse(
+        &json!({
+            "schemaVersion": 1, "repositoryId": "repo", "changeId": "change", "title": "Diff preview",
+            "files": [
+                {"path": "guide.md", "reviewIdentity": "md", "before": before_md, "after": after_md},
+                {"path": "removed.md", "reviewIdentity": "del", "before": "# Gone\n\nBody.\n", "after": ""}
+            ]
+        })
+        .to_string(),
+    )
+    .unwrap();
+
+    let md = session.describe_file_view(0, "rendered").unwrap();
+    let html = md["html"].as_str().unwrap();
+    assert!(html.contains("md-diff-collapsed"), "{html}");
+    assert!(html.contains("md-diff-removed"), "{html}");
+    assert!(html.contains("md-diff-added"), "{html}");
+
+    let removed = session.describe_file_view(1, "rendered").unwrap();
+    assert_eq!(removed["view"], "rendered");
+    let removed_html = removed["html"].as_str().unwrap();
+    assert!(removed_html.contains("md-diff-removed"), "{removed_html}");
+    assert!(removed_html.contains("Gone"), "{removed_html}");
 }

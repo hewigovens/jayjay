@@ -84,6 +84,8 @@
   padding: 0.1em 0.3em;
   border-radius: 4px;
   background: color-mix(in srgb, var(--jj-ink) 7%, transparent);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 :where(.jayjay-review) .jj-markdown pre {
   overflow-x: auto;
@@ -94,6 +96,8 @@
 :where(.jayjay-review) .jj-markdown pre code {
   padding: 0;
   background: none;
+  white-space: pre;
+  overflow-wrap: normal;
 }
 :where(.jayjay-review) .jj-markdown blockquote {
   padding-left: 0.8em;

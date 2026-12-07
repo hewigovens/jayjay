@@ -2,8 +2,10 @@ use super::diff_stack::DiffStackState;
 use crate::ui::commit_message_editor::CommitMessageEditor;
 use crate::ui::pane_drag::PaneDrag;
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::{Arc, Weak};
 
 use gpui::{
     App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, Pixels, ScrollHandle,
@@ -11,6 +13,7 @@ use gpui::{
 };
 
 use jayjay_core::DiffHunk;
+use jayjay_markdown::MarkdownDiffDocument;
 use jayjay_review::NoteEntry;
 
 use crate::app::fs_watcher::{FsEvent, IsRelevantWcChange, RepoFsWatcher};
@@ -162,6 +165,7 @@ pub(crate) struct DiffPanelState {
     /// Markdown preview pane's rendered width, used to size table columns by content.
     pub(crate) markdown_bounds: PanelBoundsSlot,
     pub(crate) markdown_images: MarkdownImageCacheSlot,
+    pub(crate) markdown_expanded: MarkdownExpandedSections,
     pub(crate) wrap_cache: DiffWrapCacheSlot,
     pub(crate) stack: DiffStackState,
     pub(crate) context_expansion: ContextExpansionState,
@@ -181,10 +185,47 @@ impl Default for DiffPanelState {
             markdown_scroll: ScrollHandle::new(),
             markdown_bounds: Rc::new(Cell::new(None)),
             markdown_images: Rc::new(RefCell::new(MarkdownImageCache::default())),
+            markdown_expanded: MarkdownExpandedSections::default(),
             wrap_cache: Rc::new(RefCell::new(DiffWrapCache::default())),
             stack: DiffStackState::default(),
             context_expansion: ContextExpansionState::default(),
             review_notes_sync_key: None,
+        }
+    }
+}
+
+/// Tracks expanded collapsed-section keys for the active `MarkdownDiffDocument` allocation so same-file reloads drop stale indices.
+#[derive(Default)]
+pub(crate) struct MarkdownExpandedSections {
+    document: Weak<MarkdownDiffDocument>,
+    keys: HashSet<(usize, Option<usize>)>,
+}
+
+impl MarkdownExpandedSections {
+    pub(crate) fn clear(&mut self) {
+        self.document = Weak::new();
+        self.keys.clear();
+    }
+
+    pub(crate) fn is_expanded(
+        &self,
+        document: &Arc<MarkdownDiffDocument>,
+        key: (usize, Option<usize>),
+    ) -> bool {
+        std::ptr::eq(self.document.as_ptr(), Arc::as_ptr(document)) && self.keys.contains(&key)
+    }
+
+    pub(crate) fn toggle(
+        &mut self,
+        document: &Arc<MarkdownDiffDocument>,
+        key: (usize, Option<usize>),
+    ) {
+        if !std::ptr::eq(self.document.as_ptr(), Arc::as_ptr(document)) {
+            self.keys.clear();
+            self.document = Arc::downgrade(document);
+        }
+        if !self.keys.remove(&key) {
+            self.keys.insert(key);
         }
     }
 }

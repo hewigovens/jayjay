@@ -1,5 +1,7 @@
 mod tags;
 
+use std::collections::HashMap;
+
 use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Tag, TagEnd};
 
 use self::tags::heading_tag;
@@ -13,16 +15,27 @@ pub(crate) fn render_markdown_events_html<'a>(
     events: impl IntoIterator<Item = Event<'a>>,
     images: MarkdownImages,
 ) -> String {
+    let mut heading_ids = HashMap::new();
+    render_markdown_events_html_with_state(events, images, 0, &mut heading_ids)
+}
+
+pub(crate) fn render_markdown_events_html_with_state<'a>(
+    events: impl IntoIterator<Item = Event<'a>>,
+    images: MarkdownImages,
+    diagram_offset: usize,
+    heading_ids: &mut HashMap<String, usize>,
+) -> String {
     let events = events.into_iter().collect::<Vec<_>>();
-    let mut renderer = HtmlRenderer::new(events, images);
+    let mut renderer = HtmlRenderer::new(events, images, diagram_offset, heading_ids);
     renderer.render()
 }
 
-struct HtmlRenderer<'a> {
+struct HtmlRenderer<'a, 'h> {
     events: Vec<Event<'a>>,
     index: usize,
+    diagram_offset: usize,
     output: String,
-    heading_ids: std::collections::HashMap<String, usize>,
+    heading_ids: &'h mut HashMap<String, usize>,
     link_stack: Vec<bool>,
     pending_item_starts: usize,
     table_head_depth: usize,
@@ -31,13 +44,19 @@ struct HtmlRenderer<'a> {
     raw_html: RawHtmlSanitizer,
 }
 
-impl<'a> HtmlRenderer<'a> {
-    fn new(events: Vec<Event<'a>>, images: MarkdownImages) -> Self {
+impl<'a, 'h> HtmlRenderer<'a, 'h> {
+    fn new(
+        events: Vec<Event<'a>>,
+        images: MarkdownImages,
+        diagram_offset: usize,
+        heading_ids: &'h mut HashMap<String, usize>,
+    ) -> Self {
         Self {
             events,
             index: 0,
+            diagram_offset,
             output: String::new(),
-            heading_ids: std::collections::HashMap::new(),
+            heading_ids,
             link_stack: Vec::new(),
             pending_item_starts: 0,
             table_head_depth: 0,
@@ -101,7 +120,9 @@ impl<'a> HtmlRenderer<'a> {
                         _ => None,
                     })
                     .collect::<String>();
-                if let Some(diagram) = crate::MermaidDiagram::render(&source, self.index) {
+                if let Some(diagram) =
+                    crate::MermaidDiagram::render(&source, self.diagram_offset + self.index)
+                {
                     self.output.push_str("<div class=\"mermaid-diagram\">");
                     self.output.push_str(&diagram.html_svg());
                     self.output.push_str("</div>");

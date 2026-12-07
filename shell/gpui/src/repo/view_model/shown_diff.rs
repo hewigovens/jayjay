@@ -2,7 +2,7 @@ use super::SvgPreviewContent;
 use crate::diff::DiffShape;
 use jayjay_core::DiffProjection;
 use jayjay_core::diff::FileDiff;
-use jayjay_markdown::MarkdownDocument;
+use jayjay_markdown::MarkdownDiffDocument;
 use std::sync::Arc;
 
 #[derive(Default)]
@@ -12,8 +12,7 @@ pub struct ShownDiff {
     pub(super) source_path: Option<String>,
     pub projection: Option<DiffProjection>,
     pub svg_preview: Option<Arc<SvgPreviewContent>>,
-    /// Post-change document only — the rich preview renders a single after view.
-    pub markdown_preview: Option<Arc<MarkdownDocument>>,
+    pub markdown_preview: Option<Arc<MarkdownDiffDocument>>,
     pub old_content: Option<Arc<str>>,
     pub new_content: Option<Arc<str>>,
     pub supports_file_editor: bool,

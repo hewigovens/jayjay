@@ -2,13 +2,56 @@ use std::fs;
 
 use crate::harness::{install_test_globals, load_selected_change_files, settle_visual};
 use gpui::{
-    Entity, Focusable, Pixels, Point, ScrollDelta, ScrollEvent, TestAppContext, TouchPhase,
-    VisualTestContext, point, px, size,
+    Entity, Focusable, Modifiers, Pixels, Point, ScrollDelta, ScrollEvent, TestAppContext,
+    TouchPhase, VisualTestContext, point, px, size,
 };
 use jayjay_gpui::repo::RepoWindow;
 use jj_test::{LinearFixture, run_jj_in};
 
 /// Regression: the preview once grew to fit its full content instead of being clamped to the pane, leaving nothing to scroll.
+#[gpui::test]
+fn markdown_preview_scopes_to_changes_and_expands_collapsed_sections_in_place(
+    cx: &mut TestAppContext,
+) {
+    install_test_globals(cx);
+    let fixture = LinearFixture::build();
+    let old_doc = "# Intro\n\nParagraph 1.\n\nParagraph 2.\n\nParagraph 3.\n\nOld ending.\n";
+    let new_doc = "# Intro\n\nParagraph 1.\n\nParagraph 2.\n\nParagraph 3.\n\nNew ending.\n";
+    fs::write(fixture.path.join("DOC.md"), old_doc).unwrap();
+    run_jj_in(&fixture.path, &["commit", "-m", "add doc"]);
+    fs::write(fixture.path.join("DOC.md"), new_doc).unwrap();
+    run_jj_in(&fixture.path, &["describe", "-m", "edit ending"]);
+
+    let (view, cx) = cx.add_window_view(|_, cx| RepoWindow::new(fixture.path.clone(), cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    load_selected_change_files(&view, cx);
+    settle_visual(cx);
+    select_and_preview(&view, cx, "DOC.md");
+
+    assert!(cx.debug_bounds("markdown-diff-removed").is_some());
+    assert!(cx.debug_bounds("markdown-diff-added").is_some());
+    let collapsed = cx
+        .debug_bounds("markdown-diff-collapsed")
+        .expect("unchanged sections should collapse");
+    let before_height = cx
+        .debug_bounds("markdown-document")
+        .expect("markdown document")
+        .size
+        .height;
+
+    cx.simulate_click(collapsed.center(), Modifiers::default());
+    settle_visual(cx);
+    let after_height = cx
+        .debug_bounds("markdown-document")
+        .expect("markdown document")
+        .size
+        .height;
+    assert!(
+        after_height > before_height,
+        "clicking collapsed unchanged sections should expand them in place ({before_height:?} -> {after_height:?})"
+    );
+}
+
 #[gpui::test]
 fn scrolling_a_long_markdown_preview_moves_its_content(cx: &mut TestAppContext) {
     let (_fixture, view, cx) = open_repo_with_markdown_files(cx, &[("BIG.md", 400)]);

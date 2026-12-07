@@ -9,20 +9,21 @@ use gpui::{
 use std::sync::Arc;
 
 use jayjay_core::DiffRenderKind;
-use jayjay_markdown::MarkdownDocument;
+use jayjay_markdown::MarkdownDiffDocument;
 
 use crate::app::theme::{Theme, ui_size};
 use crate::diff::bounds_capture;
 use crate::diff::media_diff::{format_size, rich_preview_with_gutter, single_pane_layout};
-use crate::repo::window::{PanelBoundsSlot, RepoWindow};
+use crate::repo::window::{MarkdownExpandedSections, PanelBoundsSlot, RepoWindow};
 use crate::ui::scrollbar::vertical_scrollbar;
 
-use blocks::{MarkdownDocumentStyle, markdown_document};
+use blocks::{MarkdownDocumentStyle, MarkdownRenderContext, markdown_document};
 pub(crate) use images::{MarkdownImageCache, MarkdownImageCacheSlot, MarkdownImages};
 
 pub(crate) struct MarkdownDiffState<'a> {
-    pub(crate) document: Option<&'a Arc<MarkdownDocument>>,
+    pub(crate) document: Option<&'a Arc<MarkdownDiffDocument>>,
     pub(crate) images: MarkdownImages<'a>,
+    pub(crate) expanded: &'a MarkdownExpandedSections,
     pub(crate) scroll: ScrollHandle,
     pub(crate) bounds: PanelBoundsSlot,
     pub(crate) render_kind: Option<DiffRenderKind>,
@@ -81,16 +82,19 @@ fn markdown_viewer(
         .track_scroll(&state.scroll);
     let available_width = state.bounds.get().map(|bounds| bounds.size.width);
     let scroller = match state.document {
-        Some(document) if !document.source().trim().is_empty() => {
-            scroller.child(markdown_document(
+        Some(document) if !document.is_empty() => scroller.child(markdown_document(
+            document,
+            &MarkdownRenderContext {
                 document,
+                expanded: state.expanded,
                 style,
                 available_width,
-                &state.images,
-                t,
-                state.window,
-            ))
-        }
+                images: &state.images,
+                theme: t,
+                window: state.window,
+            },
+            cx,
+        )),
         _ => scroller
             .items_center()
             .justify_center()
@@ -115,12 +119,12 @@ fn preview_frame(t: &Theme) -> Div {
         .bg(rgb(t.detail_bg))
 }
 
-fn metadata_line(document: Option<&MarkdownDocument>, t: &Theme) -> AnyElement {
+fn metadata_line(document: Option<&MarkdownDiffDocument>, t: &Theme) -> AnyElement {
     let label = document
         .map(|document| {
             jayjay_i18n::diff::markdown_metadata(
-                document.blocks().len(),
-                &format_size(document.source().len() as u64),
+                document.block_count(),
+                &format_size(document.source_bytes() as u64),
             )
         })
         .unwrap_or_else(|| " ".to_owned());

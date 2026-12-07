@@ -4,14 +4,16 @@ use std::sync::Arc;
 use gpui::{FocusHandle, ScrollHandle};
 use jayjay_core::diff::{ConflictLineKind, DiffSpanStyle, FileDiff};
 use jayjay_core::{DiffHunk, DiffProjection, FileDiffStats};
-use jayjay_markdown::MarkdownDocument;
+use jayjay_markdown::MarkdownDiffDocument;
 use jayjay_review::{ReviewFileRollup, ReviewGroupState, ReviewNoteStatus};
 
 use super::review_row_map::ReviewRowMap;
 use crate::diff::Annotation;
 use crate::diff::MarkdownImageCacheSlot;
 use crate::diff::projection::ProjectionView;
-use crate::repo::window::{ConflictResolution, DiffWrapCacheSlot, FocusStop, PanelBoundsSlot};
+use crate::repo::window::{
+    ConflictResolution, DiffWrapCacheSlot, FocusStop, MarkdownExpandedSections, PanelBoundsSlot,
+};
 use crate::ui::input::LineInput;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,8 +78,9 @@ pub struct DiffViewState<'a> {
     pub(crate) projection_view: Option<ProjectionView>,
     pub(crate) active_markdown_preview: bool,
     pub(crate) active_svg_preview: bool,
-    pub(crate) markdown_preview: Option<&'a Arc<MarkdownDocument>>,
+    pub(crate) markdown_preview: Option<&'a Arc<MarkdownDiffDocument>>,
     pub(crate) markdown_images: MarkdownImageCacheSlot,
+    pub(crate) markdown_expanded: &'a MarkdownExpandedSections,
     pub(crate) markdown_scroll: ScrollHandle,
     pub(crate) markdown_bounds: PanelBoundsSlot,
     pub(crate) repo_path: &'a str,

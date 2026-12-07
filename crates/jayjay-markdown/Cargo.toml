@@ -14,9 +14,11 @@ default = ["mermaid"]
 mermaid = ["dep:ondine", "dep:roxmltree"]
 
 [dependencies]
+jayjay-i18n = { path = "../jayjay-i18n" }
 ondine = { package = "compiler", git = "https://github.com/wevm/ondine", rev = "6a1586e5af980e67c104239593ae931837157b8b", optional = true }
 pulldown-cmark = { workspace = true }
 roxmltree = { version = "0.21", optional = true }
+similar = { workspace = true }
 
 [dev-dependencies]
 resvg = { workspace = true }

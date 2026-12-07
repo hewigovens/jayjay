@@ -137,3 +137,13 @@ diff-edit-discard-title =
     }
 diff-edit-discard-message = Only the selected lines stay in this change. Undo (⌘Z) brings the discarded lines back.
 diff-edit-discard-confirm = Discard and Keep Selected
+diff-unchanged-sections =
+    { $count ->
+        [one] { $count } unchanged section
+       *[other] { $count } unchanged sections
+    }
+diff-unchanged-rows =
+    { $count ->
+        [one] { $count } unchanged row
+       *[other] { $count } unchanged rows
+    }

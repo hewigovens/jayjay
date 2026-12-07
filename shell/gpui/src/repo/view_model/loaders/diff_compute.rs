@@ -5,7 +5,7 @@ use jayjay_core::{
     DiffHunk, DiffPreview, DiffProjection, DiffProjectionMode, JayResult, Repo,
     review_display_group_map_from_hunk, review_snapshot_from_hunk,
 };
-use jayjay_markdown::MarkdownDocument;
+use jayjay_markdown::MarkdownDiffDocument;
 
 use super::super::{LoadedReviewSnapshot, SvgPreviewContent};
 use crate::diff::projection;
@@ -20,7 +20,7 @@ pub(super) struct ComputedDiff {
     pub(super) supports_file_editor: bool,
     pub(super) projection: Option<DiffProjection>,
     pub(super) svg_preview: Option<SvgPreviewContent>,
-    pub(super) markdown_preview: Option<MarkdownDocument>,
+    pub(super) markdown_preview: Option<MarkdownDiffDocument>,
     pub(super) review: Option<Arc<LoadedReviewSnapshot>>,
 }
 
@@ -102,8 +102,8 @@ pub(super) fn compute_diff_blocking(
         opens_preview: projection::svg_opens_preview(&old, &new),
     });
     let markdown_preview = (projection::renders_as_markdown(&path, projection.as_ref())
-        && !new.is_empty())
-    .then(|| MarkdownDocument::parse(new.to_string()));
+        && (!old.is_empty() || !new.is_empty()))
+    .then(|| MarkdownDiffDocument::diff(&old, &new));
     let review = if reviewable && compare_from_rev.is_none() {
         let mut hydrated = hunk.clone();
         hydrated.old.content = Some(old.to_string());

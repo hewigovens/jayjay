@@ -119,6 +119,6 @@ fn render_kind_str(kind: DiffRenderKind) -> &'static str {
     }
 }
 
-pub(crate) fn render_markdown_html(source: &str) -> String {
-    jayjay_markdown::render_markdown_fragment(source, MarkdownImages::Remote)
+pub(crate) fn render_markdown_diff_html(before: &str, after: &str) -> String {
+    jayjay_markdown::render_markdown_diff_fragment(before, after, MarkdownImages::Remote)
 }

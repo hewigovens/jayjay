@@ -58,6 +58,7 @@ extension DiffSection {
         } else if canRenderMarkdownPreview {
             richPreviewWithGutter {
                 MarkdownDiffView(
+                    oldMarkdown: loadedOldContent ?? hunk.oldContent,
                     markdown: loadedNewContent ?? hunk.newContent,
                     location: markdownPreviewLocation
                 )

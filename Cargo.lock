@@ -4729,9 +4729,11 @@ name = "jayjay-markdown"
 version = "0.1.0"
 dependencies = [
  "compiler",
+ "jayjay-i18n",
  "pulldown-cmark",
  "resvg",
  "roxmltree 0.21.1",
+ "similar",
 ]
 
 [[package]]

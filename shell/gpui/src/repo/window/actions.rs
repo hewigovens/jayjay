@@ -127,6 +127,19 @@ impl RepoWindow {
             .scroll_to_item_strict(0, ScrollStrategy::Top);
         self.diff.markdown_scroll.set_offset(point(px(0.), px(0.)));
         self.diff.markdown_images.borrow_mut().clear();
+        self.diff.markdown_expanded.clear();
+    }
+
+    pub(crate) fn toggle_markdown_collapsed(
+        &mut self,
+        key: (usize, Option<usize>),
+        cx: &mut Context<Self>,
+    ) {
+        let Some(document) = self.vm.read(cx).shown.markdown_preview.clone() else {
+            return;
+        };
+        self.diff.markdown_expanded.toggle(&document, key);
+        cx.notify();
     }
 
     pub fn edit_selected_description(&mut self, cx: &mut Context<Self>) {

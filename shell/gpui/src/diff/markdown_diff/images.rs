@@ -6,7 +6,7 @@ use std::sync::{Arc, Weak};
 
 use base64::Engine as _;
 use gpui::{Image, ImageFormat, ImageSource, Pixels, Size};
-use jayjay_markdown::{MarkdownDocument, MarkdownImageSource};
+use jayjay_markdown::{MarkdownDiffDocument, MarkdownImageSource};
 
 use crate::diff::media_diff::image_size;
 
@@ -15,7 +15,7 @@ pub(crate) type MarkdownImageCacheSlot = Rc<RefCell<MarkdownImageCache>>;
 /// Holding a `Weak` keeps the document's allocation alive, so a reloaded document can never reuse the address the entries were keyed on.
 #[derive(Default)]
 pub(crate) struct MarkdownImageCache {
-    document: Weak<MarkdownDocument>,
+    document: Weak<MarkdownDiffDocument>,
     entries: HashMap<String, Option<ResolvedImage>>,
 }
 
@@ -40,7 +40,7 @@ pub(crate) struct MarkdownImages<'a> {
 }
 
 impl MarkdownImages<'_> {
-    pub(super) fn sync(&self, document: &Arc<MarkdownDocument>) {
+    pub(super) fn sync(&self, document: &Arc<MarkdownDiffDocument>) {
         let mut cache = self.cache.borrow_mut();
         if !std::ptr::eq(cache.document.as_ptr(), Arc::as_ptr(document)) {
             cache.clear();

@@ -198,14 +198,17 @@ impl ReviewSession {
         let is_markdown = projection::is_markdown_path(&file.path);
         let requested = projection::parse_view(requested_view);
         if let Some(projected) = &file.projected {
-            let has_after = projected
+            let has_content = projected
                 .after
                 .as_deref()
-                .is_some_and(|text| !text.trim().is_empty());
+                .is_some_and(|text| !text.trim().is_empty())
+                || projected
+                    .before
+                    .as_deref()
+                    .is_some_and(|text| !text.trim().is_empty());
             let default_view = match projected.projection.render_kind {
-                DiffRenderKind::Table if has_after => ProjectionView::Rendered,
                 DiffRenderKind::Markdown
-                    if projected.default_view == ProjectionView::Rendered && !has_after =>
+                    if projected.default_view == ProjectionView::Rendered && !has_content =>
                 {
                     ProjectionView::Source
                 }
@@ -226,12 +229,9 @@ impl ReviewSession {
             let meta = projected.to_json(view);
             return Ok(match view {
                 ProjectionView::Rendered => {
-                    let source = projected.after.as_deref().unwrap_or("");
-                    let html = if source.trim().is_empty() {
-                        String::new()
-                    } else {
-                        projection::render_markdown_html(source)
-                    };
+                    let before = projected.before.as_deref().unwrap_or("");
+                    let after = projected.after.as_deref().unwrap_or("");
+                    let html = projection::render_markdown_diff_html(before, after);
                     json!({
                         "view": "rendered",
                         "path": projected.projection.virtual_path,
@@ -239,7 +239,7 @@ impl ReviewSession {
                         "after": Value::Null,
                         "html": html,
                         "isMarkdown": false,
-                        "hasAfterContent": !source.trim().is_empty(),
+                        "hasAfterContent": !after.trim().is_empty(),
                         "projection": meta,
                     })
                 }
@@ -270,9 +270,7 @@ impl ReviewSession {
         }
         let view = if is_markdown {
             match requested {
-                Some(ProjectionView::Source) => ProjectionView::Source,
                 Some(ProjectionView::Rendered) => ProjectionView::Rendered,
-                _ if !raw_after.trim().is_empty() => ProjectionView::Rendered,
                 _ => ProjectionView::Source,
             }
         } else {
@@ -280,11 +278,7 @@ impl ReviewSession {
         };
         Ok(match view {
             ProjectionView::Rendered => {
-                let html = if raw_after.trim().is_empty() {
-                    String::new()
-                } else {
-                    projection::render_markdown_html(raw_after)
-                };
+                let html = projection::render_markdown_diff_html(raw_before, raw_after);
                 json!({
                     "view": "rendered",
                     "path": file.path,

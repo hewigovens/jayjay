@@ -3,15 +3,17 @@ import JayJayCore
 import SwiftUI
 
 public struct MarkdownDiffView: View {
+    public let oldMarkdown: String?
     public let markdown: String?
     private let location: RepoPreviewLocation?
     private let renderPlan: MarkdownRenderPlan
 
     /// `location` addresses the Markdown file within its repo root so image references — relative or parent-relative — resolve inside the checkout; nil renders without local assets.
-    public init(markdown: String?, location: RepoPreviewLocation? = nil) {
+    public init(oldMarkdown: String? = nil, markdown: String?, location: RepoPreviewLocation? = nil) {
+        self.oldMarkdown = oldMarkdown
         self.markdown = markdown
         self.location = location
-        renderPlan = Self.renderPlan(for: markdown)
+        renderPlan = Self.renderPlan(old: oldMarkdown, new: markdown)
     }
 
     public var body: some View {
@@ -21,8 +23,8 @@ public struct MarkdownDiffView: View {
                     Text(Localized.Diff.noPostChangeMarkdownContent)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                case let .web(markdown):
-                    MarkdownWebPreview(markdown: markdown, location: location)
+                case let .web(old, new):
+                    MarkdownWebPreview(oldMarkdown: old, newMarkdown: new, location: location)
                 case let .plainPreview(preview, truncated):
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12) {
@@ -48,24 +50,30 @@ public struct MarkdownDiffView: View {
     static let largePlainPreviewCharacterLimit = 80000
 
     static func renderPlan(for markdown: String?) -> MarkdownRenderPlan {
-        guard let markdown, !markdown.isEmpty else { return .empty }
-        guard markdown.utf8.count > richMarkdownByteLimit else {
-            return .web(markdown)
-        }
+        renderPlan(old: nil, new: markdown)
+    }
 
-        let prefix = markdown.prefix(largePlainPreviewCharacterLimit + 1)
-        if prefix.count > largePlainPreviewCharacterLimit {
-            return .plainPreview(
-                String(prefix.dropLast()),
-                truncated: true
-            )
+    static func renderPlan(old: String?, new: String?) -> MarkdownRenderPlan {
+        let oldText = old ?? ""
+        let newText = new ?? ""
+        guard !oldText.isEmpty || !newText.isEmpty else { return .empty }
+        if max(oldText.utf8.count, newText.utf8.count) > richMarkdownByteLimit {
+            let previewSource = newText.isEmpty ? oldText : newText
+            let prefix = previewSource.prefix(largePlainPreviewCharacterLimit + 1)
+            if prefix.count > largePlainPreviewCharacterLimit {
+                return .plainPreview(
+                    String(prefix.dropLast()),
+                    truncated: true
+                )
+            }
+            return .plainPreview(String(prefix), truncated: false)
         }
-        return .plainPreview(String(prefix), truncated: false)
+        return .web(old: oldText, new: newText)
     }
 }
 
 enum MarkdownRenderPlan: Equatable {
     case empty
-    case web(String)
+    case web(old: String, new: String)
     case plainPreview(String, truncated: Bool)
 }

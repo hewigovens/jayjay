@@ -89,6 +89,72 @@
 :where(.jayjay-review) .jj-rich-document .jj-markdown li.task-list-item input {
   margin-right: 0.45em;
 }
+:where(.jayjay-review) .jj-rich-document .jj-markdown .md-diff-block {
+  padding: 4px 10px 4px 12px;
+  border-radius: 4px;
+  margin: 0 0 0.85em;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown .md-diff-block > :first-child {
+  margin-top: 0;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown .md-diff-block > :last-child {
+  margin-bottom: 0;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown .md-diff-added {
+  border-left: 3px solid color-mix(in srgb, var(--jj-added-ink) 72%, transparent);
+  background: var(--jj-added-bg);
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown .md-diff-removed {
+  border-left: 3px solid color-mix(in srgb, var(--jj-removed-ink) 72%, transparent);
+  background: var(--jj-removed-bg);
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown tr.md-diff-added :is(td, th) {
+  background: var(--jj-added-bg);
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown tr.md-diff-removed :is(td, th) {
+  background: var(--jj-removed-bg);
+}
+:where(.jayjay-review)
+  .jj-rich-document
+  .jj-markdown
+  :is(details.md-diff-collapsed, .md-diff-collapsed-static) {
+  margin: 0.55em 0 0.9em;
+  border: 1px solid var(--jj-border);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--jj-ink) 3%, transparent);
+}
+:where(.jayjay-review)
+  .jj-rich-document
+  .jj-markdown
+  :is(.md-diff-collapsed-static, details.md-diff-collapsed > summary) {
+  padding: 6px 10px;
+  font-size: calc(12px * var(--jj-interface-scale, 1));
+  color: var(--jj-muted);
+  user-select: none;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown details.md-diff-collapsed > summary {
+  cursor: pointer;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown .md-diff-collapsed-body {
+  padding: 10px 12px 2px;
+  border-top: 1px solid var(--jj-border);
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown tr.md-diff-collapsed-row > td {
+  padding: 0;
+}
+:where(.jayjay-review)
+  .jj-rich-document
+  .jj-markdown
+  tr.md-diff-collapsed-row
+  :is(details.md-diff-collapsed, .md-diff-collapsed-static) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+:where(.jayjay-review) .jj-rich-document .jj-markdown table.md-diff-nested-table {
+  margin: 0;
+  border-top: 1px solid var(--jj-border);
+}
 :where(.jayjay-review) .jj-overview-plain {
   margin: 0;
   white-space: pre-wrap;

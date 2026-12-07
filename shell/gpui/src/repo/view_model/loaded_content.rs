@@ -1,6 +1,6 @@
 use jayjay_core::DiffProjection;
 use jayjay_core::diff::FileDiff;
-use jayjay_markdown::MarkdownDocument;
+use jayjay_markdown::MarkdownDiffDocument;
 use jayjay_review::ReviewFileSnapshot;
 use std::sync::Arc;
 
@@ -9,7 +9,7 @@ pub struct LoadedDiff {
     pub diff: Arc<FileDiff>,
     pub projection: Option<DiffProjection>,
     pub svg_preview: Option<Arc<SvgPreviewContent>>,
-    pub markdown_preview: Option<Arc<MarkdownDocument>>,
+    pub markdown_preview: Option<Arc<MarkdownDiffDocument>>,
     /// Must be retained rather than re-read: a fresh working-copy snapshot could silently mis-target an abandon-selected-lines range.
     pub old_content: Option<Arc<str>>,
     pub new_content: Option<Arc<str>>,

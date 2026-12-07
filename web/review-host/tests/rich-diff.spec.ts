@@ -94,14 +94,14 @@ test("renders Markdown, notebook, CSV, and SARIF rich diff previews", async ({ p
   });
   await ready(page);
 
-  // Markdown auto-previews rendered and switches to source diff on toggle.
-  await expect(page.locator(".jj-rich-document strong")).toHaveText("markdown");
-  await page.getByRole("button", { name: "Preview", exact: true }).click();
-  await ready(page);
+  // Markdown opens as source diff by default and switches to rendered preview on toggle.
   await expect(page.locator(".jj-diff-cell").first()).toBeVisible();
   await page.getByRole("button", { name: "Preview", exact: true }).click();
   await ready(page);
   await expect(page.locator(".jj-rich-document strong")).toHaveText("markdown");
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await ready(page);
+  await expect(page.locator(".jj-diff-cell").first()).toBeVisible();
 
   // Notebook opens as projected Markdown diff with Preview and Source toggles.
   await page.getByRole("button", { name: "analysis.ipynb", exact: true }).click();
@@ -115,13 +115,13 @@ test("renders Markdown, notebook, CSV, and SARIF rich diff previews", async ({ p
   await ready(page);
   await expect(page.locator(".jj-diff-scroll")).toContainText('"cell_type"');
 
-  // CSV auto-previews as rendered table and toggles to raw source.
+  // CSV opens as raw source by default and toggles to rendered table preview.
   await page.getByRole("button", { name: "metrics.csv", exact: true }).click();
   await ready(page);
-  await expect(page.locator(".jj-rich-document table td").first()).toHaveText("latency");
+  await expect(page.locator(".jj-diff-scroll")).toContainText("latency,9");
   await page.getByRole("button", { name: "Preview", exact: true }).click();
   await ready(page);
-  await expect(page.locator(".jj-diff-scroll")).toContainText("latency,9");
+  await expect(page.locator(".jj-rich-document table td").first()).toHaveText("latency");
 
   // SARIF opens rendered by default and toggles to raw source.
   await page.getByRole("button", { name: "report.sarif", exact: true }).click();

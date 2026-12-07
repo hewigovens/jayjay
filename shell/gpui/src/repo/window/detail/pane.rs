@@ -77,9 +77,6 @@ fn selected_diff_pane(
     let file_review = view.selected_file_review(cx);
     let vm = view.vm.read(cx);
     let view_mode = vm.effective_view_mode(cx);
-    let detail_mode = vm.detail_mode;
-    let annotation = vm.annotation.clone();
-    let loading_annotate = vm.loading.annotate;
     let current_diff = vm.shown.diff().cloned();
     let current_projection = vm.shown.projection.clone();
     let current_svg_preview = vm.shown.svg_preview.clone();
@@ -149,6 +146,7 @@ fn selected_diff_pane(
         active_svg_preview,
         markdown_preview: current_markdown_preview.as_ref(),
         markdown_images: view.diff.markdown_images.clone(),
+        markdown_expanded: &view.diff.markdown_expanded,
         markdown_scroll: view.diff.markdown_scroll.clone(),
         markdown_bounds: view.diff.markdown_bounds.clone(),
         repo_path: &repo_path,
@@ -160,9 +158,9 @@ fn selected_diff_pane(
             }),
         html_external_url: html_external_url.as_deref(),
         view_mode,
-        detail_mode,
-        annotation,
-        loading_annotate,
+        detail_mode: vm.detail_mode,
+        annotation: vm.annotation.clone(),
+        loading_annotate: vm.loading.annotate,
         path_just_copied,
         can_resolve_conflict: compare.is_none(),
         can_edit_file,

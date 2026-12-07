@@ -659,8 +659,8 @@ fn markdown_preview_button_toggles_rendered_markdown(cx: &mut TestAppContext) {
             vm.shown
                 .markdown_preview
                 .as_ref()
-                .map(|document| document.source()),
-            Some(markdown)
+                .map(|document| document.source_bytes()),
+            Some(markdown.len())
         );
     });
     assert!(cx.debug_bounds("markdown-preview-pane").is_none());

@@ -3,7 +3,7 @@ use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Tag, TagEnd};
 use super::HtmlRenderer;
 use crate::text::{escape_html, sanitized_link};
 
-impl<'a> HtmlRenderer<'a> {
+impl<'a> HtmlRenderer<'a, '_> {
     pub(super) fn render_start_tag(&mut self, tag: &Tag<'a>) {
         match tag {
             Tag::Paragraph => {

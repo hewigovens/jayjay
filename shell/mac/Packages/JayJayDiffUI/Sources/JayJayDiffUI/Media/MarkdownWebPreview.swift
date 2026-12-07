@@ -2,7 +2,8 @@ import JayJayCore
 import SwiftUI
 
 struct MarkdownWebPreview: View {
-    let markdown: String
+    let oldMarkdown: String
+    let newMarkdown: String
     let location: RepoPreviewLocation?
     @State private var source: PreviewWebView.ContentSource?
 
@@ -14,10 +15,11 @@ struct MarkdownWebPreview: View {
                 Color.clear
             }
         }
-        .task(id: Request(markdown: markdown, location: location)) {
-            let markdown = markdown
+        .task(id: Request(oldMarkdown: oldMarkdown, newMarkdown: newMarkdown, location: location)) {
+            let oldMarkdown = oldMarkdown
+            let newMarkdown = newMarkdown
             let html = await Task.detached(priority: .userInitiated) {
-                renderMarkdownHtml(markdown: markdown)
+                renderMarkdownDiffHtml(oldMarkdown: oldMarkdown, newMarkdown: newMarkdown)
             }.value
             guard !Task.isCancelled else { return }
             source = .renderedHTML(html, location: location)
@@ -25,7 +27,8 @@ struct MarkdownWebPreview: View {
     }
 
     private struct Request: Equatable {
-        let markdown: String
+        let oldMarkdown: String
+        let newMarkdown: String
         let location: RepoPreviewLocation?
     }
 }

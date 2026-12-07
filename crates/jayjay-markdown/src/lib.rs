@@ -1,4 +1,5 @@
 mod blocks;
+mod diff;
 mod html;
 mod images;
 mod mermaid;
@@ -8,6 +9,10 @@ mod text;
 
 pub use blocks::{
     MarkdownBlock, MarkdownDocument, MarkdownImageAlign, MarkdownListItem, MarkdownTableRow,
+};
+pub use diff::{
+    MarkdownChangeKind, MarkdownDiffDocument, MarkdownDiffSection, MarkdownDiffTableRow,
+    render_markdown_diff_fragment, render_markdown_diff_html,
 };
 pub use images::{MarkdownImageSource, MarkdownImages};
 pub use mermaid::MermaidDiagram;

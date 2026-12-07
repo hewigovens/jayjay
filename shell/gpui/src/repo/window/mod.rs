@@ -116,7 +116,8 @@ pub(crate) use pr_import::PrImportState;
 pub(crate) use repo_modal::RepoModal;
 pub(crate) use view::{
     DiffRichPreviewKind, DiffRichPreviewSelection, DiffWrapCacheSlot, DragTarget,
-    FileTreeCacheSlot, LayoutState, OPERATION_LOG_DEFAULT, OPERATION_LOG_MAX, OPERATION_LOG_MIN,
-    PREVIEW_MIN, SECONDARY_PANE_DEFAULT, SECONDARY_PANE_MAX, SECONDARY_PANE_MIN, SIDEBAR_MAX,
-    SIDEBAR_MIN, TextModalAction, TextModalCheckbox, TextModalContext, TextModalState, Toast,
+    FileTreeCacheSlot, LayoutState, MarkdownExpandedSections, OPERATION_LOG_DEFAULT,
+    OPERATION_LOG_MAX, OPERATION_LOG_MIN, PREVIEW_MIN, SECONDARY_PANE_DEFAULT, SECONDARY_PANE_MAX,
+    SECONDARY_PANE_MIN, SIDEBAR_MAX, SIDEBAR_MIN, TextModalAction, TextModalCheckbox,
+    TextModalContext, TextModalState, Toast,
 };

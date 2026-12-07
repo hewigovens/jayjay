@@ -6,8 +6,38 @@ final class MarkdownDiffViewTests: XCTestCase {
     func testSmallMarkdownUsesWebRenderer() {
         XCTAssertEqual(
             MarkdownDiffView.renderPlan(for: "# Title\n\nBody"),
-            .web("# Title\n\nBody")
+            .web(old: "", new: "# Title\n\nBody")
         )
+    }
+
+    func testLargeModifiedMarkdownAvoidsRichRenderer() {
+        let shared = String(repeating: "Paragraph text.\n\n", count: 20000)
+        let old = shared + "Old ending.\n"
+        let new = shared + "New ending.\n"
+
+        let plan = MarkdownDiffView.renderPlan(old: old, new: new)
+        guard case let .plainPreview(preview, truncated) = plan else {
+            return XCTFail("expected very large modified markdown to avoid WebKit rich renderer")
+        }
+        XCTAssertTrue(truncated)
+        XCTAssertEqual(preview.count, MarkdownDiffView.largePlainPreviewCharacterLimit)
+    }
+
+    func testDeletedMarkdownUsesWebRenderer() {
+        XCTAssertEqual(
+            MarkdownDiffView.renderPlan(old: "# Removed\n", new: nil),
+            .web(old: "# Removed\n", new: "")
+        )
+    }
+
+    func testDiffHTMLCollapsesUnchangedSections() {
+        let old = "# Title\n\nOne.\n\nTwo.\n\nThree.\n\nOld.\n"
+        let new = "# Title\n\nOne.\n\nTwo.\n\nThree.\n\nNew.\n"
+        let html = renderMarkdownDiffHtml(oldMarkdown: old, newMarkdown: new)
+
+        XCTAssertTrue(html.contains("md-diff-collapsed"))
+        XCTAssertTrue(html.contains("md-diff-removed"))
+        XCTAssertTrue(html.contains("md-diff-added"))
     }
 
     func testLargeMarkdownAvoidsRichRenderer() {

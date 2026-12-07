@@ -114,3 +114,5 @@ diff-edit-discards = { $count } 行を破棄します
 diff-edit-discard-title = 選択していない { $count } 行を破棄しますか？
 diff-edit-discard-message = このチェンジには選択した行だけが残ります。破棄した行は取り消し（⌘Z）で元に戻せます。
 diff-edit-discard-confirm = 破棄して選択部分を残す
+diff-unchanged-sections = 変更なしのセクション { $count } 件
+diff-unchanged-rows = 変更なしの行 { $count } 件

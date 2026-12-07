@@ -72,7 +72,7 @@ export function ReviewFileDiff({
     return (
       <>
         {banner}
-        {preview.hasAfterContent && preview.html ? (
+        {preview.html ? (
           <article className="jj-rich-document">
             <div className="jj-markdown" dangerouslySetInnerHTML={{ __html: preview.html }} />
           </article>
