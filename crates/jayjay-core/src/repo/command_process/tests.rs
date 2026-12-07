@@ -152,6 +152,26 @@ fn cancel_frees_an_action_whose_leader_exited_but_left_a_descendant_on_the_pipes
     );
 }
 
+#[test]
+fn a_deadline_cancels_only_an_action_that_outlives_it() {
+    let processes = RunningJjProcesses::default();
+    let slow = processes.sync_token();
+    let worker = spawn_sleeper(&processes, Some(&slow));
+    wait_for_running(&processes, 1);
+    let _deadline = slow.cancel_after(Duration::from_millis(20));
+
+    let error = worker
+        .join()
+        .expect("command thread")
+        .expect_err("the action outlived its deadline");
+    assert!(matches!(error, JayError::Canceled), "{error}");
+
+    let quick = processes.sync_token();
+    drop(quick.cancel_after(Duration::from_millis(20)));
+    thread::sleep(Duration::from_millis(100));
+    assert!(quick.check().is_ok());
+}
+
 fn run_true(processes: &RunningJjProcesses) -> JayResult<std::process::Output> {
     processes.output(&mut Command::new("/usr/bin/true"), "true")
 }

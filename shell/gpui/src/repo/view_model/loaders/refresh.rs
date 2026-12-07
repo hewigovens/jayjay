@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -8,6 +9,7 @@ use jayjay_core::{
 };
 
 use super::super::{PendingRefresh, RepoViewModel};
+use crate::app::fetch_times;
 
 const MUTATION_ECHO_WINDOW: Duration = Duration::from_secs(5);
 
@@ -222,6 +224,9 @@ impl RepoViewModel {
                     self.error = pending_error;
                 }
                 self.bisect.state = context.bisect_state;
+                self.remote_updates = context.remote_updates;
+                let root = Path::new(self.repo_root_path.as_ref());
+                self.last_fetched_at = fetch_times::update(cx, |store| store.last(root));
             }
             Err(failure) => {
                 if let Some(context) = failure.context {

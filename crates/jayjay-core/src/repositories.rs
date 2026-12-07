@@ -6,7 +6,9 @@ use serde::{Deserialize, Serialize};
 use crate::json_store::JsonStore;
 use crate::ssh::RemoteLocation;
 
+mod fetch_times;
 mod grouping;
+pub use fetch_times::FetchTimeStore;
 pub use grouping::{RepoGroup, RepoListGroups, group_repositories};
 
 #[derive(Clone, Default, Deserialize, Serialize)]

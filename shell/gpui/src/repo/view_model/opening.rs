@@ -2,7 +2,7 @@ use super::{
     BisectModel, DiffCache, GraphData, LoadingState, NotesState, RepoViewModel, ShownDiff,
     StatsState,
 };
-use crate::app::{config, recent_revsets};
+use crate::app::{config, fetch_times, recent_revsets};
 use crate::diff::DetailMode;
 use gpui::{AppContext, Context, SharedString};
 use jayjay_core::dag::{DagLayout, OrderedSelection};
@@ -92,7 +92,9 @@ impl RepoViewModel {
         });
         let root = Path::new(self.repo_root_path.as_ref());
         self.revset_filter.recent = recent_revsets::update(cx, |store| store.recent(root));
+        self.last_fetched_at = fetch_times::update(cx, |store| store.last(root));
         self.boot(cx);
+        self.check_remote_updates(cx);
     }
 
     fn open_blocking(path: PathBuf) -> jayjay_core::JayResult<OpenedRepo> {
@@ -184,6 +186,8 @@ impl RepoViewModel {
             pr_host_name: pr_host_name.map(SharedString::from),
             upload_title: None,
             gerrit_update_title: None,
+            last_fetched_at: None,
+            remote_updates: Vec::new(),
             compare: None,
             projection_mode_override: None,
             graph: GraphData {
@@ -243,6 +247,8 @@ impl RepoViewModel {
             pr_host_name: None,
             upload_title: None,
             gerrit_update_title: None,
+            last_fetched_at: None,
+            remote_updates: Vec::new(),
             compare: None,
             projection_mode_override: None,
             graph: GraphData::default(),

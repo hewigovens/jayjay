@@ -290,6 +290,7 @@ enum AID {
         static let pruneReviewData = "settings.pruneReviewData"
         static let confirmWorkspaceDelete = "settings.confirmWorkspaceDelete"
         static let confirmAbandon = "settings.confirmAbandon"
+        static let checkRemoteUpdates = "settings.checkRemoteUpdates"
         static let jjConfigMissing = "settings.jjConfigMissing"
         static let jjConfigPath = "settings.jjConfigPath"
         static let identityName = "settings.identityName"

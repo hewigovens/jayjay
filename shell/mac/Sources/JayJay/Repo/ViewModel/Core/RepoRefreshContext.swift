@@ -12,6 +12,8 @@ struct RepoRefreshContext {
     let gerritUpdateTitle: String?
     let fixUnavailableReason: String?
     let bisectState: BisectState?
+    let lastFetchedAt: Int64?
+    let remoteUpdates: [String]
     let statusBar: StatusBarSnapshot
 
     init(repo: JayJayRepo) throws {
@@ -27,6 +29,8 @@ struct RepoRefreshContext {
         uploadTitle = context.uploadTitle
         gerritUpdateTitle = context.gerritUpdateTitle
         fixUnavailableReason = context.fixUnavailableReason
+        lastFetchedAt = lastFetchTime(repositoryPath: repo.primaryRoot())
+        remoteUpdates = context.remoteUpdates
         statusBar = StatusBarSnapshot(
             workingCopyStats: context.workingCopyStats,
             currentOperationDescription: context.operation,
@@ -52,6 +56,8 @@ extension RepoViewModel {
         uploadTitle = context.uploadTitle
         gerritUpdateTitle = context.gerritUpdateTitle
         fixUnavailableReason = context.fixUnavailableReason
+        lastFetchedAt = context.lastFetchedAt
+        remoteUpdates = context.remoteUpdates
         apply(context.statusBar)
     }
 }

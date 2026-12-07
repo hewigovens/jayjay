@@ -61,6 +61,10 @@ settings-confirm-abandon = チェンジを破棄する前に確認
 settings-confirm-workspace-delete = ワークスペースを削除する前に確認
 settings-confirm-drag-rebase = ドラッグでのリベースを確認
 
+settings-remotes = リモート
+settings-check-remote-updates = リモートの更新を確認
+settings-check-remote-updates-detail = 追跡中のブックマークがリモートで変更されると、プルに印を付けます。リモートへの問い合わせはリポジトリのウインドウに戻ったときだけで、多くても 10 分に 1 回です。自動でフェッチすることはありません。
+
 settings-coding-agents = コーディングエージェント
 settings-agent-skill = コーディングエージェントと連携
 settings-agent-skill-detail = JayJay スキルをインストールしてレビューノートとレビューマークを操作できます。

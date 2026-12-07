@@ -21,6 +21,9 @@ pub(crate) struct ToolbarActivity {
     pub(crate) refresh: RefreshMode,
     pub(crate) is_fetching: bool,
     pub(crate) is_pushing: bool,
+    /// Lines under the Pull tooltip's title.
+    pub(crate) pull_status: Vec<String>,
+    pub(crate) has_remote_updates: bool,
 }
 
 pub(crate) struct ToolButton {

@@ -4,9 +4,11 @@ use jayjay_core::{
     StackedPrResult, SubmitStackLayer, SyncToken, init_jj_git_repo,
 };
 
+use std::path::Path;
 use std::sync::Arc;
 
 use super::{RepoViewModel, Rewrite};
+use crate::app::{config, fetch_times};
 
 pub struct DiffEditApplyRequest {
     pub rev: String,
@@ -339,8 +341,32 @@ impl RepoViewModel {
         self.repo_result_task_without_indicator(
             cx,
             move |repo| repo.git_fetch(&sync),
-            |vm, _result, cx| vm.refresh(false, cx),
+            |vm, _result, cx| {
+                let root = Path::new(vm.repo_root_path.as_ref());
+                fetch_times::update(cx, |store| store.record(root));
+                vm.refresh(false, cx);
+            },
         )
+    }
+
+    /// Core throttles the check, so every window activation may call this.
+    pub(crate) fn check_remote_updates(&mut self, cx: &mut Context<Self>) {
+        if !config::current(cx).features.check_remote_updates {
+            return;
+        }
+        let Some(repo) = self.repo.clone() else {
+            return;
+        };
+        Self::background_update(
+            cx,
+            async move { repo.check_remote_updates(&repo.sync_token()) },
+            |vm, updates, cx| {
+                if let Ok(updates) = updates {
+                    vm.remote_updates = updates;
+                    cx.notify();
+                }
+            },
+        );
     }
 
     pub(crate) fn upload_change(

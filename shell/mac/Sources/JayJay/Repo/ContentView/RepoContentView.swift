@@ -38,6 +38,7 @@ struct RepoContentView: View {
     @Environment(\.openSettings) var openSettings
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.appearsActive) var appearsActive
 
     var body: some View {
         contentLayout
@@ -112,6 +113,11 @@ struct RepoContentView: View {
             }
             .onChange(of: settings.sidebarHidden, initial: true) { wasHidden, hidden in
                 handleSidebarVisibilityChange(hidden: hidden, animated: wasHidden != hidden)
+            }
+            .onChange(of: appearsActive && settings.checksRemoteUpdates, initial: true) { _, checks in
+                if checks {
+                    viewModel.checkRemoteUpdates()
+                }
             }
             .onChange(of: viewModel.workspaceVanished) { _, vanished in
                 guard vanished else { return }

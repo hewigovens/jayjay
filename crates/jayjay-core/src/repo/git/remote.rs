@@ -1,3 +1,5 @@
+use std::process::Command;
+
 use gix::remote::Direction;
 use gix_url::Scheme;
 use jj_lib::git::{self, get_git_repo};
@@ -5,6 +7,7 @@ use jj_lib::ref_name::RemoteName;
 use jj_lib::repo::Repo as _;
 
 use crate::repo::Repo;
+use crate::repo::environment;
 use crate::repo::hosted_repo::HostedRepo;
 use crate::repo::support::unique_name;
 use crate::types::*;
@@ -60,6 +63,21 @@ impl Repo {
             (Some(only), None) => only.to_string(),
             _ => "origin".to_owned(),
         }
+    }
+
+    /// The store jj uses is not the workspace's `.git` in a non-colocated repo.
+    pub(super) fn store_git_command(&self, context: &str) -> JayResult<Command> {
+        let git_dir = self.git_repo(context)?.git_dir().to_owned();
+        let git = self
+            .get_repo()
+            .settings()
+            .get_string("git.executable-path")
+            .unwrap_or_else(|_| "git".to_owned());
+        let mut command = environment::command(git);
+        command
+            .current_dir(&self.path)
+            .arg(format!("--git-dir={}", git_dir.display()));
+        Ok(command)
     }
 
     pub(super) fn git_repo(&self, context: &str) -> JayResult<gix::Repository> {

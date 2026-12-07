@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use jayjay_core::overview::OverviewSnapshot;
+use jayjay_core::repositories::FetchTimeStore;
 use jayjay_core::{
     AnnotationLine, BisectState, BisectVerdict, BookmarkInfo, ChangeDetail, ChangeInfo, CliStatus,
     CloneRequest, ConflictEditorData, DiffEditDestination, DiffEditFileSelection, DiffExcerpt,
@@ -124,6 +125,16 @@ fn recent_revsets_remember(repository_path: String, revset: String) -> Vec<Strin
 #[uniffi::export]
 fn recent_revsets_forget(repository_path: String, revset: String) -> Vec<String> {
     RecentRevsetStore::load().forget(Path::new(&repository_path), &revset)
+}
+
+#[uniffi::export]
+fn last_fetch_time(repository_path: String) -> Option<i64> {
+    FetchTimeStore::load().last(Path::new(&repository_path))
+}
+
+#[uniffi::export]
+fn record_fetch_time(repository_path: String) {
+    FetchTimeStore::load().record(Path::new(&repository_path));
 }
 
 #[uniffi::export]
@@ -972,6 +983,10 @@ impl JayJayRepo {
 
     fn git_fetch(&self, sync: Arc<JayJaySyncToken>) -> Result<FetchResult, JayError> {
         self.inner.git_fetch(&sync.inner)
+    }
+
+    fn check_remote_updates(&self, sync: Arc<JayJaySyncToken>) -> Result<Vec<String>, JayError> {
+        self.inner.check_remote_updates(&sync.inner)
     }
 
     fn upload(&self, revision: String, sync: Arc<JayJaySyncToken>) -> Result<String, JayError> {

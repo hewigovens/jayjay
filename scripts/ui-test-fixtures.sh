@@ -210,6 +210,21 @@ fixture_sync_cancel() {
   )
 }
 
+# `main` moved on the remote after it was pushed, so a remote check has an update to report.
+fixture_remote_updates() {
+  copy_fixture simple remote-updates
+  local origin="$fixtures/remote-updates-origin.git"
+  git init --bare --quiet "$origin"
+  (
+    cd "$fixtures/remote-updates"
+    jj git remote add origin "$origin"
+    jj git push --config=git.confirm-before-push=never --bookmark main
+    local moved
+    moved="$(git -C "$origin" -c user.name="$JJ_USER" -c user.email="$JJ_EMAIL" commit-tree 'refs/heads/main^{tree}' -p refs/heads/main -m "pushed by someone else")"
+    git -C "$origin" update-ref refs/heads/main "$moved"
+  )
+}
+
 # A jj config whose Git never answers, so a clone keeps running until it is stopped.
 fixture_clone_hang() {
   local fake_git="$fixtures/clone-hang-git"
@@ -618,6 +633,7 @@ fixture_description_height
 fixture_description_editing
 fixture_external_tools
 fixture_sync_cancel
+fixture_remote_updates
 fixture_clone_hang
 fixture_bookmark_diff
 fixture_revset_completion

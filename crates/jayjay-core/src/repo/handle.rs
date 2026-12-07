@@ -12,6 +12,7 @@ use jj_lib::workspace::Workspace;
 
 use super::cache::RepoCache;
 use super::command_process::RunningJjProcesses;
+use super::git::RemoteCheck;
 use super::git::lfs::LfsCache;
 use super::log;
 use super::resolve::{AliasMaps, CommitEmptiness, CommitRefNames};
@@ -37,6 +38,7 @@ pub struct Repo {
     /// A changed-file count costs a full parent-tree diff; re-diff only workspaces whose working-copy commit moved.
     pub(super) workspace_files_changed_cache: RwLock<HashMap<String, (CommitId, u32)>>,
     pub(super) lfs_cache: Mutex<LfsCache>,
+    pub(super) remote_check: Mutex<RemoteCheck>,
     pub(super) copy_records: super::diff::CopyRecordsCache,
     pub(super) write_lock: Arc<parking_lot::ReentrantMutex<()>>,
     pub(super) bisect: Mutex<Option<super::bisect::Session>>,
@@ -79,6 +81,7 @@ impl Repo {
             commit_emptiness: CommitEmptiness::default(),
             workspace_files_changed_cache: RwLock::new(HashMap::new()),
             lfs_cache: Mutex::new(LfsCache::default()),
+            remote_check: Mutex::default(),
             copy_records: Default::default(),
             bisect: Mutex::new(None),
             bisect_execution: Mutex::new(()),

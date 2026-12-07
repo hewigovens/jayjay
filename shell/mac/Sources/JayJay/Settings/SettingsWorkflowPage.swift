@@ -28,6 +28,20 @@ struct SettingsWorkflowPage: View {
                     SettingsLabel(Localized.Settings.confirmDragRebase, icon: "arrow.up.forward.app")
                 }
             }
+
+            Section {
+                Toggle(isOn: Binding(
+                    get: { settings.checksRemoteUpdates },
+                    set: { settings.checksRemoteUpdates = $0 }
+                )) {
+                    SettingsLabel(Localized.Settings.checkRemoteUpdates, icon: "dot.radiowaves.left.and.right")
+                }
+                .accessibilityIdentifier(AID.Settings.checkRemoteUpdates)
+            } header: {
+                Text(Localized.Settings.remotes)
+            } footer: {
+                Text(Localized.Settings.checkRemoteUpdatesDetail)
+            }
         }
         .formStyle(.grouped)
     }

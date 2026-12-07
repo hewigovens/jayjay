@@ -1,5 +1,5 @@
 use crate::app::config::AppConfig;
-use gpui::{AnyElement, IntoElement, ParentElement, Styled, div};
+use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, rgb};
 use jayjay_i18n::settings;
 
 use super::shared::{form_section, toggle_field};
@@ -42,5 +42,26 @@ pub(super) fn workflow_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
             ],
             t,
         ))
+        .child(
+            form_section(
+                settings::remotes(),
+                [toggle_field(
+                    glyph::CLOUD,
+                    settings::check_remote_updates(),
+                    cfg.features.check_remote_updates,
+                    |c| c.features.check_remote_updates ^= true,
+                    "workflow-check-remote-updates",
+                    t,
+                )],
+                t,
+            )
+            .child(
+                div()
+                    .px(ui_size(12.))
+                    .text_size(ui_size(11.))
+                    .text_color(rgb(t.fg_dim))
+                    .child(settings::check_remote_updates_detail()),
+            ),
+        )
         .into_any_element()
 }

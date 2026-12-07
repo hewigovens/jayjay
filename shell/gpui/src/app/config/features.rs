@@ -6,6 +6,7 @@ pub struct FeaturesConfig {
     pub(crate) skip_abandon_confirmation: bool,
     pub(crate) skip_workspace_delete_confirmation: bool,
     pub(crate) confirm_drag_rebase: bool,
+    pub(crate) check_remote_updates: bool,
 }
 
 impl Default for FeaturesConfig {
@@ -14,6 +15,7 @@ impl Default for FeaturesConfig {
             skip_abandon_confirmation: false,
             skip_workspace_delete_confirmation: false,
             confirm_drag_rebase: true,
+            check_remote_updates: false,
         }
     }
 }

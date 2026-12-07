@@ -255,6 +255,7 @@ api! {
         fn git_push(bookmark: Text, sync: Sync) -> String;
         fn git_push_tag(tag: Text, sync: Sync) -> String;
         fn git_fetch(sync: Sync) -> FetchResult;
+        fn check_remote_updates(sync: Sync) -> Vec<String>;
         fn upload(revision: Text, sync: Sync) -> String;
         fn update_from_gerrit(revision: Text, sync: Sync) -> String;
         fn git_pull_bookmark(bookmark: Text, sync: Sync) -> FetchResult;

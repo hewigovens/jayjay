@@ -20,10 +20,11 @@ use super::super::snapshot_warning::snapshot_warning_bar;
 use super::super::ssh_reconnect::ssh_reconnect_bar;
 use super::super::stacked_pr_render::stacked_pr_overlay;
 use super::super::status_bar::status_bar;
-use super::super::{DragTarget, FocusStop, RepoModal, RepoWindow};
+use super::super::{DragTarget, FocusStop, RepoModal, RepoWindow, format_relative};
 use super::layout::{file_column_wrapper, resize_handle};
 use super::overlays::{error_overlay, pr_import_overlay, text_modal_overlay, toast_overlay};
 use super::repo_init::{repo_init_error_pane, repo_loading_pane};
+use crate::app::config;
 use crate::app::theme::{Theme, ui_size};
 use crate::platform::{TOOLBAR_HEIGHT, TOOLBAR_LEADING_INSET};
 use crate::repo::toolbar::{
@@ -542,11 +543,26 @@ impl RepoWindow {
                 .flatten()
                 .map(|workspace| gpui::SharedString::from(workspace.name.clone())),
         };
+        let is_fetching = self.sync_activity.is_fetching();
+        let has_remote_updates = config::current(cx).features.check_remote_updates
+            && !vm.remote_updates.is_empty()
+            && !is_fetching;
+        let mut pull_status = Vec::new();
+        if has_remote_updates {
+            pull_status.push(jayjay_i18n::repo::changed_on_remote(
+                &vm.remote_updates.join(", "),
+            ));
+        }
+        if let Some(fetched) = vm.last_fetched_at {
+            pull_status.push(jayjay_i18n::repo::last_fetched(&format_relative(fetched)));
+        }
         let activity = ToolbarActivity {
             is_refreshing: vm.loading.refresh_indicator,
             refresh: vm.refresh_mode(),
-            is_fetching: self.sync_activity.is_fetching(),
+            is_fetching,
             is_pushing: self.sync_activity.is_pushing(),
+            pull_status,
+            has_remote_updates,
         };
         (toolbar_repo, activity)
     }

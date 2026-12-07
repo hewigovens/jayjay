@@ -89,6 +89,20 @@ impl SyncToken {
         self.processes.escalate(targets, false);
     }
 
+    /// Cancels the action unless the returned guard is dropped within `timeout`.
+    pub(crate) fn cancel_after(&self, timeout: Duration) -> SyncDeadline {
+        let (finished, wait) = mpsc::channel();
+        let sync = self.clone();
+        thread::spawn(move || {
+            if wait.recv_timeout(timeout) == Err(mpsc::RecvTimeoutError::Timeout) {
+                sync.cancel();
+            }
+        });
+        SyncDeadline {
+            _finished: finished,
+        }
+    }
+
     pub(crate) fn check(&self) -> JayResult<()> {
         if self.is_canceled() {
             return Err(JayError::Canceled);
@@ -142,6 +156,11 @@ impl SyncToken {
     pub fn is(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.canceled, &other.canceled)
     }
+}
+
+#[must_use]
+pub(crate) struct SyncDeadline {
+    _finished: mpsc::Sender<()>,
 }
 
 pub(crate) struct SyncEnter {

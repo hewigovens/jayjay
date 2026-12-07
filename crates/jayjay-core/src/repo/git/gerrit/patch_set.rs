@@ -30,18 +30,10 @@ impl Repo {
         Ok(url.to_bstring().to_string())
     }
 
-    /// The store jj uses is not the workspace's `.git` in a non-colocated repo.
     fn store_git(&self, args: &[&str], context: &str) -> JayResult<Output> {
-        let git_dir = self.git_repo(context)?.git_dir().to_owned();
-        let git = self
-            .get_repo()
-            .settings()
-            .get_string("git.executable-path")
-            .unwrap_or_else(|_| "git".to_owned());
-        let git_dir = format!("--git-dir={}", git_dir.display());
-        let mut command_args = vec![git_dir.as_str()];
-        command_args.extend_from_slice(args);
-        let output = self.registered_output(&git, &command_args, context)?;
+        let mut command = self.store_git_command(context)?;
+        command.args(args);
+        let output = self.running_jj_processes.output(&mut command, context)?;
         self.ensure_success(&output, context)?;
         Ok(output)
     }

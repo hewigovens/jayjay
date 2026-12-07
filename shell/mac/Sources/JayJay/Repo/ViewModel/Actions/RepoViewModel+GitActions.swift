@@ -4,8 +4,26 @@ import JayJayCore
 
 extension RepoViewModel {
     func gitFetch() {
+        let root = primaryRoot
         performPull { repo, sync in
-            try repo.gitFetch(sync: sync)
+            let result = try repo.gitFetch(sync: sync)
+            recordFetchTime(repositoryPath: root)
+            return result
+        }
+    }
+
+    /// Core throttles the check, so every window activation may call this.
+    func checkRemoteUpdates() {
+        guard remoteCheckSync == nil, !isPullingInFlight, !isShuttingDown, sshConnected else { return }
+        let sync = repo.syncToken()
+        remoteCheckSync = sync
+        runRepoTask { repo in
+            try repo.checkRemoteUpdates(sync: sync)
+        } onSuccess: { viewModel, updates in
+            viewModel.remoteCheckSync = nil
+            viewModel.remoteUpdates = updates
+        } onFailure: { viewModel, _ in
+            viewModel.remoteCheckSync = nil
         }
     }
 

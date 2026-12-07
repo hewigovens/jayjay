@@ -7,7 +7,7 @@ use jayjay_core::{BookmarkInfo, ChangeInfo, DiffEditFileSelection, DiffEditRange
 use tempfile::TempDir;
 
 use crate::template::copy_of;
-use crate::{configure_test_user, init_colocated, run_git, run_jj_in};
+use crate::{configure_test_user, git_stdout, init_colocated, run_git, run_jj_in};
 
 static TEMPLATE: OnceLock<TempDir> = OnceLock::new();
 static CONFLICT_TEMPLATE: OnceLock<TempDir> = OnceLock::new();
@@ -75,6 +75,28 @@ pub fn repo_with_remote(remote: &str) -> (TempDir, PathBuf, PathBuf) {
     run_jj_in(&repo_path, &["new"]);
     run_jj_in(&repo_path, &["git", "push", "-b", "main"]);
     (temp_dir, repo_path, bare)
+}
+
+/// Adds a commit to `main` in the bare remote; returns its id.
+pub fn advance_remote_main(bare: &Path) -> String {
+    let tree = git_stdout(bare, &["rev-parse", "refs/heads/main^{tree}"]);
+    let commit = git_stdout(
+        bare,
+        &[
+            "-c",
+            "user.name=Alice",
+            "-c",
+            "user.email=alice@example.com",
+            "commit-tree",
+            &tree,
+            "-p",
+            "refs/heads/main",
+            "-m",
+            "pushed by someone else",
+        ],
+    );
+    run_git(bare, &["update-ref", "refs/heads/main", &commit]);
+    commit
 }
 
 /// A tracked file whose edit produces two separated change groups, for review-mark tests; returns its repo-relative path.

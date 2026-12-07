@@ -68,6 +68,8 @@ class SceneBase: XCTestCase {
         try? FileManager.default.removeItem(atPath: reviewStorePath)
         let recentRevsetsPath = root.appendingPathComponent("\(Self.fixtureName)-\(Self.self)-recent-revsets.json").path
         try? FileManager.default.removeItem(atPath: recentRevsetsPath)
+        let fetchTimesPath = root.appendingPathComponent("\(Self.fixtureName)-\(Self.self)-fetch-times.json").path
+        try? FileManager.default.removeItem(atPath: fetchTimesPath)
 
         // A runner launched without Xcode has no test configuration naming the app.
         let app = ProcessInfo.processInfo.environment["JAYJAY_UI_TEST_APP"].map { XCUIApplication(url: URL(fileURLWithPath: $0)) } ?? XCUIApplication()
@@ -114,6 +116,7 @@ class SceneBase: XCTestCase {
             .appendingPathComponent(Self.repositoryStoreFixtureName)
             .path
         app.launchEnvironment["JAYJAY_RECENT_REVSETS_PATH"] = recentRevsetsPath
+        app.launchEnvironment["JAYJAY_FETCH_TIMES_PATH"] = fetchTimesPath
         app.launchEnvironment["JAYJAY_SSH_MACHINES_PATH"] = root.appendingPathComponent("ssh_machines.json").path
         for (key, value) in Self.launchEnvironment {
             app.launchEnvironment[key] = value

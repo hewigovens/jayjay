@@ -61,6 +61,10 @@ settings-confirm-abandon = 捨棄變更前先確認
 settings-confirm-workspace-delete = 刪除工作區前先確認
 settings-confirm-drag-rebase = 拖移重定基底前先確認
 
+settings-remotes = 遠端
+settings-check-remote-updates = 檢查遠端更新
+settings-check-remote-updates-detail = 已追蹤的書籤在遠端有變更時，在「拉取」上顯示標記。只在回到儲存庫視窗時詢問遠端，最多每 10 分鐘一次，且不會自動取得。
+
 settings-coding-agents = 程式開發代理程式
 settings-agent-skill = 與程式開發代理程式整合
 settings-agent-skill-detail = 安裝 JayJay 技能，以處理審查備註和審查標記。

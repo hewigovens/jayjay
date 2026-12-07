@@ -545,6 +545,12 @@ impl RepoWindow {
             view.focus_handle.focus(window, cx)
         })
         .detach();
+        cx.observe_window_activation(window, |view, window, cx| {
+            if window.is_window_active() && !view.sync_activity.is_fetching() {
+                view.vm.update(cx, |vm, cx| vm.check_remote_updates(cx));
+            }
+        })
+        .detach();
     }
 
     pub fn view_model(&self) -> Entity<RepoViewModel> {

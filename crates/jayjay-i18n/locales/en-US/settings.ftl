@@ -61,6 +61,10 @@ settings-confirm-abandon = Confirm before abandoning changes
 settings-confirm-workspace-delete = Confirm before deleting a workspace
 settings-confirm-drag-rebase = Confirm drag-to-rebase
 
+settings-remotes = Remotes
+settings-check-remote-updates = Check remotes for updates
+settings-check-remote-updates-detail = Marks Pull when a tracked bookmark changed on its remote. JayJay asks the remote when you return to a repository window, at most every 10 minutes, and never fetches on its own.
+
 settings-coding-agents = Coding Agents
 settings-agent-skill = Integrate with coding agents
 settings-agent-skill-detail = Install the JayJay skill to work with review notes and review marks.

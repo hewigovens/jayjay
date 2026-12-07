@@ -80,4 +80,5 @@ pub struct RepositoryContext {
     pub undo: UndoState,
     pub operations: RecentOperations,
     pub bisect_state: Option<BisectState>,
+    pub remote_updates: Vec<String>,
 }

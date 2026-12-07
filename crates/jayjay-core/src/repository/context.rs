@@ -21,6 +21,9 @@ pub struct RepositoryContext {
     #[serde(default)]
     pub operations: RecentOperations,
     pub bisect_state: Option<BisectState>,
+    /// Tracked bookmarks the last remote check found moved, as `name@remote`.
+    #[serde(default)]
+    pub remote_updates: Vec<String>,
 }
 
 impl crate::repo::Repo {
@@ -43,6 +46,7 @@ impl crate::repo::Repo {
             undo: self.undo_state(),
             operations: self.recent_operations(),
             bisect_state: self.bisect_state(),
+            remote_updates: self.remote_updates(),
         })
     }
 }

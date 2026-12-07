@@ -2,13 +2,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::harness::*;
-use gpui::{AppContext, Modifiers, MouseButton, TestAppContext, VisualContext};
+use gpui::{AppContext, Modifiers, MouseButton, TestAppContext, VisualContext, VisualTestContext};
 use jayjay_core::InsertPosition;
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::repo::view_model::RepoViewModel;
 use jayjay_gpui::repo::window::ChangeAction;
 use jayjay_gpui::ui::context_menu::ContextAction;
-use jj_test::{LinearFixture, git_stdout, run_jj_in};
+use jayjay_gpui::windows::settings::{SettingsSection, SettingsView};
+use jj_test::{LinearFixture, advance_remote_main, git_stdout, repo_with_remote, run_jj_in};
 
 #[gpui::test]
 fn change_context_menu_opens_more_actions(cx: &mut TestAppContext) {
@@ -767,6 +768,37 @@ fn clicking_pull_or_push_again_cancels_it_quietly(cx: &mut TestAppContext) {
         });
         settle(cx);
     }
+}
+
+#[gpui::test]
+fn pull_is_marked_for_remote_changes_only_when_checking_is_on_and_until_fetched(
+    cx: &mut TestAppContext,
+) {
+    let (_dir, path, bare) = repo_with_remote("origin");
+    advance_remote_main(&bare);
+    let (view, cx) = open_repo(path, cx);
+    view.update_in(cx, |view, window, cx| view.attach_to_window(window, cx));
+    let badge = "toolbar-pull-updates-badge";
+    assert!(cx.debug_bounds(badge).is_none());
+
+    cx.cx
+        .update(|cx| SettingsView::open_section(SettingsSection::Workflow, cx));
+    let settings = cx.cx.windows().last().copied().expect("settings window");
+    let mut settings_cx = VisualTestContext::from_window(settings, &cx.cx);
+    settle_visual(&mut settings_cx);
+    click(&mut settings_cx, "setting-workflow-check-remote-updates");
+    cx.update(|window, _| window.activate_window());
+    settle_visual(cx);
+    assert!(cx.debug_bounds(badge).is_some());
+    let last_fetched = |cx: &mut VisualTestContext| {
+        view.read_with(cx, |view, cx| view.view_model().read(cx).last_fetched_at)
+    };
+    assert_eq!(last_fetched(cx), None);
+
+    click(cx, "tb-pull");
+
+    assert!(cx.debug_bounds(badge).is_none());
+    assert!(last_fetched(cx).is_some());
 }
 
 #[gpui::test]

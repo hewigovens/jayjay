@@ -11,51 +11,6 @@ final class AppSettings {
     static let showsOperationLogKey = "jayjay.showsOperationLog"
     static let operationLogWidthKey = "jayjay.operationLogWidth"
 
-    enum StorageKeys {
-        static let interfaceFontFamily = "jayjay.interfaceFontFamily"
-        static let interfaceFontSize = "jayjay.interfaceFontSize"
-        // Pre-split names: the single font setting always drove code text.
-        static let codeFontFamily = "jayjay.fontFamily"
-        static let codeFontSize = "jayjay.fontSize"
-        static let codeLineSpacing = "jayjay.codeLineSpacing"
-        static let codeLigatures = "jayjay.codeLigatures"
-        static let appearanceMode = "jayjay.appearanceMode"
-        static let language = "jayjay.language"
-        static let appleLanguages = "AppleLanguages"
-        static let diffPaletteLight = "jayjay.diffPaletteLight"
-        static let diffPaletteDark = "jayjay.diffPaletteDark"
-
-        static let sideBySideDiff = "jayjay.sideBySideDiff"
-        static let showAllFileDiffs = "jayjay.showAllFileDiffs"
-        static let ignoreWhitespace = "jayjay.ignoreWhitespace"
-        static let hideGitLfsDiffs = "jayjay.hideGitLfsDiffs"
-        static let showGitSubmoduleChanges = "jayjay.showGitSubmoduleChanges"
-        static let hideReviewedFiles = "jayjay.hideReviewedFiles"
-        static let treeFileList = "jayjay.treeFileList"
-        static let autoExpandDescription = "jayjay.autoExpandDescription"
-        static let tintWindowWithWallpaper = "jayjay.tintWindowWithWallpaper"
-        static let sidebarWidth = "jayjay.sidebarWidth"
-        static let sidebarHidden = "jayjay.sidebarHidden"
-        static let secondaryPaneWidth = "jayjay.secondaryPaneWidth"
-        static let legacyFileColumnWidth = "jayjay.fileColumnWidth"
-        static let recentRepos = "jayjay.recentRepos"
-        static let lastOpenedRepo = "jayjay.lastOpenedRepo"
-        static let hasCompletedOnboarding = "jayjay.hasCompletedOnboarding"
-        static let showsRecentRepositoriesPanel = "jayjay.showsRecentRepositoriesPanel"
-        static let skipAbandonConfirmation = "jayjay.skipAbandonConfirmation"
-        static let skipWorkspaceDeleteConfirmation = "jayjay.skipWorkspaceDeleteConfirmation"
-        static let confirmDragRebase = "jayjay.confirmDragRebase"
-        static let externalEditor = "jayjay.externalEditor"
-        static let customEditorCommand = "jayjay.customEditorCommand"
-        static let terminal = "jayjay.terminal"
-        static let customTerminalCommand = "jayjay.customTerminalCommand"
-        static let aiProviderOrder = "jayjay.aiProviderOrder"
-        // Old names: new keys would re-show the prompt to people who turned it off.
-        static let ratingPromptActionCount = "jayjay.sponsorActionCount"
-        static let ratingPromptDismissed = "jayjay.sponsorDismissed"
-        static let ratingPromptNextCount = "jayjay.sponsorNextPromptCount"
-    }
-
     // MARK: - Font
 
     static let defaultFontSize: Double = 12
@@ -218,6 +173,10 @@ final class AppSettings {
         didSet { defaults.set(confirmDragRebase, forKey: StorageKeys.confirmDragRebase) }
     }
 
+    var checksRemoteUpdates: Bool {
+        didSet { defaults.set(checksRemoteUpdates, forKey: StorageKeys.checksRemoteUpdates) }
+    }
+
     // MARK: - Layout
 
     var sidebarWidth: Double {
@@ -360,6 +319,7 @@ final class AppSettings {
         skipAbandonConfirmation = defaults.bool(forKey: StorageKeys.skipAbandonConfirmation)
         skipWorkspaceDeleteConfirmation = defaults.bool(forKey: StorageKeys.skipWorkspaceDeleteConfirmation)
         confirmDragRebase = defaults.object(forKey: StorageKeys.confirmDragRebase) as? Bool ?? true
+        checksRemoteUpdates = defaults.bool(forKey: StorageKeys.checksRemoteUpdates)
         sidebarWidth = min(max(defaults.number(forKey: StorageKeys.sidebarWidth) ?? 360, PaneLayout.sidebar.lowerBound), PaneLayout.sidebar.upperBound)
         let storedPaneWidth = defaults.number(forKey: StorageKeys.secondaryPaneWidth)
             ?? defaults.number(forKey: StorageKeys.legacyFileColumnWidth)

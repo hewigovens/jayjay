@@ -3,6 +3,7 @@ pub mod cli_install;
 pub mod config;
 mod error_text;
 pub mod feedback;
+pub mod fetch_times;
 pub mod fonts;
 pub mod fs_watcher;
 mod gpui_assets;

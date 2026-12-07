@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt as _, AnyElement, App, ClickEvent, Context, InteractiveElement,
+    Animation, AnimationExt as _, AnyElement, App, ClickEvent, Context, Div, InteractiveElement,
     IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled, Transformation,
     div, percentage, point, px, rgb, rgba, svg,
 };
@@ -152,7 +152,11 @@ pub(super) fn sync_cluster(
             ),
             sync_button(
                 SyncAction::FetchOrigin,
-                activity.is_fetching,
+                SyncState {
+                    animating: activity.is_fetching,
+                    status: activity.pull_status,
+                    badged: activity.has_remote_updates,
+                },
                 focused,
                 GroupEdge::Inner,
                 t,
@@ -160,7 +164,10 @@ pub(super) fn sync_cluster(
             ),
             sync_button(
                 SyncAction::PushDefault,
-                activity.is_pushing,
+                SyncState {
+                    animating: activity.is_pushing,
+                    ..Default::default()
+                },
                 focused,
                 GroupEdge::Trailing,
                 t,
@@ -243,16 +250,7 @@ fn refresh_button(
         .h_full()
         .child(refresh_icon(is_refreshing, t));
     if mode.shows_badge() {
-        content = content.child(
-            div()
-                .absolute()
-                .top(ui_size(4.))
-                .right(ui_size(5.))
-                .size(ui_size(7.))
-                .rounded_full()
-                .bg(rgb(t.warning_fg))
-                .debug_selector(|| "toolbar-refresh-stale-badge".to_owned()),
-        );
+        content = content.child(badge("toolbar-refresh-stale-badge", t));
     }
     focus_ring(
         group_item("tb-refresh", mode.tooltip(), edge, t),
@@ -267,18 +265,37 @@ fn refresh_button(
     .into_any_element()
 }
 
+fn badge(selector: &'static str, t: &Theme) -> Div {
+    div()
+        .absolute()
+        .top(ui_size(4.))
+        .right(ui_size(5.))
+        .size(ui_size(7.))
+        .rounded_full()
+        .bg(rgb(t.warning_fg))
+        .debug_selector(move || selector.to_owned())
+}
+
+#[derive(Default)]
+struct SyncState {
+    animating: bool,
+    status: Vec<String>,
+    badged: bool,
+}
+
 fn sync_button(
     action: SyncAction,
-    animating: bool,
+    state: SyncState,
     focused: Option<FocusStop>,
     edge: GroupEdge,
     t: &Theme,
     cx: &mut Context<RepoWindow>,
 ) -> AnyElement {
     let id = action.id();
-    let label = action.label();
+    let mut tooltip = vec![action.label()];
+    tooltip.extend(state.status);
     focus_ring(
-        group_item(id, label, edge, t),
+        group_item(id, tooltip.join("\n"), edge, t),
         focused == Some(action.focus_stop()),
         t,
     )
@@ -289,7 +306,8 @@ fn sync_button(
         }),
     )
     .debug_selector(move || action.id().to_owned())
-    .child(sync_icon(action, animating, t, cx))
+    .child(sync_icon(action, state.animating, t, cx))
+    .children(state.badged.then(|| badge("toolbar-pull-updates-badge", t)))
     .into_any_element()
 }
 

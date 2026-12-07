@@ -61,6 +61,10 @@ settings-confirm-abandon = 放弃变更前确认
 settings-confirm-workspace-delete = 删除工作区前确认
 settings-confirm-drag-rebase = 拖动变基前确认
 
+settings-remotes = 远程
+settings-check-remote-updates = 检查远程更新
+settings-check-remote-updates-detail = 已跟踪的书签在远程有更改时，在“拉取”上显示标记。只在回到仓库窗口时询问远程，最多每 10 分钟一次，且不会自动获取。
+
 settings-coding-agents = 编程智能体
 settings-agent-skill = 与编程智能体集成
 settings-agent-skill-detail = 安装 JayJay 技能以处理评审备注和评审标记。

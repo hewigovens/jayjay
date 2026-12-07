@@ -166,6 +166,10 @@ final class RepoViewModel: ChangeActions, DAGActions, BookmarkActions, TagAction
     var isPushingInFlight = false
     var pullSync: JayJaySyncToken?
     var pushSync: JayJaySyncToken?
+    /// Unix milliseconds.
+    var lastFetchedAt: Int64?
+    var remoteUpdates: [String] = []
+    @ObservationIgnored var remoteCheckSync: JayJaySyncToken?
     var isAddingWorkspace = false
     var isResolvingPullRequest = false
     var isImportingPullRequest = false
@@ -226,6 +230,7 @@ final class RepoViewModel: ChangeActions, DAGActions, BookmarkActions, TagAction
         guard !isShuttingDown else { return }
         isShuttingDown = true
         repoTasks.values.forEach { $0.cancel() }
+        remoteCheckSync?.cancel()
         refreshTask = nil
         prFetchTask = nil
     }

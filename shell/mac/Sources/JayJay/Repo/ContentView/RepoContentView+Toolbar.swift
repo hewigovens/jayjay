@@ -26,13 +26,12 @@ extension RepoContentView {
                             )
                             .overlay(alignment: .topTrailing) {
                                 if viewModel.refreshMode.showsBadge {
-                                    Circle().fill(.orange).frame(width: 7, height: 7).offset(x: 3, y: -3)
-                                        .accessibilityIdentifier(AID.Toolbar.staleBadge)
+                                    ToolbarBadge().accessibilityIdentifier(AID.Toolbar.staleBadge)
                                 }
                             }
                         }
                     )
-                    syncButton(.pull, inFlight: viewModel.isPullingInFlight) {
+                    syncButton(.pull, inFlight: viewModel.isPullingInFlight, status: pullStatus, badged: showsRemoteUpdates) {
                         if viewModel.isPullingInFlight {
                             viewModel.cancelPull()
                         } else {
@@ -122,17 +121,44 @@ extension RepoContentView {
         .help(help)
     }
 
+    private var showsRemoteUpdates: Bool {
+        settings.checksRemoteUpdates && !viewModel.remoteUpdates.isEmpty && !viewModel.isPullingInFlight
+    }
+
+    private var pullStatus: [String] {
+        var lines: [String] = []
+        if showsRemoteUpdates {
+            lines.append(Localized.Repo.changedOnRemote(bookmarks: viewModel.remoteUpdates.joined(separator: ", ")))
+        }
+        if let lastFetchedAt = viewModel.lastFetchedAt {
+            lines.append(Localized.Repo.lastFetched(when: Date.relativeLabel(millis: lastFetchedAt)))
+        }
+        return lines
+    }
+
     private func syncButton(
         _ direction: SyncArrowIndicator.Direction,
         inFlight: Bool,
+        status: [String] = [],
+        badged: Bool = false,
         toggle: @escaping () -> Void
     ) -> some View {
         toolbarButton(
             direction.focusStop,
-            help: inFlight ? Localized.Repo.cancelDirection(direction: direction.label) : direction.help,
+            help: inFlight
+                ? Localized.Repo.cancelDirection(direction: direction.label)
+                : ([direction.help] + status).joined(separator: "\n"),
             action: toggle,
-            label: { SyncArrowIndicator(direction: direction, animating: inFlight) }
+            label: {
+                SyncArrowIndicator(direction: direction, animating: inFlight)
+                    .overlay(alignment: .topTrailing) {
+                        if badged {
+                            ToolbarBadge()
+                        }
+                    }
+            }
         )
+        .accessibilityValue(status.joined(separator: ", "))
         .disabled(!viewModel.sshConnected && !inFlight)
         .accessibilityIdentifier(direction.accessibilityIdentifier)
     }
@@ -163,6 +189,12 @@ extension RepoContentView {
             onCreateWorkspace: { modal = .workspaceCreate },
             onOpenOverview: { windowManager.openOverview(for: viewModel.repoPath) }
         )
+    }
+}
+
+private struct ToolbarBadge: View {
+    var body: some View {
+        Circle().fill(.orange).frame(width: 7, height: 7).offset(x: 3, y: -3)
     }
 }
 
