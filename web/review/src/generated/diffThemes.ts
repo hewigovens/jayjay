@@ -13,4 +13,5 @@ export const diffThemes = [
   { id: "nord", name: "Nord", dark: true },
   { id: "dracula", name: "Dracula", dark: true },
   { id: "tokyo-night", name: "Tokyo Night", dark: true },
+  { id: "aardvark-deep", name: "Aardvark Deep", dark: true },
 ] as const;

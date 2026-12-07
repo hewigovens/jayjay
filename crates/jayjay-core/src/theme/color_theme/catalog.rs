@@ -1,6 +1,8 @@
 use std::sync::LazyLock;
 
-use super::{ColorTheme, catppuccin, default, dracula, gruvbox, nord, one, solarized, tokyo_night};
+use super::{
+    ColorTheme, aardvark, catppuccin, default, dracula, gruvbox, nord, one, solarized, tokyo_night,
+};
 
 pub(super) static CATALOG: LazyLock<Vec<ColorTheme>> = LazyLock::new(|| {
     vec![
@@ -17,6 +19,7 @@ pub(super) static CATALOG: LazyLock<Vec<ColorTheme>> = LazyLock::new(|| {
         nord::dark(),
         dracula::dark(),
         tokyo_night::dark(),
+        aardvark::deep(),
     ]
 });
 
