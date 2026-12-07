@@ -22,7 +22,7 @@ security-framework = "3"
 windows-native-keyring-store = "1"
 zbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust"] }
 base64 = "0.23"
-resvg = "0.46"
+resvg = "0.50"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
 ureq = "3"
 flate2 = "1"
