@@ -30,7 +30,7 @@ final class SettingsThemeScene: SceneBase {
         keyStroke(",", modifiers: .command)
         selectSettingsPage("appearance", in: app)
         let settings = settingsWindow(in: app)
-        let themeList = settings.outlines[AID.Settings.themeList].firstMatch
+        let themeList = settings.scrollViews[AID.Settings.themeList].firstMatch
         XCTAssertTrue(themeList.waitForExistence(timeout: 5), "Theme list missing")
         XCTAssertTrue(
             settings.descendants(matching: .any)[AID.Settings.preview].firstMatch.exists,
@@ -40,10 +40,16 @@ final class SettingsThemeScene: SceneBase {
         XCTAssertTrue(defaultDarkRow.exists, "Default Dark row missing")
         XCTAssertTrue(defaultDarkRow.isSelected, "Default Dark should start selected")
 
-        let nordRow = themeList.descendants(matching: .any)[AID.Settings.themeRow("nord")].firstMatch
-        XCTAssertTrue(nordRow.exists, "Nord row missing")
-        nordRow.click()
-        XCTAssertTrue(nordRow.isSelected, "Nord should be selected after the click")
+        let tokyoNightRow = themeList.descendants(matching: .any)[AID.Settings.themeRow("tokyo-night")].firstMatch
+        themeList.scroll(byDeltaX: 0, deltaY: -300)
+        XCTAssertTrue(waitForHittable(tokyoNightRow, isHittable: true), "Tokyo Night row is not reachable")
+        tokyoNightRow.click()
+        XCTAssertTrue(tokyoNightRow.isSelected, "Tokyo Night should be selected after the click")
+        keyStroke(.upArrow)
+        let draculaRow = themeList.descendants(matching: .any)[AID.Settings.themeRow("dracula")].firstMatch
+        XCTAssertTrue(draculaRow.wait(for: \.isSelected, toEqual: true, timeout: 5), "Up arrow should select the previous theme")
+        keyStroke(.downArrow)
+        XCTAssertTrue(tokyoNightRow.wait(for: \.isSelected, toEqual: true, timeout: 5), "Down arrow should select the next theme")
         XCTAssertFalse(defaultDarkRow.isSelected, "Default Dark should no longer be selected")
 
         keyStroke("w", modifiers: .command)
@@ -59,10 +65,11 @@ final class SettingsThemeScene: SceneBase {
 
         keyStroke(",", modifiers: .command)
         selectSettingsPage("appearance", in: app)
-        let relaunchedList = settingsWindow(in: app).outlines[AID.Settings.themeList].firstMatch
+        let relaunchedList = settingsWindow(in: app).scrollViews[AID.Settings.themeList].firstMatch
         XCTAssertTrue(relaunchedList.waitForExistence(timeout: 5), "Theme list missing after relaunch")
-        let relaunchedNord = relaunchedList.descendants(matching: .any)[AID.Settings.themeRow("nord")].firstMatch
-        XCTAssertTrue(relaunchedNord.isSelected, "Nord should stay selected after relaunch")
+        let relaunchedTheme = relaunchedList.descendants(matching: .any)[AID.Settings.themeRow("tokyo-night")].firstMatch
+        XCTAssertTrue(waitForHittable(relaunchedTheme, isHittable: true), "Selected theme should be scrolled into view")
+        XCTAssertTrue(relaunchedTheme.isSelected, "Tokyo Night should stay selected after relaunch")
         XCTAssertFalse(
             relaunchedList.descendants(matching: .any)[AID.Settings.themeRow("jayjay-dark")].firstMatch.isSelected,
             "Default Dark should not be selected after relaunch"

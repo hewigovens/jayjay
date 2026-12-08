@@ -5,6 +5,7 @@ struct ThemeSection: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.colorScheme) private var colorScheme
     @State private var editedScheme: ColorScheme?
+    @FocusState private var themeListFocused: Bool
 
     private var activeScheme: ColorScheme {
         editedScheme ?? colorScheme
@@ -78,8 +79,47 @@ struct ThemeSection: View {
     }
 
     private func themeList(_ themes: [ColorTheme]) -> some View {
-        List(themes, id: \.id, selection: selectedThemeId) { theme in
-            let isSelected = theme.id == selectedThemeId.wrappedValue
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(themes, id: \.id) { theme in
+                        themeRow(theme)
+                            .overlay(alignment: .bottom) {
+                                if theme.id != themes.last?.id {
+                                    Divider().padding(.leading, 38).padding(.trailing, 8)
+                                }
+                            }
+                            .id(theme.id)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 150)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.separator))
+            .focusable()
+            .focused($themeListFocused)
+            .accessibilityIdentifier(AID.Settings.themeList)
+            .revealing(selectedThemeId.wrappedValue, again: nil, with: proxy)
+            .onMoveCommand { direction in
+                guard direction == .up || direction == .down,
+                      let index = themes.firstIndex(where: { $0.id == selectedThemeId.wrappedValue })
+                else { return }
+                let next = index + (direction == .up ? -1 : 1)
+                if themes.indices.contains(next) {
+                    selectedThemeId.wrappedValue = themes[next].id
+                }
+            }
+        }
+    }
+
+    private func themeRow(_ theme: ColorTheme) -> some View {
+        let isSelected = theme.id == selectedThemeId.wrappedValue
+        let isFocusedSelection = isSelected && themeListFocused
+        return Button {
+            themeListFocused = true
+            selectedThemeId.wrappedValue = theme.id
+        } label: {
             HStack(spacing: 8) {
                 swatchTile(theme)
                 Text(theme.name)
@@ -88,17 +128,23 @@ struct ThemeSection: View {
                 if isSelected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(isFocusedSelection ? Color(nsColor: .alternateSelectedControlTextColor) : .accentColor)
                 }
             }
-            .tag(theme.id)
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
-            .accessibilityIdentifier(AID.Settings.themeRow(theme.id))
+            .foregroundStyle(isFocusedSelection ? Color(nsColor: .alternateSelectedControlTextColor) : .primary)
+            .padding(.horizontal, 8)
+            .frame(height: 24)
+            .contentShape(Rectangle())
         }
-        .listStyle(.bordered)
-        .frame(maxWidth: .infinity)
-        .frame(height: 150)
-        .accessibilityIdentifier(AID.Settings.themeList)
+        .buttonStyle(.plain)
+        .focusable(false)
+        .background(
+            isSelected
+                ? Color(nsColor: themeListFocused ? .selectedContentBackgroundColor : .unemphasizedSelectedContentBackgroundColor)
+                : .clear
+        )
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier(AID.Settings.themeRow(theme.id))
     }
 
     private func swatchTile(_ theme: ColorTheme) -> some View {
