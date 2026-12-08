@@ -5,7 +5,10 @@ use gpui::{
 };
 use jayjay_core::{HostLogin, RepoHost, TokenSource};
 use jayjay_gpui::app::actions::OpenAbout;
-use jayjay_gpui::app::config::current as current_config;
+use jayjay_gpui::app::config::{
+    AppConfig, AppConfigStore, AppearanceMode, current as current_config, update as update_config,
+};
+use jayjay_gpui::app::theme::Theme;
 use jayjay_gpui::repo::window::shared_review_store;
 use jayjay_gpui::windows::clone_repository::CloneRepositoryView;
 use jayjay_gpui::windows::keyboard_shortcuts::KeyboardShortcutsView;
@@ -612,10 +615,6 @@ fn open_about_action_opens_about_settings_section(cx: &mut TestAppContext) {
 fn changing_dark_theme_recolors_open_window_without_losing_selection_or_scroll(
     cx: &mut TestAppContext,
 ) {
-    use jayjay_gpui::app::config::{AppearanceMode, update as update_config};
-    use jayjay_gpui::app::theme::Theme;
-    use jj_test::{LinearFixture, run_jj_in};
-
     let fixture = LinearFixture::build();
     let content: String = (1..=120).map(|n| format!("line {n}\n")).collect();
     std::fs::write(fixture.path.join("wip1.txt"), content).expect("write wip1");
@@ -668,9 +667,6 @@ fn changing_dark_theme_recolors_open_window_without_losing_selection_or_scroll(
 fn appearance_theme_segmented_edits_inactive_side_without_changing_appearance_mode_or_active_theme(
     cx: &mut TestAppContext,
 ) {
-    use jayjay_gpui::app::config::AppearanceMode;
-    use jayjay_gpui::app::theme::Theme;
-
     install_test_globals(cx);
     cx.update(SettingsView::open);
     let window = cx.windows().last().copied().expect("settings window");
@@ -689,25 +685,26 @@ fn appearance_theme_segmented_edits_inactive_side_without_changing_appearance_mo
         assert_eq!(cx.global::<Theme>(), &before_theme);
     });
 
-    click_setting(&mut settings_cx, "theme-row-nord");
+    click_setting(&mut settings_cx, "theme-row-gruvbox-dark");
     settings_cx.cx.update(|cx| {
         let cfg = current_config(cx);
         assert_eq!(cfg.appearance, AppearanceMode::System);
-        assert_eq!(cfg.diff.palette.dark, "nord");
+        assert_eq!(cfg.diff.palette.dark, "gruvbox-dark");
         assert_eq!(cfg.diff.palette.light, "jayjay-light");
         assert_eq!(cx.global::<Theme>(), &before_theme);
     });
 
     click_setting(&mut settings_cx, "theme-side-light");
+    click_setting(&mut settings_cx, "theme-row-jayjay-light");
     settings_cx.simulate_keystrokes("down");
     settle_visual(&mut settings_cx);
     settings_cx.cx.update(|cx| {
         let cfg = current_config(cx);
         assert_eq!(cfg.appearance, AppearanceMode::System);
-        assert_eq!(cfg.diff.palette.light, "solarized-light");
+        assert_eq!(cfg.diff.palette.light, "gruvbox-light");
         assert_eq!(
             cx.global::<Theme>().diff_context_bg,
-            jayjay_core::ColorTheme::resolve("solarized-light", false)
+            jayjay_core::ColorTheme::resolve("gruvbox-light", false)
                 .colors
                 .context_bg
         );
@@ -718,9 +715,6 @@ fn appearance_theme_segmented_edits_inactive_side_without_changing_appearance_mo
 fn unknown_stored_diff_palette_loads_as_default_and_survives_unrelated_config_updates(
     cx: &mut TestAppContext,
 ) {
-    use jayjay_gpui::app::config::{AppConfig, AppConfigStore, update as update_config};
-    use jayjay_gpui::app::theme::Theme;
-
     install_test_globals(cx);
     cx.update(|cx| {
         let mut cfg: AppConfig = toml::from_str(
@@ -982,4 +976,53 @@ fn flock_members_pick_the_about_bird_until_they_forget(cx: &mut TestAppContext) 
     assert!(settings_cx.debug_bounds("flock-gift").is_some());
     click_setting(&mut settings_cx, "settings-nav-About");
     assert!(settings_cx.debug_bounds("flock-active-classic").is_some());
+}
+
+#[gpui::test]
+fn theme_grid_shows_every_theme_and_takes_arrows_once_focused_by_tab_or_click(
+    cx: &mut TestAppContext,
+) {
+    install_test_globals(cx);
+    cx.update(|cx| {
+        update_config(cx, |c| {
+            c.appearance = AppearanceMode::Dark;
+            c.diff.palette.dark = "aardvark-deep".to_owned();
+        });
+        SettingsView::open_section(SettingsSection::Appearance, cx);
+    });
+    let window = cx.windows().last().copied().expect("settings window");
+    let mut settings_cx = VisualTestContext::from_window(window, cx);
+    settings_cx.simulate_resize(size(px(760.), px(500.)));
+    settle_visual(&mut settings_cx);
+    let viewport = settings_cx
+        .debug_bounds("settings-scroll")
+        .expect("settings viewport");
+    let last = settings_cx
+        .debug_bounds("theme-row-aardvark-deep")
+        .expect("last theme");
+    assert!(
+        last.bottom() <= viewport.bottom(),
+        "{last:?} below {viewport:?}"
+    );
+
+    settings_cx.simulate_keystrokes("left up");
+    settle_visual(&mut settings_cx);
+    settings_cx.cx.update(|cx| {
+        assert_eq!(current_config(cx).diff.palette.dark, "aardvark-deep");
+    });
+
+    settings_cx.simulate_keystrokes("tab up");
+    settle_visual(&mut settings_cx);
+    settings_cx.cx.update(|cx| {
+        assert_eq!(current_config(cx).diff.palette.dark, "dracula");
+    });
+
+    click_setting(&mut settings_cx, "theme-row-aardvark-deep");
+    for (key, expected) in [("up", "dracula"), ("left", "nord"), ("right", "dracula")] {
+        settings_cx.simulate_keystrokes(key);
+        settle_visual(&mut settings_cx);
+        settings_cx
+            .cx
+            .update(|cx| assert_eq!(current_config(cx).diff.palette.dark, expected, "{key}"));
+    }
 }

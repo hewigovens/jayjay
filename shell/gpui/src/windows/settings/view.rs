@@ -47,6 +47,7 @@ pub struct SettingsView {
     pub(super) custom_editor_command: Entity<TextArea>,
     pub(super) custom_terminal_command: Entity<TextArea>,
     pub(super) edited_theme_dark: Option<bool>,
+    pub(super) theme_grid_focus: FocusHandle,
     pub(super) review_summary: Option<ReviewStoreSummary>,
     pub(super) review_prompt: Option<data_privacy::ReviewDataPrompt>,
     pub(super) checking_prune: bool,
@@ -129,6 +130,7 @@ impl SettingsView {
                             custom_editor_command,
                             custom_terminal_command,
                             edited_theme_dark: None,
+                            theme_grid_focus: cx.focus_handle().tab_stop(true),
                             review_summary: None,
                             review_prompt: None,
                             checking_prune: false,
@@ -246,9 +248,7 @@ impl Render for SettingsView {
                     let backward = event.keystroke.modifiers.shift;
                     flock.update(cx, |flock, cx| flock.handle_tab(backward, window, cx));
                     cx.stop_propagation();
-                    return;
                 }
-                this.handle_appearance_key(event, cx);
             }))
             .on_action(
                 cx.listener(|_, _: &crate::app::actions::CloseWindow, window, _cx| {
@@ -270,8 +270,10 @@ impl Render for SettingsView {
                 }),
             )
             .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
-                if this.section == SettingsSection::KeyboardShortcuts
-                    && event.keystroke.key == "tab"
+                if matches!(
+                    this.section,
+                    SettingsSection::KeyboardShortcuts | SettingsSection::Appearance
+                ) && event.keystroke.key == "tab"
                     && !event.keystroke.modifiers.control
                     && !event.keystroke.modifiers.platform
                     && !event.keystroke.modifiers.alt
@@ -370,7 +372,7 @@ impl SettingsView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         match self.section {
-            SettingsSection::Appearance => appearance::appearance_section(self, cfg, t, cx),
+            SettingsSection::Appearance => appearance::appearance_section(self, cfg, t, window, cx),
             SettingsSection::Fonts => fonts::fonts_section(cfg, t, window, cx),
             SettingsSection::KeyboardShortcuts => self.shortcuts.clone().into_any_element(),
             SettingsSection::Diff => diff::diff_section(cfg, t),
