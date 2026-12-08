@@ -17,6 +17,7 @@ pub(super) fn appearance_section(
     view: &SettingsView,
     cfg: &AppConfig,
     t: &Theme,
+    window: &gpui::Window,
     cx: &mut gpui::Context<SettingsView>,
 ) -> AnyElement {
     div()
@@ -42,7 +43,7 @@ pub(super) fn appearance_section(
             )],
             t,
         ))
-        .child(theme_section(view, cfg, t, cx))
+        .child(theme_section(view, cfg, t, window, cx))
         .into_any_element()
 }
 

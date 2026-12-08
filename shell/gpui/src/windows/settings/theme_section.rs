@@ -1,6 +1,7 @@
 use gpui::{
-    AnyElement, ClickEvent, Context, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
-    SharedString, StatefulInteractiveElement, Styled, WindowAppearance, div, px, rgb,
+    AnyElement, ClickEvent, Context, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
+    ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, WindowAppearance, div,
+    px, rgb,
 };
 
 use super::SettingsView;
@@ -9,14 +10,17 @@ use super::shared::{DETAIL_FONT_SIZE, ROW_FONT_SIZE, field_row, form_section};
 use crate::app::config::{self, AppConfig, AppearanceMode};
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons::{self, glyph};
-use crate::ui::navigation::{ListNavKeys, list_nav_from_key, move_index};
+use crate::ui::navigation::{ListNav, ListNavKeys, list_nav_from_key};
 use jayjay_core::{ColorTheme, color_themes};
 use jayjay_i18n::settings;
+
+const THEME_GRID_COLUMNS: usize = 2;
 
 pub(super) fn theme_section(
     view: &SettingsView,
     cfg: &AppConfig,
     t: &Theme,
+    window: &Window,
     cx: &mut Context<SettingsView>,
 ) -> AnyElement {
     let edited_dark = view.edited_theme_dark.unwrap_or(t.is_dark);
@@ -46,7 +50,24 @@ pub(super) fn theme_section(
                     theme_side_segmented(edited_dark, t, cx),
                     t,
                 ),
-                theme_picker_and_preview(&themes, &current_id, edited_dark, &preview, t, cx),
+                div()
+                    .flex()
+                    .flex_col()
+                    .w_full()
+                    .min_w_0()
+                    .py(ui_size(10.))
+                    .gap(ui_size(8.))
+                    .child(theme_grid(
+                        &themes,
+                        &current_id,
+                        edited_dark,
+                        &view.theme_grid_focus,
+                        view.theme_grid_focus.is_focused(window),
+                        t,
+                        cx,
+                    ))
+                    .child(theme_preview(&preview, cx))
+                    .into_any_element(),
             ],
             t,
         ))
@@ -122,51 +143,55 @@ fn theme_side_option(
         .into_any_element()
 }
 
-fn theme_picker_and_preview(
+fn theme_grid(
     themes: &[ColorTheme],
     current_id: &str,
     edited_dark: bool,
-    preview: &Theme,
+    focus: &FocusHandle,
+    focused: bool,
     t: &Theme,
     cx: &mut Context<SettingsView>,
 ) -> AnyElement {
-    let rows = themes
-        .iter()
-        .map(|theme| theme_row(theme, theme.id == current_id, edited_dark, t));
+    let rows = themes.iter().map(|theme| {
+        theme_row(
+            theme,
+            theme.id == current_id,
+            edited_dark,
+            focus.clone(),
+            focused,
+            t,
+        )
+    });
 
     div()
-        .flex()
-        .flex_col()
+        .id("settings-theme-list")
+        .debug_selector(|| "settings-theme-list".to_owned())
+        .track_focus(focus)
+        .on_key_down(cx.listener(|view, ev: &KeyDownEvent, _w, cx| {
+            view.handle_theme_grid_key(ev, cx);
+        }))
+        .grid()
+        .grid_cols(THEME_GRID_COLUMNS as u16)
         .w_full()
-        .min_w_0()
-        .py(ui_size(10.))
-        .gap(ui_size(8.))
-        .child(
-            div()
-                .id("settings-theme-list")
-                .debug_selector(|| "settings-theme-list".to_owned())
-                .flex()
-                .flex_col()
-                .w_full()
-                .p(ui_size(4.))
-                .gap(ui_size(2.))
-                .rounded(ui_size(8.))
-                .border_1()
-                .border_color(rgb(t.border))
-                .bg(rgb(t.detail_bg))
-                .children(rows),
-        )
-        .child(theme_preview(preview, cx))
+        .gap(ui_size(6.))
+        .children(rows)
         .into_any_element()
 }
 
-fn theme_row(theme: &ColorTheme, is_selected: bool, edited_dark: bool, t: &Theme) -> AnyElement {
+fn theme_row(
+    theme: &ColorTheme,
+    is_selected: bool,
+    edited_dark: bool,
+    focus: FocusHandle,
+    focused: bool,
+    t: &Theme,
+) -> AnyElement {
     let id = theme.id.clone();
     let selector = format!("theme-row-{id}");
-    let row_bg = if is_selected {
-        t.selected_bg
+    let (border, border_width) = if is_selected {
+        (t.selected_accent, if focused { 2. } else { 1. })
     } else {
-        t.detail_bg
+        (t.border, 1.)
     };
     let checkmark = if is_selected {
         icons::icon(glyph::CHECK, 13., t.selected_accent).into_any_element()
@@ -180,12 +205,18 @@ fn theme_row(theme: &ColorTheme, is_selected: bool, edited_dark: bool, t: &Theme
         .flex()
         .flex_row()
         .items_center()
-        .w_full()
+        .min_w_0()
         .h(px(t.scaled_control_height(30., ROW_FONT_SIZE)))
         .px(ui_size(8.))
         .gap(ui_size(8.))
         .rounded(ui_size(6.))
-        .bg(rgb(row_bg))
+        .border(ui_size(border_width))
+        .border_color(rgb(border))
+        .bg(rgb(if is_selected {
+            t.selected_bg
+        } else {
+            t.detail_bg
+        }))
         .text_size(ui_size(ROW_FONT_SIZE))
         .text_color(rgb(t.fg))
         .cursor_pointer()
@@ -196,7 +227,8 @@ fn theme_row(theme: &ColorTheme, is_selected: bool, edited_dark: bool, t: &Theme
                 t.row_alt_bg
             }))
         })
-        .on_click(move |_: &ClickEvent, _w, cx| {
+        .on_click(move |_: &ClickEvent, window, cx| {
+            window.focus(&focus, cx);
             let value = id.clone();
             config::update(cx, move |c| {
                 if edited_dark {
@@ -255,12 +287,19 @@ fn preview_theme(cfg: &AppConfig, is_dark: bool) -> Theme {
 }
 
 impl SettingsView {
-    pub(super) fn handle_appearance_key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {
-        if self.section != super::SettingsSection::Appearance || self.open_dropdown.is_some() {
+    fn handle_theme_grid_key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {
+        if self.open_dropdown.is_some() {
             return;
         }
-        let Some(direction) = list_nav_from_key(ev, ListNavKeys::CONTENT_LIST) else {
-            return;
+        let plain = !ev.keystroke.modifiers.modified();
+        let step = match ev.keystroke.key.as_str() {
+            "left" if plain => -1,
+            "right" if plain => 1,
+            _ => match list_nav_from_key(ev, ListNavKeys::CONTENT_LIST) {
+                Some(ListNav::Previous) => -(THEME_GRID_COLUMNS as isize),
+                Some(ListNav::Next) => THEME_GRID_COLUMNS as isize,
+                None => return,
+            },
         };
         let edited_dark = self
             .edited_theme_dark
@@ -270,19 +309,21 @@ impl SettingsView {
             .filter(|t| t.is_dark == edited_dark)
             .collect();
         let current_id = config::current(cx).diff.palette.resolve(edited_dark).id;
-        let current_ix = themes.iter().position(|t| t.id == current_id);
-        let Some(next_ix) = move_index(current_ix, themes.len(), direction) else {
+        let Some(next_ix) = themes
+            .iter()
+            .position(|t| t.id == current_id)
+            .and_then(|ix| ix.checked_add_signed(step))
+            .filter(|&ix| ix < themes.len())
+        else {
             return;
         };
         let next_id = themes[next_ix].id.clone();
-        if next_id != current_id {
-            config::update(cx, move |c| {
-                if edited_dark {
-                    c.diff.palette.dark = next_id.clone();
-                } else {
-                    c.diff.palette.light = next_id.clone();
-                }
-            });
-        }
+        config::update(cx, move |c| {
+            if edited_dark {
+                c.diff.palette.dark = next_id.clone();
+            } else {
+                c.diff.palette.light = next_id.clone();
+            }
+        });
     }
 }
