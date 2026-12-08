@@ -1,3 +1,4 @@
+mod aardvark;
 mod catalog;
 mod catppuccin;
 mod default;
