@@ -46,13 +46,15 @@ mod working_copy;
 mod working_copy_ignore;
 mod working_copy_review;
 mod workspace;
-mod workspace_path;
+pub(crate) mod workspace_path;
 mod write_lock;
 
 pub use ai::{AiProvider, DiffExcerpt};
 pub use bisect::compose_bisect_range;
 pub use clone::CloneRequest;
 pub use command_process::SyncToken;
+#[cfg(feature = "jj-server")]
+pub(crate) use config::ConfigEnv;
 pub use config::{JjConfigEntry, JjConfigSection, JjUserConfig, UserIdentity, jj_user_config};
 pub(crate) use diffedit::partition_validated_text_selection;
 pub use environment::check_jj_environment;

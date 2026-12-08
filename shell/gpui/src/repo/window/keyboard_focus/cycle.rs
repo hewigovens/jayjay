@@ -203,12 +203,14 @@ impl RepoWindow {
 
     fn visible_stops(&self, cx: &App) -> VisibleStops {
         let vm = self.vm.read(cx);
+        let read_only = vm.repo.as_ref().is_some_and(|repo| repo.is_read_only());
         let editing_revset = self.revset.input.is_some();
         let revset_back = !editing_revset && vm.revset_filter.previous.is_some();
         let revset_reset =
             !editing_revset && RevsetFilter::of(vm.revset()).kind != RevsetFilterKind::Default;
         if vm.selection_without_diff_count().is_some() {
             return VisibleStops {
+                read_only,
                 file_column: self.shows_file_column(cx),
                 revset_back,
                 revset_reset,
@@ -220,6 +222,7 @@ impl RepoWindow {
             .then(|| vm.selected_change())
             .flatten();
         VisibleStops {
+            read_only,
             file_column: self.shows_file_column(cx),
             review_mode: self.review_mode(cx).is_switchable(),
             expand_description: detail_change.is_some(),

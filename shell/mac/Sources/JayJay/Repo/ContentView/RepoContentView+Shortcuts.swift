@@ -17,7 +17,7 @@ extension RepoContentView {
             }
             switch shortcut {
                 case .fetch: return !viewModel.isPullingInFlight
-                case .push: return !viewModel.isPushingInFlight
+                case .push: return !viewModel.repo.isReadOnly() && !viewModel.isPushingInFlight
                 case .toggleReviewMode: return viewModel.selectedReviewMode.isSwitchable
                 case .reconnectSSH: return !viewModel.sshConnected && !viewModel.sshConnectionBusy
                 default: return true

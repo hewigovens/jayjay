@@ -35,6 +35,19 @@ pub(super) fn ssh_reconnect_bar(
 ) -> Option<AnyElement> {
     let vm = view.vm.read(cx);
     let repo = vm.repo.clone()?;
+    if repo.is_read_only() {
+        return Some(
+            notice_bar(t.header_bg, t)
+                .debug_selector(|| "server-read-only-bar".to_owned())
+                .border_t_1()
+                .child(notice_bar_header(
+                    glyph::INFO,
+                    t.fg_dim,
+                    jayjay_i18n::repo::server_read_only(),
+                ))
+                .into_any_element(),
+        );
+    }
     let location = RemoteLocation::from_path(vm.repo_path.as_ref())?;
     let state = repo.connection_state();
     if state == ConnectionState::Connected {

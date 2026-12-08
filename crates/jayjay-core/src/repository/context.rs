@@ -1,6 +1,6 @@
 use crate::*;
 
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct RepositoryContext {
     pub bookmarks: Vec<BookmarkInfo>,
     pub tags: Vec<TagInfo>,

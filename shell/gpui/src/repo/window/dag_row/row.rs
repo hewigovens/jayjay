@@ -270,9 +270,11 @@ fn meta_row(change: &ChangeInfo, row_ix: usize, t: &Theme) -> impl IntoElement {
         .child(
             div()
                 .text_color(rgb(t.fg_faint))
-                .child(SharedString::from(format_relative(
-                    change.committed_at_millis,
-                ))),
+                .child(SharedString::from(if change.is_root() {
+                    jayjay_i18n::repo::root_change()
+                } else {
+                    format_relative(change.committed_at_millis)
+                })),
         )
 }
 

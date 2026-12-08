@@ -33,6 +33,16 @@ Dependency direction (never invert): `primitives` is the leaf → `jj-diff` (may
 - Binary file sizes stay locale-independent in materialized content. Shell presentation uses `FileSizeFormatter` after diffing; its span tooltips survive wrapping and never enter canonical review snapshots.
 - Comparison endpoints, requests and displays live in `jayjay-core::compare`; a change's selection revision and label are `ChangeInfo` methods; multi-selection rules live in `jayjay-core::dag::OrderedSelection`. Both shells consume these portable types and keep native modifier handling locally.
 
+## Read-only JJ Server workspaces
+
+The `jj-server` Cargo feature is opt-in in `jayjay-core`, `jayjay-uniffi`, and `jayjay-gpui`. Default builds detect the workspace and report that this build cannot open it. For a SwiftUI debug build, run `JAYJAY_FFI_FEATURES=jj-server just shell::build`.
+
+With the feature enabled, open a workspace with the `jj_server` commit backend through the read-only variant of `repository::Repo`. Both shells use their normal repository graph, file list, and diff renderer. History uses `Workspaces.Query` with empty `inline_changes`, then reads the operation's view and immutable commit objects. File selection compares trees and fetches blobs by object ID. Keep mutations outside the server dispatch allowlist and skip working-copy snapshots and filesystem watchers in both shells.
+
+The pinned `jj-server-common` dependency supplies the protocol. Authenticated browsing uses the upstream `JJ_SERVER_CLIENT_AUTH_TOKEN` only when `JAYJAY_JJ_SERVER_URL` matches the workspace endpoint. Use HTTPS, or a numeric loopback address for a local fixture.
+
+For the live reader tests, create a disposable server repository with `greeting.txt` containing `Read-only browser fixture`, describe it as `Greet the reader`, bookmark that change as `greeting`, then create a child and open a second workspace named on disk `two`. Set `JAYJAY_TEST_SERVER_WORKSPACE` to its path and run `cargo test -p jayjay-core --features jj-server --test integration browse_server_without_snapshotting -- --ignored`. The GPUI scene uses the same path with `cargo test -p jayjay-gpui --features jj-server --test gpui browse_server_in_repository_window -- --ignored`. Build the SwiftUI test bundle with `JAYJAY_FFI_FEATURES=jj-server`. The scene uses the same fixture under `JAYJAY_FIXTURE_ROOT` with `JAYJAY_TEST_SERVER_SCENE=1` in the test runner environment.
+
 ## Build Profiles
 
 Diffing, Tree-sitter syntax, DAG layout, file trees, themes, projections, and in-memory review state are always portable. `jayjay-core`'s `repository` feature adds jj-lib, Gix, the blocking network adapter, and repository operations; `watchman` adds filesystem monitoring. `jayjay-review`'s `storage` feature adds native filesystem persistence.

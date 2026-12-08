@@ -213,15 +213,17 @@ final class RepoViewModel: ChangeActions, DAGActions, BookmarkActions, TagAction
         sshState = repo.sshState()
         self.defaultRevsetPreset = defaultRevsetPreset
         self.workingCopyIsLarge = workingCopyIsLarge
-        fsWatcher = RepoFSWatcher(
-            repoPath: path,
-            primaryRoot: primaryRoot,
-            onChange: { [weak self] in self?.handleOperationChange() },
-            onWorkingCopyChange: { [weak self] in self?.handleWorkingCopyChange() },
-            isRelevantWorkingCopyChange: { [repo] paths in
-                (try? repo.hasUnignoredWorkingCopyPaths(paths: paths)) ?? true
-            }
-        )
+        if !repo.isReadOnly() {
+            fsWatcher = RepoFSWatcher(
+                repoPath: path,
+                primaryRoot: primaryRoot,
+                onChange: { [weak self] in self?.handleOperationChange() },
+                onWorkingCopyChange: { [weak self] in self?.handleWorkingCopyChange() },
+                isRelevantWorkingCopyChange: { [repo] paths in
+                    (try? repo.hasUnignoredWorkingCopyPaths(paths: paths)) ?? true
+                }
+            )
+        }
         revsetFilter = RevsetFilterState(revset: defaultRevsetPreset.revset, previous: nil, recent: recentRevsets(repositoryPath: primaryRoot))
     }
 

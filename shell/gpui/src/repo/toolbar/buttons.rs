@@ -153,6 +153,7 @@ pub(super) fn sync_cluster(
             sync_button(
                 SyncAction::FetchOrigin,
                 SyncState {
+                    read_only: activity.read_only,
                     animating: activity.is_fetching,
                     status: activity.pull_status,
                     badged: activity.has_remote_updates,
@@ -165,6 +166,7 @@ pub(super) fn sync_cluster(
             sync_button(
                 SyncAction::PushDefault,
                 SyncState {
+                    read_only: activity.read_only,
                     animating: activity.is_pushing,
                     ..Default::default()
                 },
@@ -278,6 +280,7 @@ fn badge(selector: &'static str, t: &Theme) -> Div {
 
 #[derive(Default)]
 struct SyncState {
+    read_only: bool,
     animating: bool,
     status: Vec<String>,
     badged: bool,
@@ -292,23 +295,39 @@ fn sync_button(
     cx: &mut Context<RepoWindow>,
 ) -> AnyElement {
     let id = action.id();
-    let mut tooltip = vec![action.label()];
-    tooltip.extend(state.status);
-    focus_ring(
-        group_item(id, tooltip.join("\n"), edge, t),
+    let disabled = state.read_only && matches!(action, SyncAction::PushDefault);
+    let tooltip = if state.read_only {
+        if disabled {
+            jayjay_i18n::repo::server_browser()
+        } else {
+            jayjay_i18n::repo::refresh_from_server()
+        }
+    } else {
+        std::iter::once(action.label())
+            .chain(state.status)
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let button = focus_ring(
+        group_item(id, tooltip, edge, t),
         focused == Some(action.focus_stop()),
         t,
-    )
-    .on_click(
-        cx.listener(move |view, _ev: &ClickEvent, _w, cx| match action {
-            SyncAction::FetchOrigin => view.pull_or_cancel(cx),
-            SyncAction::PushDefault => view.push_or_cancel(cx),
-        }),
-    )
-    .debug_selector(move || action.id().to_owned())
-    .child(sync_icon(action, state.animating, t, cx))
-    .children(state.badged.then(|| badge("toolbar-pull-updates-badge", t)))
-    .into_any_element()
+    );
+    let button = if disabled {
+        button.opacity(0.4).cursor_default()
+    } else {
+        button.on_click(
+            cx.listener(move |view, _ev: &ClickEvent, _w, cx| match action {
+                SyncAction::FetchOrigin => view.pull_or_cancel(cx),
+                SyncAction::PushDefault => view.push_or_cancel(cx),
+            }),
+        )
+    };
+    button
+        .debug_selector(move || action.id().to_owned())
+        .child(sync_icon(action, state.animating, t, cx))
+        .children(state.badged.then(|| badge("toolbar-pull-updates-badge", t)))
+        .into_any_element()
 }
 
 fn sync_icon(action: SyncAction, animating: bool, t: &Theme, cx: &App) -> AnyElement {

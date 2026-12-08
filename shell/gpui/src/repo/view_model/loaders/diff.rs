@@ -173,6 +173,14 @@ impl RepoViewModel {
         let Some(repo) = self.repo.clone() else {
             return;
         };
+        let capacity = if repo.is_read_only() {
+            4usize.saturating_sub(self.diff_cache.preloads_in_flight.len())
+        } else {
+            usize::MAX
+        };
+        if capacity == 0 {
+            return;
+        }
         let Some(rev) = self.selected_revision() else {
             return;
         };
@@ -204,6 +212,7 @@ impl RepoViewModel {
                     && !self.diff_cache.preloads_in_flight.contains(key)
                     && !self.diff_cache.load_failures.contains(key)
             })
+            .take(capacity)
             .collect();
 
         if pending.is_empty() {

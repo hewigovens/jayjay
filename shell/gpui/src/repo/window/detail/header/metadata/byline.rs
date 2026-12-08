@@ -13,7 +13,7 @@ use crate::app::theme::{FONT_ID, Theme, ui_size};
 use crate::diff::DETAIL_INSET;
 use crate::diff::file_row_height;
 use crate::repo::RepoWindow;
-use crate::repo::window::dag_row::{compact_id, compact_id_len, format_when, id_cell};
+use crate::repo::window::dag_row::{change_date, compact_id, compact_id_len, id_cell};
 use crate::repo::window::ref_chips::copy_feedback_button;
 
 pub(super) fn byline(
@@ -104,9 +104,7 @@ pub(super) fn byline(
                 .flex_none()
                 .text_size(ui_size(FONT_ID))
                 .text_color(rgb(t.fg_dim))
-                .child(SharedString::from(format_when(
-                    change.author.timestamp_millis,
-                ))),
+                .child(SharedString::from(change_date(change))),
         );
     }
     row = row
@@ -162,7 +160,7 @@ fn byline_width(
     }
     if shows_date {
         children += 2;
-        width += ui_text("·") + ui_text(&format_when(change.author.timestamp_millis));
+        width += ui_text("·") + ui_text(&change_date(change));
     }
     if let Some(stats) = stats
         && (stats.insertions > 0 || stats.deletions > 0)

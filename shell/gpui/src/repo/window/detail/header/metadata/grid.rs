@@ -10,7 +10,7 @@ use crate::app::fonts::CodeText as _;
 use crate::app::theme::{FONT_ID, Theme, ui_size};
 use crate::diff::DETAIL_INSET;
 use crate::repo::RepoWindow;
-use crate::repo::window::dag_row::{format_when, id_cell};
+use crate::repo::window::dag_row::{change_date, id_cell};
 use crate::repo::window::ref_chips::copy_feedback_button;
 
 pub(super) fn grid(
@@ -59,9 +59,7 @@ pub(super) fn grid(
             div()
                 .text_size(ui_size(FONT_ID))
                 .text_color(rgb(t.fg))
-                .child(SharedString::from(format_when(
-                    change.author.timestamp_millis,
-                )))
+                .child(SharedString::from(change_date(change)))
                 .into_any_element(),
             GridAlign::Baseline,
             t,

@@ -12,6 +12,41 @@ use jayjay_gpui::repo::view_model::RepoViewModel;
 use jayjay_gpui::repo::{ActivePane, FocusStop, RepoWindow};
 use jj_test::{LinearFixture, run_jj_in};
 
+#[cfg(feature = "jj-server")]
+#[gpui::test]
+#[ignore = "requires a running JJ Server and a synthetic second workspace"]
+fn browse_server_in_repository_window(cx: &mut TestAppContext) {
+    let path = std::env::var_os("JAYJAY_TEST_SERVER_WORKSPACE").unwrap();
+    install_test_globals(cx);
+    let (view, cx) = cx.add_window_view(|_, cx| RepoWindow::new(path.into(), cx));
+    settle_visual(cx);
+    let ix = view.read_with(cx, |view, cx| {
+        view.view_model()
+            .read(cx)
+            .graph
+            .changes
+            .iter()
+            .position(|change| change.description.trim() == "Greet the reader")
+            .unwrap()
+    });
+    view.update_in(cx, |view, _, cx| view.select_change(ix, cx));
+    settle_visual(cx);
+    select_file(&view, "greeting.txt", cx);
+    view.read_with(cx, |view, cx| {
+        let vm = view.view_model().read(cx);
+        let diff = vm.shown.diff().unwrap();
+        assert!(diff.lines.iter().any(|line| {
+            line.is_changed()
+                && line
+                    .spans
+                    .iter()
+                    .map(|span| span.text.as_str())
+                    .collect::<String>()
+                    .contains("Read-only browser fixture")
+        }));
+    });
+}
+
 #[gpui::test]
 fn ignore_whitespace_setting_applies_on_open_and_updates_all_windows(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();

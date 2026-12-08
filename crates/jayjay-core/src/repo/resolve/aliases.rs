@@ -37,22 +37,31 @@ impl Repo {
         let Ok(aliases) = self.alias_maps(&self.get_repo()) else {
             return Vec::new();
         };
-        let functions = aliases.revsets.function_names().map(RevsetName::called);
-        let symbols = aliases.revsets.symbol_names().map(RevsetName::bare);
-        functions.chain(symbols).collect()
+        Self::alias_names(&aliases.revsets)
+    }
+
+    pub(crate) fn alias_names(aliases: &RevsetAliasesMap) -> Vec<RevsetName> {
+        aliases
+            .function_names()
+            .map(RevsetName::called)
+            .chain(aliases.symbol_names().map(RevsetName::bare))
+            .collect()
     }
 
     pub(crate) fn alias_maps(&self, repo: &Arc<ReadonlyRepo>) -> JayResult<Arc<AliasMaps>> {
         self.alias_maps_cache.get_or_try_init(repo, || {
             let settings = repo.settings();
             Ok(AliasMaps {
-                revsets: self.revset_aliases_map(settings)?,
+                revsets: Self::revset_aliases_map(settings, self.cli_revset_aliases())?,
                 filesets: self.fileset_aliases_map(settings)?,
             })
         })
     }
 
-    fn revset_aliases_map(&self, settings: &UserSettings) -> JayResult<RevsetAliasesMap> {
+    pub(crate) fn revset_aliases_map(
+        settings: &UserSettings,
+        defaults: &[(String, String)],
+    ) -> JayResult<RevsetAliasesMap> {
         let mut aliases_map = RevsetAliasesMap::new();
         let mut loaded = HashSet::new();
         for name in settings.table_keys(REVSET_ALIASES) {
@@ -61,7 +70,7 @@ impl Repo {
             loaded.insert(name.to_owned());
         }
 
-        for (name, definition) in self.cli_revset_aliases() {
+        for (name, definition) in defaults {
             if loaded.contains(name.as_str()) {
                 continue;
             }

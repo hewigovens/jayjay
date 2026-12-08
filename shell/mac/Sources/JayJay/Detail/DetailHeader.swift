@@ -35,7 +35,7 @@ extension ChangeDetailView {
                 }
             }
             IdentifierRow(label: Localized.Repo.dateColon) {
-                Text(formatTimestamp(detail.info.author.timestampMillis))
+                Text(changeDate)
                     .jayjayFont(11)
                     .textSelection(.enabled)
             }
@@ -109,7 +109,7 @@ extension ChangeDetailView {
             }
             if showsDate {
                 bylineSeparator
-                Text(formatTimestamp(detail.info.author.timestampMillis))
+                Text(changeDate)
                     .jayjayFont(11)
                     .foregroundStyle(.secondary)
             }
@@ -288,8 +288,10 @@ extension ChangeDetailView {
             .truncationMode(.middle)
     }
 
-    func formatTimestamp(_ millis: Int64) -> String {
-        Date(timeIntervalSince1970: Double(millis) / 1000.0).formatted(.dateTime.year().month().day().hour().minute().locale(Localized.locale))
+    var changeDate: String {
+        if detail.info.isRoot { return Localized.Repo.rootChange }
+        let millis = detail.info.author.timestampMillis
+        return Date(timeIntervalSince1970: Double(millis) / 1000.0).formatted(.dateTime.year().month().day().hour().minute().locale(Localized.locale))
     }
 
     func divergentBar(onResolve: @escaping (String) -> Void) -> some View {

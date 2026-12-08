@@ -40,6 +40,40 @@ fn selected_path(view: &Entity<RepoWindow>, cx: &mut VisualTestContext) -> Optio
     })
 }
 
+#[cfg(feature = "jj-server")]
+#[gpui::test]
+#[ignore = "requires a live JJ Server workspace with a multi-file greeting change"]
+fn server_fetches_other_diffs_when_the_stack_is_requested(cx: &mut TestAppContext) {
+    let path = std::env::var_os("JAYJAY_TEST_SERVER_WORKSPACE").unwrap();
+    install_test_globals(cx);
+    cx.update(|cx| config::update(cx, |config| config.diff.show_all_file_diffs = false));
+    let (view, cx) = cx.add_window_view(|_, cx| RepoWindow::new(path.into(), cx));
+    settle_visual(cx);
+    let index = view.read_with(cx, |view, cx| {
+        view.view_model()
+            .read(cx)
+            .graph
+            .changes
+            .iter()
+            .position(|change| change.bookmarks.iter().any(|name| name == "greeting"))
+            .unwrap()
+    });
+    view.update_in(cx, |view, _, cx| view.select_change(index, cx));
+    settle_visual(cx);
+    let count = view.read_with(cx, |view, cx| {
+        let vm = view.view_model().read(cx);
+        let count = vm.files.as_ref().unwrap().len();
+        assert!(count > 1);
+        assert_eq!(vm.diff_cache.loaded.len(), 1);
+        count
+    });
+    click(cx, "show-all-files");
+    settle_visual(cx);
+    view.read_with(cx, |view, cx| {
+        assert_eq!(view.view_model().read(cx).diff_cache.loaded.len(), count)
+    });
+}
+
 #[gpui::test]
 fn every_file_shows_until_one_is_picked_from_the_list(cx: &mut TestAppContext) {
     let (_fixture, view, cx) = open_stack(cx);

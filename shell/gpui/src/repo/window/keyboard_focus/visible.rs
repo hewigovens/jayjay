@@ -3,6 +3,7 @@ use super::stop::FocusStop;
 /// The conditional stops; everything else in the cycle is on screen whenever the repo window renders its panes.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct VisibleStops {
+    pub(super) read_only: bool,
     pub(super) file_column: bool,
     pub(super) review_mode: bool,
     pub(super) expand_description: bool,
@@ -24,6 +25,7 @@ impl VisibleStops {
             return false;
         }
         match stop {
+            FocusStop::Push => !self.read_only,
             FocusStop::FileList | FocusStop::TreeToggle | FocusStop::FilterToggle => {
                 self.file_column
             }
@@ -70,6 +72,7 @@ mod tests {
     use super::*;
 
     const ALL: VisibleStops = VisibleStops {
+        read_only: false,
         file_column: true,
         review_mode: true,
         expand_description: true,

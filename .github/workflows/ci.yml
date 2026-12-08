@@ -85,6 +85,11 @@ jobs:
       - name: Test GPUI units on macOS
         run: cargo test --locked -p jayjay-gpui --lib --bins
 
+      - name: Check optional JJ Server support
+        run: |
+          cargo check --locked -p jayjay-uniffi -p jayjay-gpui --features jj-server
+          cargo test --locked -p jayjay-core --features jj-server server_workspace
+
   swift:
     runs-on: xcode-27
     steps:

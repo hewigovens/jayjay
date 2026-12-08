@@ -31,6 +31,14 @@ pub(crate) fn id_cell(
         )
 }
 
+pub(crate) fn change_date(change: &jayjay_core::ChangeInfo) -> String {
+    if change.is_root() {
+        jayjay_i18n::repo::root_change()
+    } else {
+        format_when(change.author.timestamp_millis)
+    }
+}
+
 pub(crate) fn format_when(ts_millis: i64) -> String {
     let Ok(ts) = Timestamp::from_millisecond(ts_millis) else {
         return String::new();

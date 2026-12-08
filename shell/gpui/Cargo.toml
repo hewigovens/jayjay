@@ -10,6 +10,9 @@ publish = false
 name = "jayjay-gpui"
 path = "src/main.rs"
 
+[features]
+jj-server = ["jayjay-core/jj-server"]
+
 [dependencies]
 jayjay-core = { path = "../../crates/jayjay-core" }
 jayjay-i18n = { path = "../../crates/jayjay-i18n" }

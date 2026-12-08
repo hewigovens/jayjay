@@ -21,6 +21,16 @@ type PushTask = fn(
 
 impl RepoWindow {
     pub fn git_fetch(&mut self, cx: &mut Context<Self>) {
+        if self
+            .vm
+            .read(cx)
+            .repo
+            .as_ref()
+            .is_some_and(|repo| repo.is_read_only())
+        {
+            self.vm.update(cx, |vm, cx| vm.refresh(false, cx));
+            return;
+        }
         self.start_fetch(cx, |vm, sync, cx| vm.git_fetch(sync, cx));
     }
 
@@ -272,6 +282,15 @@ impl RepoWindow {
     }
 
     pub(crate) fn git_push_bookmark(&mut self, bookmark: String, cx: &mut Context<Self>) -> bool {
+        if self
+            .vm
+            .read(cx)
+            .repo
+            .as_ref()
+            .is_some_and(|repo| repo.is_read_only())
+        {
+            return false;
+        }
         self.git_push(bookmark, RepoViewModel::push_bookmark, cx)
     }
 
