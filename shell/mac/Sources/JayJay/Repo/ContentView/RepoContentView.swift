@@ -35,6 +35,7 @@ struct RepoContentView: View {
     @AppStorage(AppSettings.showsOperationLogKey) var showsOperationLog = false
     @AppStorage(AppSettings.operationLogWidthKey) var storedOperationLogWidth = Double(PaneLayout.operationLogDefault)
     @Environment(RepoWindowManager.self) var windowManager
+    @Environment(NotificationManager.self) var notifications
     @Environment(\.openSettings) var openSettings
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -114,11 +115,13 @@ struct RepoContentView: View {
             .onChange(of: settings.sidebarHidden, initial: true) { wasHidden, hidden in
                 handleSidebarVisibilityChange(hidden: hidden, animated: wasHidden != hidden)
             }
-            .onChange(of: appearsActive && settings.checksRemoteUpdates, initial: true) { _, checks in
-                if checks {
-                    viewModel.checkRemoteUpdates()
-                }
-            }
+            .modifier(RemoteUpdatesModifier(
+                viewModel: viewModel,
+                checksRemoteUpdates: settings.checksRemoteUpdates,
+                notificationsEnabled: settings.notificationsEnabled,
+                appearsActive: appearsActive,
+                notifications: notifications
+            ))
             .onChange(of: viewModel.workspaceVanished) { _, vanished in
                 guard vanished else { return }
                 let repoPath = viewModel.repoPath

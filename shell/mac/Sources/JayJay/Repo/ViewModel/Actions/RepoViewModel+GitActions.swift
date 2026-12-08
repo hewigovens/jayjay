@@ -3,6 +3,9 @@ import Foundation
 import JayJayCore
 
 extension RepoViewModel {
+    /// Core throttles `checkRemoteUpdates` to 10 minutes; wait slightly past that so each background wake runs.
+    static let remoteUpdateCheckInterval: Duration = .seconds(10 * 60 + 2)
+
     func gitFetch() {
         if repo.isReadOnly() {
             refresh(snapshotWorkingCopy: false)

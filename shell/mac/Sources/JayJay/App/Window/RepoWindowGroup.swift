@@ -5,6 +5,7 @@ struct RepoWindowGroup: Scene {
     let settings: AppSettings
     let repositoryStore: RepositoryStore
     let windowManager: RepoWindowManager
+    let notifications: NotificationManager
     let updater: SparkleUpdater
 
     var body: some Scene {
@@ -17,6 +18,7 @@ struct RepoWindowGroup: Scene {
                     .task(id: repoPath) { settings.recordOpenedRepo(repoPath) }
                     .environment(repositoryStore)
                     .environment(windowManager)
+                    .environment(notifications)
                     .appEnvironment(settings)
                     .background(RepoListWindowBridge(windowManager: windowManager, scene: AppWindows.repo))
             }

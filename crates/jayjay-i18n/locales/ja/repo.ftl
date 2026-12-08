@@ -328,6 +328,7 @@ repo-creates-a-new-working-copy-in = 隣のディレクトリに新しい作業�
 repo-git-pull-fetch-rebase = Git プル（フェッチ + リベース）
 repo-last-fetched = 最終フェッチ: { $when }
 repo-changed-on-remote = リモートで変更あり: { $bookmarks }
+repo-remote-updates-available = リモートに更新があります
 repo-git-push = Git プッシュ
 repo-already-its-parent = すでにその親です
 repo-cant-rebase-onto-its-own-descendant = 自身の子孫にはリベースできません

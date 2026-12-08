@@ -328,6 +328,7 @@ repo-creates-a-new-working-copy-in = 在相鄰目錄中建立新的工作副本
 repo-git-pull-fetch-rebase = Git 拉取（取得 + 重定基底）
 repo-last-fetched = 上次取得：{ $when }
 repo-changed-on-remote = 遠端有變更：{ $bookmarks }
+repo-remote-updates-available = 有可用的遠端更新
 repo-git-push = Git 推送
 repo-already-its-parent = 已經是其父變更
 repo-cant-rebase-onto-its-own-descendant = 無法重定基底到自己的後代

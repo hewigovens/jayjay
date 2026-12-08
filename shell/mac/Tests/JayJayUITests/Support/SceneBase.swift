@@ -74,6 +74,7 @@ class SceneBase: XCTestCase {
         // A runner launched without Xcode has no test configuration naming the app.
         let app = ProcessInfo.processInfo.environment["JAYJAY_UI_TEST_APP"].map { XCUIApplication(url: URL(fileURLWithPath: $0)) } ?? XCUIApplication()
         app.launchEnvironment["JAYJAY_FLOCK_PATH"] = root.appendingPathComponent("flock-empty.json").path
+        app.launchEnvironment["JAYJAY_DISABLE_NOTIFICATIONS"] = "1"
         // Ignore restored windows so each test controls its initial app state.
         app.launchArguments = Self.ignoresWindowRestoration
             ? ["-ApplePersistenceIgnoreState", "YES"]

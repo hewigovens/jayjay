@@ -27,6 +27,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var externalToolWindowController: ExternalToolWindowController?
 
     var flock: FlockModel?
+    var notifications: NotificationManager?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         DockIcon.install(variant: UserDefaults.standard.string(forKey: DockIconView.preferenceKey))
@@ -40,6 +41,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             )
             externalToolWindowController = controller
             controller.present()
+        } else {
+            notifications?.install()
         }
     }
 

@@ -6,12 +6,14 @@ struct AppInfoScenes: Scene {
     let updater: SparkleUpdater
     let windowManager: RepoWindowManager
     let flock: FlockModel
+    let notifications: NotificationManager
 
     var body: some Scene {
         Settings {
             SettingsView(updater: updater, windowManager: windowManager)
                 .appEnvironment(settings)
                 .environment(flock)
+                .environment(notifications)
         }
         .defaultSize(width: 800, height: 560)
         .windowResizability(.contentMinSize)

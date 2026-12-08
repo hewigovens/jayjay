@@ -341,6 +341,7 @@ repo-creates-a-new-working-copy-in = Creates a new working copy in a sibling dir
 repo-git-pull-fetch-rebase = Git Pull (fetch + rebase)
 repo-last-fetched = Last fetched { $when }
 repo-changed-on-remote = Changed on the remote: { $bookmarks }
+repo-remote-updates-available = Remote updates available
 repo-git-push = Git Push
 repo-already-its-parent = Already its parent
 repo-cant-rebase-onto-its-own-descendant = Can't rebase onto its own descendant

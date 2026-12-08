@@ -177,6 +177,10 @@ final class AppSettings {
         didSet { defaults.set(checksRemoteUpdates, forKey: StorageKeys.checksRemoteUpdates) }
     }
 
+    var notificationsEnabled: Bool {
+        didSet { defaults.set(notificationsEnabled, forKey: StorageKeys.notificationsEnabled) }
+    }
+
     // MARK: - Layout
 
     var sidebarWidth: Double {
@@ -320,6 +324,7 @@ final class AppSettings {
         skipWorkspaceDeleteConfirmation = defaults.bool(forKey: StorageKeys.skipWorkspaceDeleteConfirmation)
         confirmDragRebase = defaults.object(forKey: StorageKeys.confirmDragRebase) as? Bool ?? true
         checksRemoteUpdates = defaults.bool(forKey: StorageKeys.checksRemoteUpdates)
+        notificationsEnabled = defaults.object(forKey: StorageKeys.notificationsEnabled) as? Bool ?? true
         sidebarWidth = min(max(defaults.number(forKey: StorageKeys.sidebarWidth) ?? 360, PaneLayout.sidebar.lowerBound), PaneLayout.sidebar.upperBound)
         let storedPaneWidth = defaults.number(forKey: StorageKeys.secondaryPaneWidth)
             ?? defaults.number(forKey: StorageKeys.legacyFileColumnWidth)

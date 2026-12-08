@@ -65,6 +65,12 @@ settings-remotes = 遠端
 settings-check-remote-updates = 檢查遠端更新
 settings-check-remote-updates-detail = 已追蹤的書籤在遠端有變更時，在「拉取」上顯示標記。只在回到儲存庫視窗時詢問遠端，最多每 10 分鐘一次，且不會自動取得。
 
+settings-notifications = 通知
+settings-notify-background-events = 在背景發送通知
+settings-notify-background-events-detail = 在背景為已開啟的儲存庫視窗檢查遠端更新，並在視窗未啟用時發送 macOS 通知。
+settings-notifications-disabled-in-system = 已在系統設定中關閉 JayJay 的通知。
+settings-open-system-settings = 開啟系統設定
+
 settings-coding-agents = 程式開發代理程式
 settings-agent-skill = 與程式開發代理程式整合
 settings-agent-skill-detail = 安裝 JayJay 技能，以處理審查備註和審查標記。

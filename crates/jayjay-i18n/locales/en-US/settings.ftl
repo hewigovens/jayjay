@@ -65,6 +65,12 @@ settings-remotes = Remotes
 settings-check-remote-updates = Check remotes for updates
 settings-check-remote-updates-detail = Marks Pull when a tracked bookmark changed on its remote. JayJay asks the remote when you return to a repository window, at most every 10 minutes, and never fetches on its own.
 
+settings-notifications = Notifications
+settings-notify-background-events = Notify in the background
+settings-notify-background-events-detail = Checks open repository windows for remote updates in the background and sends a macOS notification when a window is not active.
+settings-notifications-disabled-in-system = Notifications for JayJay are turned off in System Settings.
+settings-open-system-settings = Open System Settings
+
 settings-coding-agents = Coding Agents
 settings-agent-skill = Integrate with coding agents
 settings-agent-skill-detail = Install the JayJay skill to work with review notes and review marks.

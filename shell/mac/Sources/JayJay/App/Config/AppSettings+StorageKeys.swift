@@ -34,6 +34,7 @@ extension AppSettings {
         static let skipWorkspaceDeleteConfirmation = "jayjay.skipWorkspaceDeleteConfirmation"
         static let confirmDragRebase = "jayjay.confirmDragRebase"
         static let checksRemoteUpdates = "jayjay.checksRemoteUpdates"
+        static let notificationsEnabled = "jayjay.notificationsEnabled"
         static let externalEditor = "jayjay.externalEditor"
         static let customEditorCommand = "jayjay.customEditorCommand"
         static let terminal = "jayjay.terminal"

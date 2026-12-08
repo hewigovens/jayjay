@@ -65,6 +65,12 @@ settings-remotes = リモート
 settings-check-remote-updates = リモートの更新を確認
 settings-check-remote-updates-detail = 追跡中のブックマークがリモートで変更されると、プルに印を付けます。リモートへの問い合わせはリポジトリのウインドウに戻ったときだけで、多くても 10 分に 1 回です。自動でフェッチすることはありません。
 
+settings-notifications = 通知
+settings-notify-background-events = バックグラウンドで通知
+settings-notify-background-events-detail = 開いているリポジトリのウインドウでリモートの更新をバックグラウンド確認し、ウインドウが非アクティブなときに macOS 通知を送ります。
+settings-notifications-disabled-in-system = システム設定で JayJay の通知がオフになっています。
+settings-open-system-settings = システム設定を開く
+
 settings-coding-agents = コーディングエージェント
 settings-agent-skill = コーディングエージェントと連携
 settings-agent-skill-detail = JayJay スキルをインストールしてレビューノートとレビューマークを操作できます。

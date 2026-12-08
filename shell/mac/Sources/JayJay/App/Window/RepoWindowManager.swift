@@ -22,6 +22,7 @@ final class RepoWindowManager {
     let settings: AppSettings
     private(set) var openWindowAction: ((_ id: String, _ value: String?) -> Void)?
     private var dismissWindowAction: ((_ id: String) -> Void)?
+    var onRepositoryStoreClosed: ((String) -> Void)?
     var pendingRepoAfterOnboarding: String?
     /// SwiftUI's launch presentation is only a hint; applied once the first scene registers its window actions.
     var launchScene: LaunchScene?
@@ -30,7 +31,7 @@ final class RepoWindowManager {
     private var removalCountsByRepoPath: [String: Int] = [:]
     private var removalCountsByWorkspace: [WorkspaceKey: Int] = [:]
     private var pendingReveals: [String: (headChangeId: String, rev: String)] = [:]
-    private var overviewWindows: [String: WeakWindow] = [:]
+    var overviewWindows: [String: WeakWindow] = [:]
     let workspaceDrafts = WorkspaceDraftStore()
 
     init(settings: AppSettings) {
@@ -146,6 +147,7 @@ final class RepoWindowManager {
             registration.viewModel?.windowWillClose()
         }
         registeredRepos = registeredRepos.filter { !closing.keys.contains($0.key) }
+        notifyClosedStores(removed: Array(closing.values))
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             refreshOpenRepoPaths()
@@ -229,6 +231,7 @@ final class RepoWindowManager {
         }
         await body()
         registeredRepos = registeredRepos.filter { $0.value.path != normalizedPath }
+        notifyClosedStores(removed: Array(removing.values))
         closeRepoWindow(at: path)
         closeOverviewWindows(at: [normalizedPath])
     }
@@ -268,15 +271,17 @@ final class RepoWindowManager {
             settings.removeRecentRepo(workspace.path)
         }
         registeredRepos = registeredRepos.filter { !removing.keys.contains($0.key) }
+        notifyClosedStores(removed: Array(removing.values))
         windows.forEach { $0.close() }
         paths.forEach(closeRepoWindow)
         closeOverviewWindows(at: paths)
     }
 
-    private func closeOverviewWindows(at paths: Set<String>) {
-        for path in paths {
-            overviewWindows.removeValue(forKey: path)?.window?.close()
-        }
+    private func notifyClosedStores(removed: [RegisteredRepo]) {
+        guard !removed.isEmpty else { return }
+        let remainingStores = Set(registeredRepos.values.map(\.workspace.repositoryStorePath))
+        let closedStores = Set(removed.map(\.workspace.repositoryStorePath)).subtracting(remainingStores)
+        closedStores.forEach { onRepositoryStoreClosed?($0) }
     }
 
     func isRemovingRepo(at path: String) -> Bool {
@@ -314,6 +319,11 @@ final class RepoWindowManager {
         repoWindows(at: [normalizedRepositoryPath(path: path)]).first
     }
 
+    func isRepoWindowActive(at path: String) -> Bool {
+        guard NSApp.isActive, let window = repoWindow(at: path) else { return false }
+        return window.isKeyWindow || NSApp.keyWindow?.sheetParent === window
+    }
+
     private func repoWindows(at paths: Set<String>) -> [NSWindow] {
         liveRepoWindows.filter {
             guard let path = $0.representedURL?.repositoryLocationPath else { return false }
@@ -331,23 +341,10 @@ final class RepoWindowManager {
         return true
     }
 
-    private func activate(_ window: NSWindow) {
+    func activate(_ window: NSWindow) {
         window.deminiaturize(nil)
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
-    }
-
-    func openOverview(for path: String) {
-        let normalizedPath = normalizedRepositoryPath(path: path.standardizedRepositoryLocation)
-        if let window = overviewWindows[normalizedPath]?.window, liveWindows.contains(window) {
-            activate(window)
-            return
-        }
-        openWindowAction?(AppWindows.overview, normalizedPath)
-    }
-
-    func overviewWindowDidAppear(_ window: NSWindow, for path: String) {
-        overviewWindows[normalizedRepositoryPath(path: path)] = WeakWindow(window: window)
     }
 
     func showInGraph(repoPath: String, headChangeId: String, selecting revision: String) {
@@ -383,7 +380,11 @@ final class RepoWindowManager {
         if activateRepo(normalizedPath) {
             return
         }
-        openWindowAction?(AppWindows.repo, normalizedPath)
+        guard let openWindowAction else {
+            launchScene = .repo(normalizedPath)
+            return
+        }
+        openWindowAction(AppWindows.repo, normalizedPath)
     }
 
     /// Shut down a model the window no longer shows: the source after a switch lands, or a destination the switch abandoned.
@@ -391,8 +392,4 @@ final class RepoWindowManager {
         viewModel.windowWillClose()
         registeredRepos.removeValue(forKey: ObjectIdentifier(viewModel))
     }
-}
-
-private struct WeakWindow {
-    weak var window: NSWindow?
 }

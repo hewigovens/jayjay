@@ -8,6 +8,7 @@ struct JayJayApp: App {
     @State private var flock: FlockModel
     @State private var repositoryStore = RepositoryStore()
     @State private var windowManager: RepoWindowManager
+    @State private var notifications: NotificationManager
     private let launchScene: LaunchScene
     private let updater: SparkleUpdater
 
@@ -44,6 +45,19 @@ struct JayJayApp: App {
         _settings = State(initialValue: initialSettings)
         let manager = RepoWindowManager(settings: initialSettings)
         _windowManager = State(initialValue: manager)
+        let notificationManager = NotificationManager(
+            isEnabled: { initialSettings.notificationsEnabled },
+            isRepoWindowActive: { manager.isRepoWindowActive(at: $0) },
+            onOpenRepo: { repoPath, targetChangeId in
+                if let targetChangeId {
+                    manager.showInGraph(repoPath: repoPath, headChangeId: targetChangeId, selecting: targetChangeId)
+                } else {
+                    manager.openRepo(repoPath)
+                }
+            }
+        )
+        _notifications = State(initialValue: notificationManager)
+        manager.onRepositoryStoreClosed = { notificationManager.resetRemoteUpdates(storePath: $0) }
         launchScene = LaunchScene(
             isExternalTool: tool != nil,
             hasCompletedOnboarding: initialSettings.hasCompletedOnboarding,
@@ -52,6 +66,7 @@ struct JayJayApp: App {
         manager.pendingRepoAfterOnboarding = launchScene.onboardingNextRepo
         manager.launchScene = launchScene
         appDelegate.flock = flock
+        appDelegate.notifications = notificationManager
         appDelegate.settings = initialSettings
         appDelegate.externalToolInvocation = tool
         appDelegate.openRepositoryPicker = { manager.openRepositoryPicker() }
@@ -76,12 +91,13 @@ struct JayJayApp: App {
             settings: settings,
             repositoryStore: repositoryStore,
             windowManager: windowManager,
+            notifications: notifications,
             updater: updater
         )
         OverviewWindowScene(settings: settings, windowManager: windowManager)
         OpenRemoteRepositoryWindowScene(settings: settings, windowManager: windowManager)
         CloneRepositoryWindowScene(settings: settings, windowManager: windowManager)
         FileHistoryWindowScene(settings: settings, windowManager: windowManager)
-        AppInfoScenes(settings: settings, updater: updater, windowManager: windowManager, flock: flock)
+        AppInfoScenes(settings: settings, updater: updater, windowManager: windowManager, flock: flock, notifications: notifications)
     }
 }

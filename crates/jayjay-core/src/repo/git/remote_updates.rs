@@ -37,6 +37,19 @@ impl RemoteCheck {
         }
         due
     }
+
+    fn apply_remote_check(
+        &mut self,
+        remote: &str,
+        result: Option<Vec<(RemoteRefSymbolBuf, RefTarget)>>,
+    ) {
+        let Some(entries) = result else {
+            return;
+        };
+        self.outdated
+            .retain(|(symbol, _)| symbol.remote.as_str() != remote);
+        self.outdated.extend(entries);
+    }
 }
 
 impl Repo {
@@ -44,21 +57,31 @@ impl Repo {
         if self.remote_check.lock().unwrap().start_if_due() {
             let _enter = sync.enter();
             let _deadline = sync.cancel_after(CHECK_TIMEOUT);
-            let mut outdated = Vec::new();
+            let mut results = Vec::new();
             for remote in self.fetch_remotes() {
                 let tracked = self.tracked_bookmarks_on(&remote);
                 if tracked.is_empty() {
+                    results.push((remote, Some(Vec::new())));
                     continue;
                 }
                 match self.remote_branch_heads(&remote) {
-                    Ok(heads) => outdated.extend(tracked.into_iter().filter(|(symbol, target)| {
-                        target.as_normal() != heads.get(symbol.name.as_str())
-                    })),
+                    Ok(heads) => {
+                        let entries = tracked
+                            .into_iter()
+                            .filter(|(symbol, target)| {
+                                target.as_normal() != heads.get(symbol.name.as_str())
+                            })
+                            .collect();
+                        results.push((remote, Some(entries)));
+                    }
                     Err(JayError::Canceled) => return Err(JayError::Canceled),
-                    Err(_) => {}
+                    Err(_) => results.push((remote, None)),
                 }
             }
-            self.remote_check.lock().unwrap().outdated = outdated;
+            let mut state = self.remote_check.lock().unwrap();
+            for (remote, entries) in results {
+                state.apply_remote_check(&remote, entries);
+            }
         }
         Ok(self.remote_updates())
     }
@@ -117,4 +140,40 @@ fn branch_heads(ls_remote: &str) -> HashMap<String, CommitId> {
             Some((name.to_owned(), CommitId::try_from_hex(commit)?))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use jj_lib::ref_name::{RefName, RemoteName};
+
+    use super::*;
+
+    #[test]
+    fn failed_remote_check_preserves_prior_outdated_entries() {
+        let mut check = RemoteCheck::default();
+        let origin_main = RefName::new("main")
+            .to_remote_symbol(RemoteName::new("origin"))
+            .to_owned();
+        let upstream_dev = RefName::new("dev")
+            .to_remote_symbol(RemoteName::new("upstream"))
+            .to_owned();
+
+        check.apply_remote_check(
+            "origin",
+            Some(vec![(origin_main.clone(), RefTarget::absent())]),
+        );
+        check.apply_remote_check(
+            "upstream",
+            Some(vec![(upstream_dev.clone(), RefTarget::absent())]),
+        );
+
+        // A failed check for origin keeps origin's prior entries intact.
+        check.apply_remote_check("origin", None);
+        assert_eq!(check.outdated.len(), 2);
+
+        // A succeeding check for origin replaces only origin's entries.
+        check.apply_remote_check("origin", Some(Vec::new()));
+        assert_eq!(check.outdated.len(), 1);
+        assert_eq!(check.outdated[0].0, upstream_dev);
+    }
 }
