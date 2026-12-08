@@ -50,10 +50,6 @@ test("highlights files whose grammars link into the engine at run time", async (
     await page.getByRole("button", { name: path, exact: true }).click();
     await ready(page);
     await expect(page.locator(".jj-file-heading h2")).toHaveText(path);
-    if (path.endsWith(".md")) {
-      await page.getByRole("button", { name: "Preview", exact: true }).click();
-      await ready(page);
-    }
     await expect(page.locator(".jj-review-detail .jj-notice")).toHaveCount(0);
     await expect(page.locator(`.jj-diff-cell .jj-token-${token}`).first(), path).toBeVisible();
   }
