@@ -1,12 +1,14 @@
 use std::path::Path;
 
 use clap::Parser;
+use serde::{Deserialize, Serialize};
 
-use crate::{JayResult, Repo};
+use crate::{JayResult, Repo, SyncToken};
 
 /// Import a GitHub pull request or GitLab merge request into a new jj workspace
-#[derive(Debug, PartialEq, Parser)]
+#[derive(Debug, PartialEq, Parser, Deserialize)]
 #[command(disable_version_flag = true)]
+#[serde(deny_unknown_fields)]
 pub(super) struct ImportCommand {
     /// Pull request or merge request URL
     url: String,
@@ -24,18 +26,27 @@ pub(super) struct ImportCommand {
     dest: Option<String>,
 }
 
+#[derive(Serialize)]
+pub(super) struct ImportOutcome {
+    pull_request: String,
+    workspace_name: String,
+    path: String,
+    already_existed: bool,
+}
+
 impl ImportCommand {
-    pub(super) fn run(&self) -> JayResult<String> {
+    pub(super) fn import(&self, sync: &SyncToken) -> JayResult<ImportOutcome> {
         let repo = Repo::open(Path::new(&self.repo))?;
-        let sync = repo.sync_token();
-        let preview = repo.pull_request_import_preview(&self.url, &sync)?;
+        let preview = repo.pull_request_import_preview(&self.url, sync)?;
         let source = &preview.pull_request;
-        let label = format!("{}#{}", source.base_repo, source.number);
+        let pull_request = format!("{}#{}", source.base_repo, source.number);
         if let Some(existing) = preview.existing_workspace {
-            return Ok(format!(
-                "{label} is already in workspace {}: {}\n",
-                existing.name, existing.dest
-            ));
+            return Ok(ImportOutcome {
+                pull_request,
+                workspace_name: existing.name,
+                path: existing.dest,
+                already_existed: true,
+            });
         }
         let name = self.name.as_deref().unwrap_or(&preview.workspace.name);
         let dest = self
@@ -43,9 +54,28 @@ impl ImportCommand {
             .as_deref()
             .or(self.name.as_deref())
             .unwrap_or(&preview.workspace.dest);
-        let dest =
-            repo.pull_request_import(&self.url, &preview.head_commit_id, name, dest, &sync)?;
-        Ok(format!("Imported {label} into workspace {name}: {dest}\n"))
+        let path =
+            repo.pull_request_import(&self.url, &preview.head_commit_id, name, dest, sync)?;
+        Ok(ImportOutcome {
+            pull_request,
+            workspace_name: name.to_owned(),
+            path,
+            already_existed: false,
+        })
+    }
+
+    pub(super) fn run(&self) -> JayResult<String> {
+        let ImportOutcome {
+            pull_request,
+            workspace_name,
+            path,
+            already_existed,
+        } = self.import(&SyncToken::standalone())?;
+        Ok(if already_existed {
+            format!("{pull_request} is already in workspace {workspace_name}: {path}\n")
+        } else {
+            format!("Imported {pull_request} into workspace {workspace_name}: {path}\n")
+        })
     }
 }
 

@@ -7,6 +7,9 @@ use super::dispatch::describe_error;
 use crate::repo::{Repo, WorkspacePrune};
 use crate::{JayError, JayResult};
 
+pub(super) const STALE_WORKSPACE: &str =
+    "working copy is stale; run `jj workspace update-stale` there first";
+
 #[derive(Parser)]
 #[command(disable_version_flag = true)]
 pub(super) struct WorkspaceCli {
@@ -52,23 +55,13 @@ impl WorkspaceCommand {
                 revision,
                 repo,
             } => {
-                let repo = Repo::open(Path::new(repo))?;
-                let dest = repo.workspace_parent().join(name);
-                let dest = dest.to_string_lossy();
-                repo.workspace_add(&dest, name, revision)?;
+                let dest = Repo::open(Path::new(repo))?.workspace_add_sibling(name, revision)?;
                 Ok(format!("Added workspace {name}: {dest}\n"))
             }
             Self::Prune { names, all, repo } => {
                 let repo = Repo::open(Path::new(repo))?;
                 let names = if *all {
-                    repo.workspace_list()?
-                        .into_iter()
-                        .filter(|workspace| {
-                            !workspace.is_current
-                                && !repo.workspace_holds_store(Path::new(&workspace.path))
-                        })
-                        .map(|workspace| workspace.name)
-                        .collect()
+                    repo.workspace_prune_candidates()?
                 } else {
                     names.clone()
                 };
@@ -89,9 +82,7 @@ impl WorkspaceCommand {
                         Ok(WorkspacePrune::Pending { changes }) => {
                             format!("Kept {name}: {changes} change(s) not in trunk()")
                         }
-                        Ok(WorkspacePrune::Stale) => format!(
-                            "Kept {name}: working copy is stale; run `jj workspace update-stale` there first"
-                        ),
+                        Ok(WorkspacePrune::Stale) => format!("Kept {name}: {STALE_WORKSPACE}"),
                         Err(error) => {
                             failed = true;
                             format!("Skipped {name}: {}", describe_error(&error))

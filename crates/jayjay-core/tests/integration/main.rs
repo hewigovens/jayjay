@@ -17,6 +17,7 @@ mod fix;
 mod format_projections;
 mod insert_change;
 mod lfs;
+mod mcp;
 mod mutations_immutable;
 mod overview;
 mod palette_command;

@@ -18,6 +18,17 @@ pub(crate) enum WorkspacePrune {
 }
 
 impl Repo {
+    pub(crate) fn workspace_prune_candidates(&self) -> JayResult<Vec<String>> {
+        Ok(self
+            .workspace_list()?
+            .into_iter()
+            .filter(|workspace| {
+                !workspace.is_current && !self.workspace_holds_store(Path::new(&workspace.path))
+            })
+            .map(|workspace| workspace.name)
+            .collect())
+    }
+
     pub(crate) fn workspace_prune(&self, name: &str) -> JayResult<WorkspacePrune> {
         let workspace = self
             .workspace_list()?

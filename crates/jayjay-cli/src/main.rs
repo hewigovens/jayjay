@@ -7,8 +7,8 @@ use std::path::Path;
 
 use crate::args::{Cli, Command};
 use jayjay_primitives::{
-    JAYJAY_CONFIG_COMMAND, JAYJAY_IMPORT_COMMAND, JAYJAY_REVIEW_COMMAND, JAYJAY_TOOL_COMMAND,
-    JAYJAY_WORKSPACE_COMMAND,
+    JAYJAY_CONFIG_COMMAND, JAYJAY_IMPORT_COMMAND, JAYJAY_MCP_COMMAND, JAYJAY_REVIEW_COMMAND,
+    JAYJAY_TOOL_COMMAND, JAYJAY_WORKSPACE_COMMAND,
 };
 
 fn main() {
@@ -35,6 +35,7 @@ fn app_arguments(arguments: &[OsString]) -> Option<Vec<OsString>> {
     if [
         JAYJAY_REVIEW_COMMAND,
         JAYJAY_IMPORT_COMMAND,
+        JAYJAY_MCP_COMMAND,
         JAYJAY_WORKSPACE_COMMAND,
         JAYJAY_TOOL_COMMAND,
     ]
@@ -77,6 +78,7 @@ mod tests {
         for command in [
             JAYJAY_REVIEW_COMMAND,
             JAYJAY_IMPORT_COMMAND,
+            JAYJAY_MCP_COMMAND,
             JAYJAY_WORKSPACE_COMMAND,
             JAYJAY_TOOL_COMMAND,
         ] {

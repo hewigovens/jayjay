@@ -268,6 +268,7 @@ fn login_shell_from_passwd() -> Option<String> {
 fn run_shell_path_command(shell: &str, command: &str) -> Option<String> {
     let child = Command::new(shell)
         .args(["-l", "-c", command])
+        .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::null())
         .spawn()

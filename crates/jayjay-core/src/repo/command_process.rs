@@ -148,7 +148,7 @@ impl SyncToken {
         SyncEnter { previous }
     }
 
-    fn is_canceled(&self) -> bool {
+    pub(crate) fn is_canceled(&self) -> bool {
         self.canceled.load(Ordering::SeqCst)
     }
 

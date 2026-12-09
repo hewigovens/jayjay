@@ -61,6 +61,18 @@ expect() {
     echo "PASS: $3"
 }
 
+# Calls one MCP tool through the app binary, which then scripts the running copy, and prints the tool's JSON result. Arguments are the JSON members with ' for ".
+mcp_tool() {
+    printf '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"%s","arguments":{%s}}}\n' "$1" "$2" \
+        | tr "'" '"' \
+        | "$app/Contents/MacOS/JayJay" mcp \
+        | jq -r '.result.content[0].text'
+}
+
+mcp_state() {
+    mcp_tool "$@" | jq -r '"\(.path)|\(.revset)|\(.selected_change_ids | join(","))"'
+}
+
 first="$root/first repo"
 second="$root/second repo"
 jj_first() { jj -R "$first" "$@" >/dev/null 2>&1; }
@@ -94,6 +106,8 @@ $(attempt missingResult 'open repository "/this/path/does/not/exist"')
 return ((front repository is missing value) as text) & "|" & (count repositories) & "|" & selectionResult & "|" & relativeResult & "|" & missingResult
 EOF
 )" "nothing open: no front repository, and bad arguments fail"
+
+expect "false" "$(mcp_tool app_get_selection "" | jq -r .open)" "MCP app_get_selection reports no open repository"
 
 expect "$first|$first|$tip|true|true|true" "$(run <<EOF
 set r to open repository $(quoted "$first/sub dir")
@@ -158,5 +172,10 @@ set ids to get selected change ids of r
 return ids as text
 EOF
 )" "refresh picks up a change made with the jj CLI"
+
+expect "$first|all()|$parent" "$(mcp_state app_open_repo "'path':'$first','revset':'all()','change':'@--','file':'sub dir/b.txt'")" "MCP app_open_repo sets the revset, selects the change and shows the file"
+expect "$first|all()|$parent" "$(mcp_state app_show_file "'file':'a.txt','repo':'$first'")" "MCP app_show_file shows a file of the selected change"
+expect "$first|all()|$tip" "$(mcp_state app_select_change "'change':'@-','repo':'$first'")" "MCP app_select_change selects in the named repository"
+expect "$first|all()|$tip" "$(mcp_state app_get_selection "'repo':'$first'")" "MCP app_get_selection reads the selection back"
 
 echo "All AppleScript automation cases passed"

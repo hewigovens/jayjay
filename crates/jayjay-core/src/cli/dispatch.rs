@@ -1,10 +1,12 @@
 use crate::external_tools::EXTERNAL_TOOL_USAGE;
 use crate::{
-    CliCommandOutcome, JAYJAY_CONFIG_COMMAND, JAYJAY_IMPORT_COMMAND, JAYJAY_REVIEW_COMMAND,
-    JAYJAY_TOOL_COMMAND, JAYJAY_WORKSPACE_COMMAND, JJ_TOOL_CONFIG, JayError, JayResult,
+    CliCommandOutcome, JAYJAY_CONFIG_COMMAND, JAYJAY_IMPORT_COMMAND, JAYJAY_MCP_COMMAND,
+    JAYJAY_REVIEW_COMMAND, JAYJAY_TOOL_COMMAND, JAYJAY_WORKSPACE_COMMAND, JJ_TOOL_CONFIG, JayError,
+    JayResult,
 };
 
 use super::import::ImportCommand;
+use super::mcp;
 use super::parser::{ParseOutcome, parse, parse_review};
 use super::workspace::WorkspaceCli;
 
@@ -32,6 +34,7 @@ pub fn run_app_cli_command(arguments: &[String], version: &str) -> Option<CliCom
             parse("jayjay import", rest),
             |command: ImportCommand| command.run(),
         )),
+        JAYJAY_MCP_COMMAND => Some(mcp::run_cli(rest, version)),
         JAYJAY_WORKSPACE_COMMAND => {
             Some(run(parse("jayjay workspace", rest), |cli: WorkspaceCli| {
                 cli.command

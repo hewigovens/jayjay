@@ -41,6 +41,8 @@ pub(super) enum Command {
     Review(ForwardedArguments),
     #[command(about = "Import a pull request or merge request into a new workspace")]
     Import(ForwardedArguments),
+    #[command(about = "Start a Model Context Protocol (MCP) server over stdio")]
+    Mcp(ForwardedArguments),
     #[command(about = "Add a sibling workspace, or prune ones whose changes landed")]
     Workspace(ForwardedArguments),
     #[command(

@@ -17,6 +17,13 @@ use super::listing::existing_dir;
 use crate::types::*;
 
 impl Repo {
+    pub(crate) fn workspace_add_sibling(&self, name: &str, rev: &str) -> JayResult<String> {
+        let dest = self.workspace_parent().join(name);
+        let dest = dest.to_string_lossy().into_owned();
+        self.workspace_add(&dest, name, rev)?;
+        Ok(dest)
+    }
+
     /// `jj workspace add`: a new checkout of this repo at `dest` whose working copy starts on `rev`, or on `revsets.workspace-add` when `rev` is empty.
     pub fn workspace_add(&self, dest: &str, name: &str, rev: &str) -> JayResult<String> {
         let _write = self.write_guard()?;
