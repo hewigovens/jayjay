@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
     App, AppContext, Bounds, Context, Entity, Focusable, InteractiveElement, IntoElement,
-    KeyDownEvent, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled,
+    KeyDownEvent, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, TaskExt,
     TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, rgb, size,
 };
 use jayjay_core::UserIdentity;
@@ -51,25 +51,25 @@ impl IdentityDialog {
             return;
         }
         let bounds = Bounds::centered(None, size(px(440.), px(250.)), cx);
-        let handle = cx
-            .open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    titlebar: Some(TitlebarOptions {
-                        title: Some(settings::identity_title().into()),
-                        ..Default::default()
-                    }),
-                    ..crate::app::window_options()
-                },
-                |_, cx| cx.new(|cx| Self::new(on_saved, cx)),
-            )
-            .ok();
-        if let Some(handle) = handle {
-            let _ = handle.update(cx, |dialog, window, cx| {
-                observe_window_appearance(window, cx);
-                window.focus(&dialog.name.read(cx).focus_handle(cx), cx);
-            });
-        }
+        cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(TitlebarOptions {
+                    title: Some(settings::identity_title().into()),
+                    ..Default::default()
+                }),
+                ..crate::app::window_options()
+            },
+            move |window, cx| {
+                let view = cx.new(|cx| Self::new(on_saved, cx));
+                view.update(cx, |dialog, cx| {
+                    observe_window_appearance(window, cx);
+                    window.focus(&dialog.name.read(cx).focus_handle(cx), cx);
+                });
+                view
+            },
+        )
+        .detach_and_log_err(cx);
     }
 
     fn new(on_saved: OnSaved, cx: &mut Context<Self>) -> Self {

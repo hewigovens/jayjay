@@ -4,8 +4,8 @@ use std::sync::Arc;
 use gpui::{
     AnyElement, App, AppContext, Bounds, ClickEvent, Context, Entity, FocusHandle, Focusable,
     InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels, Point,
-    Render, SharedString, Size, StatefulInteractiveElement, Styled, TitlebarOptions, WeakEntity,
-    Window, WindowBounds, WindowOptions, div, px, rgb, uniform_list,
+    Render, SharedString, Size, StatefulInteractiveElement, Styled, TaskExt, TitlebarOptions,
+    WeakEntity, Window, WindowBounds, WindowOptions, div, px, rgb, uniform_list,
 };
 use jayjay_core::dag::OrderedSelection;
 use jayjay_core::diff::FileDiff;
@@ -81,64 +81,62 @@ impl EvologView {
             cx,
         );
         let title = compact_id(&change_id);
-        let handle = cx
-            .open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    titlebar: Some(TitlebarOptions {
-                        title: Some(jayjay_i18n::evolog::window_title(&title).into()),
-                        ..Default::default()
-                    }),
-                    ..crate::app::window_options()
-                },
-                |window, cx| {
-                    cx.new(|cx| {
-                        cx.observe_release_in(&repo_vm, window, |_, _, window, _| {
-                            window.remove_window()
-                        })
-                        .detach();
-                        cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
-                            .detach();
-                        cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
-                        let mut view = Self {
-                            repo,
-                            rev,
-                            change_id,
-                            repo_vm: repo_vm.downgrade(),
-                            target,
-                            entries: None,
-                            error: None,
-                            loading: true,
-                            restoring: false,
-                            hide_snapshots: true,
-                            expanded_runs: HashSet::new(),
-                            selection: OrderedSelection::default(),
-                            comparison_reversed: false,
-                            files: None,
-                            selected_file_ix: None,
-                            current_hunk: None,
-                            current_diff: None,
-                            diff_error: None,
-                            diff_loading: false,
-                            selection_generation: 0,
-                            file_generation: 0,
-                            context_menu: None,
-                            layout: EvologLayout::from_config(cx),
-                            focus_handle: cx.focus_handle(),
-                        };
-                        view.load(cx);
-                        view
+        cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(TitlebarOptions {
+                    title: Some(jayjay_i18n::evolog::window_title(&title).into()),
+                    ..Default::default()
+                }),
+                ..crate::app::window_options()
+            },
+            move |window, cx| {
+                let view = cx.new(|cx| {
+                    cx.observe_release_in(&repo_vm, window, |_, _, window, _| {
+                        window.remove_window()
                     })
-                },
-            )
-            .ok();
-        if let Some(h) = handle {
-            let _ = h.update(cx, |view, window, cx| {
-                observe_window_appearance(window, cx);
-                let f = view.focus_handle(cx);
-                window.focus(&f, cx);
-            });
-        }
+                    .detach();
+                    cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
+                        .detach();
+                    cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
+                    let mut view = Self {
+                        repo,
+                        rev,
+                        change_id,
+                        repo_vm: repo_vm.downgrade(),
+                        target,
+                        entries: None,
+                        error: None,
+                        loading: true,
+                        restoring: false,
+                        hide_snapshots: true,
+                        expanded_runs: HashSet::new(),
+                        selection: OrderedSelection::default(),
+                        comparison_reversed: false,
+                        files: None,
+                        selected_file_ix: None,
+                        current_hunk: None,
+                        current_diff: None,
+                        diff_error: None,
+                        diff_loading: false,
+                        selection_generation: 0,
+                        file_generation: 0,
+                        context_menu: None,
+                        layout: EvologLayout::from_config(cx),
+                        focus_handle: cx.focus_handle(),
+                    };
+                    view.load(cx);
+                    view
+                });
+                view.update(cx, |view, cx| {
+                    observe_window_appearance(window, cx);
+                    let f = view.focus_handle(cx);
+                    window.focus(&f, cx);
+                });
+                view
+            },
+        )
+        .detach_and_log_err(cx);
     }
 
     fn load(&mut self, cx: &mut Context<Self>) {

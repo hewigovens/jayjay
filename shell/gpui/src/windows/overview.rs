@@ -4,7 +4,7 @@ use std::sync::Arc;
 use gpui::{
     App, AppContext, Bounds, ClickEvent, Context, Entity, FocusHandle, Focusable,
     InteractiveElement, IntoElement, ParentElement, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement, Styled, TitlebarOptions, WeakEntity, Window, WindowBounds,
+    StatefulInteractiveElement, Styled, TaskExt, TitlebarOptions, WeakEntity, Window, WindowBounds,
     WindowOptions, div, px, rgb, size,
 };
 use jayjay_core::overview::OverviewSnapshot;
@@ -84,7 +84,7 @@ impl OverviewView {
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default();
         let bounds = Bounds::centered(None, size(px(1280.), px(800.)), cx);
-        let handle = cx.open_window(
+        cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: Some(TitlebarOptions {
@@ -93,8 +93,8 @@ impl OverviewView {
                 }),
                 ..crate::app::window_options()
             },
-            |window, cx| {
-                cx.new(|cx| {
+            move |window, cx| {
+                let view = cx.new(|cx| {
                     cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
                         .detach();
                     cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
@@ -131,16 +131,16 @@ impl OverviewView {
                         reveal_selection: false,
                         focus_handle: cx.focus_handle(),
                     }
-                })
+                });
+                view.update(cx, |view, cx| {
+                    observe_window_appearance(window, cx);
+                    window.focus(&view.focus_handle, cx);
+                    view.load(cx);
+                });
+                view
             },
-        );
-        if let Ok(handle) = handle {
-            let _ = handle.update(cx, |view, window, cx| {
-                observe_window_appearance(window, cx);
-                window.focus(&view.focus_handle, cx);
-                view.load(cx);
-            });
-        }
+        )
+        .detach_and_log_err(cx);
     }
 
     fn load(&mut self, cx: &mut Context<Self>) {

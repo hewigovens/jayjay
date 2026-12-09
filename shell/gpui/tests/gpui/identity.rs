@@ -39,6 +39,7 @@ fn set_up_in_settings_saves_the_identity_and_refreshes_open_repos(cx: &mut TestA
     repo_cx
         .cx
         .update(|cx| SettingsView::open_section(SettingsSection::Jujutsu, cx));
+    repo_cx.cx.run_until_parked();
     let window_of = |cx: &TestAppContext, is: fn(&gpui::AnyWindowHandle) -> bool| {
         cx.windows().into_iter().filter(is).collect::<Vec<_>>()
     };

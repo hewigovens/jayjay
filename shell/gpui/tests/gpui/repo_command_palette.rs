@@ -15,6 +15,7 @@ use jj_test::{LinearFixture, run_jj_in};
 fn command_palette_ctrl_n_enter_dispatches_selected_action(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| CommandPalette::open("".into(), None, cx));
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("palette window");
     let mut palette_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut palette_cx);
@@ -90,6 +91,7 @@ fn command_palette_copies_cuts_and_pastes_with_the_platform_shortcuts(cx: &mut T
 fn command_palette_scrolls_the_keyboard_selection_into_view(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| CommandPalette::open("".into(), None, cx));
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("palette window");
     let mut palette_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut palette_cx);
@@ -119,6 +121,7 @@ fn command_palette_scrolls_the_keyboard_selection_into_view(cx: &mut TestAppCont
 fn command_palette_renders_input_caret(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| CommandPalette::open("".into(), None, cx));
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("palette window");
     let mut palette_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut palette_cx);
@@ -132,6 +135,7 @@ fn command_palette_renders_input_caret(cx: &mut TestAppContext) {
 fn command_palette_mouse_click_dispatches_action(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| CommandPalette::open("".into(), None, cx));
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("palette window");
     let mut palette_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut palette_cx);
@@ -152,6 +156,7 @@ fn command_palette_mouse_click_dispatches_action(cx: &mut TestAppContext) {
 fn command_palette_help_topic_opens_guide_at_topic_anchor(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| CommandPalette::open("".into(), None, cx));
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("palette window");
     let mut palette_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut palette_cx);
@@ -172,6 +177,7 @@ fn command_palette_help_topic_opens_guide_at_topic_anchor(cx: &mut TestAppContex
 fn command_palette_user_guide_action_opens_canonical_guide_url(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| CommandPalette::open("".into(), None, cx));
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("palette window");
     let mut palette_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut palette_cx);
@@ -199,6 +205,7 @@ fn command_palette_send_feedback_dispatches_compose_url(cx: &mut TestAppContext)
             CommandPalette::open("".into(), None, cx);
         }
     });
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("palette window");
     let mut palette_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut palette_cx);
@@ -289,6 +296,7 @@ fn reopening_the_palette_reuses_it_and_acts_on_the_current_selection(cx: &mut Te
 fn open_palette_for(view: &gpui::Entity<RepoWindow>, cx: &mut TestAppContext) -> VisualTestContext {
     let view = view.clone();
     cx.update(|cx| CommandPalette::open("".into(), Some(view), cx));
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("palette window");
     let mut palette_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut palette_cx);
@@ -516,6 +524,7 @@ fn run_repo_palette(
 
 fn open_bare_palette(cx: &mut TestAppContext) -> VisualTestContext {
     cx.update(|cx| CommandPalette::open("".into(), None, cx));
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("palette window");
     let mut palette_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut palette_cx);

@@ -218,6 +218,7 @@ fn parallelize_from_menu_or_palette_rewrites_the_selection_into_siblings(cx: &mu
             cx,
         );
     });
+    cx.cx.run_until_parked();
     let window = cx.cx.windows().last().copied().expect("palette window");
     let mut palette_cx = VisualTestContext::from_window(window, &cx.cx);
     settle_visual(&mut palette_cx);

@@ -783,6 +783,7 @@ fn pull_is_marked_for_remote_changes_only_when_checking_is_on_and_until_fetched(
 
     cx.cx
         .update(|cx| SettingsView::open_section(SettingsSection::Workflow, cx));
+    cx.cx.run_until_parked();
     let settings = cx.cx.windows().last().copied().expect("settings window");
     let mut settings_cx = VisualTestContext::from_window(settings, &cx.cx);
     settle_visual(&mut settings_cx);

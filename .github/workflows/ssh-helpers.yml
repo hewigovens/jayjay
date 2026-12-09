@@ -12,6 +12,8 @@ on:
     paths:
       - "crates/**"
       - "Cargo.toml"
+      - "rust-toolchain.toml"
+      - ".github/actions/install-rust/**"
       - "Cargo.lock"
       - "scripts/ssh-helper.sh"
       - ".github/workflows/ssh-helpers.yml"
@@ -50,9 +52,9 @@ jobs:
 
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+      - name: Install Rust
+        uses: ./.github/actions/install-rust
         with:
-          toolchain: stable
           targets: ${{ matrix.targets }}
 
       - name: Build and pack helpers

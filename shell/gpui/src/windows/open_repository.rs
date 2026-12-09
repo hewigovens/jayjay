@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use gpui::prelude::FluentBuilder;
 use gpui::{
     App, AppContext, Bounds, Context, Entity, Focusable, InteractiveElement, IntoElement,
-    ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, TitlebarOptions,
-    Window, WindowBounds, WindowOptions, div, px, rgb, size,
+    ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, TaskExt,
+    TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, rgb, size,
 };
 
 use crate::app::actions::{CloseWindow, Dismiss};
@@ -20,34 +20,32 @@ pub struct OpenRepositoryPathView {
 impl OpenRepositoryPathView {
     pub fn open(cx: &mut App) {
         let bounds = Bounds::centered(None, size(px(520.), px(220.)), cx);
-        let handle = cx
-            .open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    titlebar: Some(TitlebarOptions {
-                        title: Some(jayjay_i18n::onboarding::open_repository_by_path().into()),
-                        ..Default::default()
-                    }),
-                    ..crate::app::window_options()
-                },
-                |_, cx| {
-                    cx.new(|cx| {
-                        cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
-                        Self {
-                            input: cx
-                                .new(|cx| TextArea::new("", "~/workspace/my-repo", false, 32., cx)),
-                            error: None,
-                        }
-                    })
-                },
-            )
-            .ok();
-        if let Some(handle) = handle {
-            let _ = handle.update(cx, |view, window, cx| {
-                observe_window_appearance(window, cx);
-                window.focus(&view.input.read(cx).focus_handle(cx), cx);
-            });
-        }
+        cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(TitlebarOptions {
+                    title: Some(jayjay_i18n::onboarding::open_repository_by_path().into()),
+                    ..Default::default()
+                }),
+                ..crate::app::window_options()
+            },
+            move |window, cx| {
+                let view = cx.new(|cx| {
+                    cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
+                    Self {
+                        input: cx
+                            .new(|cx| TextArea::new("", "~/workspace/my-repo", false, 32., cx)),
+                        error: None,
+                    }
+                });
+                view.update(cx, |view, cx| {
+                    observe_window_appearance(window, cx);
+                    window.focus(&view.input.read(cx).focus_handle(cx), cx);
+                });
+                view
+            },
+        )
+        .detach_and_log_err(cx);
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {

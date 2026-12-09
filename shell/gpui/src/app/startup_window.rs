@@ -51,11 +51,14 @@ pub fn open_startup_window(path: Option<PathBuf>, cx: &mut App) {
         cx.activate(true);
         return;
     };
-    if let Err(error) = RepoWindow::open(path, cx) {
-        log::error!("failed to open window: {error}");
-        cx.quit();
-        return;
-    }
+    let open = RepoWindow::open(path, cx);
+    cx.spawn(async move |cx| {
+        if let Err(error) = open.await {
+            log::error!("failed to open window: {error}");
+            cx.update(|cx| cx.quit());
+        }
+    })
+    .detach();
     cx.activate(true);
 }
 

@@ -3,8 +3,8 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 context="$root/scripts/linux-test"
-rust_version="$(sed -n 's/^rust-version = "\([^"]*\)"/\1/p' "$root/Cargo.toml")"
-[[ -n "$rust_version" ]] || { echo "Missing rust-version in Cargo.toml" >&2; exit 1; }
+rust_version="$(sed -n 's/^channel = "\([^"]*\)"/\1/p' "$root/rust-toolchain.toml")"
+[[ -n "$rust_version" ]] || { echo "Missing channel in rust-toolchain.toml" >&2; exit 1; }
 jj_version="$(bash "$root/scripts/jj-version.sh")"
 command -v container >/dev/null || { echo "Install Apple's container CLI: brew install container; container system start" >&2; exit 1; }
 

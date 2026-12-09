@@ -59,6 +59,7 @@ fn startup_onboarding_delays_repo_open_until_finished(cx: &mut TestAppContext) {
         config::update(cx, |cfg| cfg.onboarding.completed = false);
         open_startup_window(Some(fixture.path), cx);
     });
+    cx.run_until_parked();
     let mut onboarding = VisualTestContext::from_window(cx.windows()[0], cx);
     settle_visual(&mut onboarding);
     assert!(onboarding.debug_bounds("onboarding-next").is_some());
@@ -632,6 +633,7 @@ fn pathless_first_launch_finishes_onboarding_in_repo_list(cx: &mut TestAppContex
         config::update(cx, |cfg| cfg.onboarding.completed = false);
         open_startup_window(None, cx);
     });
+    cx.run_until_parked();
     let mut onboarding = VisualTestContext::from_window(cx.windows()[0], cx);
     settle_visual(&mut onboarding);
     go_to_ready_page(&mut onboarding);

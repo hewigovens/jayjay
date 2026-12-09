@@ -61,10 +61,14 @@ pub(crate) fn run(launch: GuiLaunch) {
         cx.set_global(super::rating_prompt::RatingPromptStore::load());
         match launch {
             GuiLaunch::ExternalTool(invocation) => {
-                if let Err(error) = crate::external_tool::open_external_tool(invocation, cx) {
-                    log::error!("failed to open external tool: {error}");
-                    std::process::exit(1);
-                }
+                let open = crate::external_tool::open_external_tool(invocation, cx);
+                cx.spawn(async move |_| {
+                    if let Err(error) = open.await {
+                        log::error!("failed to open external tool: {error}");
+                        std::process::exit(1);
+                    }
+                })
+                .detach();
                 cx.activate(true);
             }
             GuiLaunch::Repository { path, .. } => {

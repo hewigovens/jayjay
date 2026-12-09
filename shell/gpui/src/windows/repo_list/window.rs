@@ -1,6 +1,6 @@
 use gpui::{
-    App, AppContext, Bounds, Context, FocusHandle, Focusable, TitlebarOptions, WindowBounds,
-    WindowOptions, px, size,
+    App, AppContext, Bounds, Context, FocusHandle, Focusable, TaskExt, TitlebarOptions,
+    WindowBounds, WindowOptions, px, size,
 };
 use jayjay_core::repositories::RepoListGroups;
 
@@ -40,60 +40,57 @@ impl RepoListWindow {
             return;
         }
 
-        let handle = cx
-            .open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
-                        None,
-                        size(px(WINDOW_WIDTH), px(WINDOW_HEIGHT)),
-                        cx,
-                    ))),
-                    window_min_size: Some(size(px(DETAIL_WIDTH), px(WINDOW_HEIGHT))),
-                    titlebar: Some(TitlebarOptions {
-                        title: Some("JayJay".into()),
-                        appears_transparent: true,
-                        traffic_light_position: Some(gpui::Point {
-                            x: px(12.),
-                            y: px(14.),
-                        }),
+        cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
+                    None,
+                    size(px(WINDOW_WIDTH), px(WINDOW_HEIGHT)),
+                    cx,
+                ))),
+                window_min_size: Some(size(px(DETAIL_WIDTH), px(WINDOW_HEIGHT))),
+                titlebar: Some(TitlebarOptions {
+                    title: Some("JayJay".into()),
+                    appears_transparent: true,
+                    traffic_light_position: Some(gpui::Point {
+                        x: px(12.),
+                        y: px(14.),
                     }),
-                    ..crate::app::window_options()
-                },
-                |_, cx| {
-                    cx.new(|cx: &mut Context<Self>| {
-                        cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
-                            .detach();
-                        cx.observe_global::<StoreHandle>(|_, cx| cx.notify())
-                            .detach();
-                        cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
-                        Self {
-                            focus_handle: cx.focus_handle(),
-                            logo: Logo::load(cx),
-                            pinned: Vec::new(),
-                            recent: Vec::new(),
-                            groups: RepoListGroups::default(),
-                            grouping_generation: 0,
-                            panel: RecentPanel::new(
-                                config::current(cx).layout.recent_repos_panel_width,
-                            ),
+                }),
+                ..crate::app::window_options()
+            },
+            move |window, cx| {
+                let view = cx.new(|cx: &mut Context<Self>| {
+                    cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
+                        .detach();
+                    cx.observe_global::<StoreHandle>(|_, cx| cx.notify())
+                        .detach();
+                    cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
+                    Self {
+                        focus_handle: cx.focus_handle(),
+                        logo: Logo::load(cx),
+                        pinned: Vec::new(),
+                        recent: Vec::new(),
+                        groups: RepoListGroups::default(),
+                        grouping_generation: 0,
+                        panel: RecentPanel::new(
+                            config::current(cx).layout.recent_repos_panel_width,
+                        ),
+                    }
+                });
+                view.update(cx, |view, cx| {
+                    observe_window_appearance(window, cx);
+                    window.focus(&view.focus_handle, cx);
+                    cx.observe_window_activation(window, |view, window, cx| {
+                        if window.is_window_active() {
+                            view.regroup(cx);
                         }
                     })
-                },
-            )
-            .ok();
-
-        if let Some(handle) = handle {
-            let _ = handle.update(cx, |view, window, cx| {
-                observe_window_appearance(window, cx);
-                window.focus(&view.focus_handle, cx);
-                cx.observe_window_activation(window, |view, window, cx| {
-                    if window.is_window_active() {
-                        view.regroup(cx);
-                    }
-                })
-                .detach();
-            });
-        }
+                    .detach();
+                });
+                view
+            },
+        )
+        .detach_and_log_err(cx);
     }
 
     pub fn open_if_last_repo_window(cx: &mut App) {

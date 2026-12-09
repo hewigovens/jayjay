@@ -18,6 +18,7 @@ fn recent_panel_toggles_and_keeps_the_pinned_column_at_welcome_width(cx: &mut Te
     install_test_globals(cx);
     cx.update(|cx| cx.set_reduce_motion(false));
     cx.update(RepoListWindow::open);
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("repo list window");
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);
@@ -173,6 +174,7 @@ fn dragging_the_recent_panel_edge_resizes_it_and_the_width_persists(cx: &mut Tes
     install_test_globals(cx);
     cx.update(|cx| config::update(cx, |cfg| cfg.record_opened_repo(recent.path())));
     cx.update(RepoListWindow::open);
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("repo list window");
     let mut visual = VisualTestContext::from_window(window, cx);
     visual.simulate_resize(size(px(1100.), px(600.)));
@@ -198,6 +200,7 @@ fn dragging_the_recent_panel_edge_resizes_it_and_the_width_persists(cx: &mut Tes
 
     visual.update(|window, _| window.remove_window());
     cx.update(RepoListWindow::open);
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("reopened list");
     let mut visual = VisualTestContext::from_window(window, cx);
     visual.simulate_resize(size(px(1100.), px(600.)));

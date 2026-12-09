@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use gpui::{
     App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, KeyDownEvent, ScrollStrategy,
-    SharedString, Size, TitlebarOptions, UniformListScrollHandle, WeakEntity, Window, WindowBounds,
-    WindowOptions, px,
+    SharedString, Size, TaskExt, TitlebarOptions, UniformListScrollHandle, WeakEntity, Window,
+    WindowBounds, WindowOptions, px,
 };
 use jayjay_core::diff::FileDiff;
 use jayjay_core::{ChangeInfo, DiffHunk, Repo};
@@ -58,54 +58,50 @@ impl FileHistoryView {
         );
         let title = jayjay_i18n::history::window_title(&path);
         let path_for_view: SharedString = path.into();
-        let handle = cx
-            .open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    titlebar: Some(TitlebarOptions {
-                        title: Some(title.into()),
-                        ..Default::default()
-                    }),
-                    ..crate::app::window_options()
-                },
-                |window, cx| {
-                    cx.new(|cx| {
-                        cx.observe_release_in(&vm, window, |_, _, window, _| {
-                            window.remove_window()
-                        })
+        cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(TitlebarOptions {
+                    title: Some(title.into()),
+                    ..Default::default()
+                }),
+                ..crate::app::window_options()
+            },
+            move |window, cx| {
+                let view = cx.new(|cx| {
+                    cx.observe_release_in(&vm, window, |_, _, window, _| window.remove_window())
                         .detach();
-                        cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
-                            .detach();
-                        cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
-                        let mut view = Self {
-                            repo,
-                            parent: parent.downgrade(),
-                            path: path_for_view,
-                            history: None,
-                            error: None,
-                            loading: true,
-                            comparison: FileHistoryComparison::default(),
-                            current_hunk: None,
-                            current_diff: None,
-                            diff_error: None,
-                            menu: None,
-                            history_scroll: UniformListScrollHandle::new(),
-                            list_layout: Self::list_pane(cx),
-                            focus_handle: cx.focus_handle(),
-                        };
-                        view.load(cx);
-                        view
-                    })
-                },
-            )
-            .ok();
-        if let Some(h) = handle {
-            let _ = h.update(cx, |view, window, cx| {
-                observe_window_appearance(window, cx);
-                let f = view.focus_handle(cx);
-                window.focus(&f, cx);
-            });
-        }
+                    cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
+                        .detach();
+                    cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
+                    let mut view = Self {
+                        repo,
+                        parent: parent.downgrade(),
+                        path: path_for_view,
+                        history: None,
+                        error: None,
+                        loading: true,
+                        comparison: FileHistoryComparison::default(),
+                        current_hunk: None,
+                        current_diff: None,
+                        diff_error: None,
+                        menu: None,
+                        history_scroll: UniformListScrollHandle::new(),
+                        list_layout: Self::list_pane(cx),
+                        focus_handle: cx.focus_handle(),
+                    };
+                    view.load(cx);
+                    view
+                });
+                view.update(cx, |view, cx| {
+                    observe_window_appearance(window, cx);
+                    let f = view.focus_handle(cx);
+                    window.focus(&f, cx);
+                });
+                view
+            },
+        )
+        .detach_and_log_err(cx);
     }
 
     pub fn comparison_endpoints(&self) -> (Option<String>, Option<String>) {

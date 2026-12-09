@@ -18,6 +18,7 @@ fn shortcut_action_opens_complete_reference_window(cx: &mut TestAppContext) {
         cx.dispatch_action(&OpenKeyboardShortcuts);
     });
 
+    cx.run_until_parked();
     let any_window = cx.windows().last().copied().expect("shortcuts window");
     assert!(any_window.downcast::<KeyboardShortcutsView>().is_some());
     let mut shortcuts_cx = VisualTestContext::from_window(any_window, cx);
@@ -85,6 +86,7 @@ fn stored(cx: &mut VisualTestContext, id: &str) -> Option<Vec<String>> {
 
 fn settings(cx: &mut TestAppContext) -> VisualTestContext {
     cx.update(|cx| SettingsView::open_section(SettingsSection::KeyboardShortcuts, cx));
+    cx.run_until_parked();
     let window = *cx.windows().last().unwrap();
     let mut view = VisualTestContext::from_window(window, cx);
     settle_visual(&mut view);
@@ -118,6 +120,7 @@ fn recorder_rebinds_refresh_and_removes_old_dispatch(cx: &mut TestAppContext) {
     keys(&mut settings, &old);
     assert_eq!(calls.get(), 2, "old chord must stop dispatching");
     settings.cx.update(KeyboardShortcutsView::open);
+    settings.cx.run_until_parked();
     let window = *settings.cx.windows().last().unwrap();
     let mut guide = VisualTestContext::from_window(window, &settings.cx);
     settle_visual(&mut guide);
