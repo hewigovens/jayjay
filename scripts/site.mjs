@@ -27,7 +27,9 @@ const expanded = new Map(pages.map(file => {
 }));
 const source = expanded.get('index.html');
 const menuLabels = { ja: '日本語', 'zh-Hans': '简体', 'zh-Hant': '繁體' };
-const plain = html => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&gt;/g, '>').replace(/&lt;/g, '<');
+const entities = { amp: '&', gt: '>', lt: '<' };
+const plain = html => html.replace(/<[^>]+>/g, '').replace(/&(amp|gt|lt);/g, (_, name) => entities[name]);
+const scriptString = text => JSON.stringify(text).replaceAll('<', '\\u003c');
 
 // Each message's comment is its English source, so editing the English invalidates the translation.
 function parse(ftl) {
@@ -80,7 +82,7 @@ function render(lang, strings) {
     .replace(/<title>(.*?)<\/title>/, (m, x) => `<title>${t(x)}</title>`)
     .replace(/(<meta name="(?:description|keywords)"\s+content=")([^"]*)/g, (m, o, x) => o + attr(x))
     .replace(/((?:og|twitter):(?:title|description|image:alt)" content=")([^"]*)/g, (m, o, x) => o + attr(x))
-    .replace(/"description": ("JayJay is a native GUI.*"),/, (m, x) => `"description": ${JSON.stringify(t(JSON.parse(x)))},`);
+    .replace(/"description": ("JayJay is a native GUI.*"),/, (m, x) => `"description": ${scriptString(t(JSON.parse(x)))},`);
 
   page = page
     .replace(/<div class="lang-menu"[\s\S]*?<\/div>/, stash)
@@ -104,7 +106,7 @@ function render(lang, strings) {
     .replace(/(\s*<div class="posts">)/, m => `\n      <p class="sec-sub">${t('Articles are in English.')}</p>${m}`)
     .replace(/@@(\d+)@@/g, (m, i) => stashed[i])
     .replace(/"mainEntity": \[[\s\S]*?\n    \]/, () => {
-      const entries = faq.map(([q, a]) => `      { "@type": "Question", "name": ${JSON.stringify(q)}, "acceptedAnswer": { "@type": "Answer", "text": ${JSON.stringify(a)} } }`);
+      const entries = faq.map(([q, a]) => `      { "@type": "Question", "name": ${scriptString(q)}, "acceptedAnswer": { "@type": "Answer", "text": ${scriptString(a)} } }`);
       return `"mainEntity": [\n${entries.join(',\n')}\n    ]`;
     })
     .replace(/\b(href|src|poster)="(?!https?:|#|\.\.\/)([^"]+)"/g, (m, name, target) => `${name}="../${target}"`)
