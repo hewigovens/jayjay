@@ -12,21 +12,21 @@ struct SettingsWorkflowPage: View {
                     get: { !settings.skipAbandonConfirmation },
                     set: { settings.skipAbandonConfirmation = !$0 }
                 )) {
-                    SettingsLabel(Localized.Settings.confirmAbandon, icon: "trash")
+                    SettingsLabel(.confirmAbandon, icon: "trash")
                 }
                 .accessibilityIdentifier(AID.Settings.confirmAbandon)
                 Toggle(isOn: Binding(
                     get: { !settings.skipWorkspaceDeleteConfirmation },
                     set: { settings.skipWorkspaceDeleteConfirmation = !$0 }
                 )) {
-                    SettingsLabel(Localized.Settings.confirmWorkspaceDelete, icon: "folder.badge.minus")
+                    SettingsLabel(.confirmWorkspaceDelete, icon: "folder.badge.minus")
                 }
                 .accessibilityIdentifier(AID.Settings.confirmWorkspaceDelete)
                 Toggle(isOn: Binding(
                     get: { settings.confirmDragRebase },
                     set: { settings.confirmDragRebase = $0 }
                 )) {
-                    SettingsLabel(Localized.Settings.confirmDragRebase, icon: "arrow.up.forward.app")
+                    SettingsLabel(.confirmDragRebase, icon: "arrow.up.forward.app")
                 }
             }
 
@@ -40,7 +40,7 @@ struct SettingsWorkflowPage: View {
                         }
                     }
                 )) {
-                    SettingsLabel(Localized.Settings.checkRemoteUpdates, icon: "dot.radiowaves.left.and.right")
+                    SettingsLabel(.checkRemoteUpdates, icon: "dot.radiowaves.left.and.right")
                 }
                 .accessibilityIdentifier(AID.Settings.checkRemoteUpdates)
             } header: {
@@ -59,7 +59,7 @@ struct SettingsWorkflowPage: View {
                         }
                     }
                 )) {
-                    SettingsLabel(Localized.Settings.notifyBackgroundEvents, icon: "bell.badge")
+                    SettingsLabel(.notifyBackgroundEvents, icon: "bell.badge")
                 }
                 if settings.notificationsEnabled, notifications.authorizationStatus == .denied {
                     HStack {

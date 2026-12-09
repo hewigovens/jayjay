@@ -99,7 +99,7 @@ struct AboutView: View {
 
     private var updateRow: some View {
         HStack(spacing: 16) {
-            Text(Localized.Settings.checkUpdates)
+            Text(SettingsItem.checkUpdates.title).settingsAnchor(.checkUpdates)
             HStack(spacing: 8) {
                 Picker(Localized.Settings.updateChannel, selection: Binding(
                     get: { settings.updateChannel },

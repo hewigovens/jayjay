@@ -30,7 +30,7 @@ struct SettingsAppearancePage: View {
                         Text(language.name).tag(Optional(language.tag))
                     }
                 } label: {
-                    SettingsLabel(Localized.Settings.language, icon: "globe")
+                    SettingsLabel(.language, icon: "globe")
                 }
             } footer: {
                 HStack {

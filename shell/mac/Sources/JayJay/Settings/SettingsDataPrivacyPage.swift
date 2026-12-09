@@ -20,7 +20,7 @@ struct SettingsDataPrivacyPage: View {
                         AppTelemetry.maybePing(enabled: $0)
                     }
                 )) {
-                    SettingsLabel(Localized.Telemetry.optIn, icon: "chart.bar")
+                    SettingsLabel(.anonymousStats, icon: "chart.bar")
                 }
             } header: {
                 Text(Localized.Settings.privacy)
@@ -30,7 +30,7 @@ struct SettingsDataPrivacyPage: View {
 
             Section {
                 Toggle(isOn: $debugMode) {
-                    SettingsLabel(Localized.Settings.debugMode, icon: "ladybug")
+                    SettingsLabel(.debugMode, icon: "ladybug")
                 }
                 .onChange(of: debugMode) { setDebugLogging(enabled: debugMode) }
             } header: {
@@ -48,7 +48,7 @@ struct SettingsDataPrivacyPage: View {
     private var reviewSection: some View {
         Section {
             HStack {
-                SettingsLabel(Localized.Settings.reviewMarksAndNotes, icon: "checkmark.circle")
+                SettingsLabel(.reviewMarksAndNotes, icon: "checkmark.circle")
                 Spacer()
                 Text(reviewSummary.text)
                     .foregroundStyle(.secondary)

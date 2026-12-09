@@ -47,7 +47,7 @@ struct ThemeSection: View {
                 Text(Localized.Settings.appearanceLight).tag(ColorScheme.light)
                 Text(Localized.Settings.appearanceDark).tag(ColorScheme.dark)
             } label: {
-                SettingsLabel(Localized.Settings.theme, icon: "paintpalette")
+                SettingsLabel(.theme, icon: "paintpalette")
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier(AID.Settings.themeSide)
@@ -62,7 +62,7 @@ struct ThemeSection: View {
                 get: { settings.effectiveTintWindowWithWallpaper },
                 set: { settings.tintWindowWithWallpaper = $0 }
             )) {
-                SettingsLabel(Localized.Settings.wallpaperTint, icon: "rectangle.fill")
+                SettingsLabel(.wallpaperTint, icon: "rectangle.fill")
                 Text(
                     settings.usesDefaultDarkColorTheme
                         ? Localized.Settings.wallpaperTintDetail
@@ -72,6 +72,7 @@ struct ThemeSection: View {
                 )
             }
             .disabled(!settings.usesDefaultDarkColorTheme)
+            .accessibilityIdentifier(AID.Settings.wallpaperTint)
         } header: {
             Text(Localized.Settings.colors)
         } footer: {

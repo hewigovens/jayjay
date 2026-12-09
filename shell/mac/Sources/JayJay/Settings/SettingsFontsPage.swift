@@ -17,7 +17,7 @@ struct SettingsFontsPage: View {
                 )
                 FontSizeStepper(value: $settings.interfaceFontSize, id: AID.Settings.interfaceFontSize)
             } header: {
-                Text(Localized.Settings.interfaceFont)
+                Text(SettingsItem.interfaceFont.title).settingsAnchor(.interfaceFont)
             } footer: {
                 Text(Localized.Settings.fontZoomHint(zoomIn: AppShortcut.zoomIn.symbol, zoomOut: AppShortcut.zoomOut.symbol, resetZoom: AppShortcut.resetZoom.symbol))
             }
@@ -30,7 +30,7 @@ struct SettingsFontsPage: View {
                 )
                 FontSizeStepper(value: $settings.codeFontSize, id: AID.Settings.codeFontSize)
                 HStack {
-                    SettingsLabel(Localized.Settings.lineSpacing, icon: "arrow.up.and.down.text.horizontal")
+                    SettingsLabel(.lineSpacing, icon: "arrow.up.and.down.text.horizontal")
                     Spacer()
                     Text(settings.codeLineSpacing, format: .number.precision(.fractionLength(1)))
                         .foregroundStyle(.secondary)
@@ -42,7 +42,7 @@ struct SettingsFontsPage: View {
                 }
                 ligaturesToggle(isOn: $settings.codeLigatures)
             } header: {
-                Text(Localized.Settings.codeFont)
+                Text(SettingsItem.codeFont.title).settingsAnchor(.codeFont)
             } footer: {
                 Text(Localized.Settings.codeFontDetail)
                     .font(.caption)
@@ -70,7 +70,7 @@ struct SettingsFontsPage: View {
         let family = settings.codeFontFamily
         let available = family.hasLigatures
         return Toggle(isOn: available ? isOn : .constant(false)) {
-            SettingsLabel(Localized.Settings.ligatures, icon: "character")
+            SettingsLabel(.ligatures, icon: "character")
         }
         .disabled(!available)
         .help(available ? "" : Localized.Settings.ligaturesUnavailable(family: family == .system ? Localized.Settings.systemFont : family.rawValue))

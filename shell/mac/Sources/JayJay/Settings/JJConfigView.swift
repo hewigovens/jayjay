@@ -9,7 +9,7 @@ struct JJConfigView: View {
     @State private var isEditingIdentity = false
 
     var body: some View {
-        Section(Localized.Settings.identity) {
+        Section {
             HStack {
                 if let identity {
                     Text(identity.label)
@@ -22,6 +22,8 @@ struct JJConfigView: View {
                 Button(identity == nil ? Localized.Common.setUpEllipsis : Localized.Common.editEllipsis) { isEditingIdentity = true }
                     .accessibilityIdentifier(AID.Settings.identitySetUp)
             }
+        } header: {
+            Text(SettingsItem.identity.title).settingsAnchor(.identity)
         }
         .task { identity = await UserIdentity.configured() }
         .identitySetup($identity, isPresented: $isEditingIdentity) {

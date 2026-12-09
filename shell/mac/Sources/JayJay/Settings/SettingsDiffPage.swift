@@ -11,31 +11,31 @@ struct SettingsDiffPage: View {
                     get: { settings.sideBySideDiff },
                     set: { settings.sideBySideDiff = $0 }
                 )) {
-                    SettingsLabel(Localized.Settings.sideBySide, icon: "rectangle.split.2x1")
+                    SettingsLabel(.sideBySide, icon: "rectangle.split.2x1")
                 }
                 Toggle(isOn: Binding(
                     get: { settings.showAllFileDiffs },
                     set: { settings.showAllFileDiffs = $0 }
                 )) {
-                    SettingsLabel(Localized.Settings.showAllFileDiffs, icon: "rectangle.grid.1x2")
+                    SettingsLabel(.showAllFileDiffs, icon: "rectangle.grid.1x2")
                 }
                 Toggle(isOn: Binding(
                     get: { settings.ignoreWhitespace },
                     set: { settings.ignoreWhitespace = $0 }
                 )) {
-                    SettingsLabel(Localized.Settings.ignoreWhitespace, icon: "space")
+                    SettingsLabel(.ignoreWhitespace, icon: "space")
                 }
                 Toggle(isOn: Binding(
                     get: { settings.treeFileList },
                     set: { settings.treeFileList = $0 }
                 )) {
-                    SettingsLabel(Localized.Settings.treeView, icon: "list.bullet.indent")
+                    SettingsLabel(.treeView, icon: "list.bullet.indent")
                 }
                 Toggle(isOn: Binding(
                     get: { settings.hideReviewedFiles },
                     set: { settings.hideReviewedFiles = $0 }
                 )) {
-                    SettingsLabel(Localized.Settings.hideReviewed, icon: "eye.slash")
+                    SettingsLabel(.hideReviewed, icon: "eye.slash")
                 }
                 .accessibilityLabel(Localized.Settings.hideReviewed)
                 .accessibilityIdentifier(AID.Settings.hideReviewedFiles)
@@ -43,7 +43,7 @@ struct SettingsDiffPage: View {
                     get: { settings.autoExpandDescription },
                     set: { settings.autoExpandDescription = $0 }
                 )) {
-                    SettingsLabel(Localized.Settings.autoExpand, icon: "arrow.up.and.line.horizontal.and.arrow.down")
+                    SettingsLabel(.autoExpand, icon: "arrow.up.and.line.horizontal.and.arrow.down")
                 }
             }
 
@@ -52,13 +52,13 @@ struct SettingsDiffPage: View {
                     get: { settings.hideGitLfsDiffs },
                     set: { settings.hideGitLfsDiffs = $0 }
                 )) {
-                    SettingsLabel(Localized.Settings.hideLfs, icon: "externaldrive")
+                    SettingsLabel(.hideLfs, icon: "externaldrive")
                 }
                 Toggle(isOn: Binding(
                     get: { settings.showGitSubmoduleChanges },
                     set: { settings.showGitSubmoduleChanges = $0 }
                 )) {
-                    SettingsLabel(Localized.Settings.showSubmoduleChanges, icon: "square.stack.3d.up")
+                    SettingsLabel(.showSubmoduleChanges, icon: "square.stack.3d.up")
                 }
             }
         }

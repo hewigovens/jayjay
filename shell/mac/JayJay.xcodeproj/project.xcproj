@@ -75,6 +75,7 @@
         }, {
           "target": "JayJayUITests",
           "inclusions": [
+            "Shared/AccessibilityIdentifiers+Settings.swift",
             "Shared/AccessibilityIdentifiers.swift",
           ],
         },

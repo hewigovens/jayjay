@@ -7,6 +7,7 @@ settings-page-integrations = 整合
 settings-page-jujutsu = Jujutsu
 settings-page-data-privacy = 資料與隱私權
 settings-page-about = 關於
+settings-search = 搜尋
 
 settings-appearance-system = 系統
 settings-appearance-light = 淺色

@@ -16,7 +16,7 @@ struct SettingsToolSections: View {
                         Text(editor.title).tag(editor)
                     }
                 } label: {
-                    SettingsLabel(Localized.Settings.editor, icon: "curlybraces")
+                    SettingsLabel(.editor, icon: "curlybraces")
                 }
                 if settings.externalEditor == .custom {
                     TextField(Localized.Settings.command, text: Binding(
@@ -32,7 +32,7 @@ struct SettingsToolSections: View {
                         Text(term.title).tag(term)
                     }
                 } label: {
-                    SettingsLabel(Localized.Settings.terminal, icon: "terminal")
+                    SettingsLabel(.terminal, icon: "terminal")
                 }
                 if settings.terminal == .custom {
                     TextField(Localized.Settings.appName, text: Binding(
@@ -57,7 +57,7 @@ struct SettingsToolSections: View {
                 .scrollContentBackground(.hidden)
                 .frame(height: CGFloat(settings.aiProviderOrder.count) * Self.providerRowHeight)
             } header: {
-                Text(Localized.Settings.aiProviders)
+                Text(SettingsItem.aiProviders.title).settingsAnchor(.aiProviders)
             } footer: {
                 Text(Localized.Settings.aiProvidersDetail)
             }

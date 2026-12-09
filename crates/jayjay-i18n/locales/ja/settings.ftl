@@ -7,6 +7,7 @@ settings-page-integrations = 連携
 settings-page-jujutsu = Jujutsu
 settings-page-data-privacy = データとプライバシー
 settings-page-about = 情報
+settings-search = 検索
 
 settings-appearance-system = システム
 settings-appearance-light = ライト

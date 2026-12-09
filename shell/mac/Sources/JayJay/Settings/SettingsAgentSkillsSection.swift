@@ -13,7 +13,7 @@ struct SettingsAgentSkillsSection: View {
                 set: { setInstalled($0) }
             )) {
                 VStack(alignment: .leading, spacing: 4) {
-                    SettingsLabel(Localized.Settings.agentSkill, icon: "sparkles")
+                    SettingsLabel(.agentSkill, icon: "sparkles")
                     Text(Localized.Settings.agentSkillDetail)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)

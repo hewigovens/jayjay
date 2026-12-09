@@ -50,7 +50,7 @@ struct SettingsCLISections: View {
                         .foregroundStyle(.red)
                 }
                 HStack {
-                    SettingsLabel(Localized.Settings.jjToolConfig, icon: "doc.on.doc")
+                    SettingsLabel(.jjToolConfig, icon: "doc.on.doc")
                     Spacer()
                     Text(Localized.Settings.jjToolConfigDetail)
                         .font(.system(size: 11))
@@ -65,7 +65,7 @@ struct SettingsCLISections: View {
                 detectedCliRow("jj", icon: "arrow.triangle.branch", status: diagnostics.value?["jj"])
             }
 
-            Section(Localized.Settings.forges) {
+            Section {
                 ForEach(tokenHosts(), id: \.self) { host in
                     forgeLoginRow(host)
                 }
@@ -74,6 +74,8 @@ struct SettingsCLISections: View {
                         .font(.system(size: 11))
                         .foregroundStyle(.red)
                 }
+            } header: {
+                Text(SettingsItem.forges.title).settingsAnchor(.forges)
             }
         }
         .task {
