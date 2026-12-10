@@ -244,7 +244,9 @@ impl Render for SettingsView {
             )
             .on_action(
                 cx.listener(|this, _: &crate::app::actions::Dismiss, window, cx| {
-                    if this.review_prompt.take().is_some() {
+                    if this.open_dropdown.is_some() {
+                        this.close_dropdown(cx);
+                    } else if this.review_prompt.take().is_some() {
                         cx.notify();
                     } else if !(this.section == SettingsSection::Flock
                         && this

@@ -807,6 +807,25 @@ fn sidebar_search_opens_the_page_and_scrolls_to_the_setting(cx: &mut TestAppCont
     assert!(cx.windows().is_empty(), "the second Escape closes Settings");
 }
 
+#[gpui::test]
+fn escape_closes_an_open_dropdown_before_the_window(cx: &mut TestAppContext) {
+    install_test_globals(cx);
+    cx.update(|cx| SettingsView::open_section(SettingsSection::Integrations, cx));
+    let window = opened_window(cx);
+    let mut settings_cx = VisualTestContext::from_window(window, cx);
+    click_setting(&mut settings_cx, "dd-btn-editor");
+    assert!(settings_cx.debug_bounds("dropdown-panel").is_some());
+
+    settings_cx.simulate_keystrokes("escape");
+    settle_visual(&mut settings_cx);
+    assert!(settings_cx.debug_bounds("dropdown-panel").is_none());
+    assert!(settings_cx.debug_bounds("dd-btn-editor").is_some());
+
+    settings_cx.simulate_keystrokes("escape");
+    settle_visual(&mut settings_cx);
+    assert!(cx.windows().is_empty(), "the second Escape closes Settings");
+}
+
 fn select_dropdown_option(
     cx: &mut VisualTestContext,
     button_selector: &'static str,
