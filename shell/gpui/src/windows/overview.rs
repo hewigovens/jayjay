@@ -2,17 +2,17 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use gpui::{
-    App, AppContext, Bounds, ClickEvent, Context, Entity, FocusHandle, Focusable,
-    InteractiveElement, IntoElement, ParentElement, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement, Styled, TaskExt, TitlebarOptions, WeakEntity, Window, WindowBounds,
-    WindowOptions, div, px, rgb, size,
+    App, AppContext, ClickEvent, Context, Entity, FocusHandle, Focusable, InteractiveElement,
+    IntoElement, ParentElement, Render, ScrollHandle, SharedString, StatefulInteractiveElement,
+    Styled, WeakEntity, Window, div, px, rgb, size,
 };
 use jayjay_core::overview::OverviewSnapshot;
 use jayjay_core::{JayResult, Repo};
 
 use crate::app::actions::{CloseWindow, Dismiss, OpenFind, OpenOverviewFilter};
 use crate::app::config::AppConfigStore;
-use crate::app::theme::{Theme, observe_window_appearance, theme_for_window};
+use crate::app::theme::theme_for_window;
+use crate::app::{centered_window_options, open_window};
 use crate::repo::view_model::RepoViewModel;
 use crate::repo::window::RepoWindow;
 use crate::ui::loading::loading_status;
@@ -83,64 +83,55 @@ impl OverviewView {
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default();
-        let bounds = Bounds::centered(None, size(px(1280.), px(800.)), cx);
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(jayjay_i18n::overview::window_title(&name).into()),
-                    ..Default::default()
-                }),
-                ..crate::app::window_options()
-            },
+        open_window(
+            centered_window_options(
+                jayjay_i18n::overview::window_title(&name),
+                size(px(1280.), px(800.)),
+                cx,
+            ),
             move |window, cx| {
-                let view = cx.new(|cx| {
-                    cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
-                        .detach();
-                    cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
-                    cx.observe(&vm, |view: &mut Self, vm, cx| {
-                        let identity = graph_identity(vm.read(cx));
-                        if identity != view.load.graph_seen {
-                            view.load.graph_seen = identity;
-                            view.load(cx);
-                        }
-                    })
+                cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
                     .detach();
-                    cx.observe_release_in(&vm, window, |_, _, window, _| {
-                        window.remove_window();
-                    })
-                    .detach();
-                    Self {
-                        parent: parent.downgrade(),
-                        load: LoadState {
-                            repo: None,
-                            generation: 0,
-                            graph_seen: graph_identity(vm.read(cx)),
-                            error: None,
-                        },
-                        vm: vm.downgrade(),
-                        repo_path,
-                        snapshot: None,
-                        lane_ids: Vec::new(),
-                        selection: Selection::default(),
-                        filter: LaneFilter::new(cx),
-                        menu: None,
-                        confirmation: None,
-                        action_error: None,
-                        scroll: ScrollHandle::new(),
-                        reveal_selection: false,
-                        focus_handle: cx.focus_handle(),
+                cx.observe(&vm, |view: &mut Self, vm, cx| {
+                    let identity = graph_identity(vm.read(cx));
+                    if identity != view.load.graph_seen {
+                        view.load.graph_seen = identity;
+                        view.load(cx);
                     }
-                });
-                view.update(cx, |view, cx| {
-                    observe_window_appearance(window, cx);
-                    window.focus(&view.focus_handle, cx);
-                    view.load(cx);
-                });
-                view
+                })
+                .detach();
+                cx.observe_release_in(&vm, window, |_, _, window, _| {
+                    window.remove_window();
+                })
+                .detach();
+                Self {
+                    parent: parent.downgrade(),
+                    load: LoadState {
+                        repo: None,
+                        generation: 0,
+                        graph_seen: graph_identity(vm.read(cx)),
+                        error: None,
+                    },
+                    vm: vm.downgrade(),
+                    repo_path,
+                    snapshot: None,
+                    lane_ids: Vec::new(),
+                    selection: Selection::default(),
+                    filter: LaneFilter::new(cx),
+                    menu: None,
+                    confirmation: None,
+                    action_error: None,
+                    scroll: ScrollHandle::new(),
+                    reveal_selection: false,
+                    focus_handle: cx.focus_handle(),
+                }
             },
-        )
-        .detach_and_log_err(cx);
+            |view, window, cx| {
+                window.focus(&view.focus_handle, cx);
+                view.load(cx);
+            },
+            cx,
+        );
     }
 
     fn load(&mut self, cx: &mut Context<Self>) {

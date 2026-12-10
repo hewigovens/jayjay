@@ -1,9 +1,9 @@
-use crate::app::theme::{Theme, ui_size};
+use crate::app::theme::ui_size;
+use crate::app::{centered_window_options, open_window};
 use crate::ui::primitives::button;
 use gpui::{
-    App, AppContext, Bounds, Context, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, Styled, TaskExt, TitlebarOptions, Window, WindowBounds,
-    WindowOptions, div, px, rgb, size,
+    App, AppContext, Context, IntoElement, ParentElement, Render, StatefulInteractiveElement,
+    Styled, Window, div, px, rgb, size,
 };
 use jayjay_core::{
     Repo,
@@ -19,32 +19,17 @@ pub struct SSHConnectionView {
 }
 impl SSHConnectionView {
     pub fn open(repo: Arc<Repo>, location: RemoteLocation, cx: &mut App) {
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
-                    None,
-                    size(px(480.), px(250.)),
-                    cx,
-                ))),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(jayjay_i18n::ssh::connection().into()),
-                    ..Default::default()
-                }),
-                ..crate::app::window_options()
+        open_window(
+            centered_window_options(jayjay_i18n::ssh::connection(), size(px(480.), px(250.)), cx),
+            |_, _| Self {
+                repo,
+                location,
+                busy: false,
+                error: None,
             },
-            |_, cx| {
-                cx.new(|cx| {
-                    cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
-                    Self {
-                        repo,
-                        location,
-                        busy: false,
-                        error: None,
-                    }
-                })
-            },
-        )
-        .detach_and_log_err(cx);
+            |_, _, _| {},
+            cx,
+        );
     }
     fn toggle(&mut self, cx: &mut Context<Self>) {
         if self.busy {

@@ -1,15 +1,16 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    App, AppContext, Bounds, Context, Entity, Focusable, InteractiveElement, IntoElement,
-    KeyDownEvent, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, TaskExt,
-    TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, rgb, size,
+    App, AppContext, Context, Entity, Focusable, InteractiveElement, IntoElement, KeyDownEvent,
+    ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, Window, div, px, rgb,
+    size,
 };
 use jayjay_core::UserIdentity;
 use jayjay_i18n::{common, settings};
 
 use crate::app::actions::{CloseWindow, Dismiss};
 use crate::app::fonts::CodeText as _;
-use crate::app::theme::{Theme, observe_window_appearance, ui_size};
+use crate::app::theme::ui_size;
+use crate::app::{centered_window_options, find_window, open_window};
 use crate::repo::RepoWindow;
 use crate::ui::primitives::button;
 use crate::ui::text_area::{Newline, TextArea};
@@ -39,41 +40,24 @@ impl IdentityDialog {
                 cx.notify();
             });
         });
-        if let Some(open) = cx
-            .windows()
-            .into_iter()
-            .find_map(|handle| handle.downcast::<Self>())
-        {
+        if let Some(open) = find_window::<Self>(cx) {
             let _ = open.update(cx, |dialog, window, _| {
                 dialog.on_saved.push(on_saved);
                 window.activate_window();
             });
             return;
         }
-        let bounds = Bounds::centered(None, size(px(440.), px(250.)), cx);
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(settings::identity_title().into()),
-                    ..Default::default()
-                }),
-                ..crate::app::window_options()
+        open_window(
+            centered_window_options(settings::identity_title(), size(px(440.), px(250.)), cx),
+            move |_, cx| Self::new(on_saved, cx),
+            |dialog, window, cx| {
+                window.focus(&dialog.name.read(cx).focus_handle(cx), cx);
             },
-            move |window, cx| {
-                let view = cx.new(|cx| Self::new(on_saved, cx));
-                view.update(cx, |dialog, cx| {
-                    observe_window_appearance(window, cx);
-                    window.focus(&dialog.name.read(cx).focus_handle(cx), cx);
-                });
-                view
-            },
-        )
-        .detach_and_log_err(cx);
+            cx,
+        );
     }
 
     fn new(on_saved: OnSaved, cx: &mut Context<Self>) -> Self {
-        cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
         let field = |placeholder: String, cx: &mut Context<Self>| {
             let input = cx.new(|cx| {
                 let mut input = TextArea::new("", placeholder, false, 28., cx);

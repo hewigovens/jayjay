@@ -1,12 +1,12 @@
 use crate::app::actions::{CloseWindow, Dismiss};
-use crate::app::theme::{Theme, observe_window_appearance, ui_size};
+use crate::app::theme::{Theme, ui_size};
+use crate::app::{centered_window_options, open_window};
 use crate::ui::primitives::button;
 use crate::ui::text_area::{Newline, TextArea};
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    App, AppContext, Bounds, Context, Entity, Focusable, InteractiveElement, IntoElement,
-    ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, TaskExt,
-    TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, rgb, size,
+    App, AppContext, Context, Entity, Focusable, InteractiveElement, IntoElement, ParentElement,
+    Render, SharedString, StatefulInteractiveElement, Styled, Window, div, px, rgb, size,
 };
 use jayjay_core::{
     JayError, Repo,
@@ -26,58 +26,46 @@ pub struct OpenRemoteRepositoryView {
 
 impl OpenRemoteRepositoryView {
     pub fn open(cx: &mut App) {
-        let bounds = Bounds::centered(None, size(px(580.), px(460.)), cx);
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(jayjay_i18n::ssh::open_remote_repository().into()),
-                    ..Default::default()
+        open_window(
+            centered_window_options(
+                jayjay_i18n::ssh::open_remote_repository(),
+                size(px(580.), px(460.)),
+                cx,
+            ),
+            move |_, cx| Self {
+                machine: cx.new(|cx| {
+                    TextArea::new("", jayjay_i18n::ssh::host_placeholder(), false, 32., cx)
                 }),
-                ..crate::app::window_options()
+                folder: cx.new(|cx| TextArea::new("", "~/workspace/project", false, 32., cx)),
+                machines: vec![],
+                connected_machine: None,
+                directory: None,
+                busy: false,
+                error: None,
             },
-            move |window, cx| {
-                let view = cx.new(|cx| {
-                    cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
-                    Self {
-                        machine: cx.new(|cx| {
-                            TextArea::new("", jayjay_i18n::ssh::host_placeholder(), false, 32., cx)
-                        }),
-                        folder: cx
-                            .new(|cx| TextArea::new("", "~/workspace/project", false, 32., cx)),
-                        machines: vec![],
-                        connected_machine: None,
-                        directory: None,
-                        busy: false,
-                        error: None,
-                    }
-                });
-                view.update(cx, |view, cx| {
-                    observe_window_appearance(window, cx);
-                    window.focus(&view.machine.read(cx).focus_handle(cx), cx);
-                    if !crate::app::fs_watcher::is_watcher_suppressed(cx) {
-                        cx.spawn(async move |this, cx| {
-                            let (machines, last) = cx
-                                .background_spawn(async { (ssh::machines(), ssh::last_machine()) })
-                                .await;
-                            let _ = this.update(cx, |view, cx| {
-                                view.machines = machines;
-                                if let Some(last) = last
-                                    && view.host(cx).is_empty()
-                                {
-                                    view.machine
-                                        .update(cx, |field, cx| field.set_text(&last, cx));
-                                }
-                                cx.notify();
-                            });
-                        })
-                        .detach();
-                    }
-                });
-                view
+            |view, window, cx| {
+                window.focus(&view.machine.read(cx).focus_handle(cx), cx);
+                if !crate::app::fs_watcher::is_watcher_suppressed(cx) {
+                    cx.spawn(async move |this, cx| {
+                        let (machines, last) = cx
+                            .background_spawn(async { (ssh::machines(), ssh::last_machine()) })
+                            .await;
+                        let _ = this.update(cx, |view, cx| {
+                            view.machines = machines;
+                            if let Some(last) = last
+                                && view.host(cx).is_empty()
+                            {
+                                view.machine
+                                    .update(cx, |field, cx| field.set_text(&last, cx));
+                            }
+                            cx.notify();
+                        });
+                    })
+                    .detach();
+                }
             },
-        )
-        .detach_and_log_err(cx);
+            cx,
+        );
     }
 
     fn host(&self, cx: &App) -> String {

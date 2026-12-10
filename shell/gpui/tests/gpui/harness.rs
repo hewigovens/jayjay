@@ -4,9 +4,9 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use gpui::{
-    Entity, Focusable, Global, InputEvent, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
-    Pixels, Point, ScrollDelta, ScrollEvent, TestAppContext, TouchPhase, VisualTestContext, point,
-    px,
+    AnyWindowHandle, Entity, Focusable, Global, InputEvent, Modifiers, MouseButton, MouseDownEvent,
+    MouseUpEvent, Pixels, Point, ScrollDelta, ScrollEvent, TestAppContext, TouchPhase,
+    VisualTestContext, point, px,
 };
 use jayjay_core::ChangeInfo;
 use jayjay_gpui::app::actions::ZoomIn;
@@ -16,6 +16,12 @@ use jayjay_gpui::app::theme::Theme;
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::repo::view_model::RepoViewModel;
 use jj_test::{LinearFixture, run_git, run_jj_in};
+
+/// Windows open asynchronously, so the newest one exists only after the app has parked.
+pub(crate) fn opened_window(cx: &mut TestAppContext) -> AnyWindowHandle {
+    cx.run_until_parked();
+    cx.windows().last().copied().expect("an opened window")
+}
 
 pub(crate) fn settle(cx: &mut TestAppContext) {
     for _ in 0..8 {

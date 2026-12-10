@@ -2,13 +2,13 @@ use std::path::PathBuf;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    App, AppContext, Bounds, Context, Entity, Focusable, InteractiveElement, IntoElement,
-    ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, TaskExt,
-    TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, rgb, size,
+    App, AppContext, Context, Entity, Focusable, InteractiveElement, IntoElement, ParentElement,
+    Render, SharedString, StatefulInteractiveElement, Styled, Window, div, px, rgb, size,
 };
 
 use crate::app::actions::{CloseWindow, Dismiss};
-use crate::app::theme::{Theme, observe_window_appearance, ui_size};
+use crate::app::theme::ui_size;
+use crate::app::{centered_window_options, open_window};
 use crate::ui::primitives::button;
 use crate::ui::text_area::{Newline, TextArea};
 
@@ -19,33 +19,21 @@ pub struct OpenRepositoryPathView {
 
 impl OpenRepositoryPathView {
     pub fn open(cx: &mut App) {
-        let bounds = Bounds::centered(None, size(px(520.), px(220.)), cx);
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(jayjay_i18n::onboarding::open_repository_by_path().into()),
-                    ..Default::default()
-                }),
-                ..crate::app::window_options()
+        open_window(
+            centered_window_options(
+                jayjay_i18n::onboarding::open_repository_by_path(),
+                size(px(520.), px(220.)),
+                cx,
+            ),
+            move |_, cx| Self {
+                input: cx.new(|cx| TextArea::new("", "~/workspace/my-repo", false, 32., cx)),
+                error: None,
             },
-            move |window, cx| {
-                let view = cx.new(|cx| {
-                    cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
-                    Self {
-                        input: cx
-                            .new(|cx| TextArea::new("", "~/workspace/my-repo", false, 32., cx)),
-                        error: None,
-                    }
-                });
-                view.update(cx, |view, cx| {
-                    observe_window_appearance(window, cx);
-                    window.focus(&view.input.read(cx).focus_handle(cx), cx);
-                });
-                view
+            |view, window, cx| {
+                window.focus(&view.input.read(cx).focus_handle(cx), cx);
             },
-        )
-        .detach_and_log_err(cx);
+            cx,
+        );
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {

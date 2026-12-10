@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::harness::{drag_handle, install_test_globals, pane_width, settle_visual};
+use crate::harness::{drag_handle, install_test_globals, opened_window, pane_width, settle_visual};
 use gpui::{Modifiers, TestAppContext, VisualTestContext, px, size};
 use jayjay_core::repositories::normalize_repository_path;
 use jayjay_gpui::app::config;
@@ -18,8 +18,7 @@ fn recent_panel_toggles_and_keeps_the_pinned_column_at_welcome_width(cx: &mut Te
     install_test_globals(cx);
     cx.update(|cx| cx.set_reduce_motion(false));
     cx.update(RepoListWindow::open);
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("repo list window");
+    let window = opened_window(cx);
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);
     assert!(
@@ -174,8 +173,7 @@ fn dragging_the_recent_panel_edge_resizes_it_and_the_width_persists(cx: &mut Tes
     install_test_globals(cx);
     cx.update(|cx| config::update(cx, |cfg| cfg.record_opened_repo(recent.path())));
     cx.update(RepoListWindow::open);
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("repo list window");
+    let window = opened_window(cx);
     let mut visual = VisualTestContext::from_window(window, cx);
     visual.simulate_resize(size(px(1100.), px(600.)));
     settle_slide(&mut visual);
@@ -200,8 +198,7 @@ fn dragging_the_recent_panel_edge_resizes_it_and_the_width_persists(cx: &mut Tes
 
     visual.update(|window, _| window.remove_window());
     cx.update(RepoListWindow::open);
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("reopened list");
+    let window = opened_window(cx);
     let mut visual = VisualTestContext::from_window(window, cx);
     visual.simulate_resize(size(px(1100.), px(600.)));
     settle_slide(&mut visual);

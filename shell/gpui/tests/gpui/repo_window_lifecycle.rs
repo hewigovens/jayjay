@@ -1,4 +1,6 @@
-use crate::harness::{focus_view, install_test_globals, keys, settle, settle_visual};
+use crate::harness::{
+    focus_view, install_test_globals, keys, opened_window, settle, settle_visual,
+};
 use gpui::{
     AnyWindowHandle, Focusable, KeyBinding, Modifiers, TestAppContext, VisualTestContext, px, size,
 };
@@ -156,8 +158,7 @@ fn removing_a_recent_repo_does_not_open_it(cx: &mut TestAppContext) {
         });
         RepoListWindow::open(cx);
     });
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("repo list window");
+    let window = opened_window(cx);
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);
     let remove = visual
@@ -189,8 +190,7 @@ fn opening_a_recent_repo_replaces_the_repo_list(cx: &mut TestAppContext) {
         });
         RepoListWindow::open(cx);
     });
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("repo list window");
+    let window = opened_window(cx);
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);
     let row = visual
