@@ -21,6 +21,9 @@
   max-height: none;
   overflow-x: auto;
 }
+:where(.jayjay-review).jj-compact .jj-file-section .jj-diff-placeholder {
+  padding-left: 38px;
+}
 :where(.jayjay-review).jj-compact .jj-file-section .jj-file-title {
   flex: 1 1 auto;
 }

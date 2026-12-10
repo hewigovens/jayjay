@@ -137,6 +137,8 @@ export interface FileSummary {
   removed: number;
   /** What the text diff leaves out, such as a binary file or a mode change. */
   notice?: string | null;
+  /** A rename or copy whose contents match its source; its `notice` says which. */
+  sameContent?: boolean;
   review: ReviewState;
   noteCount: number;
 }

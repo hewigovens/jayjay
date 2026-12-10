@@ -17,6 +17,10 @@ pub(super) fn diff(
         jj_diff::compute_file_diff
     };
     let mut diff = compute(path, before, after, ignore_whitespace);
+    // jj-diff keeps the head and tail of an unchanged file as context; the page shows its empty state instead.
+    if !show_all && !diff.lines.iter().any(jj_diff::DiffLine::is_changed) {
+        diff.lines.clear();
+    }
     diff.detect_moves(before, after);
     let display = jj_diff::build_diff_display_lines(&diff.lines);
     let groups = jj_diff::change_groups(&display);
@@ -139,6 +143,14 @@ mod tests {
         assert_eq!(view["removed"], 1);
         assert_eq!(rows[1]["cells"][0]["oldLine"], "");
         assert_eq!(rows[1]["cells"][1]["noEofNewline"], true);
+    }
+
+    #[test]
+    fn an_unchanged_file_has_rows_only_when_every_line_is_asked_for() {
+        let text = (1..=20).map(|n| format!("line {n}\n")).collect::<String>();
+        let rows = |show_all| diff("a.txt", &text, &text, false, show_all, false)["rows"].clone();
+        assert_eq!(rows(false).as_array().unwrap().len(), 0);
+        assert_eq!(rows(true).as_array().unwrap().len(), 20);
     }
 
     #[test]

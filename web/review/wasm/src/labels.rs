@@ -50,6 +50,7 @@ fn diff_labels() -> Vec<(&'static str, String)> {
         ("empty", jayjay_i18n::web::empty()),
         ("emptyFile", jayjay_i18n::web::empty_file()),
         ("noTextChanges", jayjay_i18n::web::no_text_changes()),
+        ("noContentChanges", jayjay_i18n::diff::no_content_changes()),
         ("showRest", jayjay_i18n::web::show_rest()),
         ("whitespaceOnly", jayjay_i18n::web::whitespace_only()),
         ("lines", jayjay_i18n::web::lines()),

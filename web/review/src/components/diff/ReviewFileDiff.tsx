@@ -10,6 +10,7 @@ import {
 } from "../../model/review";
 import { DiffPane, lineLabel } from "./DiffPane";
 import { ImageDiff } from "./ImageDiff";
+import { SameContentMessage } from "./SameContentMessage";
 import { anchorKey } from "../notes/notePlacement";
 import { NoteComposer, type NoteTarget } from "../notes/NoteComposer";
 import { NoteBubble } from "../notes/NoteBubble";
@@ -137,6 +138,14 @@ export function ReviewFileDiff({
       >
         {diff}
       </ImageDiff>
+    );
+  if (!banner && summary.sameContent && data.diff?.rows.length === 0)
+    return (
+      <SameContentMessage
+        copied={summary.kind === "copied"}
+        title={labels.noContentChanges}
+        description={summary.notice}
+      />
     );
   return (
     <>

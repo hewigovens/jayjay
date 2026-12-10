@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { manifest } from "./pullFixture";
+import { greetSource, manifest } from "./pullFixture";
 
 test("a review opens before its first file arrives", async ({ page }) => {
   const files = [
@@ -15,7 +15,7 @@ test("a review opens before its first file arrives", async ({ page }) => {
       lockfile.push(route.request().url());
       return;
     }
-    return route.fulfill({ body: "fn hola() {}\n" });
+    return route.fulfill({ body: greetSource(route.request().url()) });
   });
   await page.goto("/octo/demo/pull/7");
   await expect(page.getByRole("heading", { name: `${manifest.title} #7` })).toBeVisible();

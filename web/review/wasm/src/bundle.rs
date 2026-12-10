@@ -105,12 +105,31 @@ impl ReviewFile {
             }
             return Some(jayjay_i18n::web::binary_file());
         }
-        match (&self.old_mode, &self.new_mode) {
-            (Some(old), Some(new)) if old != new => {
-                Some(jayjay_i18n::web::mode_changed(old.as_str(), new.as_str()))
-            }
-            _ => None,
+        if let Some((old, new)) = self.mode_change() {
+            return Some(jayjay_i18n::web::mode_changed(old, new));
         }
+        self.is_content_free_rename_or_copy()
+            .then(|| match self.kind() {
+                FileKind::Copied => jayjay_i18n::diff::this_file_was_copied_its_contents(),
+                _ => jayjay_i18n::diff::this_file_was_renamed_its_contents(),
+            })
+    }
+
+    fn mode_change(&self) -> Option<(&str, &str)> {
+        let (old, new) = (self.old_mode.as_deref()?, self.new_mode.as_deref()?);
+        (old != new).then_some((old, new))
+    }
+
+    // Undecodable or missing sides load as empty text, so equal text alone does not prove the contents match.
+    pub fn is_content_free_rename_or_copy(&self) -> bool {
+        !self.binary
+            && matches!(self.kind(), FileKind::Renamed | FileKind::Copied)
+            && self.mode_change().is_none()
+            && self.added.unwrap_or(0) == 0
+            && self.removed.unwrap_or(0) == 0
+            && self
+                .content()
+                .is_some_and(|(before, after)| before == after)
     }
 
     pub fn load(&mut self, before: &str, after: &str) -> Result<(), String> {

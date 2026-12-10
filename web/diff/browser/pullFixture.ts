@@ -25,12 +25,13 @@ export const manifest: PullManifest = {
   ],
 };
 
+export const greetSource = (url: string) =>
+  url.includes(manifest.baseSha) ? "fn hello() {}\n" : "fn hola() {}\n";
+
 export async function openPull(page: Page) {
   await page.route("**/api/octo/demo/pull/7", (route) => route.fulfill({ json: manifest }));
   await page.route("https://raw.githubusercontent.com/**", (route) =>
-    route.fulfill({
-      body: route.request().url().includes(sha("a")) ? "fn hello() {}\n" : "fn hola() {}\n",
-    }),
+    route.fulfill({ body: greetSource(route.request().url()) }),
   );
   await page.goto("/octo/demo/pull/7");
   await expect(page.getByRole("heading", { name: `${manifest.title} #7` })).toBeVisible();

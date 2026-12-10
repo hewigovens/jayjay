@@ -182,7 +182,11 @@ fn notices_name_what_the_text_diff_leaves_out() {
             "files": [
                 {"path": "logo.bin", "reviewIdentity": "1", "binary": true},
                 {"path": "run.sh", "reviewIdentity": "2", "oldMode": "100644", "newMode": "100755"},
-                {"path": "a.txt", "reviewIdentity": "3"}
+                {"path": "a.txt", "reviewIdentity": "3"},
+                {"path": "new.txt", "oldPath": "old.txt", "reviewIdentity": "4", "before": "same\n", "after": "same\n"},
+                {"path": "edited.txt", "oldPath": "was.txt", "reviewIdentity": "5", "before": "old\n", "after": "new\n"},
+                {"path": "latin1.c", "oldPath": "old.c", "reviewIdentity": "6", "before": "", "after": "", "added": 5, "removed": 3},
+                {"path": "bin/run", "oldPath": "run.sh", "reviewIdentity": "7", "before": "same\n", "after": "same\n", "oldMode": "100644", "newMode": "100755"}
             ]
         })
         .to_string(),
@@ -195,6 +199,20 @@ fn notices_name_what_the_text_diff_leaves_out() {
         "File mode changed from 100644 to 100755."
     );
     assert_eq!(files[2]["notice"], Value::Null);
+    assert_eq!(
+        files[3]["notice"],
+        "This file was renamed; its contents are identical."
+    );
+    assert_eq!(files[3]["sameContent"], true);
+    assert_eq!(files[4]["notice"], Value::Null);
+    assert_eq!(files[4]["sameContent"], false);
+    assert_eq!(files[5]["notice"], Value::Null);
+    assert_eq!(files[5]["sameContent"], false);
+    assert_eq!(
+        files[6]["notice"],
+        "File mode changed from 100644 to 100755."
+    );
+    assert_eq!(files[6]["sameContent"], false);
 }
 
 #[test]

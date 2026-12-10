@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { manifest, sha } from "./pullFixture";
+import { greetSource, manifest, sha } from "./pullFixture";
 
 test("a GitHub page the site can't open says so and lists the forms it can", async ({ page }) => {
   await page.goto("/octo/demo/commits/main");
@@ -33,7 +33,7 @@ test("a commit URL opens that commit's diff", async ({ page }) => {
     }),
   );
   await page.route("https://raw.githubusercontent.com/**", (route) =>
-    route.fulfill({ body: "fn hola() {}\n" }),
+    route.fulfill({ body: greetSource(route.request().url()) }),
   );
   await page.goto("/octo/demo/commit/abc1234");
   await expect(page.getByRole("heading", { name: "Translate the greeting" })).toBeVisible();

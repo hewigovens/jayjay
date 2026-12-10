@@ -14,6 +14,15 @@ test("files without a text diff say why", async ({ page }) => {
       newMode: "100755",
     },
     { path: "pkg/__init__.py", kind: "added", added: 0, removed: 0, sha: "e69de29" },
+    {
+      path: "lib/new.kt",
+      oldPath: "lib/old.kt",
+      kind: "renamed",
+      added: 0,
+      removed: 0,
+      sha: "r1",
+      oldSha: "r1",
+    },
   ];
   await page.route("**/api/octo/demo/pull/7", (route) =>
     route.fulfill({ json: { ...manifest, files } }),
@@ -21,16 +30,17 @@ test("files without a text diff say why", async ({ page }) => {
   await page.route("https://raw.githubusercontent.com/**", (route) => {
     const url = route.request().url();
     if (url.endsWith("/data.bin")) return route.fulfill({ body: Buffer.from([0, 1, 2, 0]) });
+    if (url.endsWith(".kt")) return route.fulfill({ body: "package demo\n" });
     return route.fulfill({ body: url.endsWith("/run.sh") ? "echo hi\n" : "" });
   });
   await page.goto("/octo/demo/pull/7");
   const pane = (path: string) => page.locator(`.jj-diff-scroll[data-path="${path}"]`);
   await expect(pane("data.bin")).toHaveText("Binary file not shown.");
-  await expect(pane("run.sh").locator(".jj-notice")).toHaveText(
-    "File mode changed from 100644 to 100755.",
-  );
+  await expect(pane("run.sh")).toHaveText("File mode changed from 100644 to 100755.");
   await pane("pkg/__init__.py").scrollIntoViewIfNeeded();
   await expect(pane("pkg/__init__.py")).toHaveText("This file is empty.");
+  await pane("lib/new.kt").scrollIntoViewIfNeeded();
+  await expect(pane("lib/new.kt")).toContainText("No content changes");
 });
 
 test("a folder's checkbox reviews every file under it", async ({ page }) => {
