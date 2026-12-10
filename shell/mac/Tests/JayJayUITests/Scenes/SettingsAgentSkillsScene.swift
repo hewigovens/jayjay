@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 final class SettingsAgentSkillsScene: SceneBase {
@@ -24,6 +25,26 @@ final class SettingsAgentSkillsScene: SceneBase {
         XCTAssertEqual(toggle.value as? Int, 1)
         toggle.click()
         assertSkillValue(0, toggle: toggle)
+    }
+
+    func testCopiesMcpSetupForAnAgent() throws {
+        let app = try XCTUnwrap(app)
+        NSPasteboard.general.clearContents()
+        keyStroke(",", modifiers: [.command])
+        selectSettingsPage("integrations", in: app)
+        let window = settingsWindow(in: app)
+        let copySetup = window.descendants(matching: .any)[AID.Settings.mcpCopySetup].firstMatch
+        XCTAssertTrue(copySetup.waitForExistence(timeout: 5), "Copy Setup menu missing")
+        copySetup.click()
+        let codex = app.menuItems["Codex"]
+        XCTAssertTrue(codex.waitForExistence(timeout: 5), "Codex missing from the Copy Setup menu")
+        codex.click()
+
+        let command = try XCTUnwrap(NSPasteboard.general.string(forType: .string), "nothing copied")
+        XCTAssertTrue(command.hasPrefix("codex mcp add jayjay -- "), command)
+        XCTAssertTrue(command.hasSuffix("/Contents/MacOS/JayJay mcp"), command)
+        XCTAssertTrue(window.staticTexts["Copied. Run it in a terminal."].waitForExistence(timeout: 5))
+        capture(window, name: "Coding Agents - MCP setup copied")
     }
 
     private func assertSkillValue(_ value: Int, toggle: XCUIElement) {

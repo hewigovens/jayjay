@@ -34,6 +34,7 @@ struct SettingsAgentSkillsSection: View {
                     .foregroundStyle(.red)
                     .textSelection(.enabled)
             }
+            SettingsMcpServerRow()
         } header: {
             Text(Localized.Settings.codingAgents)
         } footer: {

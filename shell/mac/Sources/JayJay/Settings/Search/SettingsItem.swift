@@ -22,6 +22,7 @@ enum SettingsItem: String, CaseIterable {
     case checkRemoteUpdates
     case notifyBackgroundEvents
     case agentSkill
+    case mcpServer
     case editor
     case terminal
     case aiProviders
@@ -41,7 +42,7 @@ enum SettingsItem: String, CaseIterable {
                  .showSubmoduleChanges: .diff
             case .confirmAbandon, .confirmWorkspaceDelete, .confirmDragRebase, .checkRemoteUpdates,
                  .notifyBackgroundEvents: .workflow
-            case .agentSkill, .editor, .terminal, .aiProviders, .jjToolConfig, .forges: .integrations
+            case .agentSkill, .mcpServer, .editor, .terminal, .aiProviders, .jjToolConfig, .forges: .integrations
             case .identity: .jujutsu
             case .anonymousStats, .debugMode, .reviewMarksAndNotes: .dataPrivacy
             case .checkUpdates: .about
@@ -71,6 +72,7 @@ enum SettingsItem: String, CaseIterable {
             case .checkRemoteUpdates: Localized.Settings.checkRemoteUpdates
             case .notifyBackgroundEvents: Localized.Settings.notifyBackgroundEvents
             case .agentSkill: Localized.Settings.agentSkill
+            case .mcpServer: Localized.Settings.mcpServer
             case .editor: Localized.Settings.editor
             case .terminal: Localized.Settings.terminal
             case .aiProviders: Localized.Settings.aiProviders

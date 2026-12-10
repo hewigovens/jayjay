@@ -79,6 +79,11 @@ settings-agent-skill-agents = 讓 Claude Code、Codex 和 Cursor 學會使用 Ja
 settings-agent-skill-cli = 此技能需要 jayjay 指令。請在下方「版本控制」中安裝。
 settings-agent-skill-repair = 更新技能
 settings-agent-skill-conflict = { $path } 已有自訂或編輯過的技能。請先將其移走，再安裝 JayJay 技能。
+settings-mcp-server = MCP 伺服器
+settings-mcp-server-detail = 適用於透過 MCP 而非命令列連線的代理程式。
+settings-mcp-copy-setup = 拷貝設定方式
+settings-mcp-copied-command = 已拷貝。請在終端機中執行。
+settings-mcp-copied-config = 已拷貝。請合併到 { $file }。
 
 settings-applications = 應用程式
 settings-editor = 編輯器

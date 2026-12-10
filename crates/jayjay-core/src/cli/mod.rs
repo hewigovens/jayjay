@@ -6,7 +6,7 @@ mod review;
 mod workspace;
 
 pub use dispatch::run_app_cli_command;
-pub use mcp::serve_mcp;
+pub use mcp::{McpClientSetup, serve_mcp};
 
 #[cfg(test)]
 pub(crate) fn args(values: &[&str]) -> Vec<String> {

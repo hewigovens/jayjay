@@ -77,7 +77,7 @@ pub mod utf16;
 
 pub use bookmark_sync::BookmarkSync;
 #[cfg(feature = "repository")]
-pub use cli::{run_app_cli_command, serve_mcp};
+pub use cli::{McpClientSetup, run_app_cli_command, serve_mcp};
 pub use file_collapse::FileCollapse;
 #[cfg(feature = "repository")]
 pub use file_display::MAX_IMAGE_BYTES;

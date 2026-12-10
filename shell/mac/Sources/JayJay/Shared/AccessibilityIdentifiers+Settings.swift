@@ -4,6 +4,7 @@ extension AID {
         static let sidebar = "settings.sidebar"
         static let search = "settings.search"
         static let agentSkill = "settings.agentSkill"
+        static let mcpCopySetup = "settings.mcpCopySetup"
         static let copyJJToolConfig = "settings.copyJJToolConfig"
         static let clearReviewData = "settings.clearReviewData"
         static let pruneReviewData = "settings.pruneReviewData"

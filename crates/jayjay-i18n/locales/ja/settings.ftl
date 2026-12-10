@@ -79,6 +79,11 @@ settings-agent-skill-agents = Claude Code、Codex、Cursor に JayJay の使い�
 settings-agent-skill-cli = このスキルには jayjay コマンドが必要です。下の「バージョン管理」でインストールしてください。
 settings-agent-skill-repair = インストールを更新
 settings-agent-skill-conflict = カスタムまたは編集済みのスキルが { $path } にすでにあります。JayJay スキルをインストールする前に移動してください。
+settings-mcp-server = MCP サーバー
+settings-mcp-server-detail = コマンドラインではなく MCP で接続するエージェント向けです。
+settings-mcp-copy-setup = セットアップをコピー
+settings-mcp-copied-command = コピーしました。ターミナルで実行してください。
+settings-mcp-copied-config = コピーしました。{ $file } に追加してください。
 
 settings-applications = アプリケーション
 settings-editor = エディター

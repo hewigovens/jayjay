@@ -32,6 +32,8 @@ mod lock_or_recover;
 mod log_file;
 mod markdown;
 #[cfg(feature = "desktop")]
+mod mcp_client_setup;
+#[cfg(feature = "desktop")]
 mod merge_scroll;
 mod network;
 mod overview;
