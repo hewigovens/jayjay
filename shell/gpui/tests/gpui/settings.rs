@@ -1,4 +1,6 @@
-use crate::harness::{install_test_globals, open_fixture, select_file, settle_visual};
+use crate::harness::{
+    install_test_globals, open_fixture, opened_window, select_file, settle_visual,
+};
 use gpui::{
     Modifiers, ScrollDelta, ScrollEvent, TestAppContext, TouchPhase, VisualTestContext, point, px,
     size,
@@ -50,8 +52,7 @@ fn reopening_settings_shortcuts_and_clone_focuses_the_existing_window(cx: &mut T
 fn settings_content_scrolls_and_jujutsu_config_loads_from_state(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(SettingsView::open);
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut settings_cx);
 
@@ -142,8 +143,7 @@ fn settings_content_scrolls_and_jujutsu_config_loads_from_state(cx: &mut TestApp
 fn page_heading_stays_visible_while_settings_scroll(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| SettingsView::open_section(SettingsSection::Fonts, cx));
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     settings_cx.simulate_resize(size(px(760.), px(500.)));
     settle_visual(&mut settings_cx);
@@ -177,8 +177,7 @@ fn page_heading_stays_visible_while_settings_scroll(cx: &mut TestAppContext) {
 fn interface_font_size_stepper_updates_config(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| SettingsView::open_section(SettingsSection::Fonts, cx));
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut settings_cx);
 
@@ -208,8 +207,7 @@ fn interface_font_size_stepper_updates_config(cx: &mut TestAppContext) {
 fn code_font_controls_update_the_code_font_and_reset(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| SettingsView::open_section(SettingsSection::Fonts, cx));
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut settings_cx);
     assert!(settings_cx.debug_bounds("settings-font-preview").is_some());
@@ -248,8 +246,7 @@ fn code_font_controls_update_the_code_font_and_reset(cx: &mut TestAppContext) {
 fn jujutsu_config_path_copy_writes_the_path_and_shows_feedback(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| SettingsView::open_section(SettingsSection::Jujutsu, cx));
-    cx.run_until_parked();
-    let any_window = cx.windows().last().copied().expect("settings window");
+    let any_window = opened_window(cx);
     let window = any_window
         .downcast::<SettingsView>()
         .expect("settings window view");
@@ -287,8 +284,7 @@ fn jujutsu_config_path_copy_writes_the_path_and_shows_feedback(cx: &mut TestAppC
 fn integrations_gate_cli_install_row_by_platform(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(SettingsView::open);
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut settings_cx);
 
@@ -317,8 +313,7 @@ fn integrations_gate_cli_install_row_by_platform(cx: &mut TestAppContext) {
 fn integrations_reuse_detection_snapshots_across_page_navigation(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| SettingsView::open_section(SettingsSection::Integrations, cx));
-    cx.run_until_parked();
-    let any_window = cx.windows().last().copied().expect("settings window");
+    let any_window = opened_window(cx);
     let window = any_window
         .downcast::<SettingsView>()
         .expect("settings window view");
@@ -442,8 +437,7 @@ fn long_dropdowns_stay_inside_the_window_and_scroll_to_every_option(cx: &mut Tes
         });
     });
     cx.update(|cx| SettingsView::open_section(SettingsSection::Integrations, cx));
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     let window_height = px(260.);
     settings_cx.simulate_resize(size(px(760.), window_height));
@@ -485,8 +479,7 @@ fn long_dropdowns_stay_inside_the_window_and_scroll_to_every_option(cx: &mut Tes
 fn custom_tool_commands_are_editable_and_persisted(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| SettingsView::open_section(SettingsSection::Integrations, cx));
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut settings_cx);
 
@@ -534,8 +527,7 @@ fn custom_tool_commands_are_editable_and_persisted(cx: &mut TestAppContext) {
 fn workflow_and_privacy_preferences_survive_page_navigation(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| SettingsView::open_section(SettingsSection::Workflow, cx));
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut settings_cx);
 
@@ -608,8 +600,7 @@ fn open_about_action_opens_about_settings_section(cx: &mut TestAppContext) {
         cx.dispatch_action(&OpenAbout);
     });
 
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut settings_cx);
 
@@ -681,8 +672,7 @@ fn appearance_theme_segmented_edits_inactive_side_without_changing_appearance_mo
 ) {
     install_test_globals(cx);
     cx.update(SettingsView::open);
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut settings_cx);
 
@@ -752,8 +742,7 @@ fn unknown_stored_diff_palette_loads_as_default_and_survives_unrelated_config_up
 fn sidebar_search_opens_the_page_and_scrolls_to_the_setting(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(|cx| SettingsView::open_section(SettingsSection::Integrations, cx));
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     settings_cx.simulate_resize(size(px(760.), px(500.)));
     settle_visual(&mut settings_cx);
@@ -969,8 +958,7 @@ fn pruning_review_data_keeps_marks_of_changes_mutable_in_an_open_repo(cx: &mut T
 fn settings_sidebar_resizes_from_just_beside_its_divider(cx: &mut TestAppContext) {
     install_test_globals(cx);
     cx.update(SettingsView::open);
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     settle_visual(&mut settings_cx);
 
@@ -999,8 +987,7 @@ fn settings_sidebar_resizes_from_just_beside_its_divider(cx: &mut TestAppContext
 
 fn open_flock(cx: &mut TestAppContext) -> VisualTestContext {
     cx.update(|cx| SettingsView::open_section(SettingsSection::Flock, cx));
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     settings_cx.simulate_resize(size(px(900.), px(1100.)));
     settle_visual(&mut settings_cx);
@@ -1077,8 +1064,7 @@ fn theme_grid_shows_every_theme_and_takes_arrows_once_focused_by_tab_or_click(
         });
         SettingsView::open_section(SettingsSection::Appearance, cx);
     });
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("settings window");
+    let window = opened_window(cx);
     let mut settings_cx = VisualTestContext::from_window(window, cx);
     settings_cx.simulate_resize(size(px(760.), px(500.)));
     settle_visual(&mut settings_cx);

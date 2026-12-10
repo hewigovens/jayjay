@@ -2,14 +2,14 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use gpui::{
-    AnyWindowHandle, App, AppContext, Context, Entity, Global, Point, Task, TitlebarOptions,
-    Window, WindowHandle, WindowOptions, px,
+    AnyWindowHandle, App, Context, Entity, Global, Point, Task, TitlebarOptions, Window,
+    WindowHandle, WindowOptions, px,
 };
 use jayjay_core::repositories::normalize_repository_path;
 
 use crate::app::config::{self, AppConfigStore};
+use crate::app::open_window_task;
 use crate::app::repositories::StoreHandle;
-use crate::app::theme::Theme;
 use crate::windows::repo_list::RepoListWindow;
 
 use super::view::RepoWindow;
@@ -75,7 +75,7 @@ fn open_repo_window_then(
 impl RepoWindow {
     pub(crate) fn open(path: PathBuf, cx: &mut App) -> Task<gpui::Result<WindowHandle<Self>>> {
         let bounds = config::current(cx).window.window_bounds(cx);
-        cx.open_window(
+        open_window_task(
             WindowOptions {
                 window_bounds: Some(bounds),
                 titlebar: Some(TitlebarOptions {
@@ -88,27 +88,24 @@ impl RepoWindow {
                 }),
                 ..crate::app::window_options()
             },
-            move |window, cx| {
-                let view = cx.new(|cx| {
-                    cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
-                    cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
-                        .detach();
-                    cx.observe_global::<StoreHandle>(|_, cx| cx.notify())
-                        .detach();
-                    let mut view = Self::new(path, cx);
-                    view.boot(cx);
-                    view
-                });
-                view.update(cx, |view, cx| {
-                    view.attach_to_window(window, cx);
-                    window.on_window_should_close(cx, |window, cx| {
-                        remember_window_bounds(window, cx);
-                        RepoListWindow::open_if_last_repo_window(cx);
-                        true
-                    });
-                });
+            move |_, cx| {
+                cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
+                    .detach();
+                cx.observe_global::<StoreHandle>(|_, cx| cx.notify())
+                    .detach();
+                let mut view = Self::new(path, cx);
+                view.boot(cx);
                 view
             },
+            |view, window, cx| {
+                view.attach_to_window(window, cx);
+                window.on_window_should_close(cx, |window, cx| {
+                    remember_window_bounds(window, cx);
+                    RepoListWindow::open_if_last_repo_window(cx);
+                    true
+                });
+            },
+            cx,
         )
     }
 }

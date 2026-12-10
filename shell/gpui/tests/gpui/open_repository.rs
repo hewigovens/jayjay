@@ -1,4 +1,4 @@
-use crate::harness::{install_test_globals, settle, settle_visual};
+use crate::harness::{install_test_globals, opened_window, settle, settle_visual};
 use gpui::{TestAppContext, VisualTestContext};
 use jayjay_gpui::app::config;
 use jayjay_gpui::repo::{RepoWindow, open_repo_window};
@@ -10,8 +10,7 @@ fn typed_path_fallback_opens_a_repository(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     install_test_globals(cx);
     cx.update(OpenRepositoryPathView::open);
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("path fallback window");
+    let window = opened_window(cx);
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);
 

@@ -5,16 +5,17 @@ mod context_menu;
 mod rows;
 
 use gpui::{
-    App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, InteractiveElement,
-    IntoElement, ParentElement, Pixels, Point, Render, SharedString, Size, Styled, TaskExt,
-    TitlebarOptions, WeakEntity, Window, WindowBounds, WindowOptions, div, px, rgb,
+    App, AppContext, Context, Entity, FocusHandle, Focusable, InteractiveElement, IntoElement,
+    ParentElement, Pixels, Point, Render, SharedString, Styled, WeakEntity, Window, div, px, rgb,
+    size,
 };
 use jayjay_core::compare;
 use jayjay_core::{BookmarkInfo, JayResult, Repo};
 
 use crate::app::actions::{CloseWindow, Dismiss};
 use crate::app::config::AppConfigStore;
-use crate::app::theme::{Theme, observe_window_appearance, ui_size};
+use crate::app::theme::ui_size;
+use crate::app::{centered_window_options, open_window};
 use crate::repo::view_model::RepoViewModel;
 use crate::repo::window::RepoWindow;
 use crate::ui::loading::loading_status;
@@ -49,64 +50,48 @@ impl BookmarkManagerView {
         };
         let pr_host_name = vm.read(cx).pr_host_name.clone();
         let bookmarks = vm.read(cx).graph.bookmarks.clone();
-        let bounds = Bounds::centered(
-            None,
-            Size {
-                width: px(600.),
-                height: px(480.),
+        open_window(
+            centered_window_options(
+                jayjay_i18n::menu::bookmark_manager(),
+                size(px(600.), px(480.)),
+                cx,
+            ),
+            move |window, cx| {
+                cx.observe_release_in(&vm, window, |_, _, window, _| window.remove_window())
+                    .detach();
+                cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
+                    .detach();
+                cx.observe(&vm, |view: &mut Self, vm, cx| {
+                    view.bookmarks = vm.read(cx).graph.bookmarks.clone();
+                    view.pr_host_name = vm.read(cx).pr_host_name.clone();
+                    cx.notify();
+                })
+                .detach();
+                let filter = cx.new(|cx| {
+                    TextArea::new("", jayjay_i18n::repo::filter_bookmarks(), false, 32., cx)
+                });
+                TextArea::subscribe_updates(&filter, cx);
+                Self {
+                    repo,
+                    parent: parent.downgrade(),
+                    vm: vm.downgrade(),
+                    bookmarks,
+                    pr_host_name,
+                    filter,
+                    show_deleted: false,
+                    loading: false,
+                    error: None,
+                    context_menu: None,
+                    rename: None,
+                    focus_handle: cx.focus_handle(),
+                }
+            },
+            |view, window, cx| {
+                let focus = view.filter.focus_handle(cx);
+                window.focus(&focus, cx);
             },
             cx,
         );
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(jayjay_i18n::menu::bookmark_manager().into()),
-                    ..Default::default()
-                }),
-                ..crate::app::window_options()
-            },
-            move |window, cx| {
-                let view = cx.new(|cx| {
-                    cx.observe_release_in(&vm, window, |_, _, window, _| window.remove_window())
-                        .detach();
-                    cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
-                        .detach();
-                    cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
-                    cx.observe(&vm, |view: &mut Self, vm, cx| {
-                        view.bookmarks = vm.read(cx).graph.bookmarks.clone();
-                        view.pr_host_name = vm.read(cx).pr_host_name.clone();
-                        cx.notify();
-                    })
-                    .detach();
-                    let filter = cx.new(|cx| {
-                        TextArea::new("", jayjay_i18n::repo::filter_bookmarks(), false, 32., cx)
-                    });
-                    TextArea::subscribe_updates(&filter, cx);
-                    Self {
-                        repo,
-                        parent: parent.downgrade(),
-                        vm: vm.downgrade(),
-                        bookmarks,
-                        pr_host_name,
-                        filter,
-                        show_deleted: false,
-                        loading: false,
-                        error: None,
-                        context_menu: None,
-                        rename: None,
-                        focus_handle: cx.focus_handle(),
-                    }
-                });
-                view.update(cx, |view, cx| {
-                    observe_window_appearance(window, cx);
-                    let focus = view.filter.focus_handle(cx);
-                    window.focus(&focus, cx);
-                });
-                view
-            },
-        )
-        .detach_and_log_err(cx);
     }
 
     fn run_bookmark_action(

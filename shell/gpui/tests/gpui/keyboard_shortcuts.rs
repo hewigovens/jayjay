@@ -1,4 +1,6 @@
-use crate::harness::{install_test_globals, keys, open_focused, selector, settle_visual};
+use crate::harness::{
+    install_test_globals, keys, open_focused, opened_window, selector, settle_visual,
+};
 use gpui::{Modifiers, TestAppContext, VisualTestContext};
 use jayjay_core::shortcuts::{Chord, KeyPlatform, ShortcutCommand};
 use jayjay_gpui::app::actions::{OpenKeyboardShortcuts, Refresh};
@@ -18,8 +20,7 @@ fn shortcut_action_opens_complete_reference_window(cx: &mut TestAppContext) {
         cx.dispatch_action(&OpenKeyboardShortcuts);
     });
 
-    cx.run_until_parked();
-    let any_window = cx.windows().last().copied().expect("shortcuts window");
+    let any_window = opened_window(cx);
     assert!(any_window.downcast::<KeyboardShortcutsView>().is_some());
     let mut shortcuts_cx = VisualTestContext::from_window(any_window, cx);
     settle_visual(&mut shortcuts_cx);

@@ -4,15 +4,15 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, AppContext, Bounds, Context, Entity, Focusable, InteractiveElement,
-    IntoElement, ParentElement, PathPromptOptions, Render, SharedString,
-    StatefulInteractiveElement, Styled, Subscription, TaskExt, TitlebarOptions, Window,
-    WindowBounds, WindowOptions, div, px, rgb, size,
+    AnyElement, App, AppContext, Context, Entity, Focusable, InteractiveElement, IntoElement,
+    ParentElement, PathPromptOptions, Render, SharedString, StatefulInteractiveElement, Styled,
+    Subscription, Window, div, px, rgb, size,
 };
 use jayjay_core::{CloneRequest, JayError, SyncToken};
 
 use crate::app::actions::{CloseWindow, Dismiss};
-use crate::app::theme::{Theme, observe_window_appearance, ui_size};
+use crate::app::theme::{Theme, ui_size};
+use crate::app::{centered_window_options, find_window, open_window};
 use crate::ui::icons;
 use crate::ui::primitives::button;
 use crate::ui::text_area::{Newline, TextArea, TextAreaUpdated};
@@ -37,11 +37,7 @@ pub struct CloneRepositoryView {
 
 impl CloneRepositoryView {
     pub fn open(cx: &mut App) {
-        if let Some(handle) = cx
-            .windows()
-            .into_iter()
-            .find_map(|handle| handle.downcast::<Self>())
-        {
+        if let Some(handle) = find_window::<Self>(cx) {
             let _ = handle.update(cx, |view, window, cx| {
                 window.activate_window();
                 window.focus(&view.source.read(cx).focus_handle(cx), cx);
@@ -50,30 +46,21 @@ impl CloneRepositoryView {
         }
         let location =
             CloneRequest::default_location(&crate::app::config::current(cx).recent_repos);
-        let bounds = Bounds::centered(None, size(px(520.), px(250.)), cx);
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(jayjay_i18n::repo::clone_repository().into()),
-                    ..Default::default()
-                }),
-                ..crate::app::window_options()
+        open_window(
+            centered_window_options(
+                jayjay_i18n::repo::clone_repository(),
+                size(px(520.), px(250.)),
+                cx,
+            ),
+            move |_, cx| Self::new(location, cx),
+            |view, window, cx| {
+                window.focus(&view.source.read(cx).focus_handle(cx), cx);
             },
-            move |window, cx| {
-                let view = cx.new(|cx| Self::new(location, cx));
-                view.update(cx, |view, cx| {
-                    observe_window_appearance(window, cx);
-                    window.focus(&view.source.read(cx).focus_handle(cx), cx);
-                });
-                view
-            },
-        )
-        .detach_and_log_err(cx);
+            cx,
+        );
     }
 
     fn new(folder: PathBuf, cx: &mut Context<Self>) -> Self {
-        cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
         let field = |text: String, placeholder: &'static str, cx: &mut Context<Self>| {
             cx.new(|cx| TextArea::new(text, placeholder, false, 28., cx))
         };

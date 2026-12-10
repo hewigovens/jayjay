@@ -6,17 +6,17 @@ use super::{
 };
 
 use gpui::{
-    AnyElement, App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, FontWeight,
+    AnyElement, App, AppContext, Context, Entity, FocusHandle, Focusable, FontWeight,
     InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render, ScrollHandle,
-    SharedString, StatefulInteractiveElement, Styled, TaskExt, TitlebarOptions, Window,
-    WindowBounds, WindowOptions, div, px, rgb, size,
+    SharedString, StatefulInteractiveElement, Styled, Window, WindowOptions, div, px, rgb, size,
 };
 
 use super::dropdown::{OpenDropdown, dropdown_overlay};
 
 use super::font_catalog_state::FontCatalogState;
 use crate::app::config::{AppConfigStore, current as current_cfg};
-use crate::app::theme::{Theme, observe_window_appearance, ui_size};
+use crate::app::theme::{Theme, ui_size};
+use crate::app::{centered_window_options, find_window, open_window};
 use crate::ui::pane_drag::TrackPaneDrag;
 use crate::ui::resizable_pane::ResizablePane;
 use crate::ui::resize_handle::resize_handle;
@@ -68,11 +68,7 @@ impl SettingsView {
     }
 
     fn open_window(section: Option<SettingsSection>, cx: &mut App) {
-        if let Some(handle) = cx
-            .windows()
-            .into_iter()
-            .find_map(|handle| handle.downcast::<Self>())
-        {
+        if let Some(handle) = find_window::<Self>(cx) {
             let _ = handle.update(cx, |view, window, cx| {
                 window.activate_window();
                 if let Some(section) = section {
@@ -83,73 +79,64 @@ impl SettingsView {
             return;
         }
         let section = section.unwrap_or(SettingsSection::Appearance);
-        let bounds = Bounds::centered(None, size(px(800.), px(560.)), cx);
-        cx.open_window(
+        open_window(
             WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
                 window_min_size: Some(size(px(760.), px(500.))),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(jayjay_i18n::settings::window_title().into()),
-                    ..Default::default()
-                }),
-                ..crate::app::window_options()
+                ..centered_window_options(
+                    jayjay_i18n::settings::window_title(),
+                    size(px(800.), px(560.)),
+                    cx,
+                )
             },
-            move |window, cx| {
-                let view = cx.new(|cx| {
-                    cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
-                        .detach();
-                    cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
-                    let cfg = current_cfg(cx);
-                    let custom_editor_command = tools::persisted_command(
-                        cfg.tools.custom_editor_command.clone(),
-                        jayjay_i18n::settings::example("code --reuse-window"),
-                        |cfg, value| cfg.tools.custom_editor_command = value,
-                        cx,
-                    );
-                    let custom_terminal_command = tools::persisted_command(
-                        cfg.tools.custom_terminal_command.clone(),
-                        jayjay_i18n::settings::example(CUSTOM_TERMINAL_EXAMPLE),
-                        |cfg, value| cfg.tools.custom_terminal_command = value,
-                        cx,
-                    );
-                    let mut view = Self {
-                        shortcuts: cx.new(super::shortcuts::ShortcutSettings::new),
-                        section,
-                        focus_handle: cx.focus_handle(),
-                        scroll: ScrollHandle::new(),
-                        open_dropdown: None,
-                        fonts: FontCatalogState::default(),
-                        jj_config: None,
-                        jj_config_loading: false,
-                        identity: None,
-                        ai_tools: None,
-                        cli_diagnostics: None,
-                        forge_sign_in: None,
-                        tools_loading: false,
-                        cli_install: None,
-                        recently_copied: None,
-                        custom_editor_command,
-                        custom_terminal_command,
-                        edited_theme_dark: None,
-                        theme_grid_focus: cx.focus_handle().tab_stop(true),
-                        review_summary: None,
-                        review_prompt: None,
-                        checking_prune: false,
-                        sidebar: Self::sidebar_pane(cx),
-                        search: SettingsSearch::new(cx),
-                        flock: None,
-                    };
-                    view.load_section(section, cx);
-                    view
-                });
-                view.update(cx, |view, cx| {
-                    observe_window_appearance(window, cx);
-                    view.search.focus(window, cx);
-                });
+            move |_, cx| {
+                cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
+                    .detach();
+                let cfg = current_cfg(cx);
+                let custom_editor_command = tools::persisted_command(
+                    cfg.tools.custom_editor_command.clone(),
+                    jayjay_i18n::settings::example("code --reuse-window"),
+                    |cfg, value| cfg.tools.custom_editor_command = value,
+                    cx,
+                );
+                let custom_terminal_command = tools::persisted_command(
+                    cfg.tools.custom_terminal_command.clone(),
+                    jayjay_i18n::settings::example(CUSTOM_TERMINAL_EXAMPLE),
+                    |cfg, value| cfg.tools.custom_terminal_command = value,
+                    cx,
+                );
+                let mut view = Self {
+                    shortcuts: cx.new(super::shortcuts::ShortcutSettings::new),
+                    section,
+                    focus_handle: cx.focus_handle(),
+                    scroll: ScrollHandle::new(),
+                    open_dropdown: None,
+                    fonts: FontCatalogState::default(),
+                    jj_config: None,
+                    jj_config_loading: false,
+                    identity: None,
+                    ai_tools: None,
+                    cli_diagnostics: None,
+                    forge_sign_in: None,
+                    tools_loading: false,
+                    cli_install: None,
+                    recently_copied: None,
+                    custom_editor_command,
+                    custom_terminal_command,
+                    edited_theme_dark: None,
+                    theme_grid_focus: cx.focus_handle().tab_stop(true),
+                    review_summary: None,
+                    review_prompt: None,
+                    checking_prune: false,
+                    sidebar: Self::sidebar_pane(cx),
+                    search: SettingsSearch::new(cx),
+                    flock: None,
+                };
+                view.load_section(section, cx);
                 view
             },
-        )
-        .detach_and_log_err(cx);
+            |view, window, cx| view.search.focus(window, cx),
+            cx,
+        );
     }
 
     fn settings_page(

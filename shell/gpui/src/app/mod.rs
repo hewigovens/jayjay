@@ -21,14 +21,10 @@ pub mod startup_window;
 pub mod telemetry;
 pub mod theme;
 pub mod tools;
+mod window;
 
 pub(crate) use error_text::error_text;
+pub use window::window_options;
+pub(crate) use window::{centered_window_options, find_window, open_window, open_window_task};
 
 pub(crate) const APP_ID: &str = "dev.hewig.JayJay";
-
-pub fn window_options() -> gpui::WindowOptions {
-    gpui::WindowOptions {
-        app_id: Some(APP_ID.to_owned()),
-        ..Default::default()
-    }
-}

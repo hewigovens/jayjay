@@ -1,6 +1,6 @@
 use gpui::{
-    App, AppContext, Bounds, Context, Entity, Focusable, KeyDownEvent, ScrollHandle, SharedString,
-    TaskExt, TitlebarOptions, Window, WindowBounds, WindowKind, WindowOptions, px, size,
+    App, Context, Entity, Focusable, KeyDownEvent, ScrollHandle, SharedString, Window, WindowKind,
+    WindowOptions, px, size,
 };
 
 use super::actions::PaletteCtx;
@@ -8,7 +8,7 @@ use super::help;
 use super::rows::{self, DynamicKind, DynamicRow, PaletteRow};
 use super::state::{CommandOutput, CommandPalette};
 use crate::app::config::AppConfigStore;
-use crate::app::theme::{Theme, observe_window_appearance};
+use crate::app::{centered_window_options, open_window};
 use crate::repo::window::RepoWindow;
 use crate::ui::input::LineInput;
 use crate::ui::navigation::{self, ListNav, ListNavKeys};
@@ -24,7 +24,6 @@ impl CommandPalette {
             cx.notify();
         })
         .detach();
-        cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
         let dynamic_rows = Self::repo_rows(repo_window.as_ref(), cx);
         let candidates = rows::search_candidates(&dynamic_rows);
         Self {
@@ -66,29 +65,23 @@ impl CommandPalette {
             });
             return;
         }
-        let bounds = Bounds::centered(None, size(px(640.), px(480.)), cx);
-        cx.open_window(
+        open_window(
             WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(jayjay_i18n::palette::jayjay_command_palette().into()),
-                    ..Default::default()
-                }),
                 kind: WindowKind::PopUp,
-                ..crate::app::window_options()
+                ..centered_window_options(
+                    jayjay_i18n::palette::jayjay_command_palette(),
+                    size(px(640.), px(480.)),
+                    cx,
+                )
             },
-            move |window, cx| {
-                let view = cx.new(|cx| Self::new(repo_path, repo_window, cx));
-                view.update(cx, |view, cx| {
-                    observe_window_appearance(window, cx);
-                    let f = view.focus_handle(cx);
-                    window.focus(&f, cx);
-                    LineInput::show_for_owner(view, cx, Self::query_input);
-                });
-                view
+            move |_, cx| Self::new(repo_path, repo_window, cx),
+            |view, window, cx| {
+                let f = view.focus_handle(cx);
+                window.focus(&f, cx);
+                LineInput::show_for_owner(view, cx, Self::query_input);
             },
-        )
-        .detach_and_log_err(cx);
+            cx,
+        );
     }
 
     fn repo_rows(repo_window: Option<&Entity<RepoWindow>>, cx: &App) -> Vec<DynamicRow> {

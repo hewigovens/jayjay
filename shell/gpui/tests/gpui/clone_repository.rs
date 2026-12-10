@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::harness::{install_test_globals, repo_window_count, settle_visual};
+use crate::harness::{install_test_globals, opened_window, repo_window_count, settle_visual};
 use gpui::{Modifiers, TestAppContext, VisualTestContext};
 use jayjay_gpui::app::config;
 use jayjay_gpui::windows::clone_repository::CloneRepositoryView;
@@ -14,8 +14,7 @@ fn open_clone_window(recent_folder: &Path, cx: &mut TestAppContext) -> VisualTes
         });
     });
     cx.update(CloneRepositoryView::open);
-    cx.run_until_parked();
-    let window = cx.windows().last().copied().expect("clone window");
+    let window = opened_window(cx);
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);
     visual
