@@ -17,7 +17,6 @@ enum AppWindows {
 enum URLScheme {
     static let scheme = DeepLink.scheme
     static let hostOpen = DeepLink.Host.open
-    static let paramPath = "path"
 }
 
 enum AppMetadata {

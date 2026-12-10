@@ -72,6 +72,7 @@ struct JayJayApp: App {
         appDelegate.openRepositoryPicker = { manager.openRepositoryPicker() }
         ScriptingHost.windowManager = manager
         appDelegate.openHandler = { manager.openRepo($0) }
+        appDelegate.openLink = { manager.open($0) }
         appDelegate.showRepoSelector = { manager.showRepoList() }
         appDelegate.reopenWindows = { manager.reopen() }
         appDelegate.recentReposProvider = { initialSettings.recentRepos }

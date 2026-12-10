@@ -12,6 +12,17 @@ extension RepoWindowManager {
         return await registrationWaiters.wait(for: key, timeout: timeout)
     }
 
+    func open(_ link: RepositoryLink) {
+        guard let root = openRepo(link.path), link.navigates else { return }
+        Task {
+            guard let model = await waitForRegistration(at: root, timeout: .seconds(30)) else { return }
+            await model.waitForFirstLoad()
+            if let failure = await link.failure(following: ScriptRepository(viewModel: model)), model.error == nil {
+                model.error = failure
+            }
+        }
+    }
+
     var scriptingRepositories: [ScriptRepository] {
         rankedScriptingModels.map(ScriptRepository.init)
     }

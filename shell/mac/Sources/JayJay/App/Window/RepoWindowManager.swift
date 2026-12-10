@@ -367,24 +367,27 @@ final class RepoWindowManager {
         pendingReveals.removeValue(forKey: normalizedRepositoryPath(path: path))
     }
 
-    func openRepo(_ path: String) {
+    /// Returns the workspace root whose window is opening or already open; nil when the open was refused or waits for onboarding.
+    @discardableResult
+    func openRepo(_ path: String) -> String? {
         let standardizedPath = path.standardizedRepositoryLocation
         let normalizedPath = enclosingWorkspaceRoot(path: standardizedPath) ?? normalizedRepositoryPath(path: standardizedPath)
-        guard !isRemovingRepo(at: normalizedPath) else { return }
+        guard !isRemovingRepo(at: normalizedPath) else { return nil }
         settings.recordOpenedRepo(normalizedPath)
         guard settings.hasCompletedOnboarding else {
             pendingRepoAfterOnboarding = normalizedPath
             showOnboarding()
-            return
+            return nil
         }
         if activateRepo(normalizedPath) {
-            return
+            return normalizedPath
         }
         guard let openWindowAction else {
             launchScene = .repo(normalizedPath)
-            return
+            return normalizedPath
         }
         openWindowAction(AppWindows.repo, normalizedPath)
+        return normalizedPath
     }
 
     /// Shut down a model the window no longer shows: the source after a switch lands, or a destination the switch abandoned.

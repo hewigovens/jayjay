@@ -178,4 +178,33 @@ expect "$first|all()|$parent" "$(mcp_state app_show_file "'file':'a.txt','repo':
 expect "$first|all()|$tip" "$(mcp_state app_select_change "'change':'@-','repo':'$first'")" "MCP app_select_change selects in the named repository"
 expect "$first|all()|$tip" "$(mcp_state app_get_selection "'repo':'$first'")" "MCP app_get_selection reads the selection back"
 
+uri() { jq -rn --arg value "$1" '$value | @uri'; }
+link_state() {
+    run <<EOF
+set r to repository id $(quoted "$first")
+set ids to get selected change ids of r
+set message to error message of r
+if message is missing value then set message to ""
+return (revset of r) & "|" & (ids as text) & "|" & message
+EOF
+}
+# Follows a link, then polls until the window state matches the glob or ten seconds pass, and prints the last state.
+follow_link() {
+    open -a "$app" "jayjay://open?path=$(uri "$first")&$1"
+    local state=""
+    for _ in {1..100}; do
+        state="$(link_state)"
+        # shellcheck disable=SC2053
+        [[ "$state" == $2 ]] && break
+        sleep 0.1
+    done
+    printf '%s' "$state"
+}
+
+followed="::@|$parent|"
+expect "$followed" "$(follow_link "revset=$(uri '::@')&change=$(uri '@--')&file=$(uri 'sub dir/b.txt')" "$followed")" "an open link sets the revset and selects the change"
+sleep 0.5
+expect "$followed" "$(link_state)" "the link's file is shown without an error"
+expect "${followed}named" "$(follow_link "file=missing.txt" "*missing.txt*" | sed -E 's/[^|]*missing\.txt[^|]*$/named/')" "a link that cannot be followed says which part failed"
+
 echo "All AppleScript automation cases passed"

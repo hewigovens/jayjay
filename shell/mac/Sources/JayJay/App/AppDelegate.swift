@@ -16,6 +16,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     var openRepositoryPicker: (() -> Void)?
     var openHandler: ((String) -> Void)?
+    var openLink: ((RepositoryLink) -> Void)?
     var showRepoSelector: (() -> Void)?
     var reopenWindows: (() -> Void)?
     var recentReposProvider: (() -> [String])?
@@ -96,12 +97,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        for url in urls {
-            guard url.scheme == URLScheme.scheme, url.host == URLScheme.hostOpen,
-                  let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
-                  let path = components.queryItems?.first(where: { $0.name == URLScheme.paramPath })?.value
-            else { continue }
-            openHandler?(path)
+        for link in urls.compactMap(RepositoryLink.init) {
+            openLink?(link)
         }
     }
 

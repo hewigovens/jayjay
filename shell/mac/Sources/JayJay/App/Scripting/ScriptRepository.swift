@@ -53,18 +53,8 @@ final class ScriptRepository: NSObject {
                 ScriptError.severalRepositories.report(to: command)
                 return
             }
-            guard let viewModel = try? requireLiveViewModel() else {
-                ScriptError.repositoryClosed.report(to: command)
-                return
-            }
-            let isEmpty = newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            if !isEmpty, let message = viewModel.revsetError(newValue) {
-                ScriptError(number: -10000, message: message).report(to: command)
-                return
-            }
             command.complete {
-                viewModel.applyFilter(newValue)
-                try await Self.settle(viewModel)
+                try await self.applyRevset(newValue)
                 return nil
             }
         }

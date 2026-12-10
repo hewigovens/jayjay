@@ -35,6 +35,16 @@ extension ScriptRepository {
         }
     }
 
+    func applyRevset(_ revset: String) async throws {
+        let viewModel = try requireLiveViewModel()
+        let isEmpty = revset.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if !isEmpty, let message = viewModel.revsetError(revset) {
+            throw ScriptError(number: -10000, message: message)
+        }
+        viewModel.applyFilter(revset)
+        try await Self.settle(viewModel)
+    }
+
     func showFile(_ path: String) async throws {
         let viewModel = try requireLiveViewModel()
         guard viewModel.comparison == nil,
