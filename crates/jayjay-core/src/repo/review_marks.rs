@@ -6,7 +6,7 @@ use jayjay_primitives::{NoteSide, ReviewFileDiff, ReviewFileRollup, ReviewMarkSo
 use jayjay_review::{ReviewStore, change_group_index};
 use serde::Serialize;
 
-use super::review_note_output::{ReviewOutputFormat, canonicalize, open_repo};
+use super::review_note_output::{ReviewOutputFormat, canonicalize, ensure_reviewable, open_repo};
 use super::review_snapshot::{review_display_group_map_from_hunk, review_snapshot_from_hunk};
 use crate::types::*;
 
@@ -34,17 +34,24 @@ struct FileStatus {
 
 pub fn mark_review_file(
     repo: &Path,
+    revision: &str,
     file: &str,
     line: Option<u32>,
     side: NoteSide,
     expected_commit: &str,
 ) -> JayResult<String> {
     let repo = open_repo(&canonicalize(repo))?;
-    let detail = repo.show_summary("@")?;
+    let detail = repo.show_summary(revision)?;
+    ensure_reviewable(&repo, &detail.info, revision)?;
+    let subject = if detail.info.is_working_copy {
+        "Working copy changed"
+    } else {
+        "Change was rewritten"
+    };
     let commit_id = detail.info.commit_id.id;
     if commit_id != expected_commit {
         return Err(JayError::review(format!(
-            "Working copy changed since inspection (expected {expected_commit}, current {commit_id}); inspect the current commit before marking"
+            "{subject} since inspection (expected {expected_commit}, current {commit_id}); inspect the current commit before marking"
         )));
     }
     let change_id = detail.info.change_id.id;
@@ -112,9 +119,9 @@ pub fn mark_review_file(
     ))
 }
 
-pub fn unmark_review_files(repo: &Path, file: Option<&str>) -> JayResult<String> {
+pub fn unmark_review_files(repo: &Path, revision: &str, file: Option<&str>) -> JayResult<String> {
     let repo = open_repo(&canonicalize(repo))?;
-    let change_id = repo.show_summary("@")?.info.change_id.id;
+    let change_id = repo.show_summary(revision)?.info.change_id.id;
     let cleared = ReviewStore::load()
         .unmark_owned_by(&change_id, file, ReviewMarkSource::Agent)
         .map_err(|error| JayError::review(format!("Could not save review marks: {error}")))?;
@@ -134,9 +141,13 @@ pub fn unmark_review_files(repo: &Path, file: Option<&str>) -> JayResult<String>
     Ok(output)
 }
 
-pub fn review_status_output(repo: &Path, format: ReviewOutputFormat) -> JayResult<String> {
+pub fn review_status_output(
+    repo: &Path,
+    revision: &str,
+    format: ReviewOutputFormat,
+) -> JayResult<String> {
     let repo = open_repo(&canonicalize(repo))?;
-    let detail = repo.show_summary("@")?;
+    let detail = repo.show_summary(revision)?;
     let change_id = detail.info.change_id.id;
     let commit_id = detail.info.commit_id.id;
     let store = ReviewStore::load();

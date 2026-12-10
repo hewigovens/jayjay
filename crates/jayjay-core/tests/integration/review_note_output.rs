@@ -22,6 +22,7 @@ fn edit_hello(repo_path: &Path) {
 fn json_notes(repo_path: &Path, include_resolved: bool) -> serde_json::Value {
     let output = assert_success(review_notes_output(
         repo_path,
+        "@",
         ReviewOutputFormat::Json,
         include_resolved,
     ));
@@ -31,6 +32,7 @@ fn json_notes(repo_path: &Path, include_resolved: bool) -> serde_json::Value {
 fn text_notes(repo_path: &Path) -> String {
     assert_success(review_notes_output(
         repo_path,
+        "@",
         ReviewOutputFormat::Text,
         false,
     ))
@@ -77,9 +79,9 @@ fn review_notes_json_and_resolve_note() {
     assert_eq!(parsed["notes"][0]["note"]["id"], note_id);
     assert_eq!(parsed["notes"][0]["status"], "current");
 
-    assert!(resolve_review_note(&repo_path, "note-from-another-repo").is_err());
+    assert!(resolve_review_note(&repo_path, "@", "note-from-another-repo").is_err());
 
-    let resolved = assert_success(resolve_review_note(&repo_path, note_id));
+    let resolved = assert_success(resolve_review_note(&repo_path, "@", note_id));
     assert_eq!(resolved, "Resolved review note note-test-1\n");
 
     let parsed = json_notes(&repo_path, false);
@@ -100,6 +102,7 @@ fn add_note_anchors_a_changed_line_and_rejects_unchanged_lines() {
 
     let added = assert_success(add_review_note(
         &repo_path,
+        "@",
         HELLO_PATH,
         2,
         NoteSide::New,
@@ -123,6 +126,7 @@ fn add_note_anchors_a_changed_line_and_rejects_unchanged_lines() {
     fs::write(repo_path.join("other.txt"), "other\n").expect("write other file");
     assert_success(add_review_note(
         &repo_path,
+        "@",
         "other.txt",
         1,
         NoteSide::New,
@@ -137,7 +141,7 @@ fn add_note_anchors_a_changed_line_and_rejects_unchanged_lines() {
     );
 
     for (line, side) in [(99, NoteSide::New), (1, NoteSide::Old)] {
-        let rejected = add_review_note(&repo_path, HELLO_PATH, line, side, "should not exist");
+        let rejected = add_review_note(&repo_path, "@", HELLO_PATH, line, side, "should not exist");
         assert!(
             rejected.is_err(),
             "expected rejection for line {line} side {side:?}"

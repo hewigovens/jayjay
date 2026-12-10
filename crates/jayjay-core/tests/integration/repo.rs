@@ -1644,7 +1644,8 @@ fn server_workspace_review_cli_refuses_server_before_loading_legacy_config() {
         assert!(err.to_string().contains(&message), "{err}");
         message
     };
-    let error = review_notes_output(&fixture.path, ReviewOutputFormat::Text, false).unwrap_err();
+    let error =
+        review_notes_output(&fixture.path, "@", ReviewOutputFormat::Text, false).unwrap_err();
     assert!(error.to_string().contains(&expected), "{error}");
     assert_eq!(fs::read(dir.join("config-id")).ok(), before);
     assert!(!legacy.is_symlink());

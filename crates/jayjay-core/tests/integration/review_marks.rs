@@ -1,8 +1,8 @@
 use std::fs;
 
 use jayjay_core::{
-    Repo, ReviewOutputFormat, ReviewPrune, mark_review_file, review_status_output,
-    unmark_review_files,
+    Repo, ReviewOutputFormat, ReviewPrune, add_review_note, mark_review_file, review_notes_output,
+    review_status_output, unmark_review_files,
 };
 use jayjay_primitives::{NoteSide, ReviewGroupState, ReviewStoreSummary};
 use jayjay_review::ReviewStore;
@@ -16,7 +16,7 @@ fn agent_marks_groups_and_files_the_app_recognizes() {
     let _guard = review_store_env(&store_path);
     let path = add_two_group_edit(&repo_path);
 
-    let text = review_status_output(&repo_path, ReviewOutputFormat::Text).unwrap();
+    let text = review_status_output(&repo_path, "@", ReviewOutputFormat::Text).unwrap();
     let commit = text
         .lines()
         .next()
@@ -32,13 +32,15 @@ fn agent_marks_groups_and_files_the_app_recognizes() {
         "{text}"
     );
 
-    assert!(mark_review_file(&repo_path, "missing.txt", None, NoteSide::New, &commit).is_err());
-    assert!(mark_review_file(&repo_path, path, Some(3), NoteSide::New, &commit).is_err());
+    assert!(
+        mark_review_file(&repo_path, "@", "missing.txt", None, NoteSide::New, &commit).is_err()
+    );
+    assert!(mark_review_file(&repo_path, "@", path, Some(3), NoteSide::New, &commit).is_err());
 
-    let marked = mark_review_file(&repo_path, path, Some(1), NoteSide::New, &commit).unwrap();
+    let marked = mark_review_file(&repo_path, "@", path, Some(1), NoteSide::New, &commit).unwrap();
     assert_eq!(marked, "Marked review.txt:1 reviewed (1/2 groups)\n");
     let file = &serde_json::from_str::<serde_json::Value>(
-        &review_status_output(&repo_path, ReviewOutputFormat::Json).unwrap(),
+        &review_status_output(&repo_path, "@", ReviewOutputFormat::Json).unwrap(),
     )
     .unwrap()["files"][0];
     assert_eq!(file["status"], "partial");
@@ -46,16 +48,16 @@ fn agent_marks_groups_and_files_the_app_recognizes() {
     assert_eq!(file["reviewed_groups"], 1);
     assert_eq!(file["total_groups"], 2);
     assert!(
-        review_status_output(&repo_path, ReviewOutputFormat::Text)
+        review_status_output(&repo_path, "@", ReviewOutputFormat::Text)
             .unwrap()
             .contains("partial              1/2  review.txt  (agent)\n"),
         "{}",
-        review_status_output(&repo_path, ReviewOutputFormat::Text).unwrap()
+        review_status_output(&repo_path, "@", ReviewOutputFormat::Text).unwrap()
     );
 
-    let marked = mark_review_file(&repo_path, path, Some(7), NoteSide::Old, &commit).unwrap();
+    let marked = mark_review_file(&repo_path, "@", path, Some(7), NoteSide::Old, &commit).unwrap();
     assert_eq!(marked, "Marked review.txt:7 reviewed (2/2 groups)\n");
-    let text = review_status_output(&repo_path, ReviewOutputFormat::Text).unwrap();
+    let text = review_status_output(&repo_path, "@", ReviewOutputFormat::Text).unwrap();
     assert!(
         text.contains(&format!("{:<26}review.txt  (agent)\n", "reviewed")),
         "group counts show only while partial: {text}"
@@ -83,21 +85,21 @@ fn agent_marks_groups_and_files_the_app_recognizes() {
     );
 
     assert_eq!(
-        unmark_review_files(&repo_path, Some(path)).unwrap(),
+        unmark_review_files(&repo_path, "@", Some(path)).unwrap(),
         "Unmarked review.txt\n"
     );
     assert!(
-        review_status_output(&repo_path, ReviewOutputFormat::Text)
+        review_status_output(&repo_path, "@", ReviewOutputFormat::Text)
             .unwrap()
             .contains("0 of 1 files reviewed (0 by agent), 0 partial")
     );
 
     assert_eq!(
-        mark_review_file(&repo_path, path, None, NoteSide::New, &commit).unwrap(),
+        mark_review_file(&repo_path, "@", path, None, NoteSide::New, &commit).unwrap(),
         "Marked review.txt reviewed\n"
     );
     let parsed = serde_json::from_str::<serde_json::Value>(
-        &review_status_output(&repo_path, ReviewOutputFormat::Json).unwrap(),
+        &review_status_output(&repo_path, "@", ReviewOutputFormat::Json).unwrap(),
     )
     .unwrap();
     assert_eq!(parsed["schema_version"], 1);
@@ -106,25 +108,25 @@ fn agent_marks_groups_and_files_the_app_recognizes() {
     assert_eq!(parsed["total"], 1);
     assert_eq!(parsed["files"][0]["source"], "agent");
     assert!(
-        review_status_output(&repo_path, ReviewOutputFormat::Text)
+        review_status_output(&repo_path, "@", ReviewOutputFormat::Text)
             .unwrap()
             .contains("1 of 1 files reviewed (1 by agent), 0 partial"),
         "{}",
-        review_status_output(&repo_path, ReviewOutputFormat::Text).unwrap()
+        review_status_output(&repo_path, "@", ReviewOutputFormat::Text).unwrap()
     );
     assert_eq!(
-        unmark_review_files(&repo_path, None).unwrap(),
+        unmark_review_files(&repo_path, "@", None).unwrap(),
         "Unmarked 1 agent-reviewed files\n  review.txt\n"
     );
 
     ReviewStore::load().mark_reviewed(&change_id, path, &hunk.review_identity);
-    assert!(unmark_review_files(&repo_path, Some(path)).is_err());
+    assert!(unmark_review_files(&repo_path, "@", Some(path)).is_err());
     assert_eq!(
-        unmark_review_files(&repo_path, None).unwrap(),
+        unmark_review_files(&repo_path, "@", None).unwrap(),
         "Unmarked 0 agent-reviewed files\n"
     );
     assert!(
-        review_status_output(&repo_path, ReviewOutputFormat::Text)
+        review_status_output(&repo_path, "@", ReviewOutputFormat::Text)
             .unwrap()
             .contains("1 of 1 files reviewed (0 by agent), 0 partial")
     );
@@ -137,7 +139,7 @@ fn stale_inspections_are_cli_errors() {
     let store_path = temp.path().join("store").join("marks.json");
     let _guard = review_store_env(&store_path);
     let path = add_two_group_edit(&repo);
-    let inspected = review_status_output(&repo, ReviewOutputFormat::Text)
+    let inspected = review_status_output(&repo, "@", ReviewOutputFormat::Text)
         .unwrap()
         .lines()
         .next()
@@ -172,7 +174,7 @@ fn stale_inspections_are_cli_errors() {
         );
     }
     assert!(!store_path.exists());
-    let current = review_status_output(&repo, ReviewOutputFormat::Text)
+    let current = review_status_output(&repo, "@", ReviewOutputFormat::Text)
         .unwrap()
         .lines()
         .next()
@@ -180,10 +182,10 @@ fn stale_inspections_are_cli_errors() {
         .unwrap()
         .to_owned();
     assert_ne!(current, inspected);
-    assert!(mark_review_file(&repo, path, None, NoteSide::New, "@").is_err());
+    assert!(mark_review_file(&repo, "@", path, None, NoteSide::New, "@").is_err());
     run_jj_in(&repo, &["new"]);
     fs::write(repo.join(path), "another change\n").unwrap();
-    assert!(mark_review_file(&repo, path, None, NoteSide::New, &current).is_err());
+    assert!(mark_review_file(&repo, "@", path, None, NoteSide::New, &current).is_err());
     assert!(!store_path.exists());
 }
 
@@ -194,7 +196,7 @@ fn failed_mark_save_is_a_cli_error() {
     let store_path = temp.path().join("store").join("marks.json");
     let _guard = review_store_env(&store_path);
     let path = add_two_group_edit(&repo);
-    let current = review_status_output(&repo, ReviewOutputFormat::Text)
+    let current = review_status_output(&repo, "@", ReviewOutputFormat::Text)
         .unwrap()
         .lines()
         .next()
@@ -259,7 +261,7 @@ fn status_reports_a_marked_projected_file_as_reviewed() {
         .expect("open repo")
         .refresh_working_copy()
         .expect("snapshot csv");
-    let text = review_status_output(&repo_path, ReviewOutputFormat::Text).unwrap();
+    let text = review_status_output(&repo_path, "@", ReviewOutputFormat::Text).unwrap();
     let commit = text
         .lines()
         .next()
@@ -267,11 +269,63 @@ fn status_reports_a_marked_projected_file_as_reviewed() {
         .unwrap()
         .to_owned();
 
-    mark_review_file(&repo_path, "data.csv", None, NoteSide::New, &commit).unwrap();
+    mark_review_file(&repo_path, "@", "data.csv", None, NoteSide::New, &commit).unwrap();
 
-    let text = review_status_output(&repo_path, ReviewOutputFormat::Text).unwrap();
+    let text = review_status_output(&repo_path, "@", ReviewOutputFormat::Text).unwrap();
     assert!(
         text.contains(&format!("{:<26}data.csv  (agent)\n", "reviewed")),
         "{text}"
     );
+}
+
+#[test]
+fn a_revision_reviews_a_change_below_the_working_copy() {
+    let temp = init_jj_repo();
+    let repo = temp.path().join("repo");
+    let _guard = review_store_env(&temp.path().join("review_store.json"));
+    let path = add_two_group_edit(&repo);
+    run_jj_in(&repo, &["new"]);
+    fs::write(repo.join("tip.txt"), "tip\n").unwrap();
+
+    let status = |revision: &str| -> serde_json::Value {
+        serde_json::from_str(
+            &review_status_output(&repo, revision, ReviewOutputFormat::Json).unwrap(),
+        )
+        .unwrap()
+    };
+    let parent = status("@-");
+    assert_eq!(parent["files"][0]["path"], path);
+    assert_ne!(parent["change_id"], status("@")["change_id"]);
+    let commit = parent["commit_id"].as_str().unwrap();
+
+    let rejected = mark_review_file(&repo, "@", path, None, NoteSide::New, commit).unwrap_err();
+    assert!(
+        rejected.to_string().contains("since inspection"),
+        "{rejected}"
+    );
+    mark_review_file(&repo, "@-", path, None, NoteSide::New, commit).unwrap();
+    assert_eq!(status("@-")["reviewed"], 1);
+    assert_eq!(status("@")["reviewed"], 0);
+
+    add_review_note(&repo, "@-", path, 1, NoteSide::New, "below the tip").unwrap();
+    let notes = |revision: &str| {
+        review_notes_output(&repo, revision, ReviewOutputFormat::Text, false).unwrap()
+    };
+    assert!(notes("@-").contains("below the tip"), "{}", notes("@-"));
+    assert_eq!(notes("@"), "No review notes.\n");
+
+    unmark_review_files(&repo, "@-", Some(path)).unwrap();
+    assert_eq!(status("@-")["reviewed"], 0);
+
+    let immutable =
+        mark_review_file(&repo, "root()", path, None, NoteSide::New, commit).unwrap_err();
+    assert!(immutable.to_string().contains("immutable"), "{immutable}");
+    let immutable = add_review_note(&repo, "root()", path, 1, NoteSide::New, "no").unwrap_err();
+    assert!(immutable.to_string().contains("immutable"), "{immutable}");
+
+    fs::write(repo.join("tip.txt"), "rewritten tip\n").unwrap();
+    let tip = status("@")["commit_id"].as_str().unwrap().to_owned();
+    fs::write(repo.join("tip.txt"), "rewritten again\n").unwrap();
+    let hidden = mark_review_file(&repo, &tip, "tip.txt", None, NoteSide::New, &tip).unwrap_err();
+    assert!(hidden.to_string().contains("hidden commit"), "{hidden}");
 }

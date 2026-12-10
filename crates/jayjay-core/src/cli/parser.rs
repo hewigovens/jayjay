@@ -70,15 +70,18 @@ impl From<ReviewSubcommand> for ReviewCommand {
         match subcommand {
             ReviewSubcommand::Notes(args) => Self::Notes {
                 repo: args.repo,
+                revision: args.revision,
                 format: args.format.into(),
                 include_resolved: args.include_resolved,
             },
             ReviewSubcommand::ResolveNote(args) => Self::ResolveNote {
                 id: args.id,
                 repo: args.repo,
+                revision: args.revision,
             },
             ReviewSubcommand::AddNote(args) => Self::AddNote {
                 repo: args.repo,
+                revision: args.revision,
                 file: args.file,
                 line: args.line,
                 side: args.side.into(),
@@ -86,10 +89,12 @@ impl From<ReviewSubcommand> for ReviewCommand {
             },
             ReviewSubcommand::Status(args) => Self::Status {
                 repo: args.repo,
+                revision: args.revision,
                 format: args.format.into(),
             },
             ReviewSubcommand::Mark(args) => Self::Mark {
                 repo: args.repo,
+                revision: args.revision,
                 file: args.file,
                 line: args.line,
                 side: args.side.into(),
@@ -97,6 +102,7 @@ impl From<ReviewSubcommand> for ReviewCommand {
             },
             ReviewSubcommand::Unmark(args) => Self::Unmark {
                 repo: args.repo,
+                revision: args.revision,
                 file: args.file,
             },
         }
@@ -108,6 +114,10 @@ struct NotesArgs {
     /// Path to the jj repository (default: current directory)
     #[arg(long, default_value = ".", allow_hyphen_values = true)]
     repo: String,
+
+    /// The change to act on
+    #[arg(short, long, default_value = "@", allow_hyphen_values = true)]
+    revision: String,
 
     /// Output format
     #[arg(long, default_value = "text")]
@@ -139,6 +149,10 @@ struct ResolveNoteArgs {
     #[arg(long, default_value = ".", allow_hyphen_values = true)]
     repo: String,
 
+    /// The change to act on
+    #[arg(short, long, default_value = "@", allow_hyphen_values = true)]
+    revision: String,
+
     /// Review note id
     id: String,
 }
@@ -148,6 +162,10 @@ struct AddNoteArgs {
     /// Path to the jj repository (default: current directory)
     #[arg(long, default_value = ".", allow_hyphen_values = true)]
     repo: String,
+
+    /// The change to act on
+    #[arg(short, long, default_value = "@", allow_hyphen_values = true)]
+    revision: String,
 
     /// File path relative to the repository root
     #[arg(long, allow_hyphen_values = true)]
@@ -172,6 +190,10 @@ struct StatusArgs {
     #[arg(long, default_value = ".", allow_hyphen_values = true)]
     repo: String,
 
+    /// The change to act on
+    #[arg(short, long, default_value = "@", allow_hyphen_values = true)]
+    revision: String,
+
     /// Output format
     #[arg(long, default_value = "text")]
     format: OutputFormat,
@@ -182,6 +204,10 @@ struct MarkArgs {
     /// Path to the jj repository (default: current directory)
     #[arg(long, default_value = ".", allow_hyphen_values = true)]
     repo: String,
+
+    /// The change to act on
+    #[arg(short, long, default_value = "@", allow_hyphen_values = true)]
+    revision: String,
 
     /// File path relative to the repository root
     #[arg(long, allow_hyphen_values = true)]
@@ -205,6 +231,10 @@ struct UnmarkArgs {
     /// Path to the jj repository (default: current directory)
     #[arg(long, default_value = ".", allow_hyphen_values = true)]
     repo: String,
+
+    /// The change to act on
+    #[arg(short, long, default_value = "@", allow_hyphen_values = true)]
+    revision: String,
 
     /// File to unmark; omit to drop every agent mark on the change
     #[arg(long, allow_hyphen_values = true)]
@@ -248,6 +278,7 @@ mod tests {
             run_parse(&["notes"]),
             ReviewCommand::Notes {
                 repo: ".".to_owned(),
+                revision: "@".to_owned(),
                 format: ReviewOutputFormat::Text,
                 include_resolved: false,
             }
@@ -264,6 +295,7 @@ mod tests {
             ]),
             ReviewCommand::Notes {
                 repo: "/tmp/repo".to_owned(),
+                revision: "@".to_owned(),
                 format: ReviewOutputFormat::Json,
                 include_resolved: true,
             }
@@ -293,6 +325,7 @@ mod tests {
             ]),
             ReviewCommand::AddNote {
                 repo: ".".to_owned(),
+                revision: "@".to_owned(),
                 file: "a.txt".to_owned(),
                 line: 3,
                 side: NoteSide::New,
@@ -304,9 +337,10 @@ mod tests {
     #[test]
     fn status_mark_and_unmark_parse() {
         assert_eq!(
-            run_parse(&["status", "--format", "json"]),
+            run_parse(&["status", "-r", "@-", "--format", "json"]),
             ReviewCommand::Status {
                 repo: ".".to_owned(),
+                revision: "@-".to_owned(),
                 format: ReviewOutputFormat::Json,
             }
         );
@@ -314,6 +348,7 @@ mod tests {
             run_parse(&["mark", "--file", "a.txt", "--expected-commit", "abc"]),
             ReviewCommand::Mark {
                 repo: ".".to_owned(),
+                revision: "@".to_owned(),
                 file: "a.txt".to_owned(),
                 line: None,
                 side: NoteSide::New,
@@ -336,6 +371,7 @@ mod tests {
             ]),
             ReviewCommand::Mark {
                 repo: "/tmp/repo".to_owned(),
+                revision: "@".to_owned(),
                 file: "a.txt".to_owned(),
                 line: Some(4),
                 side: NoteSide::Old,
@@ -360,6 +396,7 @@ mod tests {
             run_parse(&["unmark"]),
             ReviewCommand::Unmark {
                 repo: ".".to_owned(),
+                revision: "@".to_owned(),
                 file: None,
             }
         );
@@ -367,6 +404,7 @@ mod tests {
             run_parse(&["unmark", "--file", "a.txt"]),
             ReviewCommand::Unmark {
                 repo: ".".to_owned(),
+                revision: "@".to_owned(),
                 file: Some("a.txt".to_owned()),
             }
         );
@@ -381,6 +419,7 @@ mod tests {
             ReviewCommand::ResolveNote {
                 id: "note-1".to_owned(),
                 repo: ".".to_owned(),
+                revision: "@".to_owned(),
             }
         );
     }
@@ -416,6 +455,7 @@ mod tests {
             ]),
             ReviewCommand::AddNote {
                 repo: "-x".to_owned(),
+                revision: "@".to_owned(),
                 file: "a.txt".to_owned(),
                 line: 3,
                 side: NoteSide::New,
@@ -427,6 +467,7 @@ mod tests {
             run_parse(&["notes", "--repo", "-x"]),
             ReviewCommand::Notes {
                 repo: "-x".to_owned(),
+                revision: "@".to_owned(),
                 format: ReviewOutputFormat::Text,
                 include_resolved: false,
             }
@@ -439,6 +480,7 @@ mod tests {
             run_parse(&["add-note", "--file", "a.txt", "--line", "3", "-m=hello"]),
             ReviewCommand::AddNote {
                 repo: ".".to_owned(),
+                revision: "@".to_owned(),
                 file: "a.txt".to_owned(),
                 line: 3,
                 side: NoteSide::New,
@@ -454,6 +496,7 @@ mod tests {
             ReviewCommand::ResolveNote {
                 id: "-note-1".to_owned(),
                 repo: ".".to_owned(),
+                revision: "@".to_owned(),
             }
         );
     }

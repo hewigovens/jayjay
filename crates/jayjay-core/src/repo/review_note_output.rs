@@ -2,7 +2,7 @@ use std::env;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use jayjay_primitives::{NoteSide, ReviewNoteStatus};
+use jayjay_primitives::{ChangeInfo, NoteSide, ReviewNoteStatus};
 use jayjay_review::ReviewStore;
 use serde::Serialize;
 
@@ -26,6 +26,7 @@ struct NotesOutput {
 
 pub fn add_review_note(
     repo: &Path,
+    revision: &str,
     file: &str,
     line: u32,
     side: NoteSide,
@@ -36,8 +37,9 @@ pub fn add_review_note(
         return Err(JayError::internal("note body is empty"));
     }
     let repo = open_repo(&canonicalize(repo))?;
+    ensure_reviewable(&repo, &repo.show_summary(revision)?.info, revision)?;
     // The same anchor the GUI would record, so the note shows a marker and bubble there and reconciles Current here.
-    let anchor = repo.review_note_anchor("@", file, side, line)?;
+    let anchor = repo.review_note_anchor(revision, file, side, line)?;
     let mut store = ReviewStore::load();
     let note = store.add_note(anchor, body);
     Ok(format!(
@@ -48,12 +50,13 @@ pub fn add_review_note(
 
 pub fn review_notes_output(
     repo: &Path,
+    revision: &str,
     format: ReviewOutputFormat,
     include_resolved: bool,
 ) -> JayResult<String> {
     let repo = open_repo(&canonicalize(repo))?;
     // The same provider the GUI reconciles through, so rename detection, LFS normalization, and change-group indices agree across surfaces.
-    let report = repo.review_notes_report(&ReviewStore::load(), "@", include_resolved)?;
+    let report = repo.review_notes_report(&ReviewStore::load(), revision, include_resolved)?;
     match format {
         ReviewOutputFormat::Text => Ok(notes_text(&report.notes)),
         ReviewOutputFormat::Json => {
@@ -71,11 +74,11 @@ pub fn review_notes_output(
     }
 }
 
-pub fn resolve_review_note(repo: &Path, id: &str) -> JayResult<String> {
+pub fn resolve_review_note(repo: &Path, revision: &str, id: &str) -> JayResult<String> {
     validate_note_id(id)?;
     let repo = open_repo(&canonicalize(repo))?;
-    // The store is shared across repos; only resolve notes that belong to this repo's working-copy change so a copy-pasted id can't silently resolve someone else's note.
-    let change_id = repo.show_summary("@")?.info.change_id.id;
+    // The store is shared across repos; only resolve notes that belong to the named change of this repo so a copy-pasted id can't silently resolve someone else's note.
+    let change_id = repo.show_summary(revision)?.info.change_id.id;
     let mut store = ReviewStore::load();
     if store
         .list_notes(&change_id, true)
@@ -83,11 +86,31 @@ pub fn resolve_review_note(repo: &Path, id: &str) -> JayResult<String> {
         .all(|note| note.id != id)
     {
         return Err(JayError::internal(format!(
-            "review note not found on the working-copy change: {id}"
+            "review note not found on {revision}: {id}"
         )));
     }
     let _ = store.resolve_note(id);
     Ok(format!("Resolved review note {id}\n"))
+}
+
+pub(super) fn ensure_reviewable(repo: &Repo, info: &ChangeInfo, revision: &str) -> JayResult<()> {
+    if !info.accepts_review_marks() {
+        return Err(JayError::review(format!(
+            "{revision} is immutable or divergent; review marks and notes need a mutable change with a unique change id"
+        )));
+    }
+    // A hidden commit id still resolves, and its marks would land on the version of the change that replaced it.
+    let is_current = info.is_working_copy
+        || repo
+            .log(&format!("change_id({})", info.change_id.id))?
+            .iter()
+            .any(|change| change.commit_id.id == info.commit_id.id);
+    if is_current {
+        return Ok(());
+    }
+    Err(JayError::review(format!(
+        "{revision} is a hidden commit; name the change it belongs to"
+    )))
 }
 
 pub(super) fn open_repo(path: &Path) -> JayResult<Repo> {

@@ -9,15 +9,18 @@ use crate::{
 pub(super) enum ReviewCommand {
     Notes {
         repo: String,
+        revision: String,
         format: ReviewOutputFormat,
         include_resolved: bool,
     },
     ResolveNote {
         id: String,
         repo: String,
+        revision: String,
     },
     AddNote {
         repo: String,
+        revision: String,
         file: String,
         line: u32,
         side: NoteSide,
@@ -25,10 +28,12 @@ pub(super) enum ReviewCommand {
     },
     Status {
         repo: String,
+        revision: String,
         format: ReviewOutputFormat,
     },
     Mark {
         repo: String,
+        revision: String,
         file: String,
         line: Option<u32>,
         side: NoteSide,
@@ -36,6 +41,7 @@ pub(super) enum ReviewCommand {
     },
     Unmark {
         repo: String,
+        revision: String,
         file: Option<String>,
     },
 }
@@ -45,26 +51,46 @@ impl ReviewCommand {
         match self {
             Self::Notes {
                 repo,
+                revision,
                 format,
                 include_resolved,
-            } => review_notes_output(Path::new(repo), *format, *include_resolved),
-            Self::ResolveNote { id, repo } => resolve_review_note(Path::new(repo), id),
+            } => review_notes_output(Path::new(repo), revision, *format, *include_resolved),
+            Self::ResolveNote { id, repo, revision } => {
+                resolve_review_note(Path::new(repo), revision, id)
+            }
             Self::AddNote {
                 repo,
+                revision,
                 file,
                 line,
                 side,
                 message,
-            } => add_review_note(Path::new(repo), file, *line, *side, message),
-            Self::Status { repo, format } => review_status_output(Path::new(repo), *format),
+            } => add_review_note(Path::new(repo), revision, file, *line, *side, message),
+            Self::Status {
+                repo,
+                revision,
+                format,
+            } => review_status_output(Path::new(repo), revision, *format),
             Self::Mark {
                 repo,
+                revision,
                 file,
                 line,
                 side,
                 expected_commit,
-            } => mark_review_file(Path::new(repo), file, *line, *side, expected_commit),
-            Self::Unmark { repo, file } => unmark_review_files(Path::new(repo), file.as_deref()),
+            } => mark_review_file(
+                Path::new(repo),
+                revision,
+                file,
+                *line,
+                *side,
+                expected_commit,
+            ),
+            Self::Unmark {
+                repo,
+                revision,
+                file,
+            } => unmark_review_files(Path::new(repo), revision, file.as_deref()),
         }
     }
 }
