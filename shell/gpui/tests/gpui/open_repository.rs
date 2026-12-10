@@ -10,6 +10,7 @@ fn typed_path_fallback_opens_a_repository(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     install_test_globals(cx);
     cx.update(OpenRepositoryPathView::open);
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("path fallback window");
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);

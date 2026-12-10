@@ -1,8 +1,9 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use gpui::{
-    AnyWindowHandle, App, AppContext, Entity, Point, TitlebarOptions, Window, WindowHandle,
-    WindowOptions, px,
+    AnyWindowHandle, App, AppContext, Context, Entity, Global, Point, Task, TitlebarOptions,
+    Window, WindowHandle, WindowOptions, px,
 };
 use jayjay_core::repositories::normalize_repository_path;
 
@@ -13,22 +14,68 @@ use crate::windows::repo_list::RepoListWindow;
 
 use super::view::RepoWindow;
 
+type OnOpen = Box<dyn FnOnce(&mut RepoWindow, &mut Context<RepoWindow>)>;
+
+/// Window creation is asynchronous, so a repeated request joins the window already being opened for that path.
+#[derive(Default)]
+struct OpeningRepoWindows(HashMap<PathBuf, Vec<OnOpen>>);
+
+impl Global for OpeningRepoWindows {}
+
 pub fn open_repo_window(path: PathBuf, cx: &mut App) {
+    open_repo_window_then(path, |_, _| {}, cx);
+}
+
+fn open_repo_window_then(
+    path: PathBuf,
+    on_open: impl FnOnce(&mut RepoWindow, &mut Context<RepoWindow>) + 'static,
+    cx: &mut App,
+) {
     let path = jayjay_core::enclosing_workspace_root(&path)
         .unwrap_or_else(|| normalize_repository_path(&path));
-    if activate_normalized_repo_window(&path, cx) {
+    if let Some(handle) = activate_normalized_repo_window(&path, cx) {
         RepoListWindow::close(cx);
+        let _ = handle.update(cx, |view, _, cx| on_open(view, cx));
         return;
     }
-    if RepoWindow::open(path, cx).is_ok() {
-        cx.defer(RepoListWindow::close);
+    let waiting = cx
+        .default_global::<OpeningRepoWindows>()
+        .0
+        .entry(path.clone())
+        .or_default();
+    waiting.push(Box::new(on_open));
+    if waiting.len() > 1 {
+        return;
     }
+    let open = RepoWindow::open(path.clone(), cx);
+    cx.spawn(async move |cx| {
+        let opened = open.await;
+        cx.update(|cx| {
+            let waiting = cx
+                .global_mut::<OpeningRepoWindows>()
+                .0
+                .remove(&path)
+                .unwrap_or_default();
+            match opened {
+                Ok(handle) => {
+                    RepoListWindow::close(cx);
+                    let _ = handle.update(cx, |view, _, cx| {
+                        for on_open in waiting {
+                            on_open(view, cx);
+                        }
+                    });
+                }
+                Err(error) => log::error!("failed to open repo window: {error}"),
+            }
+        });
+    })
+    .detach();
 }
 
 impl RepoWindow {
-    pub(crate) fn open(path: PathBuf, cx: &mut App) -> gpui::Result<WindowHandle<Self>> {
+    pub(crate) fn open(path: PathBuf, cx: &mut App) -> Task<gpui::Result<WindowHandle<Self>>> {
         let bounds = config::current(cx).window.window_bounds(cx);
-        let handle = cx.open_window(
+        cx.open_window(
             WindowOptions {
                 window_bounds: Some(bounds),
                 titlebar: Some(TitlebarOptions {
@@ -41,8 +88,8 @@ impl RepoWindow {
                 }),
                 ..crate::app::window_options()
             },
-            move |_, cx| {
-                cx.new(|cx| {
+            move |window, cx| {
+                let view = cx.new(|cx| {
                     cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
                     cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
                         .detach();
@@ -51,18 +98,18 @@ impl RepoWindow {
                     let mut view = Self::new(path, cx);
                     view.boot(cx);
                     view
-                })
+                });
+                view.update(cx, |view, cx| {
+                    view.attach_to_window(window, cx);
+                    window.on_window_should_close(cx, |window, cx| {
+                        remember_window_bounds(window, cx);
+                        RepoListWindow::open_if_last_repo_window(cx);
+                        true
+                    });
+                });
+                view
             },
-        )?;
-        handle.update(cx, |view, window, cx| {
-            view.attach_to_window(window, cx);
-            window.on_window_should_close(cx, |window, cx| {
-                remember_window_bounds(window, cx);
-                RepoListWindow::open_if_last_repo_window(cx);
-                true
-            });
-        })?;
-        Ok(handle)
+        )
     }
 }
 
@@ -109,7 +156,11 @@ pub(super) fn retitle_and_focus(view: &Entity<RepoWindow>, path: &Path, cx: &mut
 
 pub(crate) fn activate_repo_window(path: &Path, cx: &mut App) -> bool {
     let normalized = normalize_repository_path(path);
-    activate_normalized_repo_window(&normalized, cx)
+    activate_normalized_repo_window(&normalized, cx).is_some()
+        || cx
+            .default_global::<OpeningRepoWindows>()
+            .0
+            .contains_key(&normalized)
 }
 
 pub(crate) fn reveal_in_repo_window(
@@ -118,13 +169,11 @@ pub(crate) fn reveal_in_repo_window(
     select_commit_id: String,
     cx: &mut App,
 ) {
-    open_repo_window(path.to_path_buf(), cx);
-    let normalized = normalize_repository_path(path);
-    if let Some(handle) = repo_windows_at(&normalized, cx).into_iter().next() {
-        let _ = handle.update(cx, |view, _, cx| {
-            view.reveal_ancestors(head_change_id, select_commit_id, cx);
-        });
-    }
+    open_repo_window_then(
+        path.to_path_buf(),
+        |view, cx| view.reveal_ancestors(head_change_id, select_commit_id, cx),
+        cx,
+    );
 }
 
 fn repo_windows_at(normalized: &Path, cx: &App) -> Vec<WindowHandle<RepoWindow>> {
@@ -139,10 +188,11 @@ fn repo_windows_at(normalized: &Path, cx: &App) -> Vec<WindowHandle<RepoWindow>>
         .collect()
 }
 
-fn activate_normalized_repo_window(normalized: &Path, cx: &mut App) -> bool {
-    let Some(handle) = repo_windows_at(normalized, cx).into_iter().next() else {
-        return false;
-    };
+fn activate_normalized_repo_window(
+    normalized: &Path,
+    cx: &mut App,
+) -> Option<WindowHandle<RepoWindow>> {
+    let handle = repo_windows_at(normalized, cx).into_iter().next()?;
     let _ = handle.update(cx, |view, window, cx| {
         if view.vm.read(cx).repo.is_some() {
             config::update(cx, |config| config.record_opened_repo(normalized));
@@ -150,7 +200,7 @@ fn activate_normalized_repo_window(normalized: &Path, cx: &mut App) -> bool {
         window.activate_window();
         window.focus(&view.focus_handle, cx);
     });
-    true
+    Some(handle)
 }
 
 pub(crate) fn close_repo_window_at(path: &Path, cx: &mut App) {

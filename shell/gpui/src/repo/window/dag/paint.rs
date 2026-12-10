@@ -126,7 +126,7 @@ pub(crate) fn paint_node(window: &mut Window, cx_x: Pixels, cy_y: Pixels, style:
     }
 }
 
-fn diamond_path(pts: [Point<Pixels>; 4]) -> Option<gpui::Path<Pixels>> {
+fn diamond_path(pts: [Point<Pixels>; 4]) -> Option<gpui::Path> {
     let mut pb = PathBuilder::fill();
     pb.move_to(pts[0]);
     pb.line_to(pts[1]);
@@ -136,7 +136,7 @@ fn diamond_path(pts: [Point<Pixels>; 4]) -> Option<gpui::Path<Pixels>> {
     pb.build().ok()
 }
 
-fn diamond_outline_path(pts: [Point<Pixels>; 4], width: f32) -> Option<gpui::Path<Pixels>> {
+fn diamond_outline_path(pts: [Point<Pixels>; 4], width: f32) -> Option<gpui::Path> {
     let mut pb = PathBuilder::stroke(px(width));
     pb.move_to(pts[0]);
     pb.line_to(pts[1]);

@@ -24,6 +24,7 @@ fn run_palette_command(
             cx,
         )
     });
+    cx.cx.run_until_parked();
     let window = cx.cx.windows().last().copied().expect("palette window");
     let mut palette = VisualTestContext::from_window(window, &cx.cx);
     settle_visual(&mut palette);

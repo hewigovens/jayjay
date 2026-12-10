@@ -9,6 +9,8 @@ on:
       - "infra/worker/**"
       - "crates/**"
       - "Cargo.toml"
+      - "rust-toolchain.toml"
+      - ".github/actions/install-rust/**"
       - "Cargo.lock"
       - "clippy.toml"
       - "scripts/test-gpui-shard.sh"
@@ -22,6 +24,8 @@ on:
       - "infra/worker/**"
       - "crates/**"
       - "Cargo.toml"
+      - "rust-toolchain.toml"
+      - ".github/actions/install-rust/**"
       - "Cargo.lock"
       - "clippy.toml"
       - "scripts/test-gpui-shard.sh"
@@ -44,9 +48,8 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        uses: ./.github/actions/install-rust
         with:
-          toolchain: stable
           components: clippy
 
       - name: Install Linux deps
@@ -82,24 +85,12 @@ jobs:
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - name: Read the minimum Rust version
-        id: msrv
-        run: echo "version=$(awk -F'"' '/^rust-version/ { print $2 }' Cargo.toml)" >> "$GITHUB_OUTPUT"
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        with:
-          toolchain: ${{ steps.msrv.outputs.version }}
-
-      - name: Install Linux deps
+      # Every job builds with the pinned toolchain, so the minimum is tested as long as the two agree.
+      - name: Check rust-version matches the pinned toolchain
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            gcc g++ clang libfontconfig-dev libwayland-dev \
-            libxkbcommon-x11-dev libx11-xcb-dev libssl-dev libzstd-dev
-
-      - name: Check
-        run: cargo check --locked --workspace
+          minimum="$(awk -F'"' '/^rust-version/ { print $2 }' Cargo.toml)"
+          pinned="$(awk -F'"' '/^channel/ { print $2 }' rust-toolchain.toml)"
+          [ "$minimum" = "$pinned" ] || { echo "::error::rust-version $minimum in Cargo.toml differs from channel $pinned in rust-toolchain.toml"; exit 1; }
 
   windows:
     name: Rust (windows)
@@ -108,9 +99,7 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        with:
-          toolchain: stable
+        uses: ./.github/actions/install-rust
 
       - name: Install jj (for component test fixtures)
         uses: ./.github/actions/install-jj
@@ -140,9 +129,7 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        with:
-          toolchain: stable
+        uses: ./.github/actions/install-rust
 
       - name: Install Linux deps
         if: matrix.os == 'linux'

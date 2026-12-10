@@ -2,8 +2,7 @@ use std::{ops::Range, sync::Arc};
 
 use gpui::{
     App, AvailableSpace, Bounds, ContentMask, Element, ElementId, ElementInputHandler, Entity,
-    GlobalElementId, IntoElement, LayoutId, PaintQuad, Pixels, Style, Window, point, px, relative,
-    size,
+    GlobalElementId, LayoutId, PaintQuad, Pixels, Style, Window, point, px, relative, size,
 };
 
 use super::super::{LineLayout, TextArea, TextAreaScrolled, TextLayout, TextLayoutKey};
@@ -27,14 +26,6 @@ pub(crate) struct PrepaintState {
     selections: Vec<PaintQuad>,
     scroll_y: Pixels,
     gutter_width: Pixels,
-}
-
-impl IntoElement for TextAreaElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
 }
 
 impl Element for TextAreaElement {

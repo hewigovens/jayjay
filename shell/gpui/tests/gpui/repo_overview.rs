@@ -85,6 +85,47 @@ fn overview_filters_lanes_and_reveals_the_keyboard_selection_in_the_graph(cx: &m
 }
 
 #[gpui::test]
+fn showing_another_workspaces_lane_opens_that_workspace_on_the_lane(cx: &mut TestAppContext) {
+    let fixture = fixture_with_lanes();
+    let other = fixture.path.parent().expect("fixture parent").join("other");
+    run_jj_in(
+        &fixture.path,
+        &[
+            "workspace",
+            "add",
+            "--name",
+            "other",
+            "-r",
+            "subject(\"search: rank\")",
+            other.to_str().expect("workspace path UTF-8"),
+        ],
+    );
+    let head = run_jj_in(&other, &["log", "-r", "@", "--no-graph", "-T", "change_id"]);
+    let head = String::from_utf8(head.stdout).unwrap().trim().to_owned();
+    let (view, repo_cx) = open_fixture(&fixture, cx);
+
+    let mut overview_cx = open_overview(&view, repo_cx);
+    overview_cx.dispatch_action(OpenOverviewFilter);
+    overview_cx.simulate_input("rank");
+    settle_visual(&mut overview_cx);
+    overview_cx.simulate_keystrokes("enter down");
+    settle_visual(&mut overview_cx);
+    overview_cx.simulate_keystrokes("enter");
+    settle_visual(&mut overview_cx);
+    settle_visual(repo_cx);
+
+    assert_eq!(repo_window_count(repo_cx), 2);
+    let opened = other_repo_window(&view, repo_cx);
+    assert_eq!(current_workspace(&opened, repo_cx), "other");
+    opened.read_with(repo_cx, |opened, cx| {
+        assert_eq!(
+            opened.view_model().read(cx).revset(),
+            jayjay_core::ancestors_revset(&head)
+        );
+    });
+}
+
+#[gpui::test]
 fn change_panel_description_wraps_and_copies_as_selected_text(cx: &mut TestAppContext) {
     let fixture = fixture_with_lanes();
     let body = "Rank results by recency and relevance so the freshest matching products surface first, even when older listings share more keywords with the query.";

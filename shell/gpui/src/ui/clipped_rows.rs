@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use gpui::{
     AnyElement, App, AvailableSpace, Bounds, Element, ElementId, GlobalElementId,
-    InspectorElementId, IntoElement, LayoutId, Pixels, Style, Window, point, px, relative, size,
+    InspectorElementId, LayoutId, Pixels, Style, Window, point, px, relative, size,
 };
 
 type RenderRows = Box<dyn Fn(Range<usize>, &mut Window, &mut App) -> Vec<AnyElement>>;
@@ -39,14 +39,6 @@ fn rows_in_clip(
     let first = ((clip_top - top) / row_height).floor().max(0.) as usize;
     let last = ((clip_bottom - top) / row_height).ceil().max(0.) as usize;
     first.min(count)..last.min(count)
-}
-
-impl IntoElement for ClippedRows {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
 }
 
 impl Element for ClippedRows {

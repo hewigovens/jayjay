@@ -1,10 +1,9 @@
 # Windows portable beta
 
-Build natively on Windows x64 or ARM64 with Visual Studio C++ build tools, a Windows SDK including `fxc.exe`, Python 3.9 or later, and PowerShell 7. Rust dependencies are locked in `Cargo.lock`; the packaging toolchain is Rust 1.99.0 and cargo-about 0.9.2.
+Build natively on Windows x64 or ARM64 with Visual Studio C++ build tools, a Windows SDK including `fxc.exe`, Python 3.9 or later, and PowerShell 7. Rust dependencies are locked in `Cargo.lock`; the packaging toolchain is the one pinned in `rust-toolchain.toml`, with cargo-about 0.9.2.
 
 ```powershell
-rustup toolchain install 1.99.0 --profile minimal
-$env:RUSTUP_TOOLCHAIN = '1.99.0'
+rustup toolchain install
 cargo install cargo-about --version 0.9.2 --features cli --locked
 ./dist/windows/build.ps1
 ./dist/windows/smoke.ps1 -Archive (Get-ChildItem build/windows/*.zip).FullName

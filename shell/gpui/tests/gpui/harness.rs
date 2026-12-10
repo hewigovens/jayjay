@@ -387,6 +387,19 @@ pub(crate) fn current_workspace(view: &Entity<RepoWindow>, cx: &VisualTestContex
     })
 }
 
+pub(crate) fn other_repo_window(
+    view: &Entity<RepoWindow>,
+    cx: &VisualTestContext,
+) -> Entity<RepoWindow> {
+    cx.cx
+        .windows()
+        .into_iter()
+        .filter_map(|window| window.downcast::<RepoWindow>())
+        .filter_map(|window| window.entity(&cx.cx).ok())
+        .find(|entity| entity != view)
+        .expect("second repo window")
+}
+
 pub(crate) fn repo_window_count(cx: &VisualTestContext) -> usize {
     cx.cx
         .windows()

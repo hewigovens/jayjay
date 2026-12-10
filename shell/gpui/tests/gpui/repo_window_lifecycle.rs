@@ -156,6 +156,7 @@ fn removing_a_recent_repo_does_not_open_it(cx: &mut TestAppContext) {
         });
         RepoListWindow::open(cx);
     });
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("repo list window");
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);
@@ -188,6 +189,7 @@ fn opening_a_recent_repo_replaces_the_repo_list(cx: &mut TestAppContext) {
         });
         RepoListWindow::open(cx);
     });
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("repo list window");
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);
@@ -224,6 +226,7 @@ fn opening_a_repo_or_its_subdirectory_activates_one_window(cx: &mut TestAppConte
 
 fn open_repo(fixture: &LinearFixture, cx: &mut TestAppContext) -> AnyWindowHandle {
     cx.update(|cx| open_repo_window(fixture.path.clone(), cx));
+    cx.run_until_parked();
     cx.windows()
         .into_iter()
         .find(|handle| handle.downcast::<RepoWindow>().is_some())

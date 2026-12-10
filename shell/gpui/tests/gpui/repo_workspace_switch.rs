@@ -32,16 +32,6 @@ fn type_summary(view: &Entity<RepoWindow>, text: &str, cx: &mut VisualTestContex
     input.update(cx, |input, cx| input.set_text(text.to_owned(), cx));
 }
 
-fn other_repo_window(view: &Entity<RepoWindow>, cx: &VisualTestContext) -> Entity<RepoWindow> {
-    cx.cx
-        .windows()
-        .into_iter()
-        .filter_map(|window| window.downcast::<RepoWindow>())
-        .filter_map(|window| window.entity(&cx.cx).ok())
-        .find(|entity| entity != view)
-        .expect("second repo window")
-}
-
 fn recorded_as_recent(dir: &str, cx: &VisualTestContext) -> bool {
     cx.cx.read(|cx| {
         config::current(cx).recent_repos.iter().any(|recent| {

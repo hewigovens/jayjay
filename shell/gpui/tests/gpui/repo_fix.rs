@@ -103,6 +103,7 @@ fn unusable_tool_config_disables_fix_and_the_palette_explains_why(cx: &mut TestA
 
     let repo_cx = &mut cx.cx.clone();
     repo_cx.update(|cx| CommandPalette::open("".into(), Some(view.clone()), cx));
+    repo_cx.run_until_parked();
     let window = repo_cx.windows().last().copied().expect("palette window");
     let mut palette_cx = VisualTestContext::from_window(window, repo_cx);
     settle_visual(&mut palette_cx);

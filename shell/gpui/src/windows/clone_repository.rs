@@ -6,8 +6,8 @@ use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, App, AppContext, Bounds, Context, Entity, Focusable, InteractiveElement,
     IntoElement, ParentElement, PathPromptOptions, Render, SharedString,
-    StatefulInteractiveElement, Styled, Subscription, TitlebarOptions, Window, WindowBounds,
-    WindowOptions, div, px, rgb, size,
+    StatefulInteractiveElement, Styled, Subscription, TaskExt, TitlebarOptions, Window,
+    WindowBounds, WindowOptions, div, px, rgb, size,
 };
 use jayjay_core::{CloneRequest, JayError, SyncToken};
 
@@ -51,25 +51,25 @@ impl CloneRepositoryView {
         let location =
             CloneRequest::default_location(&crate::app::config::current(cx).recent_repos);
         let bounds = Bounds::centered(None, size(px(520.), px(250.)), cx);
-        let handle = cx
-            .open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    titlebar: Some(TitlebarOptions {
-                        title: Some(jayjay_i18n::repo::clone_repository().into()),
-                        ..Default::default()
-                    }),
-                    ..crate::app::window_options()
-                },
-                |_, cx| cx.new(|cx| Self::new(location, cx)),
-            )
-            .ok();
-        if let Some(handle) = handle {
-            let _ = handle.update(cx, |view, window, cx| {
-                observe_window_appearance(window, cx);
-                window.focus(&view.source.read(cx).focus_handle(cx), cx);
-            });
-        }
+        cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(TitlebarOptions {
+                    title: Some(jayjay_i18n::repo::clone_repository().into()),
+                    ..Default::default()
+                }),
+                ..crate::app::window_options()
+            },
+            move |window, cx| {
+                let view = cx.new(|cx| Self::new(location, cx));
+                view.update(cx, |view, cx| {
+                    observe_window_appearance(window, cx);
+                    window.focus(&view.source.read(cx).focus_handle(cx), cx);
+                });
+                view
+            },
+        )
+        .detach_and_log_err(cx);
     }
 
     fn new(folder: PathBuf, cx: &mut Context<Self>) -> Self {

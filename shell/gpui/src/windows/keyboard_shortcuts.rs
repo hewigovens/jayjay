@@ -1,7 +1,7 @@
 use gpui::{
     AnyElement, App, AppContext, Bounds, ClickEvent, Context, FocusHandle, Focusable,
     InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement, Styled,
-    TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, rgb, size,
+    TaskExt, TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, rgb, size,
 };
 
 use crate::app::actions::{CloseWindow, Dismiss};
@@ -35,34 +35,32 @@ impl KeyboardShortcutsView {
             return;
         }
         let bounds = Bounds::centered(None, size(px(720.), px(560.)), cx);
-        let handle = cx
-            .open_window(
-                WindowOptions {
-                    window_bounds: Some(WindowBounds::Windowed(bounds)),
-                    titlebar: Some(TitlebarOptions {
-                        title: Some(jayjay_i18n::menu::keyboard_shortcuts().into()),
-                        ..Default::default()
-                    }),
-                    ..crate::app::window_options()
-                },
-                |_, cx| {
-                    cx.new(|cx| {
-                        cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
-                            .detach();
-                        cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
-                        Self {
-                            focus_handle: cx.focus_handle(),
-                        }
-                    })
-                },
-            )
-            .ok();
-        if let Some(handle) = handle {
-            let _ = handle.update(cx, |view, window, cx| {
-                observe_window_appearance(window, cx);
-                window.focus(&view.focus_handle, cx);
-            });
-        }
+        cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(TitlebarOptions {
+                    title: Some(jayjay_i18n::menu::keyboard_shortcuts().into()),
+                    ..Default::default()
+                }),
+                ..crate::app::window_options()
+            },
+            move |window, cx| {
+                let view = cx.new(|cx| {
+                    cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
+                        .detach();
+                    cx.observe_global::<Theme>(|_, cx| cx.notify()).detach();
+                    Self {
+                        focus_handle: cx.focus_handle(),
+                    }
+                });
+                view.update(cx, |view, cx| {
+                    observe_window_appearance(window, cx);
+                    window.focus(&view.focus_handle, cx);
+                });
+                view
+            },
+        )
+        .detach_and_log_err(cx);
     }
 }
 

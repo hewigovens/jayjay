@@ -2,8 +2,8 @@ use crate::app::theme::{Theme, ui_size};
 use crate::ui::primitives::button;
 use gpui::{
     App, AppContext, Bounds, Context, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, Styled, TitlebarOptions, Window, WindowBounds, WindowOptions, div,
-    px, rgb, size,
+    StatefulInteractiveElement, Styled, TaskExt, TitlebarOptions, Window, WindowBounds,
+    WindowOptions, div, px, rgb, size,
 };
 use jayjay_core::{
     Repo,
@@ -19,7 +19,7 @@ pub struct SSHConnectionView {
 }
 impl SSHConnectionView {
     pub fn open(repo: Arc<Repo>, location: RemoteLocation, cx: &mut App) {
-        let _ = cx.open_window(
+        cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
                     None,
@@ -43,7 +43,8 @@ impl SSHConnectionView {
                     }
                 })
             },
-        );
+        )
+        .detach_and_log_err(cx);
     }
     fn toggle(&mut self, cx: &mut Context<Self>) {
         if self.busy {

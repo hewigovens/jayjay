@@ -23,6 +23,7 @@ fn pinning_a_recent_repo_moves_it_without_opening_it(cx: &mut TestAppContext) {
         });
         RepoListWindow::open(cx);
     });
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("repo list window");
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);
@@ -70,6 +71,7 @@ fn unpinning_returns_a_repository_to_recent_behind_the_startup_entry(cx: &mut Te
         repositories::set_pinned(cx, repository.path(), true);
         RepoListWindow::open(cx);
     });
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("repo list window");
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);
@@ -104,6 +106,7 @@ fn clearing_recent_repositories_preserves_pins(cx: &mut TestAppContext) {
         repositories::set_pinned(cx, pinned_repository.path(), true);
         RepoListWindow::open(cx);
     });
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("repo list window");
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);
@@ -155,6 +158,7 @@ fn repo_list_groups_recent_workspaces_under_their_pinned_root(cx: &mut TestAppCo
         repositories::set_pinned(cx, &fixture.path, true);
         RepoListWindow::open(cx);
     });
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("repo list window");
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);
@@ -200,6 +204,7 @@ fn repo_title_switcher_lists_open_windows_and_closed_pins(cx: &mut TestAppContex
         repositories::set_pinned(cx, pinned.path(), true);
         open_repo_window(fixture.path.clone(), cx);
     });
+    cx.run_until_parked();
     let window = cx
         .windows()
         .iter()
@@ -258,6 +263,7 @@ fn pinned_workspace_nests_under_its_pinned_root_and_unpins_there(cx: &mut TestAp
         repositories::set_pinned(cx, &workspace, true);
         RepoListWindow::open(cx);
     });
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("repo list window");
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);

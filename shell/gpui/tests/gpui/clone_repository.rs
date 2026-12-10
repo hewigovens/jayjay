@@ -14,6 +14,7 @@ fn open_clone_window(recent_folder: &Path, cx: &mut TestAppContext) -> VisualTes
         });
     });
     cx.update(CloneRepositoryView::open);
+    cx.run_until_parked();
     let window = cx.windows().last().copied().expect("clone window");
     let mut visual = VisualTestContext::from_window(window, cx);
     settle_visual(&mut visual);

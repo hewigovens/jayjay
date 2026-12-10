@@ -7,6 +7,8 @@ on:
       - "infra/worker/**"
       - "infra/worker.just"
       - "Cargo.toml"
+      - "rust-toolchain.toml"
+      - ".github/actions/install-rust/**"
       - "Cargo.lock"
       - "clippy.toml"
       - ".github/workflows/worker-ci.yml"
@@ -15,6 +17,8 @@ on:
       - "infra/worker/**"
       - "infra/worker.just"
       - "Cargo.toml"
+      - "rust-toolchain.toml"
+      - ".github/actions/install-rust/**"
       - "Cargo.lock"
       - "clippy.toml"
       - ".github/workflows/worker-ci.yml"
@@ -35,9 +39,9 @@ jobs:
         working-directory: infra/worker
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+      - name: Install Rust
+        uses: ./.github/actions/install-rust
         with:
-          toolchain: stable
           targets: wasm32-unknown-unknown
           components: clippy
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

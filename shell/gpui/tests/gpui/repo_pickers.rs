@@ -881,6 +881,7 @@ fn workspace_delete_confirmation_can_be_skipped_and_restored_in_settings(cx: &mu
     );
 
     repo_cx.update(|_, cx| SettingsView::open_section(SettingsSection::Workflow, cx));
+    repo_cx.cx.run_until_parked();
     let settings_window = repo_cx
         .cx
         .windows()
