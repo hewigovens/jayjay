@@ -14,6 +14,8 @@ pub mod rating_prompt;
 pub mod recent_revsets;
 pub mod repositories;
 pub(crate) mod runtime;
+#[cfg(all(feature = "screenshot", debug_assertions))]
+mod screenshot;
 pub(crate) mod shortcut_action;
 pub(crate) mod shortcut_chord;
 pub(crate) mod stall_monitor;

@@ -12,6 +12,8 @@ path = "src/main.rs"
 
 [features]
 jj-server = ["jayjay-core/jj-server"]
+# Debug builds only: serves window captures on JAYJAY_SCREENSHOT_PORT (agents/run-debug.md).
+screenshot = ["gpui/test-support", "gpui_platform/test-support"]
 
 [dependencies]
 jayjay-core = { path = "../../crates/jayjay-core" }

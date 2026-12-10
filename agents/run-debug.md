@@ -35,6 +35,24 @@ do shell script "screencapture -x -o -l " & windowID & " /tmp/jayjay.png"
 - The first Apple event from a terminal or agent raises macOS's Automation consent dialog on that Mac's screen and blocks until someone answers. Over SSH or on an unattended Mac the call hangs; do not retry in a loop or try to bypass it.
 - `just test-applescript` builds the app and runs the acceptance cases with real Apple events. Run it after any change to the dictionary or the scripting classes: a wrong `.sdef` entry or Cocoa key compiles and then fails only at runtime. Terminology and four-character codes are a public contract once released; add, do not rename.
 
+## Capturing GPUI Windows
+
+A `jayjay-gpui` debug build with the `screenshot` Cargo feature renders its own windows to PNG files on request, so a capture needs no focus, no visible window, and no screen-recording permission. Build with `JAYJAY_GPUI_FEATURES=screenshot just shell::gpui-bundle` (`just shell::gpui-windows` reads the same variable) or `cargo build -p jayjay-gpui --features screenshot`, launch with `JAYJAY_SCREENSHOT_PORT=<port>`, and send one line holding an absolute directory to that port on 127.0.0.1:
+
+```bash
+echo /abs/dir | nc 127.0.0.1 <port>
+```
+
+On Windows the port answers from outside the desktop session, so plain SSH can ask without a scheduled task; put this in a `.ps1`:
+
+```powershell
+$c = [Net.Sockets.TcpClient]::new('127.0.0.1', <port>); $s = $c.GetStream()
+$w = [IO.StreamWriter]::new($s); $w.WriteLine('C:\abs\dir'); $w.Flush()
+[IO.StreamReader]::new($s).ReadToEnd()
+```
+
+The reply has one line per open window, `<dir>/window-<n>.png`, a tab, and the window title (empty on Windows, where gpui reports none), or `error: …`. Each window is redrawn before it is read back, so a hidden or covered window still shows its current state. The image holds what GPUI draws, at the window's pixel scale: a native macOS title bar is not in it. gpui implements the read-back for macOS and Windows windows only; on Linux the reply is an error and a desktop capture in the VM is still the way. Builds without the feature or without debug assertions ignore the variable. Any local process can reach the port and have captures written where JayJay can write, so set it only on a machine you trust.
+
 ## Windows Builds From macOS
 
 `just shell::gpui-windows` cross-builds `target/x86_64-pc-windows-msvc/release/jayjay-gpui.exe` with `cargo-xwin`, for checking Windows behavior in a VM; CI's portable ZIP remains the release build. gpui embeds precompiled DirectX shader objects that only Windows can compile, and a cross-built app without them fails with "failed to open window: Creating DirectX renderer". The first build for a gpui version therefore copies gpui's `shaders.hlsl` to `JAYJAY_WINDOWS_HOST` (default `win11`) over SSH, compiles it there with the system `d3dcompiler_47.dll` (`scripts/windows/compile-shaders.ps1`), and caches the objects under `target/gpui-shaders/`; later builds need no Windows machine. Set `GPUI_SHADERS_DIR` to use objects from a Windows build instead. The recipe keeps debug assertions on, so these builds send no telemetry; use them to compare behavior, not absolute timings. Prefix `JAYJAY_PRERELEASE=1` to get Debug mode on by default.

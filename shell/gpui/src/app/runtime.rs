@@ -59,6 +59,8 @@ pub(crate) fn run(launch: GuiLaunch) {
         })
         .detach();
         cx.set_global(super::rating_prompt::RatingPromptStore::load());
+        #[cfg(all(feature = "screenshot", debug_assertions))]
+        super::screenshot::install(cx);
         match launch {
             GuiLaunch::ExternalTool(invocation) => {
                 let open = crate::external_tool::open_external_tool(invocation, cx);

@@ -228,7 +228,7 @@ import "release.just"
 
 # Build a .app bundle for the GPUI shell (signed so launchd accepts it).
 gpui-bundle:
-  @cargo build -p jayjay-gpui
+  @cargo build -p jayjay-gpui --features "${JAYJAY_GPUI_FEATURES:-}"
   @bash "{{root}}/scripts/ssh-helper.sh"
   @mkdir -p "{{root}}/build/gpui/JayJay.app/Contents/MacOS"
   @mkdir -p "{{root}}/build/gpui/JayJay.app/Contents/Resources"
@@ -268,7 +268,7 @@ gpui-windows:
   export PATH="$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin:$PATH"
   GPUI_SHADERS_DIR="${GPUI_SHADERS_DIR:-$(bash "{{root}}/scripts/windows/shaders.sh")}"
   export GPUI_SHADERS_DIR
-  RUSTFLAGS="-Ctarget-feature=+crt-static" CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true cargo xwin build --release --locked --target x86_64-pc-windows-msvc -p jayjay-gpui
+  RUSTFLAGS="-Ctarget-feature=+crt-static" CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true cargo xwin build --release --locked --target x86_64-pc-windows-msvc -p jayjay-gpui --features "${JAYJAY_GPUI_FEATURES:-}"
   echo "Built {{root}}/target/x86_64-pc-windows-msvc/release/jayjay-gpui.exe"
 
 gpui-test:

@@ -70,7 +70,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Clippy
-        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets --features jayjay-gpui/screenshot -- -D warnings
 
       - name: Test
         run: cargo test --locked --workspace --exclude jayjay-gpui
