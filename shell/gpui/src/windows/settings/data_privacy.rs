@@ -3,10 +3,11 @@ use gpui::{
     ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div, rgb,
 };
 use jayjay_core::{JayResult, ReviewPrune};
-use jayjay_i18n::{common, settings, telemetry};
+use jayjay_i18n::{common, settings};
 use jayjay_review::{ReviewStore, ReviewStoreSummary};
 
 use super::SettingsView;
+use super::search::SettingsItem;
 use super::shared::{field_row, form_section};
 use crate::app::config::{self, AppConfig};
 use crate::app::theme::{Theme, ui_size};
@@ -39,14 +40,19 @@ pub(super) fn data_privacy_section(
         .gap(ui_size(24.))
         .child(form_section(
             settings::privacy(),
-            [field_row(glyph::CHART_BAR, telemetry::opt_in(), toggle, t)],
+            [field_row(
+                glyph::CHART_BAR,
+                SettingsItem::AnonymousStats.label(t),
+                toggle,
+                t,
+            )],
             t,
         ))
         .child(form_section(
             settings::diagnostics(),
             [field_row(
                 glyph::WRENCH,
-                settings::debug_mode(),
+                SettingsItem::DebugMode.label(t),
                 debug_mode_toggle(cfg, t),
                 t,
             )],
@@ -77,7 +83,7 @@ fn review_data_row(view: &SettingsView, t: &Theme, cx: &mut Context<SettingsView
     let summary = view.review_summary.map(summary_text).unwrap_or_default();
     field_row(
         glyph::CHECK,
-        settings::review_marks_and_notes(),
+        SettingsItem::ReviewMarksAndNotes.label(t),
         div()
             .flex()
             .flex_row()

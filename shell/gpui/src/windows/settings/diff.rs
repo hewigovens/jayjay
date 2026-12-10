@@ -2,6 +2,7 @@ use crate::app::config::AppConfig;
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div};
 use jayjay_i18n::settings;
 
+use super::search::SettingsItem;
 use super::shared::{form_section, toggle_field};
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons::glyph;
@@ -18,7 +19,7 @@ pub(super) fn diff_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                 [
                     toggle_field(
                         glyph::COLUMNS,
-                        settings::side_by_side(),
+                        SettingsItem::SideBySide.label(t),
                         cfg.diff.side_by_side,
                         |c| c.diff.side_by_side ^= true,
                         "diff-sbs",
@@ -26,7 +27,7 @@ pub(super) fn diff_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                     ),
                     toggle_field(
                         glyph::WHITESPACE,
-                        settings::ignore_whitespace(),
+                        SettingsItem::IgnoreWhitespace.label(t),
                         cfg.diff.ignore_whitespace,
                         |c| c.diff.ignore_whitespace ^= true,
                         "diff-ws",
@@ -34,7 +35,7 @@ pub(super) fn diff_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                     ),
                     toggle_field(
                         glyph::LIST_TREE,
-                        settings::tree_view(),
+                        SettingsItem::TreeView.label(t),
                         cfg.diff.tree_file_list,
                         |c| c.diff.tree_file_list ^= true,
                         "diff-tree",
@@ -42,7 +43,7 @@ pub(super) fn diff_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                     ),
                     toggle_field(
                         glyph::LIST,
-                        settings::show_all_file_diffs(),
+                        SettingsItem::ShowAllFileDiffs.label(t),
                         cfg.diff.show_all_file_diffs,
                         |c| c.diff.show_all_file_diffs ^= true,
                         "diff-show-all",
@@ -50,7 +51,7 @@ pub(super) fn diff_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                     ),
                     toggle_field(
                         glyph::EYE_OFF,
-                        settings::hide_reviewed(),
+                        SettingsItem::HideReviewed.label(t),
                         cfg.diff.hide_reviewed_files,
                         |c| c.diff.hide_reviewed_files ^= true,
                         "diff-hide-reviewed",
@@ -58,7 +59,7 @@ pub(super) fn diff_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                     ),
                     toggle_field(
                         glyph::UNFOLD_VERTICAL,
-                        settings::auto_expand(),
+                        SettingsItem::AutoExpand.label(t),
                         cfg.diff.auto_expand_description,
                         |c| c.diff.auto_expand_description ^= true,
                         "diff-auto-expand",
@@ -72,7 +73,7 @@ pub(super) fn diff_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                 [
                     toggle_field(
                         glyph::DATABASE,
-                        settings::hide_lfs(),
+                        SettingsItem::HideLfs.label(t),
                         cfg.diff.hide_git_lfs,
                         |c| c.diff.hide_git_lfs ^= true,
                         "diff-lfs",
@@ -80,7 +81,7 @@ pub(super) fn diff_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                     ),
                     toggle_field(
                         glyph::SUBMODULE,
-                        settings::show_submodule_changes(),
+                        SettingsItem::ShowSubmoduleChanges.label(t),
                         cfg.diff.show_git_submodule_changes,
                         |c| c.diff.show_git_submodule_changes ^= true,
                         "diff-submodules",

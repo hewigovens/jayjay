@@ -3,10 +3,13 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, div, px, rgb,
 };
 
-use super::{SettingsSection, SettingsView};
+use super::SettingsView;
+use super::search::SettingsDestination;
+use super::shared::search_field;
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons;
 use crate::ui::resizable_pane::ResizablePane;
+use crate::ui::text_area::{Down, Newline, Up};
 
 pub(crate) const SETTINGS_SIDEBAR_DEFAULT: f32 = 230.;
 const SIDEBAR_MIN: f32 = 160.;
@@ -14,11 +17,39 @@ const SIDEBAR_MAX: f32 = 360.;
 const CONTENT_MIN: f32 = 420.;
 
 pub(super) fn sidebar(
-    active: SettingsSection,
+    view: &SettingsView,
     width: f32,
     t: &Theme,
     cx: &mut Context<SettingsView>,
 ) -> AnyElement {
+    let destinations = view.destinations(cx);
+    let current = view.current_destination();
+    let list = div()
+        .id("settings-nav-list")
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h_0()
+        .overflow_y_scroll()
+        .track_scroll(&view.search.list_scroll)
+        .px(ui_size(8.))
+        .pb(ui_size(12.));
+    let list = if destinations.is_empty() {
+        list.child(
+            div()
+                .debug_selector(|| "settings-search-empty".to_owned())
+                .p(ui_size(8.))
+                .text_size(ui_size(12.))
+                .text_color(rgb(t.fg_dim))
+                .child(jayjay_i18n::repo::no_matches()),
+        )
+    } else {
+        list.children(
+            destinations
+                .into_iter()
+                .map(|destination| row(destination, destination == current, t, cx)),
+        )
+    };
     div()
         .id("settings-sidebar")
         .flex()
@@ -26,52 +57,93 @@ pub(super) fn sidebar(
         .flex_none()
         .w(px(width))
         .h_full()
-        .overflow_y_scroll()
         .bg(rgb(t.row_alt_bg))
+        .child(
+            search_field("settings-search", view.search.query.clone(), t)
+                .flex_none()
+                .mx(ui_size(8.))
+                .mt(ui_size(12.))
+                .mb(ui_size(8.))
+                .capture_action(cx.listener(|this, _: &Up, window, cx| {
+                    cx.stop_propagation();
+                    this.open_offset(-1, window, cx);
+                }))
+                .capture_action(cx.listener(|this, _: &Down, window, cx| {
+                    cx.stop_propagation();
+                    this.open_offset(1, window, cx);
+                }))
+                .on_action(cx.listener(|this, _: &Newline, window, cx| {
+                    this.open_offset(0, window, cx);
+                })),
+        )
+        .child(list)
+        .into_any_element()
+}
+
+fn row(
+    destination: SettingsDestination,
+    selected: bool,
+    t: &Theme,
+    cx: &mut Context<SettingsView>,
+) -> AnyElement {
+    let section = destination.section();
+    let selector = match destination {
+        SettingsDestination::Section(section) => format!("settings-nav-{section:?}"),
+        SettingsDestination::Item(item) => format!("settings-result-{item:?}"),
+    };
+    div()
+        .id(SharedString::from(selector.clone()))
+        .debug_selector(move || selector.clone())
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(ui_size(8.))
         .px(ui_size(8.))
-        .py(ui_size(12.))
-        .children(SettingsSection::ALL.into_iter().map(|section| {
+        .py(ui_size(8.))
+        .rounded(ui_size(6.))
+        .bg(rgb(if selected {
+            t.selected_bg
+        } else {
+            t.row_alt_bg
+        }))
+        .text_size(ui_size(13.))
+        .text_color(rgb(t.fg))
+        .cursor_pointer()
+        .hover(|s| {
+            s.bg(rgb(if selected {
+                t.selected_bg
+            } else {
+                t.toggle_inactive_bg
+            }))
+        })
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            this.open_destination(destination, window, cx);
+        }))
+        .child(
             div()
-                .id(SharedString::from(format!("settings-nav-{section:?}")))
-                .debug_selector(move || format!("settings-nav-{section:?}"))
                 .flex()
                 .flex_none()
                 .items_center()
-                .gap(ui_size(8.))
-                .px(ui_size(8.))
-                .py(ui_size(8.))
-                .rounded(ui_size(6.))
-                .bg(rgb(if section == active {
-                    t.selected_bg
-                } else {
-                    t.row_alt_bg
-                }))
-                .text_size(ui_size(13.))
-                .text_color(rgb(t.fg))
-                .cursor_pointer()
-                .hover(|s| {
-                    s.bg(rgb(if section == active {
-                        t.selected_bg
-                    } else {
-                        t.toggle_inactive_bg
-                    }))
-                })
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.select_section(section, window, cx);
-                }))
-                .child(
+                .justify_center()
+                .size(ui_size(20.))
+                .rounded(ui_size(5.))
+                .bg(rgb(section.color(t)))
+                .child(icons::icon(section.glyph(), 12., t.detail_bg)),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .min_w_0()
+                .child(div().truncate().child(destination.title()))
+                .children(destination.item().map(|_| {
                     div()
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .justify_center()
-                        .size(ui_size(20.))
-                        .rounded(ui_size(5.))
-                        .bg(rgb(section.color(t)))
-                        .child(icons::icon(section.glyph(), 12., t.detail_bg)),
-                )
-                .child(div().min_w_0().truncate().child(section.label()))
-        }))
+                        .truncate()
+                        .text_size(ui_size(11.))
+                        .text_color(rgb(t.fg_dim))
+                        .child(section.label())
+                })),
+        )
         .into_any_element()
 }
 

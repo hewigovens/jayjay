@@ -1,8 +1,8 @@
+use super::super::shared::search_field;
 use super::view::ShortcutSettings;
 use crate::app::config;
 use crate::app::theme::{Theme, ui_size};
-use crate::ui::icons::{self, glyph};
-use gpui::{Context, Div, InteractiveElement, ParentElement, Stateful, Styled, Window, div, rgb};
+use gpui::{Context, Div, ParentElement, Stateful, Styled, Window, div, rgb};
 use jayjay_i18n::shortcuts;
 use std::rc::Rc;
 
@@ -15,23 +15,9 @@ impl ShortcutSettings {
             .items_center()
             .gap(ui_size(10.))
             .child(
-                div()
-                    .id("shortcuts-query")
-                    .debug_selector(|| "shortcuts-query".to_owned())
-                    .relative()
+                search_field("shortcuts-query", self.query.clone(), t)
                     .flex_1()
-                    .min_w_0()
-                    .child(self.query.clone())
-                    .child(
-                        div()
-                            .absolute()
-                            .left(ui_size(9.))
-                            .top_0()
-                            .bottom_0()
-                            .flex()
-                            .items_center()
-                            .child(icons::icon(glyph::SEARCH, 13., t.fg_dim)),
-                    ),
+                    .min_w_0(),
             )
             .child(
                 div()

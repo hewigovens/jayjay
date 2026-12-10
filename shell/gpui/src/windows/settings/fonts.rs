@@ -6,6 +6,7 @@ use gpui::{
 use super::SettingsView;
 use super::dropdown::dropdown_button;
 use super::font_preview::font_preview;
+use super::search::SettingsItem;
 use super::shared::{field_row, form_group, form_section, stepper};
 use crate::app::config::{self, AppConfig};
 use crate::app::fonts;
@@ -42,7 +43,7 @@ pub(super) fn fonts_section(
         .w_full()
         .gap(ui_size(24.))
         .child(form_section(
-            settings::interface_font(),
+            SettingsItem::InterfaceFont.label(t),
             [
                 field_row(
                     glyph::CASE_SENSITIVE,
@@ -72,7 +73,7 @@ pub(super) fn fonts_section(
             t,
         ))
         .child(form_section(
-            settings::code_font(),
+            SettingsItem::CodeFont.label(t),
             [
                 field_row(
                     glyph::CASE_SENSITIVE,
@@ -100,7 +101,7 @@ pub(super) fn fonts_section(
                 ),
                 field_row(
                     glyph::ARROW_UP_DOWN,
-                    settings::line_spacing(),
+                    SettingsItem::LineSpacing.label(t),
                     stepper(
                         "code-line-spacing",
                         format!("{:.1}", cfg.code_line_spacing),
@@ -111,7 +112,12 @@ pub(super) fn fonts_section(
                     ),
                     t,
                 ),
-                field_row(glyph::LIGATURE, settings::ligatures(), ligatures, t),
+                field_row(
+                    glyph::LIGATURE,
+                    SettingsItem::Ligatures.label(t),
+                    ligatures,
+                    t,
+                ),
             ],
             t,
         ))

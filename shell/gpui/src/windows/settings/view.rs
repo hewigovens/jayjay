@@ -1,3 +1,4 @@
+use super::search::SettingsSearch;
 use super::sidebar::sidebar;
 use super::{
     SettingsSection, about, appearance, cli_diagnostics, config, data_privacy, diff, fonts,
@@ -52,6 +53,7 @@ pub struct SettingsView {
     pub(super) review_prompt: Option<data_privacy::ReviewDataPrompt>,
     pub(super) checking_prune: bool,
     pub(super) sidebar: ResizablePane,
+    pub(super) search: SettingsSearch,
     pub(super) shortcuts: Entity<super::shortcuts::ShortcutSettings>,
     flock: Option<Entity<super::flock::FlockView>>,
 }
@@ -76,7 +78,7 @@ impl SettingsView {
                 if let Some(section) = section {
                     view.select_section(section, window, cx);
                 }
-                window.focus(&view.focus_handle, cx);
+                view.search.focus(window, cx);
             });
             return;
         }
@@ -135,6 +137,7 @@ impl SettingsView {
                             review_prompt: None,
                             checking_prune: false,
                             sidebar: Self::sidebar_pane(cx),
+                            search: SettingsSearch::new(cx),
                             flock: None,
                         };
                         view.load_section(section, cx);
@@ -146,8 +149,7 @@ impl SettingsView {
         if let Some(handle) = window_handle {
             let _ = handle.update(cx, |view, window, cx| {
                 observe_window_appearance(window, cx);
-                let h = view.focus_handle(cx);
-                window.focus(&h, cx);
+                view.search.focus(window, cx);
             });
         }
     }
@@ -264,6 +266,7 @@ impl Render for SettingsView {
                             .flock
                             .as_ref()
                             .is_some_and(|flock| flock.update(cx, |flock, cx| flock.dismiss(cx))))
+                        && !this.clear_search(window, cx)
                     {
                         window.remove_window();
                     }
@@ -298,7 +301,7 @@ impl Render for SettingsView {
                 Self::end_sidebar_drag,
                 cx,
             )
-            .child(sidebar(active, sidebar_width, &t, cx))
+            .child(sidebar(self, sidebar_width, &t, cx))
             .child(resize_handle(
                 "settings-sidebar-resize-handle",
                 &t,
@@ -336,7 +339,9 @@ impl SettingsView {
         }
         self.shortcuts
             .update(cx, |shortcuts, cx| shortcuts.cancel(cx));
-        self.focus_handle.focus(window, cx);
+        if !self.search.is_focused(window, cx) {
+            self.focus_handle.focus(window, cx);
+        }
         self.section = section;
         self.open_dropdown = None;
         self.fonts.pending_dropdown = None;

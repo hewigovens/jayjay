@@ -10,6 +10,7 @@ use jayjay_core::{JjConfigEntry, JjConfigSection, UserIdentity};
 use jayjay_i18n::{common, settings};
 
 use super::SettingsView;
+use super::search::SettingsItem;
 use super::shared::{
     DETAIL_FONT_SIZE, detail_row, feedback_copy_icon_button, form_group, form_section,
     row_container,
@@ -75,7 +76,7 @@ pub(super) fn jujutsu_section(
     };
     let snapshot = &snapshot.0;
     root = root.child(form_section(
-        settings::identity(),
+        SettingsItem::Identity.label(t),
         [identity_row(identity, t, cx)],
         t,
     ));

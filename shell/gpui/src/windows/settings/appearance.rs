@@ -7,6 +7,7 @@ use jayjay_i18n::settings;
 
 use super::SettingsView;
 use super::dropdown::dropdown_button;
+use super::search::SettingsItem;
 use super::shared::{ROW_FONT_SIZE, field_row, form_group};
 use super::theme_section::theme_section;
 use crate::app::config;
@@ -37,7 +38,7 @@ pub(super) fn appearance_section(
         .child(form_group(
             [field_row(
                 glyph::GLOBE,
-                settings::language(),
+                SettingsItem::Language.label(t),
                 dropdown_button("language", language_label(cfg), t, cx),
                 t,
             )],

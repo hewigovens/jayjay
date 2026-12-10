@@ -2,6 +2,7 @@ use crate::app::config::AppConfig;
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, rgb};
 use jayjay_i18n::settings;
 
+use super::search::SettingsItem;
 use super::shared::{form_section, toggle_field};
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons::glyph;
@@ -17,7 +18,7 @@ pub(super) fn workflow_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
             [
                 toggle_field(
                     glyph::TRASH,
-                    settings::confirm_abandon(),
+                    SettingsItem::ConfirmAbandon.label(t),
                     !cfg.features.skip_abandon_confirmation,
                     |c| c.features.skip_abandon_confirmation ^= true,
                     "workflow-confirm-abandon",
@@ -25,7 +26,7 @@ pub(super) fn workflow_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                 ),
                 toggle_field(
                     glyph::FOLDER_MINUS,
-                    settings::confirm_workspace_delete(),
+                    SettingsItem::ConfirmWorkspaceDelete.label(t),
                     !cfg.features.skip_workspace_delete_confirmation,
                     |c| c.features.skip_workspace_delete_confirmation ^= true,
                     "workflow-confirm-workspace-delete",
@@ -33,7 +34,7 @@ pub(super) fn workflow_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                 ),
                 toggle_field(
                     glyph::APP_WINDOW,
-                    settings::confirm_drag_rebase(),
+                    SettingsItem::ConfirmDragRebase.label(t),
                     cfg.features.confirm_drag_rebase,
                     |c| c.features.confirm_drag_rebase ^= true,
                     "workflow-confirm-rebase",
@@ -47,7 +48,7 @@ pub(super) fn workflow_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                 settings::remotes(),
                 [toggle_field(
                     glyph::CLOUD,
-                    settings::check_remote_updates(),
+                    SettingsItem::CheckRemoteUpdates.label(t),
                     cfg.features.check_remote_updates,
                     |c| c.features.check_remote_updates ^= true,
                     "workflow-check-remote-updates",

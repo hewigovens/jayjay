@@ -15,6 +15,7 @@ mod fonts;
 mod forges;
 mod integrations;
 mod loaders;
+mod search;
 mod section;
 pub(crate) mod shared;
 mod shortcuts;

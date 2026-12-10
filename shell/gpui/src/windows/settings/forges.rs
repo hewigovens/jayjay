@@ -6,6 +6,7 @@ use jayjay_core::{HostLogin, JayError, RepoHost, SyncToken};
 use jayjay_i18n::{common, settings};
 
 use super::SettingsView;
+use super::search::SettingsItem;
 use super::shared::form_section;
 use super::tools::{ToolState, status_row};
 use crate::app::theme::{Theme, ui_size};
@@ -34,7 +35,7 @@ pub(super) fn forge_section(
             rows.push(sign_in_row(sign_in, t, cx));
         }
     }
-    form_section(settings::forges(), rows, t).into_any_element()
+    form_section(SettingsItem::Forges.label(t), rows, t).into_any_element()
 }
 
 fn login_row(

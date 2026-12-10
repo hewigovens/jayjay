@@ -6,6 +6,7 @@ use gpui::{
 
 use super::SettingsView;
 use super::font_preview::theme_preview;
+use super::search::SettingsItem;
 use super::shared::{DETAIL_FONT_SIZE, ROW_FONT_SIZE, field_row, form_section};
 use crate::app::config::{self, AppConfig, AppearanceMode};
 use crate::app::theme::{Theme, ui_size};
@@ -46,7 +47,7 @@ pub(super) fn theme_section(
             [
                 field_row(
                     glyph::CONTRAST,
-                    settings::theme(),
+                    SettingsItem::Theme.label(t),
                     theme_side_segmented(edited_dark, t, cx),
                     t,
                 ),

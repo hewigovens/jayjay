@@ -7,6 +7,7 @@ use gpui::{
 
 use super::SettingsView;
 use super::dropdown::dropdown_button;
+use super::search::SettingsItem;
 use super::shared::{detail_row, field_row, form_section};
 use crate::app::theme::{Theme, ui_size};
 use crate::platform::custom_terminal_label;
@@ -47,7 +48,7 @@ pub(super) fn tool_sections(
 ) -> AnyElement {
     let mut rows = vec![field_row(
         glyph::BRACES,
-        settings::editor(),
+        SettingsItem::Editor.label(t),
         dropdown_button(
             "editor",
             dropdown_label(EDITOR_OPTIONS, &cfg.tools.external_editor),
@@ -69,7 +70,7 @@ pub(super) fn tool_sections(
     }
     rows.push(field_row(
         glyph::TERMINAL,
-        settings::terminal(),
+        SettingsItem::Terminal.label(t),
         dropdown_button(
             "terminal",
             dropdown_label(TERMINAL_OPTIONS, &cfg.tools.terminal),
@@ -120,7 +121,7 @@ fn dropdown_label(options: &[(&str, &str)], current: &str) -> String {
 
 fn ai_tool_rows(ai_tools: Option<&AiToolStatuses>, t: &Theme) -> impl IntoElement {
     form_section(
-        settings::ai_commit_message(),
+        SettingsItem::AiCommitMessage.label(t),
         [
             binary_row(
                 "Codex CLI",

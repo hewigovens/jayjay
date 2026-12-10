@@ -1,5 +1,5 @@
 use gpui::{
-    AnyElement, ClipboardItem, Context, Div, FontWeight, InteractiveElement, IntoElement,
+    AnyElement, ClipboardItem, Context, Div, Entity, FontWeight, InteractiveElement, IntoElement,
     ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled, div, px, rgb,
 };
 
@@ -8,6 +8,7 @@ use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons::{self, glyph};
 use crate::ui::primitives::{boolean_toggle_button, icon_button};
+use crate::ui::text_area::TextArea;
 
 use super::SettingsView;
 
@@ -15,7 +16,7 @@ pub(super) const ROW_FONT_SIZE: f32 = 13.;
 pub(super) const DETAIL_FONT_SIZE: f32 = 11.;
 
 pub(super) fn form_section(
-    title: impl Into<SharedString>,
+    title: impl IntoElement,
     rows: impl IntoIterator<Item = AnyElement>,
     t: &Theme,
 ) -> Div {
@@ -31,7 +32,7 @@ pub(super) fn form_section(
                 .text_size(ui_size(12.))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(rgb(t.fg_dim))
-                .child(title.into()),
+                .child(title),
         )
         .child(form_group(rows, t))
 }
@@ -68,7 +69,7 @@ pub(super) fn row_container() -> Div {
 
 pub(super) fn detail_row(
     glyph_str: &'static str,
-    label: impl Into<SharedString>,
+    label: impl IntoElement,
     detail: impl Into<SharedString>,
     detail_color: u32,
     t: &Theme,
@@ -81,8 +82,13 @@ pub(super) fn detail_row(
                 .flex_1()
                 .min_w_0()
                 .truncate()
+                // Padding the clip box leaves room for a revealed label's highlight.
+                .px(ui_size(6.))
+                .mx(ui_size(-6.))
+                .py(ui_size(3.))
+                .my(ui_size(-3.))
                 .text_color(rgb(t.fg))
-                .child(label.into()),
+                .child(label),
         )
         .child(
             div()
@@ -100,7 +106,7 @@ pub(super) fn detail_row(
 
 pub(super) fn field_row(
     glyph_str: &'static str,
-    label: impl Into<SharedString>,
+    label: impl IntoElement,
     value: AnyElement,
     t: &Theme,
 ) -> AnyElement {
@@ -108,13 +114,7 @@ pub(super) fn field_row(
         .py(ui_size(6.))
         .gap(ui_size(6.))
         .child(icons::icon(glyph_str, 14., t.fg_dim).w(ui_size(16.)))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .text_color(rgb(t.fg))
-                .child(label.into()),
-        )
+        .child(div().flex_1().min_w_0().text_color(rgb(t.fg)).child(label))
         .child(
             div()
                 .max_w(gpui::relative(0.6))
@@ -123,6 +123,24 @@ pub(super) fn field_row(
                 .child(value),
         )
         .into_any_element()
+}
+
+pub(super) fn search_field(id: &'static str, query: Entity<TextArea>, t: &Theme) -> Stateful<Div> {
+    div()
+        .id(id)
+        .debug_selector(move || id.to_owned())
+        .relative()
+        .child(query)
+        .child(
+            div()
+                .absolute()
+                .left(ui_size(9.))
+                .top_0()
+                .bottom_0()
+                .flex()
+                .items_center()
+                .child(icons::icon(glyph::SEARCH, 13., t.fg_dim)),
+        )
 }
 
 pub(super) fn stepper(
@@ -239,7 +257,7 @@ fn copy_feedback_selector(id: &str, copied: bool) -> String {
 
 pub(super) fn toggle_field(
     glyph_str: &'static str,
-    label: impl Into<SharedString>,
+    label: impl IntoElement,
     active: bool,
     mutate: fn(&mut crate::app::config::AppConfig),
     id: &'static str,

@@ -5,6 +5,7 @@ use gpui::{
 use super::SettingsView;
 use super::cli_diagnostics::CliDiagnostics;
 use super::cli_row;
+use super::search::SettingsItem;
 use super::shared::{detail_row, feedback_copy_icon_button, form_section};
 use super::tools::{AiToolStatuses, binary_row, detected_cli_row};
 use crate::app::cli_install;
@@ -67,7 +68,7 @@ fn version_control_rows(
     rows.push(
         detail_row(
             glyph::FILE_CODE,
-            settings::jj_tool_config(),
+            SettingsItem::JjToolConfig.label(t),
             settings::jj_tool_config_detail(),
             t.fg_dim,
             t,

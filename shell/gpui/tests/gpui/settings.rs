@@ -735,6 +735,75 @@ fn unknown_stored_diff_palette_loads_as_default_and_survives_unrelated_config_up
     });
 }
 
+#[gpui::test]
+fn sidebar_search_opens_the_page_and_scrolls_to_the_setting(cx: &mut TestAppContext) {
+    install_test_globals(cx);
+    cx.update(|cx| SettingsView::open_section(SettingsSection::Integrations, cx));
+    let window = cx.windows().last().copied().expect("settings window");
+    let mut settings_cx = VisualTestContext::from_window(window, cx);
+    settings_cx.simulate_resize(size(px(760.), px(500.)));
+    settle_visual(&mut settings_cx);
+    let viewport = settings_cx
+        .debug_bounds("settings-scroll")
+        .expect("settings viewport");
+    let forges = settings_cx
+        .debug_bounds("settings-item-Forges")
+        .expect("Forges heading");
+    assert!(
+        forges.bottom() > viewport.bottom(),
+        "{forges:?} starts cut off"
+    );
+
+    settings_cx.simulate_input("ligat");
+    settle_visual(&mut settings_cx);
+    assert!(
+        settings_cx
+            .debug_bounds("settings-result-Ligatures")
+            .is_some()
+    );
+    assert!(settings_cx.debug_bounds("settings-nav-Fonts").is_none());
+    settings_cx.simulate_keystrokes("enter");
+    settle_visual(&mut settings_cx);
+    assert!(
+        settings_cx.debug_bounds("setting-code-ligatures").is_some(),
+        "Return opens the top result's page"
+    );
+
+    settings_cx.simulate_keystrokes("escape");
+    settings_cx.simulate_input("forge");
+    settings_cx.simulate_keystrokes("enter");
+    settle_visual(&mut settings_cx);
+    let forges = settings_cx
+        .debug_bounds("settings-item-Forges")
+        .expect("revealed Forges heading");
+    assert!(
+        viewport.top() <= forges.top() && forges.bottom() <= viewport.bottom(),
+        "{forges:?} outside {viewport:?}"
+    );
+
+    settings_cx.simulate_keystrokes("escape");
+    settings_cx.simulate_input("confirm");
+    settle_visual(&mut settings_cx);
+    settings_cx.simulate_keystrokes("down down");
+    settle_visual(&mut settings_cx);
+    assert!(
+        settings_cx
+            .debug_bounds("setting-workflow-confirm-abandon")
+            .is_some(),
+        "arrow keys open the results"
+    );
+
+    settings_cx.simulate_keystrokes("escape");
+    settle_visual(&mut settings_cx);
+    assert!(
+        settings_cx.debug_bounds("settings-nav-Fonts").is_some(),
+        "the first Escape clears the query"
+    );
+    settings_cx.simulate_keystrokes("escape");
+    settle_visual(&mut settings_cx);
+    assert!(cx.windows().is_empty(), "the second Escape closes Settings");
+}
+
 fn select_dropdown_option(
     cx: &mut VisualTestContext,
     button_selector: &'static str,
