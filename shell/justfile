@@ -266,6 +266,8 @@ gpui-windows:
   #!/usr/bin/env bash
   set -euo pipefail
   export PATH="$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin:$PATH"
+  GPUI_SHADERS_DIR="${GPUI_SHADERS_DIR:-$(bash "{{root}}/scripts/windows/shaders.sh")}"
+  export GPUI_SHADERS_DIR
   RUSTFLAGS="-Ctarget-feature=+crt-static" CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true cargo xwin build --release --locked --target x86_64-pc-windows-msvc -p jayjay-gpui
   echo "Built {{root}}/target/x86_64-pc-windows-msvc/release/jayjay-gpui.exe"
 
