@@ -123,7 +123,7 @@
   </nav>
   <!-- /site:nav -->
 
-  <main>
+  <main class="graph">
   <!-- Hero -->
   <header class="hero">
     <div class="wrap">
@@ -131,12 +131,16 @@
       <h1>The native way<br>to drive jj</h1>
       <p class="lede">A fast, keyboard-friendly client for Jujutsu. The change graph, diffs, splits, and conflicts, in one window.</p>
       <div class="cta">
-        <a class="btn btn-p" data-os="macos" href="https://github.com/hewigovens/jayjay/releases/latest">Download for macOS</a>
-        <a class="btn btn-p" data-os="linux" href="#install" hidden>Install on Linux</a>
-        <a class="btn btn-p" data-os="windows" href="#install" hidden>Install on Windows</a>
+        <a class="btn btn-p" data-os="macos" href="https://github.com/hewigovens/jayjay/releases/download/v0.3.25/JayJay-0.3.25.zip">Download for macOS</a>
+        <a class="btn btn-p" data-os="linux" href="https://github.com/hewigovens/jayjay/releases/latest" hidden>Download for Linux</a>
+        <a class="btn btn-p" data-os="windows" href="https://apps.microsoft.com/detail/9pjrq1hg25vb" hidden>Download for Windows</a>
         <a class="btn btn-o" href="#install">Other platforms</a>
       </div>
-      <p class="meta">Free · macOS 26 or later · Linux x86_64 &amp; aarch64 · Windows beta</p>
+      <div class="hero-cmd">
+        <div class="cmd" data-os="macos"><span class="p" aria-hidden="true">$</span><code>brew install --cask jayjay</code><button class="copy" type="button" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>Copy</button></div>
+        <div class="cmd" data-os="linux" hidden><span class="p" aria-hidden="true">$</span><code>curl -fsSL https://jayjay.hewig.dev/install.sh | bash</code><button class="copy" type="button" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>Copy</button></div>
+        <p class="meta" data-os="windows" hidden>Windows 10 1903 or later · x64 &amp; arm64 · beta</p>
+      </div>
     </div>
     <div class="wrap wide">
       <div class="hero-shot">
@@ -176,146 +180,165 @@
   </header>
 
   <!-- Showcase -->
-  <section id="features">
-    <div class="wrap spot">
-      <div class="eyebrow"><span>D</span>iffs</div>
-      <h2 class="sec-h">Read changes the way you read code</h2>
-      <p class="sec-sub">Unified or side-by-side, a file tree, tree-sitter highlighting with intraline changes, and rich previews for images, Markdown, notebooks, CSV/TSV, SARIF, and binary plists.</p>
-    </div>
-    <div class="wrap wide spot">
-      <div class="show-img" data-captions="0 Read every file's diff in one scroll|2.5 Each file's header stays in view|4.8 Fold a file|6.6 Switch to side by side">
-          <div class="loop-stage">
-            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-stacked-diffs-dark.webp" width="2880" height="1800" aria-label="Every file's diff in one scroll, then fold a file and switch to side by side" data-cues="1.00 0.125 0.155, 2.81 0.759 0.504, 5.05 0.473 0.188, 6.83 0.880 0.132, 9.12 0.869 0.132, 10.42 0.473 0.259, 11.48 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-dark-b3db9af2.mp4" type="video/mp4"></video>
-            <video class="light-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-stacked-diffs.webp" width="2880" height="1800" aria-label="Every file's diff in one scroll, then fold a file and switch to side by side" data-cues="0.98 0.125 0.155, 2.81 0.759 0.504, 5.08 0.473 0.188, 6.84 0.880 0.132, 9.13 0.869 0.132, 10.43 0.473 0.259, 11.49 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-26ef5376.mp4" type="video/mp4"></video>
-          </div>
-      </div>
-    </div>
-
+  <section class="feature" id="features">
     <div class="wrap">
-      <div class="show">
-        <div class="show-text">
-          <h3>Follow a moved block</h3>
-          <p>Click a line-number badge to jump between the old and new locations in the same file. Word-level highlighting singles out edits, and syntax colors cover everything from Haskell to Dockerfiles and Just recipes.</p>
-        </div>
-        <div class="show-img">
-          <img class="dark-only" src="imgs/moved-code-dark.webp" alt="Linked line numbers beside a moved Rust function" width="2200" height="1400" loading="lazy">
-          <img class="light-only" src="imgs/moved-code.webp" alt="Linked line numbers beside a moved Rust function" width="2200" height="1400" loading="lazy">
-        </div>
+      <div class="eyebrow"><span>D</span>iffs</div>
+      <div class="feature-head">
+        <h2 class="sec-h">Read changes the way you read code</h2>
+        <p class="sec-sub">Unified or side-by-side, a file tree, tree-sitter highlighting with intraline changes, and rich previews for images, Markdown, notebooks, CSV/TSV, SARIF, and binary plists.</p>
       </div>
-      <div class="show rev">
-        <div class="show-text">
-          <div class="eyebrow"><span>R</span>eview</div>
-          <h3>Keep your place through every edit</h3>
-          <p>Press <kbd>Space</kbd> to review a file, or click a hunk's gutter stripe to mark just that part. Reviewed hunks survive edits and rebases, and notes stay on the changed line.</p>
-          <p class="note">Coding agents can read your notes and mark files with the <code>jayjay</code> CLI. Install the <a href="https://github.com/hewigovens/jayjay/tree/main/skills/jayjay">JayJay skill</a> with <code>npx skills add hewigovens/jayjay --skill jayjay</code>, or on macOS from Settings &gt; Integrations.</p>
-        </div>
-        <div class="show-img" data-captions="0 Turn on review mode|4.1 Press Space to mark files reviewed|7.6 Hide what you've reviewed|9.3 Squash an edit into the change|11.4 Only the edited file comes back">
-          <div class="loop-stage">
-            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-review-dark.webp" width="2880" height="1800" aria-label="Mark files reviewed in review mode, then squash an edit and only the edited file comes back" data-cues="0.97 0.125 0.234, 2.49 0.298 0.183, 4.28 0.355 0.236, 5.06 key Space, 5.73 key Space, 6.40 key Space, 7.75 0.348 0.183, 9.51 0.125 0.155, 10.78 0.212 0.261, 14.04 0.125 0.390"><source src="https://media.hewig.dev/review-dark-e24c55f2.mp4" type="video/mp4"></video>
-            <video class="light-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-review.webp" width="2880" height="1800" aria-label="Mark files reviewed in review mode, then squash an edit and only the edited file comes back" data-cues="0.96 0.125 0.234, 2.45 0.298 0.183, 4.23 0.355 0.236, 5.01 key Space, 5.67 key Space, 6.34 key Space, 7.69 0.348 0.183, 9.44 0.125 0.155, 10.70 0.212 0.261, 14.15 0.125 0.390"><source src="https://media.hewig.dev/review-3a4c8634.mp4" type="video/mp4"></video>
-          </div>
-        </div>
-      </div>
-
-      <div class="show">
-        <div class="show-text">
-          <div class="eyebrow"><span>Sp</span>lit</div>
-          <h3>Split, move, or commit selected lines</h3>
-          <p>Pick hunks or individual lines from any file in the change, then split that selection into a clean child or parallel change.</p>
-          <p class="note">To put a fix in an earlier change, check its lines in Edit Diff and drag the selection handle onto that change in the graph. To commit just those lines from your working copy, choose Commit Selected. The rest stay in your working copy.</p>
-        </div>
-        <div class="show-img" data-captions="0 Open Edit Diff on a change|1.8 Pick lines in two files|7.5 Describe the new change|11.2 Split them into a new change">
-          <div class="loop-stage">
-            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-split-lines-dark.webp" width="2880" height="1800" aria-label="Diff edit — split selected lines into a new change" data-cues="0.97 0.930 0.162, 2.78 0.297 0.256, 4.05 0.274 0.161, 5.32 0.297 0.481, 6.38 0.354 0.493, 7.85 0.428 0.942, 8.45 0.500 0.303, 10.14 0.526 0.731, 11.45 0.574 0.942"><source src="https://media.hewig.dev/split-lines-dark-a62a1b47.mp4" type="video/mp4"></video>
-            <video class="light-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-split-lines.webp" width="2880" height="1800" aria-label="Diff edit — split selected lines into a new change" data-cues="0.96 0.930 0.162, 2.80 0.297 0.256, 4.07 0.274 0.161, 5.35 0.297 0.481, 6.43 0.354 0.493, 7.92 0.428 0.942, 8.56 0.500 0.303, 10.27 0.526 0.731, 11.62 0.574 0.942"><source src="https://media.hewig.dev/split-lines-5079eb7c.mp4" type="video/mp4"></video>
-          </div>
-        </div>
-      </div>
-
-      <div class="show rev">
-        <div class="show-text">
-          <div class="eyebrow"><span>I</span>nterdiff</div>
-          <h3>Diff any two revisions</h3>
-          <p>Shift-click two changes, two bookmarks, or a PR branch and its base to see exactly what moved between them. For a divergent change, <strong>Compare Divergent Versions</strong> shows which one to keep.</p>
-        </div>
-        <div class="show-img">
-          <img class="dark-only" src="imgs/interdiff-dark.webp" srcset="imgs/interdiff-dark-1100.webp 1100w, imgs/interdiff-dark.webp 2200w" sizes="(max-width: 860px) 100vw, 580px" alt="Interdiff" width="2200" height="1400" loading="lazy">
-          <img class="light-only" src="imgs/interdiff.webp" srcset="imgs/interdiff-1100.webp 1100w, imgs/interdiff.webp 2200w" sizes="(max-width: 860px) 100vw, 580px" alt="Interdiff" width="2200" height="1400" loading="lazy">
-        </div>
-      </div>
-
-      <div class="show">
-        <div class="show-text">
-          <div class="eyebrow"><span>St</span>acked pull requests</div>
-          <h3>One PR per change, stacked</h3>
-          <p>Right-click the tip of a linear stack and choose <strong>Create / Update Stacked PRs</strong>. JayJay names a branch per change, pushes them, and opens one GitHub PR, GitLab MR, or Cursor Origin PR per change with dependent bases.</p>
-          <p class="note">Sign in to GitHub and GitLab from Settings, or use an existing CLI login or environment token. Cursor Origin uses your <code>origin auth login</code> credentials.</p>
-        </div>
-        <div class="show-img" data-captions="0 Right-click the top of a stack|5.2 Name a branch per change|8.7 One PR per change">
-          <div class="loop-stage">
-            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-stacked-prs-dark.webp" width="2880" height="1800" aria-label="Stacked PRs preview with one branch per change" data-cues="0.96 0.125 0.234, 2.73 0.216 0.684, 5.70 0.524 0.404, 7.21 0.617 0.408, 9.01 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-dark-4963f4cf.mp4" type="video/mp4"></video>
-            <video class="light-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-stacked-prs.webp" width="2880" height="1800" aria-label="Stacked PRs preview with one branch per change" data-cues="0.98 0.125 0.234, 2.76 0.216 0.684, 5.70 0.524 0.404, 7.20 0.617 0.408, 8.99 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-00672d56.mp4" type="video/mp4"></video>
-          </div>
-        </div>
-      </div>
-
-      <div class="show rev">
-        <div class="show-text">
-          <div class="eyebrow"><span>C</span>onflicts</div>
-          <h3>Resolve without leaving the app</h3>
-          <p>Take Left, Right, or Base per hunk in the built-in merge editor, edit the raw markers, and save a partial resolution when work remains. Or hand off to your configured external tool.</p>
-        </div>
-        <div class="show-img">
-          <img class="dark-only" src="imgs/conflict-resolver-dark.webp" srcset="imgs/conflict-resolver-dark-1100.webp 1100w, imgs/conflict-resolver-dark.webp 2200w" sizes="(max-width: 860px) 100vw, 580px" alt="Built-in merge editor" width="2200" height="1400" loading="lazy">
-          <img class="light-only" src="imgs/conflict-resolver.webp" srcset="imgs/conflict-resolver-1100.webp 1100w, imgs/conflict-resolver.webp 2200w" sizes="(max-width: 860px) 100vw, 580px" alt="Built-in merge editor" width="2200" height="1400" loading="lazy">
-        </div>
-      </div>
-
-      <div class="show">
-        <div class="show-text">
-          <div class="eyebrow"><span>E</span>volog</div>
-          <h3>Replay a change's evolution</h3>
-          <p>Every snapshot of a change over time, with filtering and one-click restore. Undo a rebase or recover lost work without touching the op log by hand.</p>
-        </div>
-        <div class="show-img">
-          <img class="dark-only" src="imgs/evolog-dark.webp" srcset="imgs/evolog-dark-1100.webp 1100w, imgs/evolog-dark.webp 2200w" sizes="(max-width: 860px) 100vw, 580px" alt="Change evolution log" width="2200" height="1400" loading="lazy">
-          <img class="light-only" src="imgs/evolog.webp" srcset="imgs/evolog-1100.webp 1100w, imgs/evolog.webp 2200w" sizes="(max-width: 860px) 100vw, 580px" alt="Change evolution log" width="2200" height="1400" loading="lazy">
-        </div>
-      </div>
-
-      <div class="show rev">
-        <div class="show-text">
-          <div class="eyebrow"><span>O</span>peration log</div>
-          <h3>Undo anything</h3>
-          <p>Every abandon, rebase, and split is an operation. Press <kbd>⌘</kbd><kbd>Z</kbd> to undo the last one, or press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd> to open the operation log and restore the repository to any earlier point.</p>
-        </div>
-        <div class="show-img" data-captions="0 Abandon a change|4.3 Press ⌘Z to undo it|6.3 Find the undo in the operation log">
-          <div class="loop-stage">
-            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-undo-dark.webp" width="2880" height="1800" aria-label="Abandon a change, undo it with ⌘Z, then find the undo in the operation log" data-cues="0.97 0.125 0.234, 2.44 0.216 0.920, 4.53 key ⌘Z, 6.42 0.983 0.029, 6.97 0.649 0.591, 9.83 0.797 0.029, 11.18 0.125 0.312"><source src="https://media.hewig.dev/undo-dark-139995cd.mp4" type="video/mp4"></video>
-            <video class="light-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-undo.webp" width="2880" height="1800" aria-label="Abandon a change, undo it with ⌘Z, then find the undo in the operation log" data-cues="0.96 0.125 0.234, 2.44 0.216 0.920, 4.57 key ⌘Z, 6.57 0.983 0.029, 6.98 0.649 0.591, 9.83 0.797 0.029, 11.35 0.125 0.312"><source src="https://media.hewig.dev/undo-d59658c5.mp4" type="video/mp4"></video>
-          </div>
+    </div>
+    <div class="wrap">
+      <div class="show-img" data-captions="0 Read every file's diff in one scroll|2.5 Each file's header stays in view|4.8 Fold a file|6.6 Switch to side by side">
+        <div class="loop-stage">
+          <video class="dark-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-stacked-diffs-dark.webp" width="2880" height="1800" aria-label="Every file's diff in one scroll, then fold a file and switch to side by side" data-cues="1.00 0.125 0.155, 2.81 0.759 0.504, 5.05 0.473 0.188, 6.83 0.880 0.132, 9.12 0.869 0.132, 10.42 0.473 0.259, 11.48 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-dark-b3db9af2.mp4" type="video/mp4"></video>
+          <video class="light-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-stacked-diffs.webp" width="2880" height="1800" aria-label="Every file's diff in one scroll, then fold a file and switch to side by side" data-cues="0.98 0.125 0.155, 2.81 0.759 0.504, 5.08 0.473 0.188, 6.84 0.880 0.132, 9.13 0.869 0.132, 10.43 0.473 0.259, 11.49 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-26ef5376.mp4" type="video/mp4"></video>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="remote">
-    <div class="wrap spot">
-      <h2 class="sec-h">Work on a remote jj workspace over SSH</h2>
-      <p class="sec-sub">Choose a host from your SSH config and browse to the repository. Read diffs, split changes, and rebase directly on the host. Your review notes stay on your machine.</p>
-      <p class="sec-sub"><a href="guide.html#remote">Set up an SSH connection</a></p>
-      <div class="show-img">
-        <img class="dark-only" src="imgs/remote-dark.webp" alt="A repository on a Linux host open over SSH, with the host and connection state in the status bar" width="2200" height="1400" loading="lazy">
-        <img class="light-only" src="imgs/remote.webp" alt="A repository on a Linux host open over SSH, with the host and connection state in the status bar" width="2200" height="1400" loading="lazy">
+  <section class="feature">
+    <div class="wrap">
+      <div class="eyebrow"><span>R</span>eview</div>
+      <div class="feature-head">
+        <h2 class="sec-h">Keep your place through every edit</h2>
+        <div>
+          <p class="sec-sub">Press <kbd>Space</kbd> to review a file, or click a hunk's gutter stripe to mark just that part. Reviewed hunks survive edits and rebases, and notes stay on the changed line.</p>
+          <p class="note">Coding agents can read your notes and mark files with the <code>jayjay</code> CLI. Install the <a href="https://github.com/hewigovens/jayjay/tree/main/skills/jayjay">JayJay skill</a> with <code>npx skills add hewigovens/jayjay --skill jayjay</code>, or on macOS from Settings &gt; Integrations.</p>
+        </div>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="show-img" data-captions="0 Turn on review mode|4.1 Press Space to mark files reviewed|7.6 Hide what you've reviewed|9.3 Squash an edit into the change|11.4 Only the edited file comes back">
+        <div class="loop-stage">
+          <video class="dark-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-review-dark.webp" width="2880" height="1800" aria-label="Mark files reviewed in review mode, then squash an edit and only the edited file comes back" data-cues="0.97 0.125 0.234, 2.49 0.298 0.183, 4.28 0.355 0.236, 5.06 key Space, 5.73 key Space, 6.40 key Space, 7.75 0.348 0.183, 9.51 0.125 0.155, 10.78 0.212 0.261, 14.04 0.125 0.390"><source src="https://media.hewig.dev/review-dark-e24c55f2.mp4" type="video/mp4"></video>
+          <video class="light-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-review.webp" width="2880" height="1800" aria-label="Mark files reviewed in review mode, then squash an edit and only the edited file comes back" data-cues="0.96 0.125 0.234, 2.45 0.298 0.183, 4.23 0.355 0.236, 5.01 key Space, 5.67 key Space, 6.34 key Space, 7.69 0.348 0.183, 9.44 0.125 0.155, 10.70 0.212 0.261, 14.15 0.125 0.390"><source src="https://media.hewig.dev/review-3a4c8634.mp4" type="video/mp4"></video>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="wrap">
+      <div class="eyebrow"><span>Sp</span>lit</div>
+      <div class="feature-head">
+        <h2 class="sec-h">Split, move, or commit selected lines</h2>
+        <div>
+          <p class="sec-sub">Pick hunks or individual lines from any file in the change, then split that selection into a clean child or parallel change.</p>
+          <p class="note">To put a fix in an earlier change, check its lines in Edit Diff and drag the selection handle onto that change in the graph. To commit just those lines from your working copy, choose Commit Selected. The rest stay in your working copy.</p>
+        </div>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="show-img" data-captions="0 Open Edit Diff on a change|1.8 Pick lines in two files|7.5 Describe the new change|11.2 Split them into a new change">
+        <div class="loop-stage">
+          <video class="dark-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-split-lines-dark.webp" width="2880" height="1800" aria-label="Diff edit — split selected lines into a new change" data-cues="0.97 0.930 0.162, 2.78 0.297 0.256, 4.05 0.274 0.161, 5.32 0.297 0.481, 6.38 0.354 0.493, 7.85 0.428 0.942, 8.45 0.500 0.303, 10.14 0.526 0.731, 11.45 0.574 0.942"><source src="https://media.hewig.dev/split-lines-dark-a62a1b47.mp4" type="video/mp4"></video>
+          <video class="light-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-split-lines.webp" width="2880" height="1800" aria-label="Diff edit — split selected lines into a new change" data-cues="0.96 0.930 0.162, 2.80 0.297 0.256, 4.07 0.274 0.161, 5.35 0.297 0.481, 6.43 0.354 0.493, 7.92 0.428 0.942, 8.56 0.500 0.303, 10.27 0.526 0.731, 11.62 0.574 0.942"><source src="https://media.hewig.dev/split-lines-5079eb7c.mp4" type="video/mp4"></video>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="wrap">
+      <div class="eyebrow"><span>O</span>peration log</div>
+      <div class="feature-head">
+        <h2 class="sec-h">Undo anything</h2>
+        <p class="sec-sub">Every abandon, rebase, and split is an operation. Press <kbd>⌘</kbd><kbd>Z</kbd> to undo the last one, or press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd> to open the operation log and restore the repository to any earlier point.</p>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="show-img" data-captions="0 Abandon a change|4.3 Press ⌘Z to undo it|6.3 Find the undo in the operation log">
+        <div class="loop-stage">
+          <video class="dark-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-undo-dark.webp" width="2880" height="1800" aria-label="Abandon a change, undo it with ⌘Z, then find the undo in the operation log" data-cues="0.97 0.125 0.234, 2.44 0.216 0.920, 4.53 key ⌘Z, 6.42 0.983 0.029, 6.97 0.649 0.591, 9.83 0.797 0.029, 11.18 0.125 0.312"><source src="https://media.hewig.dev/undo-dark-139995cd.mp4" type="video/mp4"></video>
+          <video class="light-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-undo.webp" width="2880" height="1800" aria-label="Abandon a change, undo it with ⌘Z, then find the undo in the operation log" data-cues="0.96 0.125 0.234, 2.44 0.216 0.920, 4.57 key ⌘Z, 6.57 0.983 0.029, 6.98 0.649 0.591, 9.83 0.797 0.029, 11.35 0.125 0.312"><source src="https://media.hewig.dev/undo-d59658c5.mp4" type="video/mp4"></video>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- Everything else -->
-  <section class="alt">
+  <section class="alt" id="more">
     <div class="wrap">
       <div class="eyebrow"><span>A</span>nd more</div>
       <h2 class="sec-h">Also in the app</h2>
+      <div class="explore">
+        <div class="explore-tabs" role="tablist" aria-label="Also in the app" aria-orientation="vertical" hidden>
+          <button type="button" role="tab" id="tab-moved" aria-controls="more-moved" aria-selected="true">Moved code</button>
+          <button type="button" role="tab" id="tab-interdiff" aria-controls="more-interdiff" aria-selected="false">Interdiff</button>
+          <button type="button" role="tab" id="tab-stacked" aria-controls="more-stacked" aria-selected="false">Stacked pull requests</button>
+          <button type="button" role="tab" id="tab-conflicts" aria-controls="more-conflicts" aria-selected="false">Conflicts</button>
+          <button type="button" role="tab" id="tab-evolog" aria-controls="more-evolog" aria-selected="false">Evolog</button>
+          <button type="button" role="tab" id="tab-remote" aria-controls="more-remote" aria-selected="false">Remote over SSH</button>
+        </div>
+        <div class="explore-panels">
+          <div class="explore-panel" role="tabpanel" id="more-moved" aria-labelledby="tab-moved">
+            <div class="explore-text">
+              <h3>Follow a moved block</h3>
+              <p>Click a line-number badge to jump between the old and new locations in the same file. Word-level highlighting singles out edits, and syntax colors cover everything from Haskell to Dockerfiles and Just recipes.</p>
+            </div>
+            <div class="show-img crop" style="--x: .247; --y: 0; --w: .753">
+              <img class="dark-only" src="imgs/moved-code-dark.webp" alt="Linked line numbers beside a moved Rust function" width="2200" height="1400" loading="lazy">
+              <img class="light-only" src="imgs/moved-code.webp" alt="Linked line numbers beside a moved Rust function" width="2200" height="1400" loading="lazy">
+            </div>
+          </div>
+          <div class="explore-panel" role="tabpanel" id="more-interdiff" aria-labelledby="tab-interdiff">
+            <div class="explore-text">
+              <h3>Diff any two revisions</h3>
+              <p>Shift-click two changes, two bookmarks, or a PR branch and its base to see exactly what moved between them. For a divergent change, <strong>Compare Divergent Versions</strong> shows which one to keep.</p>
+            </div>
+            <div class="show-img crop" style="--x: .247; --y: 0; --w: .753">
+              <img class="dark-only" src="imgs/interdiff-dark.webp" alt="Interdiff" width="2200" height="1400" loading="lazy">
+              <img class="light-only" src="imgs/interdiff.webp" alt="Interdiff" width="2200" height="1400" loading="lazy">
+            </div>
+          </div>
+          <div class="explore-panel" role="tabpanel" id="more-stacked" aria-labelledby="tab-stacked">
+            <div class="explore-text">
+              <h3>One PR per change, stacked</h3>
+              <p>Right-click the tip of a linear stack and choose <strong>Create / Update Stacked PRs</strong>. JayJay names a branch per change, pushes them, and opens one GitHub PR, GitLab MR, or Cursor Origin PR per change with dependent bases.</p>
+              <p class="note">Sign in to GitHub and GitLab from Settings, or use an existing CLI login or environment token. Cursor Origin uses your <code>origin auth login</code> credentials.</p>
+            </div>
+            <div class="show-img" data-captions="0 Right-click the top of a stack|5.2 Name a branch per change|8.7 One PR per change">
+              <div class="loop-stage">
+                <video class="dark-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-stacked-prs-dark.webp" width="2880" height="1800" aria-label="Stacked PRs preview with one branch per change" data-cues="0.96 0.125 0.234, 2.73 0.216 0.684, 5.70 0.524 0.404, 7.21 0.617 0.408, 9.01 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-dark-4963f4cf.mp4" type="video/mp4"></video>
+                <video class="light-only loop" muted loop playsinline preload="none" data-poster="imgs/loop-stacked-prs.webp" width="2880" height="1800" aria-label="Stacked PRs preview with one branch per change" data-cues="0.98 0.125 0.234, 2.76 0.216 0.684, 5.70 0.524 0.404, 7.20 0.617 0.408, 8.99 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-00672d56.mp4" type="video/mp4"></video>
+              </div>
+            </div>
+          </div>
+          <div class="explore-panel" role="tabpanel" id="more-conflicts" aria-labelledby="tab-conflicts">
+            <div class="explore-text">
+              <h3>Resolve without leaving the app</h3>
+              <p>Take Left, Right, or Base per hunk in the built-in merge editor, edit the raw markers, and save a partial resolution when work remains. Or hand off to your configured external tool.</p>
+            </div>
+            <div class="show-img crop fade" style="--x: .027; --y: .364; --w: .5">
+              <img class="dark-only" src="imgs/conflict-resolver-dark.webp" alt="Built-in merge editor" width="2200" height="1400" loading="lazy">
+              <img class="light-only" src="imgs/conflict-resolver.webp" alt="Built-in merge editor" width="2200" height="1400" loading="lazy">
+            </div>
+          </div>
+          <div class="explore-panel" role="tabpanel" id="more-evolog" aria-labelledby="tab-evolog">
+            <div class="explore-text">
+              <h3>Replay a change's evolution</h3>
+              <p>Every snapshot of a change over time, with filtering and one-click restore. Undo a rebase or recover lost work without touching the op log by hand.</p>
+            </div>
+            <div class="show-img crop" style="--x: .247; --y: .13; --w: .753">
+              <img class="dark-only" src="imgs/evolog-dark.webp" alt="Change evolution log" width="2200" height="1400" loading="lazy">
+              <img class="light-only" src="imgs/evolog.webp" alt="Change evolution log" width="2200" height="1400" loading="lazy">
+            </div>
+          </div>
+          <div class="explore-panel" role="tabpanel" id="more-remote" aria-labelledby="tab-remote">
+            <div class="explore-text" id="remote">
+              <h3>Work on a remote jj workspace over SSH</h3>
+              <p>Choose a host from your SSH config and browse to the repository. Read diffs, split changes, and rebase directly on the host. Your review notes stay on your machine.</p>
+              <p><a href="guide.html#remote">Set up an SSH connection</a></p>
+            </div>
+            <div class="show-img crop" style="--x: 0; --y: .561; --w: .447">
+              <img class="dark-only" src="imgs/remote-dark.webp" alt="A repository on a Linux host open over SSH, with the host and connection state in the status bar" width="2200" height="1400" loading="lazy">
+              <img class="light-only" src="imgs/remote.webp" alt="A repository on a Linux host open over SSH, with the host and connection state in the status bar" width="2200" height="1400" loading="lazy">
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="more">
         <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M6 9c0 3 3 3 6 3h4"/></svg><h3>Lane-based DAG</h3><p>Fork and merge lanes, shortest change IDs, and revset filtering with preset chips.</p></div>
         <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v18l-5-4-5 4z"/></svg><h3>Bookmarks</h3><p>Drag a bookmark onto any change to move it. Per-remote ahead, behind, and diverged state.</p></div>
@@ -519,6 +542,8 @@
   <script src="js/lightbox.js" defer></script>
   <script src="js/tour.js" defer></script>
   <script src="js/loops.js" defer></script>
+  <script src="js/tabs.js" defer></script>
+  <script src="js/copy.js" defer></script>
 </body>
 
 </html>

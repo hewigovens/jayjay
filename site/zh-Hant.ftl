@@ -24,9 +24,6 @@ the-native-way-to-drive-jj = 用原生的方式，<br>駕馭 jj
 # A fast, keyboard-friendly client for Jujutsu. The change graph, diffs, splits, and conflicts, in one window.
 a-fast-keyboard-friendly-client-for = 為 Jujutsu 打造的快速用戶端，鍵盤操作順手。變更圖、差異、分割、衝突，一個視窗全部搞定。
 
-# Free · macOS 26 or later · Linux x86_64 &amp; aarch64 · Windows beta
-free-macos-26-or-later-linux = 免費 · macOS 26 或以上版本 · Linux x86_64 &amp; aarch64 · Windows 測試版
-
 # Speaks jj
 speaks-jj = 道地的 jj 體驗
 
@@ -339,11 +336,11 @@ download = 下載
 # Download for macOS
 download-for-macos = 下載 macOS 版
 
-# Install on Linux
-install-on-linux = 在 Linux 上安裝
+# Download for Linux
+download-for-linux = 下載 Linux 版
 
-# Install on Windows
-install-on-windows = 在 Windows 上安裝
+# Download for Windows
+download-for-windows = 下載 Windows 版
 
 # Other platforms
 other-platforms = 其他平台
@@ -557,3 +554,12 @@ ssh-guide = <a href="guide.html#remote">設定 SSH 連線（英文）</a>
 
 # A repository on a Linux host open over SSH, with the host and connection state in the status bar
 ssh-alt = 透過 SSH 開啟的 Linux 主機上的儲存庫，狀態列顯示主機名稱與連線狀態
+
+# Copy
+copy = 複製
+
+# Moved code
+moved-code-tab = 程式碼搬移
+
+# Remote over SSH
+remote-tab = SSH 遠端

@@ -125,7 +125,7 @@
   </nav>
   <!-- /site:nav -->
 
-  <main>
+  <main class="graph">
   <!-- Hero -->
   <header class="hero">
     <div class="wrap">
@@ -133,12 +133,16 @@
       <h1>jj を、<br>ネイティブに操る</h1>
       <p class="lede">キーボード操作が快適な、高速の Jujutsu クライアント。チェンジグラフ、差分、分割、競合解決をひとつのウィンドウで。</p>
       <div class="cta">
-        <a class="btn btn-p" data-os="macos" href="https://github.com/hewigovens/jayjay/releases/latest">macOS 版をダウンロード</a>
-        <a class="btn btn-p" data-os="linux" href="#install" hidden>Linux にインストール</a>
-        <a class="btn btn-p" data-os="windows" href="#install" hidden>Windows にインストール</a>
+        <a class="btn btn-p" data-os="macos" href="https://github.com/hewigovens/jayjay/releases/download/v0.3.25/JayJay-0.3.25.zip">macOS 版をダウンロード</a>
+        <a class="btn btn-p" data-os="linux" href="https://github.com/hewigovens/jayjay/releases/latest" hidden>Linux 版をダウンロード</a>
+        <a class="btn btn-p" data-os="windows" href="https://apps.microsoft.com/detail/9pjrq1hg25vb" hidden>Windows 版をダウンロード</a>
         <a class="btn btn-o" href="#install">その他のプラットフォーム</a>
       </div>
-      <p class="meta">無料 · macOS 26 以降 · Linux x86_64 &amp; aarch64 · Windows ベータ版</p>
+      <div class="hero-cmd">
+        <div class="cmd" data-os="macos"><span class="p" aria-hidden="true">$</span><code>brew install --cask jayjay</code><button class="copy" type="button" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>コピー</button></div>
+        <div class="cmd" data-os="linux" hidden><span class="p" aria-hidden="true">$</span><code>curl -fsSL https://jayjay.hewig.dev/install.sh | bash</code><button class="copy" type="button" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>コピー</button></div>
+        <p class="meta" data-os="windows" hidden>Windows 10 1903 以降 · x64 &amp; arm64 · ベータ版</p>
+      </div>
     </div>
     <div class="wrap wide">
       <div class="hero-shot">
@@ -178,146 +182,165 @@
   </header>
 
   <!-- Showcase -->
-  <section id="features">
-    <div class="wrap spot">
-      <div class="eyebrow">差分</div>
-      <h2 class="sec-h">コードを読むように、チェンジを読む</h2>
-      <p class="sec-sub">統合表示と左右並べての表示、ファイルツリー、tree-sitter によるハイライトと行内の変更表示、そして画像、Markdown、ノートブック、CSV/TSV、SARIF、バイナリ plist のリッチプレビュー。</p>
-    </div>
-    <div class="wrap wide spot">
-      <div class="show-img" data-captions="0 すべてのファイルの差分を 1 つのスクロールで読む|2.5 ファイルのヘッダーは常に見える位置に|4.8 ファイルを折りたたむ|6.6 左右並べての表示に切り替える">
-          <div class="loop-stage">
-            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-diffs-dark.webp" width="2880" height="1800" aria-label="すべてのファイルの差分を 1 つのスクロールで読み、ファイルを折りたたみ、左右並べての表示に切り替える" data-cues="1.00 0.125 0.155, 2.81 0.759 0.504, 5.05 0.473 0.188, 6.83 0.880 0.132, 9.12 0.869 0.132, 10.42 0.473 0.259, 11.48 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-dark-b3db9af2.mp4" type="video/mp4"></video>
-            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-diffs.webp" width="2880" height="1800" aria-label="すべてのファイルの差分を 1 つのスクロールで読み、ファイルを折りたたみ、左右並べての表示に切り替える" data-cues="0.98 0.125 0.155, 2.81 0.759 0.504, 5.08 0.473 0.188, 6.84 0.880 0.132, 9.13 0.869 0.132, 10.43 0.473 0.259, 11.49 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-26ef5376.mp4" type="video/mp4"></video>
-          </div>
-      </div>
-    </div>
-
+  <section class="feature" id="features">
     <div class="wrap">
-      <div class="show">
-        <div class="show-text">
-          <h3>移動したコードを追う</h3>
-          <p>行番号のバッジをクリックすると、同じファイル内の移動元と移動先を行き来できます。変更箇所は単語単位で強調表示。Haskell や Dockerfile、Just のレシピも構文に応じて色分けします。</p>
-        </div>
-        <div class="show-img">
-          <img class="dark-only" src="../imgs/moved-code-dark.webp" alt="移動した Rust 関数の横にある行番号のリンク" width="2200" height="1400" loading="lazy">
-          <img class="light-only" src="../imgs/moved-code.webp" alt="移動した Rust 関数の横にある行番号のリンク" width="2200" height="1400" loading="lazy">
-        </div>
+      <div class="eyebrow">差分</div>
+      <div class="feature-head">
+        <h2 class="sec-h">コードを読むように、チェンジを読む</h2>
+        <p class="sec-sub">統合表示と左右並べての表示、ファイルツリー、tree-sitter によるハイライトと行内の変更表示、そして画像、Markdown、ノートブック、CSV/TSV、SARIF、バイナリ plist のリッチプレビュー。</p>
       </div>
-      <div class="show rev">
-        <div class="show-text">
-          <div class="eyebrow">レビュー</div>
-          <h3>編集しても、レビューは続きから</h3>
-          <p><kbd>スペース</kbd> キーでファイルをレビュー済みに。ハンク横のガターをクリックすれば、その部分だけをマークできます。レビュー済みの印は編集やリベースのあとも残り、メモも変更行についたままです。</p>
-          <p class="note">コーディングエージェントは <code>jayjay</code> CLI でメモを読み、ファイルをマークできます。<a href="https://github.com/hewigovens/jayjay/tree/main/skills/jayjay">JayJay スキル</a>は <code>npx skills add hewigovens/jayjay --skill jayjay</code> でインストールするか、macOS では「設定」&gt;「連携」から追加できます。</p>
-        </div>
-        <div class="show-img" data-captions="0 レビュー モードをオンにする|4.1 Space でファイルをレビュー済みにする|7.6 レビュー済みのファイルを隠す|9.3 編集をチェンジにスカッシュする|11.4 変わったファイルだけが戻ってくる">
-          <div class="loop-stage">
-            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-review-dark.webp" width="2880" height="1800" aria-label="レビュー モードでファイルをレビュー済みにし、編集をスカッシュすると、変わったファイルだけが戻ってくる" data-cues="0.97 0.125 0.234, 2.49 0.298 0.183, 4.28 0.355 0.236, 5.06 key Space, 5.73 key Space, 6.40 key Space, 7.75 0.348 0.183, 9.51 0.125 0.155, 10.78 0.212 0.261, 14.04 0.125 0.390"><source src="https://media.hewig.dev/review-dark-e24c55f2.mp4" type="video/mp4"></video>
-            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-review.webp" width="2880" height="1800" aria-label="レビュー モードでファイルをレビュー済みにし、編集をスカッシュすると、変わったファイルだけが戻ってくる" data-cues="0.96 0.125 0.234, 2.45 0.298 0.183, 4.23 0.355 0.236, 5.01 key Space, 5.67 key Space, 6.34 key Space, 7.69 0.348 0.183, 9.44 0.125 0.155, 10.70 0.212 0.261, 14.15 0.125 0.390"><source src="https://media.hewig.dev/review-3a4c8634.mp4" type="video/mp4"></video>
-          </div>
-        </div>
-      </div>
-
-      <div class="show">
-        <div class="show-text">
-          <div class="eyebrow">分割</div>
-          <h3>選んだ行だけを分割・移動・コミット</h3>
-          <p>チェンジ内のどのファイルからでもハンクや行を選び、きれいな子チェンジや並列のチェンジに切り出せます。</p>
-          <p class="note">以前のチェンジに修正を加えるには、「差分を編集」で対象の行にチェックを入れ、選択ハンドルをグラフ上のチェンジにドラッグします。作業コピーで「選択部分をコミット」を選ぶと、チェックした行だけがコミットされ、残りの編集は作業コピーに残ります。</p>
-        </div>
-        <div class="show-img" data-captions="0 チェンジで「差分を編集」を開く|1.8 2 つのファイルから行を選ぶ|7.5 新しいチェンジの説明を書く|11.2 新しいチェンジに分割">
-          <div class="loop-stage">
-            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines-dark.webp" width="2880" height="1800" aria-label="差分編集 — 選択した行を新しいチェンジに分割" data-cues="0.97 0.930 0.162, 2.78 0.297 0.256, 4.05 0.274 0.161, 5.32 0.297 0.481, 6.38 0.354 0.493, 7.85 0.428 0.942, 8.45 0.500 0.303, 10.14 0.526 0.731, 11.45 0.574 0.942"><source src="https://media.hewig.dev/split-lines-dark-a62a1b47.mp4" type="video/mp4"></video>
-            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines.webp" width="2880" height="1800" aria-label="差分編集 — 選択した行を新しいチェンジに分割" data-cues="0.96 0.930 0.162, 2.80 0.297 0.256, 4.07 0.274 0.161, 5.35 0.297 0.481, 6.43 0.354 0.493, 7.92 0.428 0.942, 8.56 0.500 0.303, 10.27 0.526 0.731, 11.62 0.574 0.942"><source src="https://media.hewig.dev/split-lines-5079eb7c.mp4" type="video/mp4"></video>
-          </div>
-        </div>
-      </div>
-
-      <div class="show rev">
-        <div class="show-text">
-          <div class="eyebrow">Interdiff</div>
-          <h3>どの 2 つのリビジョンでも比較</h3>
-          <p>2 つのチェンジやブックマーク、PR ブランチとそのベースを Shift+クリックすると、その間で何が変わったかがひと目でわかります。チェンジが分岐しているときは、<strong>分岐したバージョンを比較</strong>でどちらを残すか判断できます。</p>
-        </div>
-        <div class="show-img">
-          <img class="dark-only" src="../imgs/interdiff-dark.webp" srcset="../imgs/interdiff-dark-1100.webp 1100w, ../imgs/interdiff-dark.webp 2200w" sizes="(max-width: 860px) 100vw, 580px" alt="Interdiff" width="2200" height="1400" loading="lazy">
-          <img class="light-only" src="../imgs/interdiff.webp" srcset="../imgs/interdiff-1100.webp 1100w, ../imgs/interdiff.webp 2200w" sizes="(max-width: 860px) 100vw, 580px" alt="Interdiff" width="2200" height="1400" loading="lazy">
-        </div>
-      </div>
-
-      <div class="show">
-        <div class="show-text">
-          <div class="eyebrow">スタック PR</div>
-          <h3>1 チェンジ 1 PR で、スタックに積む</h3>
-          <p>直線状のスタックの先端を右クリックし、<strong>スタック PR を作成 / 更新</strong>を選びます。JayJay がチェンジごとにブランチ名を付けてプッシュし、依存関係のあるベースを設定した GitHub PR、GitLab MR、または Cursor Origin PR をチェンジごとに作成します。</p>
-          <p class="note">GitHub と GitLab には「設定」からサインインするか、既存の CLI ログインや環境変数のトークンを利用できます。Cursor Origin では <code>origin auth login</code> の認証情報を使用します。</p>
-        </div>
-        <div class="show-img" data-captions="0 スタックの先端を右クリック|5.2 チェンジごとにブランチ名を付ける|8.7 チェンジごとに 1 つの PR">
-          <div class="loop-stage">
-            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs-dark.webp" width="2880" height="1800" aria-label="チェンジごとに 1 ブランチのスタック PR プレビュー" data-cues="0.96 0.125 0.234, 2.73 0.216 0.684, 5.70 0.524 0.404, 7.21 0.617 0.408, 9.01 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-dark-4963f4cf.mp4" type="video/mp4"></video>
-            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs.webp" width="2880" height="1800" aria-label="チェンジごとに 1 ブランチのスタック PR プレビュー" data-cues="0.98 0.125 0.234, 2.76 0.216 0.684, 5.70 0.524 0.404, 7.20 0.617 0.408, 8.99 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-00672d56.mp4" type="video/mp4"></video>
-          </div>
-        </div>
-      </div>
-
-      <div class="show rev">
-        <div class="show-text">
-          <div class="eyebrow">競合</div>
-          <h3>競合は、アプリの中で解決</h3>
-          <p>内蔵のマージエディタでハンクごとに左、右、ベースを選んだり、競合マーカーを直接編集したりできます。途中まで解決して保存することも、設定済みの外部ツールに任せることも可能です。</p>
-        </div>
-        <div class="show-img">
-          <img class="dark-only" src="../imgs/conflict-resolver-dark.webp" srcset="../imgs/conflict-resolver-dark-1100.webp 1100w, ../imgs/conflict-resolver-dark.webp 2200w" sizes="(max-width: 860px) 100vw, 580px" alt="内蔵のマージエディタ" width="2200" height="1400" loading="lazy">
-          <img class="light-only" src="../imgs/conflict-resolver.webp" srcset="../imgs/conflict-resolver-1100.webp 1100w, ../imgs/conflict-resolver.webp 2200w" sizes="(max-width: 860px) 100vw, 580px" alt="内蔵のマージエディタ" width="2200" height="1400" loading="lazy">
-        </div>
-      </div>
-
-      <div class="show">
-        <div class="show-text">
-          <div class="eyebrow">変遷</div>
-          <h3>チェンジの変遷をたどる</h3>
-          <p>チェンジのスナップショットを時系列で確認し、絞り込みやワンクリックでの復元ができます。リベースの取り消しも失った作業の復旧も、操作ログを手で触らずに行えます。</p>
-        </div>
-        <div class="show-img">
-          <img class="dark-only" src="../imgs/evolog-dark.webp" srcset="../imgs/evolog-dark-1100.webp 1100w, ../imgs/evolog-dark.webp 2200w" sizes="(max-width: 860px) 100vw, 580px" alt="チェンジの変遷ログ" width="2200" height="1400" loading="lazy">
-          <img class="light-only" src="../imgs/evolog.webp" srcset="../imgs/evolog-1100.webp 1100w, ../imgs/evolog.webp 2200w" sizes="(max-width: 860px) 100vw, 580px" alt="チェンジの変遷ログ" width="2200" height="1400" loading="lazy">
-        </div>
-      </div>
-
-      <div class="show rev">
-        <div class="show-text">
-          <div class="eyebrow">操作ログ</div>
-          <h3>どんな操作も、元に戻せる</h3>
-          <p>破棄もリベースも分割も、すべて操作として記録されます。<kbd>⌘</kbd><kbd>Z</kbd> で直前の操作を取り消せます。<kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd> で操作ログを開けば、リポジトリを過去の好きな時点に復元できます。</p>
-        </div>
-        <div class="show-img" data-captions="0 チェンジを破棄|4.3 ⌘Z で取り消す|6.3 操作ログで取り消しを確認する">
-          <div class="loop-stage">
-            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-undo-dark.webp" width="2880" height="1800" aria-label="チェンジを破棄し、⌘Z で取り消してから、操作ログで取り消しを確認する" data-cues="0.97 0.125 0.234, 2.44 0.216 0.920, 4.53 key ⌘Z, 6.42 0.983 0.029, 6.97 0.649 0.591, 9.83 0.797 0.029, 11.18 0.125 0.312"><source src="https://media.hewig.dev/undo-dark-139995cd.mp4" type="video/mp4"></video>
-            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-undo.webp" width="2880" height="1800" aria-label="チェンジを破棄し、⌘Z で取り消してから、操作ログで取り消しを確認する" data-cues="0.96 0.125 0.234, 2.44 0.216 0.920, 4.57 key ⌘Z, 6.57 0.983 0.029, 6.98 0.649 0.591, 9.83 0.797 0.029, 11.35 0.125 0.312"><source src="https://media.hewig.dev/undo-d59658c5.mp4" type="video/mp4"></video>
-          </div>
+    </div>
+    <div class="wrap">
+      <div class="show-img" data-captions="0 すべてのファイルの差分を 1 つのスクロールで読む|2.5 ファイルのヘッダーは常に見える位置に|4.8 ファイルを折りたたむ|6.6 左右並べての表示に切り替える">
+        <div class="loop-stage">
+          <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-diffs-dark.webp" width="2880" height="1800" aria-label="すべてのファイルの差分を 1 つのスクロールで読み、ファイルを折りたたみ、左右並べての表示に切り替える" data-cues="1.00 0.125 0.155, 2.81 0.759 0.504, 5.05 0.473 0.188, 6.83 0.880 0.132, 9.12 0.869 0.132, 10.42 0.473 0.259, 11.48 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-dark-b3db9af2.mp4" type="video/mp4"></video>
+          <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-diffs.webp" width="2880" height="1800" aria-label="すべてのファイルの差分を 1 つのスクロールで読み、ファイルを折りたたみ、左右並べての表示に切り替える" data-cues="0.98 0.125 0.155, 2.81 0.759 0.504, 5.08 0.473 0.188, 6.84 0.880 0.132, 9.13 0.869 0.132, 10.43 0.473 0.259, 11.49 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-26ef5376.mp4" type="video/mp4"></video>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="remote">
-    <div class="wrap spot">
-      <h2 class="sec-h">SSH でリモートの jj ワークスペースを操作</h2>
-      <p class="sec-sub">SSH 設定からホストを選び、リポジトリを開きます。差分の確認もチェンジの分割やリベースも接続先で行えます。レビューメモは手元のマシンに残ります。</p>
-      <p class="sec-sub"><a hreflang="en" href="../guide.html#remote">SSH 接続の設定方法（英語）</a></p>
-      <div class="show-img">
-        <img class="dark-only" src="../imgs/remote-dark.webp" alt="SSH 経由で開いた Linux ホスト上のリポジトリ。ステータスバーにホスト名と接続状態が表示されている" width="2200" height="1400" loading="lazy">
-        <img class="light-only" src="../imgs/remote.webp" alt="SSH 経由で開いた Linux ホスト上のリポジトリ。ステータスバーにホスト名と接続状態が表示されている" width="2200" height="1400" loading="lazy">
+  <section class="feature">
+    <div class="wrap">
+      <div class="eyebrow">レビュー</div>
+      <div class="feature-head">
+        <h2 class="sec-h">編集しても、レビューは続きから</h2>
+        <div>
+          <p class="sec-sub"><kbd>スペース</kbd> キーでファイルをレビュー済みに。ハンク横のガターをクリックすれば、その部分だけをマークできます。レビュー済みの印は編集やリベースのあとも残り、メモも変更行についたままです。</p>
+          <p class="note">コーディングエージェントは <code>jayjay</code> CLI でメモを読み、ファイルをマークできます。<a href="https://github.com/hewigovens/jayjay/tree/main/skills/jayjay">JayJay スキル</a>は <code>npx skills add hewigovens/jayjay --skill jayjay</code> でインストールするか、macOS では「設定」&gt;「連携」から追加できます。</p>
+        </div>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="show-img" data-captions="0 レビュー モードをオンにする|4.1 Space でファイルをレビュー済みにする|7.6 レビュー済みのファイルを隠す|9.3 編集をチェンジにスカッシュする|11.4 変わったファイルだけが戻ってくる">
+        <div class="loop-stage">
+          <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-review-dark.webp" width="2880" height="1800" aria-label="レビュー モードでファイルをレビュー済みにし、編集をスカッシュすると、変わったファイルだけが戻ってくる" data-cues="0.97 0.125 0.234, 2.49 0.298 0.183, 4.28 0.355 0.236, 5.06 key Space, 5.73 key Space, 6.40 key Space, 7.75 0.348 0.183, 9.51 0.125 0.155, 10.78 0.212 0.261, 14.04 0.125 0.390"><source src="https://media.hewig.dev/review-dark-e24c55f2.mp4" type="video/mp4"></video>
+          <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-review.webp" width="2880" height="1800" aria-label="レビュー モードでファイルをレビュー済みにし、編集をスカッシュすると、変わったファイルだけが戻ってくる" data-cues="0.96 0.125 0.234, 2.45 0.298 0.183, 4.23 0.355 0.236, 5.01 key Space, 5.67 key Space, 6.34 key Space, 7.69 0.348 0.183, 9.44 0.125 0.155, 10.70 0.212 0.261, 14.15 0.125 0.390"><source src="https://media.hewig.dev/review-3a4c8634.mp4" type="video/mp4"></video>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="wrap">
+      <div class="eyebrow">分割</div>
+      <div class="feature-head">
+        <h2 class="sec-h">選んだ行だけを分割・移動・コミット</h2>
+        <div>
+          <p class="sec-sub">チェンジ内のどのファイルからでもハンクや行を選び、きれいな子チェンジや並列のチェンジに切り出せます。</p>
+          <p class="note">以前のチェンジに修正を加えるには、「差分を編集」で対象の行にチェックを入れ、選択ハンドルをグラフ上のチェンジにドラッグします。作業コピーで「選択部分をコミット」を選ぶと、チェックした行だけがコミットされ、残りの編集は作業コピーに残ります。</p>
+        </div>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="show-img" data-captions="0 チェンジで「差分を編集」を開く|1.8 2 つのファイルから行を選ぶ|7.5 新しいチェンジの説明を書く|11.2 新しいチェンジに分割">
+        <div class="loop-stage">
+          <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines-dark.webp" width="2880" height="1800" aria-label="差分編集 — 選択した行を新しいチェンジに分割" data-cues="0.97 0.930 0.162, 2.78 0.297 0.256, 4.05 0.274 0.161, 5.32 0.297 0.481, 6.38 0.354 0.493, 7.85 0.428 0.942, 8.45 0.500 0.303, 10.14 0.526 0.731, 11.45 0.574 0.942"><source src="https://media.hewig.dev/split-lines-dark-a62a1b47.mp4" type="video/mp4"></video>
+          <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines.webp" width="2880" height="1800" aria-label="差分編集 — 選択した行を新しいチェンジに分割" data-cues="0.96 0.930 0.162, 2.80 0.297 0.256, 4.07 0.274 0.161, 5.35 0.297 0.481, 6.43 0.354 0.493, 7.92 0.428 0.942, 8.56 0.500 0.303, 10.27 0.526 0.731, 11.62 0.574 0.942"><source src="https://media.hewig.dev/split-lines-5079eb7c.mp4" type="video/mp4"></video>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="wrap">
+      <div class="eyebrow">操作ログ</div>
+      <div class="feature-head">
+        <h2 class="sec-h">どんな操作も、元に戻せる</h2>
+        <p class="sec-sub">破棄もリベースも分割も、すべて操作として記録されます。<kbd>⌘</kbd><kbd>Z</kbd> で直前の操作を取り消せます。<kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd> で操作ログを開けば、リポジトリを過去の好きな時点に復元できます。</p>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="show-img" data-captions="0 チェンジを破棄|4.3 ⌘Z で取り消す|6.3 操作ログで取り消しを確認する">
+        <div class="loop-stage">
+          <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-undo-dark.webp" width="2880" height="1800" aria-label="チェンジを破棄し、⌘Z で取り消してから、操作ログで取り消しを確認する" data-cues="0.97 0.125 0.234, 2.44 0.216 0.920, 4.53 key ⌘Z, 6.42 0.983 0.029, 6.97 0.649 0.591, 9.83 0.797 0.029, 11.18 0.125 0.312"><source src="https://media.hewig.dev/undo-dark-139995cd.mp4" type="video/mp4"></video>
+          <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-undo.webp" width="2880" height="1800" aria-label="チェンジを破棄し、⌘Z で取り消してから、操作ログで取り消しを確認する" data-cues="0.96 0.125 0.234, 2.44 0.216 0.920, 4.57 key ⌘Z, 6.57 0.983 0.029, 6.98 0.649 0.591, 9.83 0.797 0.029, 11.35 0.125 0.312"><source src="https://media.hewig.dev/undo-d59658c5.mp4" type="video/mp4"></video>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- Everything else -->
-  <section class="alt">
+  <section class="alt" id="more">
     <div class="wrap">
       <div class="eyebrow">その他</div>
       <h2 class="sec-h">ほかにもこんな機能</h2>
+      <div class="explore">
+        <div class="explore-tabs" role="tablist" aria-label="ほかにもこんな機能" aria-orientation="vertical" hidden>
+          <button type="button" role="tab" id="tab-moved" aria-controls="more-moved" aria-selected="true">移動したコード</button>
+          <button type="button" role="tab" id="tab-interdiff" aria-controls="more-interdiff" aria-selected="false">Interdiff</button>
+          <button type="button" role="tab" id="tab-stacked" aria-controls="more-stacked" aria-selected="false">スタック PR</button>
+          <button type="button" role="tab" id="tab-conflicts" aria-controls="more-conflicts" aria-selected="false">競合</button>
+          <button type="button" role="tab" id="tab-evolog" aria-controls="more-evolog" aria-selected="false">変遷</button>
+          <button type="button" role="tab" id="tab-remote" aria-controls="more-remote" aria-selected="false">SSH でリモート</button>
+        </div>
+        <div class="explore-panels">
+          <div class="explore-panel" role="tabpanel" id="more-moved" aria-labelledby="tab-moved">
+            <div class="explore-text">
+              <h3>移動したコードを追う</h3>
+              <p>行番号のバッジをクリックすると、同じファイル内の移動元と移動先を行き来できます。変更箇所は単語単位で強調表示。Haskell や Dockerfile、Just のレシピも構文に応じて色分けします。</p>
+            </div>
+            <div class="show-img crop" style="--x: .247; --y: 0; --w: .753">
+              <img class="dark-only" src="../imgs/moved-code-dark.webp" alt="移動した Rust 関数の横にある行番号のリンク" width="2200" height="1400" loading="lazy">
+              <img class="light-only" src="../imgs/moved-code.webp" alt="移動した Rust 関数の横にある行番号のリンク" width="2200" height="1400" loading="lazy">
+            </div>
+          </div>
+          <div class="explore-panel" role="tabpanel" id="more-interdiff" aria-labelledby="tab-interdiff">
+            <div class="explore-text">
+              <h3>どの 2 つのリビジョンでも比較</h3>
+              <p>2 つのチェンジやブックマーク、PR ブランチとそのベースを Shift+クリックすると、その間で何が変わったかがひと目でわかります。チェンジが分岐しているときは、<strong>分岐したバージョンを比較</strong>でどちらを残すか判断できます。</p>
+            </div>
+            <div class="show-img crop" style="--x: .247; --y: 0; --w: .753">
+              <img class="dark-only" src="../imgs/interdiff-dark.webp" alt="Interdiff" width="2200" height="1400" loading="lazy">
+              <img class="light-only" src="../imgs/interdiff.webp" alt="Interdiff" width="2200" height="1400" loading="lazy">
+            </div>
+          </div>
+          <div class="explore-panel" role="tabpanel" id="more-stacked" aria-labelledby="tab-stacked">
+            <div class="explore-text">
+              <h3>1 チェンジ 1 PR で、スタックに積む</h3>
+              <p>直線状のスタックの先端を右クリックし、<strong>スタック PR を作成 / 更新</strong>を選びます。JayJay がチェンジごとにブランチ名を付けてプッシュし、依存関係のあるベースを設定した GitHub PR、GitLab MR、または Cursor Origin PR をチェンジごとに作成します。</p>
+              <p class="note">GitHub と GitLab には「設定」からサインインするか、既存の CLI ログインや環境変数のトークンを利用できます。Cursor Origin では <code>origin auth login</code> の認証情報を使用します。</p>
+            </div>
+            <div class="show-img" data-captions="0 スタックの先端を右クリック|5.2 チェンジごとにブランチ名を付ける|8.7 チェンジごとに 1 つの PR">
+              <div class="loop-stage">
+                <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs-dark.webp" width="2880" height="1800" aria-label="チェンジごとに 1 ブランチのスタック PR プレビュー" data-cues="0.96 0.125 0.234, 2.73 0.216 0.684, 5.70 0.524 0.404, 7.21 0.617 0.408, 9.01 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-dark-4963f4cf.mp4" type="video/mp4"></video>
+                <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs.webp" width="2880" height="1800" aria-label="チェンジごとに 1 ブランチのスタック PR プレビュー" data-cues="0.98 0.125 0.234, 2.76 0.216 0.684, 5.70 0.524 0.404, 7.20 0.617 0.408, 8.99 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-00672d56.mp4" type="video/mp4"></video>
+              </div>
+            </div>
+          </div>
+          <div class="explore-panel" role="tabpanel" id="more-conflicts" aria-labelledby="tab-conflicts">
+            <div class="explore-text">
+              <h3>競合は、アプリの中で解決</h3>
+              <p>内蔵のマージエディタでハンクごとに左、右、ベースを選んだり、競合マーカーを直接編集したりできます。途中まで解決して保存することも、設定済みの外部ツールに任せることも可能です。</p>
+            </div>
+            <div class="show-img crop fade" style="--x: .027; --y: .364; --w: .5">
+              <img class="dark-only" src="../imgs/conflict-resolver-dark.webp" alt="内蔵のマージエディタ" width="2200" height="1400" loading="lazy">
+              <img class="light-only" src="../imgs/conflict-resolver.webp" alt="内蔵のマージエディタ" width="2200" height="1400" loading="lazy">
+            </div>
+          </div>
+          <div class="explore-panel" role="tabpanel" id="more-evolog" aria-labelledby="tab-evolog">
+            <div class="explore-text">
+              <h3>チェンジの変遷をたどる</h3>
+              <p>チェンジのスナップショットを時系列で確認し、絞り込みやワンクリックでの復元ができます。リベースの取り消しも失った作業の復旧も、操作ログを手で触らずに行えます。</p>
+            </div>
+            <div class="show-img crop" style="--x: .247; --y: .13; --w: .753">
+              <img class="dark-only" src="../imgs/evolog-dark.webp" alt="チェンジの変遷ログ" width="2200" height="1400" loading="lazy">
+              <img class="light-only" src="../imgs/evolog.webp" alt="チェンジの変遷ログ" width="2200" height="1400" loading="lazy">
+            </div>
+          </div>
+          <div class="explore-panel" role="tabpanel" id="more-remote" aria-labelledby="tab-remote">
+            <div class="explore-text" id="remote">
+              <h3>SSH でリモートの jj ワークスペースを操作</h3>
+              <p>SSH 設定からホストを選び、リポジトリを開きます。差分の確認もチェンジの分割やリベースも接続先で行えます。レビューメモは手元のマシンに残ります。</p>
+              <p><a hreflang="en" href="../guide.html#remote">SSH 接続の設定方法（英語）</a></p>
+            </div>
+            <div class="show-img crop" style="--x: 0; --y: .561; --w: .447">
+              <img class="dark-only" src="../imgs/remote-dark.webp" alt="SSH 経由で開いた Linux ホスト上のリポジトリ。ステータスバーにホスト名と接続状態が表示されている" width="2200" height="1400" loading="lazy">
+              <img class="light-only" src="../imgs/remote.webp" alt="SSH 経由で開いた Linux ホスト上のリポジトリ。ステータスバーにホスト名と接続状態が表示されている" width="2200" height="1400" loading="lazy">
+            </div>
+          </div>
+        </div>
+      </div>
       <div class="more">
         <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M6 9c0 3 3 3 6 3h4"/></svg><h3>レーン表示の DAG</h3><p>フォークとマージのレーン表示、最短のチェンジ ID、プリセット付きの revset 絞り込み。</p></div>
         <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v18l-5-4-5 4z"/></svg><h3>ブックマーク</h3><p>ブックマークを任意のチェンジにドラッグして移動。リモートごとの先行・遅れ・分岐の状態も表示します。</p></div>
@@ -522,6 +545,8 @@
   <script src="../js/lightbox.js" defer></script>
   <script src="../js/tour.js" defer></script>
   <script src="../js/loops.js" defer></script>
+  <script src="../js/tabs.js" defer></script>
+  <script src="../js/copy.js" defer></script>
 </body>
 
 </html>

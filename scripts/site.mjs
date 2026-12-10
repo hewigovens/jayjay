@@ -13,8 +13,20 @@ const locales = Object.keys(ogLocales).map(lang => lang.toLowerCase());
 const pages = fs.readdirSync(docs, { recursive: true })
   .filter(file => file.endsWith('.html') && !locales.includes(file.split(path.sep)[0]))
   .map(file => file.split(path.sep).join('/'));
+// The macOS download button gets the newest stable zip in the appcast; beta items carry a sparkle:channel.
+const stableItem = fs.readFileSync(path.join(docs, 'appcast.xml'), 'utf8').split('<item>').slice(1).find(item => !item.includes('<sparkle:channel>'));
+const macDownload = stableItem?.match(/<enclosure url="([^"]+)"/)?.[1];
+if (!macDownload) {
+  console.error('docs/appcast.xml has no stable item with an enclosure');
+  process.exit(1);
+}
 const expanded = new Map(pages.map(file => {
-  const text = fs.readFileSync(path.join(docs, file), 'utf8');
+  let text = fs.readFileSync(path.join(docs, file), 'utf8');
+  if (file === 'index.html') {
+    const button = /(<a class="btn btn-p" data-os="macos" href=")[^"]*/;
+    if (!button.test(text)) throw new Error('docs/index.html no longer has the macOS download button');
+    text = text.replace(button, (m, open) => open + macDownload);
+  }
   for (const part of ['head', 'nav', 'footer']) {
     const [open, close] = [`<!-- site:${part} -->`, `<!-- /site:${part} -->`];
     if (text.split(open).length !== 2 || text.split(close).length !== 2 || text.indexOf(open) > text.indexOf(close)) {

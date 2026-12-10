@@ -24,9 +24,6 @@ the-native-way-to-drive-jj = jj を、<br>ネイティブに操る
 # A fast, keyboard-friendly client for Jujutsu. The change graph, diffs, splits, and conflicts, in one window.
 a-fast-keyboard-friendly-client-for = キーボード操作が快適な、高速の Jujutsu クライアント。チェンジグラフ、差分、分割、競合解決をひとつのウィンドウで。
 
-# Free · macOS 26 or later · Linux x86_64 &amp; aarch64 · Windows beta
-free-macos-26-or-later-linux = 無料 · macOS 26 以降 · Linux x86_64 &amp; aarch64 · Windows ベータ版
-
 # Speaks jj
 speaks-jj = jj の考え方そのまま
 
@@ -339,11 +336,11 @@ download = ダウンロード
 # Download for macOS
 download-for-macos = macOS 版をダウンロード
 
-# Install on Linux
-install-on-linux = Linux にインストール
+# Download for Linux
+download-for-linux = Linux 版をダウンロード
 
-# Install on Windows
-install-on-windows = Windows にインストール
+# Download for Windows
+download-for-windows = Windows 版をダウンロード
 
 # Other platforms
 other-platforms = その他のプラットフォーム
@@ -557,3 +554,12 @@ ssh-guide = <a href="guide.html#remote">SSH 接続の設定方法（英語）</a
 
 # A repository on a Linux host open over SSH, with the host and connection state in the status bar
 ssh-alt = SSH 経由で開いた Linux ホスト上のリポジトリ。ステータスバーにホスト名と接続状態が表示されている
+
+# Copy
+copy = コピー
+
+# Moved code
+moved-code-tab = 移動したコード
+
+# Remote over SSH
+remote-tab = SSH でリモート

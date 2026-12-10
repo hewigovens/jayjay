@@ -27,6 +27,7 @@ if [[ "$mode" != dry-run ]]; then
     exit 1
   fi
   bash "$root/scripts/version.sh" check "$version" "$build_number"
+  node "$root/scripts/site.mjs" --check
   built="$version $build_number $(jj --ignore-working-copy -R "$root" log --no-graph -r '@-' -T commit_id)"
 fi
 
@@ -109,6 +110,7 @@ if [ -z "$sig" ]; then
   exit 1
 fi
 python3 "${root}/scripts/update-appcast.py" "${version}" "${build_number}" "${app_name}" "$zip_path" "${root}/docs/appcast.xml" "$sig" "${channel}"
+node "${root}/scripts/site.mjs"
 
 echo
 echo "Local artifacts ready. After committing, push the v${version} tag first,"
