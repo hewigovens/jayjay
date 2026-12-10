@@ -1,0 +1,14 @@
+{
+  "name": "jayjay",
+  "description": "Claude Code plugins for JayJay, the native Jujutsu GUI",
+  "owner": {
+    "name": "hewigovens"
+  },
+  "plugins": [
+    {
+      "name": "jayjay",
+      "source": "./plugins/jayjay",
+      "description": "List the jj workspaces a Claude Code session changed and open them in JayJay"
+    }
+  ]
+}

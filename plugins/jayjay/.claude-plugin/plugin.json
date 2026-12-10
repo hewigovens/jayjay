@@ -1,0 +1,17 @@
+{
+  "name": "jayjay",
+  "version": "0.1.0",
+  "description": "List the jj workspaces this session changed, grouped by repository with each repository's other workspaces, and open them in JayJay; set autoOpenPanel to false to keep the panel closed (/jayjay-session still lists them)",
+  "author": {
+    "name": "hewigovens"
+  },
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "autoOpenPanel": {
+      "type": "boolean",
+      "title": "Open the panel automatically",
+      "description": "Open the Session workspaces panel when the first changed workspace is listed",
+      "default": true
+    }
+  }
+}
