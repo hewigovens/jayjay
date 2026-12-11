@@ -174,9 +174,10 @@ code { font-size: .86em; padding: 1px 6px; border-radius: 4px; background: var(-
 .explore { display: grid; grid-template-columns: 240px 1fr; gap: 48px; margin-top: 48px; align-items: start; }
 .explore-tabs { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 76px; }
 .explore-tabs[hidden] { display: none; }
-.explore-tabs button { min-height: 40px; padding: 8px 14px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: 500 15px -apple-system, BlinkMacSystemFont, Inter, "Segoe UI", var(--cjk, system-ui), sans-serif; text-align: left; cursor: pointer; }
+.explore-tabs button { position: relative; min-height: 40px; padding: 8px 14px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: 500 15px -apple-system, BlinkMacSystemFont, Inter, "Segoe UI", var(--cjk, system-ui), sans-serif; text-align: left; cursor: pointer; }
 .explore-tabs button:hover { color: var(--ink); background: color-mix(in srgb, var(--panel) 60%, transparent); }
-.explore-tabs button[aria-selected="true"] { color: var(--ink); background: var(--panel); box-shadow: inset 2px 0 0 var(--accent), 0 0 0 1px var(--line); }
+.explore-tabs button[aria-selected="true"] { color: var(--ink); background: var(--panel); box-shadow: 0 0 0 1px var(--line); }
+.explore-tabs button[aria-selected="true"]::before { content: ""; position: absolute; left: 5px; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--accent); }
 .explore-panels { display: grid; gap: 64px; min-width: 0; }
 .explore-panel[hidden] { display: none; }
 .explore-text h3 { font-size: 24px; line-height: 1.2; letter-spacing: -.01em; }
@@ -196,6 +197,7 @@ html:not([data-theme="dark"]) .crop .dark-only { display: none; }
   .explore-tabs { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px; }
   .explore-tabs button { min-height: 36px; padding: 6px 12px; box-shadow: 0 0 0 1px var(--line); }
   .explore-tabs button[aria-selected="true"] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .explore-tabs button[aria-selected="true"]::before { content: none; }
 }
 
 /* ── Change-graph spine: @ for the opening section, ○ for the changes below it, a side branch beside the extras, ◆ for the immutable trunk at the end ── */
