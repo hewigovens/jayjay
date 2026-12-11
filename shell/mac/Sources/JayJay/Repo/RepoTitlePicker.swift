@@ -5,7 +5,9 @@ import SwiftUI
 struct RepoTitlePicker: View {
     let repoPath: String
     let repositoryName: String
+    let currentWorkspaceName: String?
     let workspaces: [WorkspaceInfo]
+    let onEditAlias: (() -> Void)?
     let onFilterWorkspace: (WorkspaceInfo) -> Void
     let onSwitchWorkspace: (WorkspaceInfo) -> Void
     let onOpenWorkspaceInNewWindow: (WorkspaceInfo) -> Void
@@ -22,10 +24,6 @@ struct RepoTitlePicker: View {
 
     private var standardizedRepoPath: String {
         repoPath.standardizedRepositoryLocation
-    }
-
-    private var currentWorkspaceName: String? {
-        workspaces.count > 1 ? workspaces.first(where: \.isCurrent)?.name : nil
     }
 
     var body: some View {
@@ -188,7 +186,7 @@ struct RepoTitlePicker: View {
     }
 
     private func repoRow(path: String, icon: String, iconTint: Color, action: (() -> Void)? = nil) -> PickerRow {
-        let name = path.repositoryLocationURL.repositoryDisplayName
+        let name = windowManager.registeredViewModel(at: path)?.windowTitle ?? path.repositoryLocationURL.repositoryDisplayName
         return PickerRow(
             id: "repo-\(path)",
             searchText: "\(name) \(path)",
@@ -225,7 +223,13 @@ struct RepoTitlePicker: View {
     }
 
     private var globalSection: PickerSection? {
-        PickerSection(id: "global", title: nil, rows: [
+        var rows = [PickerRow]()
+        if let onEditAlias {
+            rows.append(actionRow(id: "edit-alias", title: Localized.Repo.editAliasAction, icon: "pencil") {
+                deferred { onEditAlias() }
+            })
+        }
+        return PickerSection(id: "global", title: nil, rows: rows + [
             actionRow(id: "repo-list", title: Localized.Repo.repositoryListEllipsis, icon: "list.bullet") {
                 deferred { windowManager.showRepoList() }
             },

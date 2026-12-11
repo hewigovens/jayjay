@@ -7,6 +7,7 @@ use super::model::{RepoSwitcherAction, RepoSwitcherState};
 use super::sections::switcher_sections;
 use crate::app::repositories;
 use crate::repo::window::RepoWindow;
+use crate::repo::window::open::open_repo_rows;
 use crate::repo::window::picker::{PickerOutcome, PickerQuery, picker_actions};
 use crate::ui::input::LineInput;
 use crate::windows::repo_list::RepoListWindow;
@@ -17,8 +18,18 @@ impl RepoWindow {
         current_window: AnyWindowHandle,
         cx: &mut Context<Self>,
     ) {
-        let current = self.vm.read(cx).repo_path.to_string();
-        let (open, pinned) = repository_rows(current_window, &current, cx);
+        let vm = self.vm.read(cx);
+        let current = vm.repo_path.to_string();
+        let can_edit_alias = vm
+            .repo
+            .as_ref()
+            .is_some_and(|repo| repo.can_edit_repository_alias());
+        let open = open_repo_rows(current_window, vm, cx);
+        let open_paths: HashSet<_> = open.iter().map(|row| &row.path).collect();
+        let pinned = repositories::current(cx)
+            .into_iter()
+            .filter(|path| !open_paths.contains(path))
+            .collect();
         #[cfg(not(target_os = "macos"))]
         {
             self.app_menu = None;
@@ -26,6 +37,7 @@ impl RepoWindow {
         self.overlays.context_menu = None;
         self.close_bookmark_picker(cx);
         self.overlays.repo_switcher = Some(RepoSwitcherState {
+            can_edit_alias,
             current,
             open,
             pinned,
@@ -77,6 +89,7 @@ impl RepoWindow {
                     crate::repo::window::open::open_repo_window(PathBuf::from(path), cx);
                 });
             }
+            RepoSwitcherAction::EditAlias => self.open_repository_alias(cx),
             RepoSwitcherAction::ShowRepositoryList => cx.defer(RepoListWindow::open),
             RepoSwitcherAction::OpenRepository => {
                 cx.defer(crate::app::menus::prompt_open_repository);
@@ -124,18 +137,4 @@ impl RepoWindow {
         let workspaces = self.vm.read(cx).graph.workspaces.clone();
         picker_actions(&switcher_sections(state, &workspaces))
     }
-}
-
-fn repository_rows(
-    current_window: AnyWindowHandle,
-    current: &str,
-    cx: &mut Context<RepoWindow>,
-) -> (Vec<String>, Vec<String>) {
-    let open = crate::repo::window::open::open_repo_paths(current_window, current, cx);
-    let open_set = open.iter().collect::<HashSet<_>>();
-    let pinned = repositories::current(cx)
-        .into_iter()
-        .filter(|path| !open_set.contains(path))
-        .collect();
-    (open, pinned)
 }

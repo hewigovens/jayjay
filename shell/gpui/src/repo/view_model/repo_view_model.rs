@@ -1,5 +1,6 @@
 use super::selection::SelectionCache;
 use super::{DiffCache, GraphData, LoadingState, NotesState, ShownDiff, StatsState};
+use crate::app::repositories::repository_name;
 use crate::diff::{Annotation, DetailMode, DiffViewMode};
 use gpui::SharedString;
 use jayjay_core::compare::CompareState;
@@ -18,6 +19,7 @@ pub struct RepoViewModel {
     pub repo: Option<Arc<Repo>>,
     pub(crate) fix_unavailable_reason: Option<SharedString>,
     pub(crate) repo_path: SharedString,
+    pub(crate) repository_alias: Option<String>,
     pub(crate) repo_root_path: SharedString,
     pub error: Option<SharedString>,
     pub working_copy_stale: bool,
@@ -74,6 +76,33 @@ pub struct RepoViewModel {
 }
 
 impl RepoViewModel {
+    pub(crate) fn current_workspace_label(&self) -> Option<&str> {
+        (self.graph.workspaces.len() > 1)
+            .then(|| self.graph.workspaces.iter().find(|ws| ws.is_current))
+            .flatten()
+            .map(|ws| ws.name.as_str())
+    }
+
+    pub(crate) fn repository_name(&self) -> SharedString {
+        self.repository_alias
+            .clone()
+            .unwrap_or_else(|| repository_name(&self.repo_root_path))
+            .into()
+    }
+
+    pub(crate) fn window_title(&self) -> String {
+        self.aliased_title()
+            .unwrap_or_else(|| repository_name(&self.repo_path))
+    }
+
+    fn aliased_title(&self) -> Option<String> {
+        let alias = self.repository_alias.as_ref()?;
+        Some(match self.current_workspace_label() {
+            Some(workspace) => format!("{alias} / {workspace}"),
+            None => alias.clone(),
+        })
+    }
+
     pub(crate) fn present_error(&mut self, error: impl std::fmt::Display) {
         self.error = Some(crate::app::error_text(error));
     }

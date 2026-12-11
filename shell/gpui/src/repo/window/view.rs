@@ -54,6 +54,7 @@ pub struct RepoWindow {
     pub(crate) active_pane: ActivePane,
     /// Reconciled with real text focus before rendering and handling keys.
     pub(crate) focused_control: Option<super::FocusStop>,
+    pub(super) last_window_title: String,
     pub(crate) layout: LayoutState,
     pub(crate) file_column: FileColumnUiState,
     pub(crate) file_filter_focus: FocusHandle,
@@ -355,6 +356,7 @@ pub(crate) enum TextModalAction {
         old_name: String,
     },
     ReviewNote(super::note_composer::NoteComposerTarget),
+    EditRepositoryAlias,
     /// Carries the already-validated parent directory the workspace will be created under.
     CreateWorkspace(std::path::PathBuf),
     SplitFiles(std::sync::Arc<super::file_actions::SelectedFilesRequest>),
@@ -367,6 +369,7 @@ impl TextModalAction {
             Self::CreateBookmark { .. }
                 | Self::CreateTag { .. }
                 | Self::RenameBookmark { .. }
+                | Self::EditRepositoryAlias
                 | Self::CreateWorkspace(_)
                 | Self::SplitFiles(_)
                 | Self::EditDescription { .. }
@@ -505,6 +508,7 @@ impl RepoWindow {
                 ActivePane::Sidebar
             },
             focused_control: None,
+            last_window_title: String::new(),
             layout: LayoutState {
                 sidebar_width: 380.,
                 sidebar_hidden,

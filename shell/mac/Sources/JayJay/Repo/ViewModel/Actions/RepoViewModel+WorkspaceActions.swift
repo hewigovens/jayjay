@@ -2,6 +2,14 @@ import Foundation
 import JayJayCore
 
 extension RepoViewModel {
+    func saveRepositoryAlias(_ alias: String, onSuccess: @escaping @MainActor (String?, String) -> Void) {
+        runRepoTask { repo in
+            try repo.setRepositoryAlias(alias: alias)
+        } onSuccess: { model, saved in
+            onSuccess(saved, model.primaryRoot)
+        }
+    }
+
     func workspaceAdd(
         dest: String,
         name: String,

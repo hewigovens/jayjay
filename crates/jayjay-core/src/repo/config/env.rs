@@ -189,6 +189,22 @@ impl ConfigEnv {
             .map(|root| root.join("config.toml"))
     }
 
+    pub(super) fn existing_repo_config(&self, repo: &Path) -> JayResult<Option<PathBuf>> {
+        self.existing_config_path(repo, "config-id", "repos")
+    }
+
+    pub(super) fn repo_config_for_write(&self, repo: &Path) -> JayResult<PathBuf> {
+        let root = self
+            .root_config_dir
+            .as_ref()
+            .ok_or_else(|| JayError::internal("no jj config directory"))?;
+        SecureConfig::new_repo(repo.to_owned())
+            .load_config(&mut rand::make_rng(), &root.join("repos"))
+            .map_err(JayError::internal)?
+            .config_file
+            .ok_or_else(|| JayError::internal("no jj repo config file"))
+    }
+
     fn file_config(&self) -> Result<StackedConfig, ConfigLoadFailure> {
         let mut config = StackedConfig::with_defaults();
         config.add_layer(self.env_base_layer());

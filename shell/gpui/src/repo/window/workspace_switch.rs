@@ -4,7 +4,7 @@ use gpui::{Context, Entity};
 use jayjay_core::repositories::normalize_repository_path;
 
 use super::RepoWindow;
-use super::open::{activate_repo_window, retitle_and_focus};
+use super::open::{activate_repo_window, focus_repo_window};
 use super::workspace_drafts::WorkspaceDrafts;
 use crate::repo::view_model::RepoViewModel;
 
@@ -65,7 +65,7 @@ impl RepoWindow {
         self.vm.update(cx, |vm, cx| vm.finish_open(cx));
 
         let view = cx.entity();
-        cx.defer(move |cx| retitle_and_focus(&view, &target, cx));
+        cx.defer(move |cx| focus_repo_window(&view, cx));
         cx.notify();
     }
 

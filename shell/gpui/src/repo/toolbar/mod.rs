@@ -6,7 +6,7 @@ use gpui::{
 };
 
 use crate::app::theme::{Theme, theme, ui_size};
-use crate::app::{config, repositories, tools};
+use crate::app::{config, tools};
 use crate::platform::{TOOLBAR_HEIGHT, TOOLBAR_LEADING_INSET};
 use crate::repo::view_model::RefreshMode;
 use crate::repo::window::{
@@ -34,7 +34,7 @@ pub(crate) struct ToolButton {
 
 pub(crate) struct ToolbarRepo {
     pub(crate) path: SharedString,
-    pub(crate) root_path: SharedString,
+    pub(crate) name: SharedString,
     /// Shown after the repository name only when the repo has more than one workspace.
     pub(crate) workspace: Option<SharedString>,
 }
@@ -121,7 +121,7 @@ pub(crate) fn toolbar(
 ) -> AnyElement {
     let t = theme(cx).clone();
 
-    let repo_name = repositories::repository_name(&repo.root_path);
+    let repo_name = repo.name;
     let repo_name_selector = format!("repo-title-repository-{repo_name}");
     let config = config::current(cx);
     let editor = ToolButton {
@@ -166,7 +166,7 @@ pub(crate) fn toolbar(
                         .id("repo-switcher-repository-name")
                         .debug_selector(move || repo_name_selector.clone())
                         .font_weight(gpui::FontWeight::SEMIBOLD)
-                        .child(SharedString::from(repo_name)),
+                        .child(repo_name),
                 )
                 .children(repo.workspace.map(|workspace| {
                     let selector = format!("repo-title-workspace-{workspace}");

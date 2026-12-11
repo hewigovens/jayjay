@@ -10,6 +10,31 @@ final class RepositoryPickerPinningScene: SceneBase {
         "repositories-picker-pinning.json"
     }
 
+    func testRepositoryAliasChangesWindowTitleAndClearsToFolderName() throws {
+        let app = try XCTUnwrap(app)
+        let aliased = "JJ configs / default"
+        for (oldTitle, alias, newTitle) in [("picker", "JJ configs", aliased), (aliased, "", "picker")] {
+            openRepositoryTitlePicker(in: app.windows[oldTitle])
+            app.buttons[AID.Picker.row("edit-alias")].click()
+            let sheet = app.sheets.firstMatch
+            XCTAssertTrue(sheet.staticTexts["Edit Repository Alias"].waitForExistence(timeout: 5))
+            let field = sheet.textFields["picker"].firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.click()
+            field.typeKey("a", modifierFlags: .command)
+            if alias.isEmpty {
+                field.typeKey(.delete, modifierFlags: [])
+            } else {
+                field.typeText(alias)
+            }
+            XCTAssertEqual(field.value as? String, alias)
+            sheet.buttons["Save"].click()
+            let window = app.windows[newTitle]
+            XCTAssertTrue(window.waitForExistence(timeout: 5))
+            if !alias.isEmpty { capture(window, name: "Repository alias") }
+        }
+    }
+
     func testPinCurrentRepositoryAndUnpinClosedRepository() throws {
         let app = try XCTUnwrap(app)
         let repoWindow = app.windows["picker"]

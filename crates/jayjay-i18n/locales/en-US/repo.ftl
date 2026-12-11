@@ -699,3 +699,7 @@ repo-server-build-unavailable = This build of JayJay does not support JJ Server 
 repo-server-action-unavailable = This action is unavailable in a read-only JJ Server workspace. Open a local jj workspace to use it.
 repo-root-change = Root
 repo-refresh-from-server = Refresh from JJ Server
+
+repo-edit-alias = Edit Repository Alias
+repo-edit-alias-action = Edit Repository Alias…
+repo-alias-hint = Leave blank to use the folder name.

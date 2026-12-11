@@ -17,6 +17,7 @@ use std::sync::Arc;
 
 struct OpenedRepo {
     repo: Arc<Repo>,
+    repository_alias: Option<String>,
     repo_root_path: String,
     default_revset: RevsetPreset,
     entries: Vec<GraphEntry>,
@@ -110,6 +111,7 @@ impl RepoViewModel {
         let pr_host_name = repo.pr_host_name();
         let fix_unavailable_reason = repo.fix_unavailable_reason();
         Ok(OpenedRepo {
+            repository_alias: repo.repository_alias()?,
             repo: Arc::new(repo),
             repo_root_path,
             default_revset,
@@ -126,6 +128,7 @@ impl RepoViewModel {
 
     fn ready(repo_path: SharedString, loaded: OpenedRepo) -> Self {
         let OpenedRepo {
+            repository_alias,
             repo,
             repo_root_path,
             default_revset,
@@ -150,6 +153,7 @@ impl RepoViewModel {
             selected_changes.replace(change.selection_revision().to_owned());
         }
         Self {
+            repository_alias,
             repo: Some(repo),
             fix_unavailable_reason: fix_unavailable_reason.map(SharedString::from),
             repo_path,
@@ -212,6 +216,7 @@ impl RepoViewModel {
 
     fn empty(repo_path: SharedString) -> Self {
         Self {
+            repository_alias: None,
             repo: None,
             fix_unavailable_reason: None,
             repo_root_path: repo_path.clone(),

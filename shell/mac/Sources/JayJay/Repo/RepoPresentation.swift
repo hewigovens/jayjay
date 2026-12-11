@@ -10,6 +10,7 @@ enum RepoModalState: Identifiable {
     case confirmChange(RepoChangeConfirmation)
     case bookmarkManager
     case sshConnection
+    case editAlias
     case workspaceCreate
     case pullRequestImport
     case confirmWorkspaceDelete(workspace: WorkspaceInfo)
@@ -27,6 +28,7 @@ enum RepoModalState: Identifiable {
             case let .confirmChange(confirmation): confirmation.id
             case .bookmarkManager: "bookmark-manager"
             case .sshConnection: "ssh-connection"
+            case .editAlias: "edit-alias"
             case .workspaceCreate: "workspace-create"
             case .pullRequestImport: "pull-request-import"
             case let .confirmWorkspaceDelete(workspace): "workspace-delete-\(workspace.name)"

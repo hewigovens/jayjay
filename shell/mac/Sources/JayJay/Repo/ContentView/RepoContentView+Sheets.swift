@@ -36,7 +36,7 @@ extension RepoContentView {
                 changeConfirmationSheet(confirmation)
             case .bookmarkManager:
                 bookmarkManagerSheet
-            case .converge, .workspaceCreate, .pullRequestImport, .confirmWorkspaceDelete, .confirmTagDeleteOnRemote, .bisect, .sshConnection:
+            case .editAlias, .converge, .workspaceCreate, .pullRequestImport, .confirmWorkspaceDelete, .confirmTagDeleteOnRemote, .bisect, .sshConnection:
                 secondarySheet(for: modal)
             case .ratingPrompt:
                 RatingPromptView(
@@ -47,6 +47,25 @@ extension RepoContentView {
                     }
                 )
         }
+    }
+
+    private var aliasSheet: some View {
+        SheetContainer(
+            title: Localized.Repo.editAlias,
+            subtitle: Localized.Repo.aliasHint,
+            cancelLabel: Localized.Common.cancel,
+            confirmLabel: Localized.Common.save,
+            onCancel: { modal = nil },
+            onConfirm: {
+                viewModel.saveRepositoryAlias(aliasDraft, onSuccess: windowManager.updateRepositoryAlias)
+                modal = nil
+            },
+            content: {
+                TextField(viewModel.primaryRoot.repositoryLocationURL.repositoryDisplayName, text: $aliasDraft)
+                    .textFieldStyle(.roundedBorder)
+            }
+        )
+        .frame(width: 360)
     }
 
     private var bookmarkManagerSheet: some View {
@@ -74,6 +93,8 @@ extension RepoContentView {
                 ConvergeSheet(viewModel: viewModel, revision: rev, onDismiss: { self.modal = nil })
             case .sshConnection:
                 SSHConnectionView(viewModel: viewModel, onDismiss: { self.modal = nil })
+            case .editAlias:
+                aliasSheet
             case .workspaceCreate:
                 workspaceCreateSheet
             case .pullRequestImport:

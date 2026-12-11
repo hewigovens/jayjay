@@ -575,3 +575,7 @@ repo-server-build-unavailable = このビルドの JayJay は JJ Server ワー�
 repo-server-action-unavailable = 読み取り専用の JJ Server ワークスペースでは、この操作は利用できません。ローカルの jj ワークスペースを開いてください。
 repo-root-change = ルート
 repo-refresh-from-server = JJ Server から最新の状態を取得
+
+repo-edit-alias = リポジトリの別名を編集
+repo-edit-alias-action = リポジトリの別名を編集…
+repo-alias-hint = 空欄にするとフォルダ名を使用します。

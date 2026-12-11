@@ -9,6 +9,7 @@ use super::super::confirmation::confirmation_overlay;
 use super::super::converge::converge_overlay;
 use super::super::detail::{change_header, detail_pane};
 use super::super::diff_edit::diff_edit_view;
+use super::super::open::window_title;
 use super::super::operation_log::operation_log_pane;
 use super::super::rating_prompt::rating_prompt_overlay;
 use super::super::rebase_confirmation::rebase_confirmation_overlay;
@@ -42,6 +43,11 @@ impl Render for RepoWindow {
         let t = crate::app::theme::theme_for_window(window, cx).clone();
         let (_, file_column_width) = self.layout.fitted(self.layout.viewport_width);
         let (toolbar_repo, activity) = self.toolbar_state(cx);
+        let title = window_title(&self.vm.read(cx).window_title());
+        if self.last_window_title != title {
+            window.set_window_title(&title);
+            self.last_window_title = title;
+        }
         let init_error = {
             let vm = self.vm.read(cx);
             if vm.repo.is_none() {
@@ -534,14 +540,12 @@ impl RepoWindow {
 
     fn toolbar_state(&self, cx: &App) -> (ToolbarRepo, ToolbarActivity) {
         let vm = self.vm.read(cx);
-        let workspaces = &vm.graph.workspaces;
         let toolbar_repo = ToolbarRepo {
             path: vm.repo_path.clone(),
-            root_path: vm.repo_root_path.clone(),
-            workspace: (workspaces.len() > 1)
-                .then(|| workspaces.iter().find(|workspace| workspace.is_current))
-                .flatten()
-                .map(|workspace| gpui::SharedString::from(workspace.name.clone())),
+            name: vm.repository_name(),
+            workspace: vm
+                .current_workspace_label()
+                .map(|name| name.to_owned().into()),
         };
         let is_fetching = self.sync_activity.is_fetching();
         let has_remote_updates = config::current(cx).features.check_remote_updates

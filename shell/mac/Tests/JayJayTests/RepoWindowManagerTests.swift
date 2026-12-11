@@ -59,6 +59,7 @@ final class RepoWindowManagerTests: XCTestCase {
             path: directory.path,
             repo: resolvedRepo,
             primaryRoot: workspacePrimaryRoot(path: directory.path) ?? directory.path,
+            repositoryAlias: nil,
             workingCopyIsLarge: false,
             defaultRevsetPreset: resolvedRepo.defaultRevsetPreset()
         )

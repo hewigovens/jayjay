@@ -173,7 +173,12 @@ extension RepoContentView {
         RepoTitlePicker(
             repoPath: viewModel.repoPath,
             repositoryName: viewModel.repositoryName,
+            currentWorkspaceName: viewModel.currentWorkspaceName,
             workspaces: viewModel.workspaces,
+            onEditAlias: viewModel.repo.canEditRepositoryAlias() ? {
+                aliasDraft = viewModel.repositoryAlias ?? ""
+                modal = .editAlias
+            } : nil,
             onFilterWorkspace: { workspace in
                 viewModel.filterByWorkspace(name: workspace.name)
             },

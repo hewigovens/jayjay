@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use gpui::{
@@ -9,7 +9,8 @@ use jayjay_core::repositories::normalize_repository_path;
 
 use crate::app::config::{self, AppConfigStore};
 use crate::app::open_window_task;
-use crate::app::repositories::StoreHandle;
+use crate::app::repositories::{StoreHandle, repository_name};
+use crate::repo::view_model::RepoViewModel;
 use crate::windows::repo_list::RepoListWindow;
 
 use super::view::RepoWindow;
@@ -79,7 +80,7 @@ impl RepoWindow {
             WindowOptions {
                 window_bounds: Some(bounds),
                 titlebar: Some(TitlebarOptions {
-                    title: Some(window_title(&path).into()),
+                    title: Some(window_title(&repository_name(&path.to_string_lossy())).into()),
                     appears_transparent: true,
                     traffic_light_position: Some(Point {
                         x: px(crate::platform::REPO_TRAFFIC_LIGHTS.0),
@@ -130,14 +131,15 @@ pub(crate) fn remember_frontmost_repo_window_bounds(cx: &mut App) {
     }
 }
 
-pub(super) fn window_title(path: &Path) -> String {
-    match path.file_name().and_then(|s| s.to_str()) {
-        Some(name) if !name.is_empty() => format!("JayJay — {name}"),
-        _ => "JayJay".to_string(),
+pub(super) fn window_title(name: &str) -> String {
+    if name.is_empty() {
+        "JayJay".to_owned()
+    } else {
+        format!("JayJay — {name}")
     }
 }
 
-pub(super) fn retitle_and_focus(view: &Entity<RepoWindow>, path: &Path, cx: &mut App) {
+pub(super) fn focus_repo_window(view: &Entity<RepoWindow>, cx: &mut App) {
     let window = cx
         .windows()
         .into_iter()
@@ -145,7 +147,6 @@ pub(super) fn retitle_and_focus(view: &Entity<RepoWindow>, path: &Path, cx: &mut
         .find(|handle| handle.entity(cx).is_ok_and(|root| &root == view));
     if let Some(window) = window {
         let _ = window.update(cx, |view, window, cx| {
-            window.set_window_title(&window_title(path));
             window.focus(&view.focus_handle, cx);
         });
     }
@@ -207,26 +208,43 @@ pub(crate) fn close_repo_window_at(path: &Path, cx: &mut App) {
     }
 }
 
-pub(crate) fn open_repo_paths(
+pub(super) struct OpenRepoRow {
+    pub path: String,
+    pub name: String,
+}
+
+pub(super) fn open_repo_rows(
     current_window: AnyWindowHandle,
-    current_path: &str,
+    current: &RepoViewModel,
     cx: &App,
-) -> Vec<String> {
-    let mut paths = vec![current_path.to_owned()];
-    paths.extend(repo_window_paths(Some(current_window), cx));
-    let mut seen = std::collections::HashSet::new();
-    paths.retain(|path| seen.insert(path.clone()));
-    paths
+) -> Vec<OpenRepoRow> {
+    let mut seen = HashSet::new();
+    std::iter::once(current)
+        .chain(repo_window_models(Some(current_window), cx))
+        .filter(|vm| seen.insert(vm.repo_path.clone()))
+        .map(|vm| OpenRepoRow {
+            path: vm.repo_path.to_string(),
+            name: vm.window_title(),
+        })
+        .collect()
+}
+
+pub(crate) fn repo_window_paths(except: Option<AnyWindowHandle>, cx: &App) -> Vec<String> {
+    repo_window_models(except, cx)
+        .map(|vm| vm.repo_path.to_string())
+        .collect()
 }
 
 /// Skip the window being updated: reading its own view from inside that update would fail.
-pub(crate) fn repo_window_paths(except: Option<AnyWindowHandle>, cx: &App) -> Vec<String> {
+fn repo_window_models(
+    except: Option<AnyWindowHandle>,
+    cx: &App,
+) -> impl Iterator<Item = &RepoViewModel> {
     cx.windows()
         .into_iter()
-        .filter(|handle| Some(*handle) != except)
-        .filter_map(|handle| {
+        .filter(move |handle| Some(*handle) != except)
+        .filter_map(move |handle| {
             let view = handle.downcast::<RepoWindow>()?.read(cx).ok()?;
-            Some(view.vm.read(cx).repo_path.to_string())
+            Some(view.vm.read(cx))
         })
-        .collect()
 }

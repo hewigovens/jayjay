@@ -569,3 +569,7 @@ repo-server-build-unavailable = 此版本的 JayJay 不支持 JJ Server 工作�
 repo-server-action-unavailable = 只读的 JJ Server 工作区不支持此操作。请打开本地 jj 工作区再试。
 repo-root-change = 根
 repo-refresh-from-server = 从 JJ Server 刷新
+
+repo-edit-alias = 编辑仓库别名
+repo-edit-alias-action = 编辑仓库别名…
+repo-alias-hint = 留空以使用文件夹名称。

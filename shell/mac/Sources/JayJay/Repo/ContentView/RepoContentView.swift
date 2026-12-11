@@ -17,6 +17,7 @@ struct RepoContentView: View {
     @State var sidebarReveal = PaneReveal(shown: true)
     @State var operationLog = PaneReveal(shown: UserDefaults.standard.bool(forKey: AppSettings.showsOperationLogKey))
     @State var detailInteractionActive = false
+    @State var aliasDraft = ""
     @State var workspaceName = ""
     @State var workspaceNameError: String?
     @State var workspaceCreating = false

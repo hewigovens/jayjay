@@ -2,6 +2,7 @@ use jayjay_core::WorkspaceInfo;
 
 use super::model::{RepoSwitcherAction, RepoSwitcherState};
 use crate::app::repositories;
+use crate::repo::window::open::OpenRepoRow;
 use crate::repo::window::picker::{PickerRow, PickerSection, sections_by_best_match};
 use crate::ui::icons::glyph;
 
@@ -9,6 +10,7 @@ use crate::ui::icons::glyph;
 pub(super) enum RowContent {
     Workspace(WorkspaceInfo),
     Repository {
+        name: String,
         path: String,
         glyph: &'static str,
         current: bool,
@@ -26,6 +28,24 @@ pub(super) struct SwitcherRow {
     pub(super) height: f32,
     pub(super) content: RowContent,
     pub(super) action: Option<RepoSwitcherAction>,
+}
+
+impl SwitcherRow {
+    fn global(
+        id: &str,
+        search_text: String,
+        label: String,
+        glyph: &'static str,
+        action: RepoSwitcherAction,
+    ) -> Self {
+        Self {
+            id: id.to_owned(),
+            search_text,
+            height: 28.,
+            content: RowContent::Action { label, glyph },
+            action: Some(action),
+        }
+    }
 }
 
 impl PickerRow for SwitcherRow {
@@ -79,15 +99,16 @@ pub(super) fn switcher_sections(
     }
 
     let mut repository_rows = Vec::new();
-    for (index, path) in state.open.iter().enumerate() {
+    for (index, OpenRepoRow { path, name }) in state.open.iter().enumerate() {
         let current = path == &state.current;
         repository_rows.push(SwitcherRow {
             id: format!("repo-switcher-open-{index}"),
-            search_text: format!("{} {path}", repositories::repository_name(path)),
+            search_text: format!("{name} {path}"),
             height: 30.,
             action: (!current).then(|| RepoSwitcherAction::Activate(path.clone())),
             content: RowContent::Repository {
                 path: path.clone(),
+                name: name.clone(),
                 glyph: if current {
                     glyph::CHECK
                 } else {
@@ -105,6 +126,7 @@ pub(super) fn switcher_sections(
             action: Some(RepoSwitcherAction::Open(path.clone())),
             content: RowContent::Repository {
                 path: path.clone(),
+                name: repositories::repository_name(path),
                 glyph: glyph::PIN,
                 current: false,
             },
@@ -117,38 +139,42 @@ pub(super) fn switcher_sections(
         state.query.input.text(),
     ));
 
-    let globals = vec![
-        SwitcherRow {
-            id: "repo-switcher-list".to_owned(),
-            search_text: jayjay_i18n::repo::repository_list(),
-            height: 28.,
-            content: RowContent::Action {
-                label: jayjay_i18n::repo::repository_list_ellipsis(),
-                glyph: glyph::LIST,
-            },
-            action: Some(RepoSwitcherAction::ShowRepositoryList),
-        },
-        SwitcherRow {
-            id: "repo-switcher-open-repository".to_owned(),
-            search_text: jayjay_i18n::repo::open_repository(),
-            height: 28.,
-            content: RowContent::Action {
-                label: jayjay_i18n::menu::open_repository_ellipsis(),
-                glyph: glyph::FOLDER,
-            },
-            action: Some(RepoSwitcherAction::OpenRepository),
-        },
-        SwitcherRow {
-            id: "repo-switcher-clone-repository".to_owned(),
-            search_text: jayjay_i18n::repo::clone_repository(),
-            height: 28.,
-            content: RowContent::Action {
-                label: jayjay_i18n::menu::clone_repository_ellipsis(),
-                glyph: glyph::ARROW_DOWN,
-            },
-            action: Some(RepoSwitcherAction::CloneRepository),
-        },
-    ];
+    let edit_alias = state.can_edit_alias.then(|| {
+        let label = jayjay_i18n::repo::edit_alias_action();
+        SwitcherRow::global(
+            "repo-switcher-edit-alias",
+            label.clone(),
+            label,
+            glyph::PENCIL,
+            RepoSwitcherAction::EditAlias,
+        )
+    });
+    let globals = edit_alias
+        .into_iter()
+        .chain([
+            SwitcherRow::global(
+                "repo-switcher-list",
+                jayjay_i18n::repo::repository_list(),
+                jayjay_i18n::repo::repository_list_ellipsis(),
+                glyph::LIST,
+                RepoSwitcherAction::ShowRepositoryList,
+            ),
+            SwitcherRow::global(
+                "repo-switcher-open-repository",
+                jayjay_i18n::repo::open_repository(),
+                jayjay_i18n::menu::open_repository_ellipsis(),
+                glyph::FOLDER,
+                RepoSwitcherAction::OpenRepository,
+            ),
+            SwitcherRow::global(
+                "repo-switcher-clone-repository",
+                jayjay_i18n::repo::clone_repository(),
+                jayjay_i18n::menu::clone_repository_ellipsis(),
+                glyph::ARROW_DOWN,
+                RepoSwitcherAction::CloneRepository,
+            ),
+        ])
+        .collect();
     sections.extend(filtered_section(
         "repo-switcher-global",
         None,

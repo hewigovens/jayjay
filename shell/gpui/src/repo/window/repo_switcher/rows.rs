@@ -58,6 +58,7 @@ pub(super) fn switcher_row(
                 .into_any_element()
         }
         RowContent::Repository {
+            name,
             path,
             glyph,
             current,
@@ -71,7 +72,7 @@ pub(super) fn switcher_row(
                         view.open_context_menu(event.position, vec![item], cx);
                     });
                 })
-                .child(repository_row(path, glyph, current, t))
+                .child(repository_row(name, path, glyph, current, t))
                 .into_any_element()
         }
         RowContent::Action { label, glyph } => element
@@ -202,7 +203,13 @@ fn workspace_row(workspace: WorkspaceInfo, t: &Theme) -> AnyElement {
         .into_any_element()
 }
 
-fn repository_row(path: String, glyph: &'static str, current: bool, t: &Theme) -> AnyElement {
+fn repository_row(
+    name: String,
+    path: String,
+    glyph: &'static str,
+    current: bool,
+    t: &Theme,
+) -> AnyElement {
     div()
         .flex()
         .items_center()
@@ -219,7 +226,7 @@ fn repository_row(path: String, glyph: &'static str, current: bool, t: &Theme) -
                 .min_w_0()
                 .truncate()
                 .text_size(ui_size(13.))
-                .child(repositories::repository_name(&path)),
+                .child(name),
         )
         .child(div().flex_1())
         .child(

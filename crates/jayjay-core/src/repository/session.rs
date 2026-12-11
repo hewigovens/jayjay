@@ -35,6 +35,23 @@ impl Repo {
             Server(repo) => repo.path.clone(),
         )
     }
+    pub fn can_edit_repository_alias(&self) -> bool {
+        matches!(self.backend, Backend::Local(_))
+    }
+    pub fn repository_alias(&self) -> JayResult<Option<String>> {
+        match &self.backend {
+            Backend::Local(repo) => repo.repository_alias(),
+            _ => Ok(None),
+        }
+    }
+    pub fn set_repository_alias(&self, alias: &str) -> JayResult<Option<String>> {
+        match &self.backend {
+            Backend::Local(repo) => repo.set_repository_alias(alias),
+            _ => Err(JayError::internal(
+                "repository aliases require a local jj repository",
+            )),
+        }
+    }
     pub fn workspace_name(&self) -> &str {
         match_backend!(&self.backend,
             Local(repo) => repo.workspace_name(),

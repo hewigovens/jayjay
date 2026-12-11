@@ -580,6 +580,18 @@ impl JayJayRepo {
             .into_owned()
     }
 
+    fn can_edit_repository_alias(&self) -> bool {
+        self.inner.can_edit_repository_alias()
+    }
+
+    fn repository_alias(&self) -> Result<Option<String>, JayError> {
+        self.inner.repository_alias()
+    }
+
+    fn set_repository_alias(&self, alias: String) -> Result<Option<String>, JayError> {
+        self.inner.set_repository_alias(&alias)
+    }
+
     fn workspace_name(&self) -> String {
         self.inner.workspace_name().to_owned()
     }

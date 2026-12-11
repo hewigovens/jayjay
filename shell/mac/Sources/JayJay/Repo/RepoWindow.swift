@@ -43,7 +43,7 @@ struct RepoWindow: View {
             }
         }
         .task(id: repoPath) { await openRepo() }
-        .navigationTitle((viewModel?.repoPath ?? repoPath).repositoryLocationURL.repositoryDisplayName)
+        .navigationTitle(viewModel?.windowTitle ?? repoPath.repositoryLocationURL.repositoryDisplayName)
         .toolbar(removing: .title)
         .background(WindowConfigurator { $0.representedURL = repoPath.repositoryLocationURL })
     }
@@ -58,6 +58,7 @@ struct RepoWindow: View {
                 return (
                     repo: repo,
                     primaryRoot: repo.primaryRoot(),
+                    alias: try repo.repositoryAlias(),
                     workingCopyIsLarge: repo.workingCopyIsLarge(),
                     defaultRevsetPreset: repo.defaultRevsetPreset()
                 )
@@ -70,6 +71,7 @@ struct RepoWindow: View {
                     path: path,
                     repo: opened.repo,
                     primaryRoot: opened.primaryRoot,
+                    repositoryAlias: opened.alias,
                     workingCopyIsLarge: opened.workingCopyIsLarge,
                     defaultRevsetPreset: opened.defaultRevsetPreset
                 )

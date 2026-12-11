@@ -43,6 +43,37 @@ fn recorded_as_recent(dir: &str, cx: &VisualTestContext) -> bool {
 }
 
 #[gpui::test]
+fn repository_alias_editor_updates_the_title_and_preserves_workspace_name(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    add_workspace(&fixture, "topic");
+    let (view, cx) = open_fixture(&fixture, cx);
+    for (alias, name) in [("My configs", "My configs"), ("", "repo")] {
+        open_switcher(cx);
+        let edit = cx
+            .debug_bounds("repo-switcher-edit-alias")
+            .expect("alias editor action");
+        cx.simulate_click(edit.center(), Modifiers::default());
+        settle_visual(cx);
+        let input = view
+            .read_with(cx, |view, _| view.text_modal_input())
+            .expect("alias field");
+        cx.focus(&input);
+        cx.simulate_keystrokes(&format!("{}-a", jayjay_gpui::platform::MOD_KEY));
+        if alias.is_empty() {
+            cx.simulate_keystrokes("backspace");
+        } else {
+            cx.simulate_input(alias);
+        }
+        keys(cx, "enter");
+        assert!(
+            cx.debug_bounds(selector(format!("repo-title-repository-{name}")))
+                .is_some()
+        );
+        assert!(cx.debug_bounds("repo-title-workspace-default").is_some());
+    }
+}
+
+#[gpui::test]
 fn switching_workspaces_reuses_the_window_and_keeps_each_draft(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     add_workspace(&fixture, "first");

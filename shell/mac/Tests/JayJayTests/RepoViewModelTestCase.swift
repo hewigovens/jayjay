@@ -18,6 +18,7 @@ class RepoViewModelTestCase: XCTestCase {
             path: directory.path,
             repo: repo,
             primaryRoot: directory.path,
+            repositoryAlias: nil,
             workingCopyIsLarge: false,
             defaultRevsetPreset: repo.defaultRevsetPreset()
         )

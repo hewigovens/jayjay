@@ -1,4 +1,4 @@
-use gpui::{Context, Pixels, Point, Size, Task};
+use gpui::{AppContext as _, Context, Pixels, Point, Size, Task};
 use jayjay_core::JayResult;
 
 use super::{RepoModal, RepoWindow, TextModalAction, TextModalState};
@@ -6,6 +6,56 @@ use crate::repo::view_model::RepoViewModel;
 use crate::ui::overlay::{PromptSize, TextPrompt};
 
 impl RepoWindow {
+    pub(super) fn open_repository_alias(&mut self, cx: &mut Context<Self>) {
+        let vm = self.vm.read(cx);
+        let prompt = TextPrompt::single_line(
+            jayjay_i18n::repo::edit_alias(),
+            jayjay_i18n::repo::alias_hint(),
+            vm.repository_alias.clone().unwrap_or_default(),
+            crate::app::repositories::repository_name(&vm.repo_root_path),
+            jayjay_i18n::common::save(),
+            cx,
+        );
+        self.present_modal(
+            RepoModal::Text(TextModalState::new(
+                prompt,
+                TextModalAction::EditRepositoryAlias,
+            )),
+            cx,
+        );
+    }
+
+    fn save_repository_alias(&mut self, text: String, cx: &mut Context<Self>) {
+        let vm = self.vm.read(cx);
+        let Some(repo) = vm.repo.clone() else {
+            return;
+        };
+        let root = vm.repo_root_path.clone();
+        let save = cx.background_spawn(async move { repo.set_repository_alias(&text) });
+        cx.spawn(async move |this, cx| match save.await {
+            Ok(alias) => cx.update(|cx| {
+                for handle in cx
+                    .windows()
+                    .into_iter()
+                    .filter_map(|handle| handle.downcast::<RepoWindow>())
+                {
+                    let _ = handle.update(cx, |view, _, cx| {
+                        view.vm.update(cx, |vm, cx| {
+                            if vm.repo_root_path == root {
+                                vm.repository_alias.clone_from(&alias);
+                                cx.notify();
+                            }
+                        });
+                    });
+                }
+            }),
+            Err(error) => {
+                let _ = this.update(cx, |view, cx| view.show_toast(error.to_string(), cx));
+            }
+        })
+        .detach();
+    }
+
     pub(super) fn open_edit_description(
         &mut self,
         rev: String,
@@ -278,6 +328,10 @@ impl RepoWindow {
                 }
                 self.modal = None;
                 self.save_review_note(target, text, cx);
+            }
+            TextModalAction::EditRepositoryAlias => {
+                self.modal = None;
+                self.save_repository_alias(text, cx);
             }
             TextModalAction::CreateWorkspace(parent) => {
                 self.submit_create_workspace(parent, &text, cx);

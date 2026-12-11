@@ -10,8 +10,20 @@ final class RepoViewModel: ChangeActions, DAGActions, BookmarkActions, TagAction
     var sshConnectionError: String?
 
     let repoPath: String
+    var repositoryAlias: String?
     /// Secondary workspaces are named after their checkout; the title shows the primary repo instead.
-    let repositoryName: String
+    var repositoryName: String { repositoryAlias ?? primaryRoot.repositoryLocationURL.repositoryDisplayName }
+    var currentWorkspaceName: String? {
+        workspaces.count > 1 ? workspaces.first(where: \.isCurrent)?.name : nil
+    }
+
+    var windowTitle: String {
+        guard let repositoryAlias else { return repoPath.repositoryLocationURL.repositoryDisplayName }
+        if let currentWorkspaceName {
+            return "\(repositoryAlias) / \(currentWorkspaceName)"
+        }
+        return repositoryAlias
+    }
     let primaryRoot: String
     private(set) var graphEntries: [GraphEntry] = []
     private(set) var dagLayout = DAGLayout(entries: [])
@@ -192,6 +204,7 @@ final class RepoViewModel: ChangeActions, DAGActions, BookmarkActions, TagAction
             path: path,
             repo: repo,
             primaryRoot: repo.primaryRoot(),
+            repositoryAlias: try repo.repositoryAlias(),
             workingCopyIsLarge: repo.workingCopyIsLarge(),
             defaultRevsetPreset: repo.defaultRevsetPreset()
         )
@@ -203,11 +216,12 @@ final class RepoViewModel: ChangeActions, DAGActions, BookmarkActions, TagAction
         path: String,
         repo: JayJayRepo,
         primaryRoot: String,
+        repositoryAlias: String?,
         workingCopyIsLarge: Bool,
         defaultRevsetPreset: RevsetPreset
     ) {
         repoPath = path
-        repositoryName = primaryRoot.repositoryLocationURL.repositoryDisplayName
+        self.repositoryAlias = repositoryAlias
         self.primaryRoot = primaryRoot
         self.repo = repo
         sshState = repo.sshState()
