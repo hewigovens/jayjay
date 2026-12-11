@@ -9,6 +9,12 @@ final class RepoListWindowScene: SceneBase {
         "repositories-simple.json"
     }
 
+    /// Recents keep twelve repositories, so the scenes that ran before can push the seeded one out; the scene pins the list instead.
+    override class var additionalLaunchArguments: [String] {
+        let recent = fixtureRoot.appendingPathComponent("formats").path
+        return ["-jayjay.lastOpenedRepo", "", "-jayjay.recentRepos", "(\"\(recent)\")"]
+    }
+
     func testClosingAllRepositoriesShowsRepoListOnce() throws {
         let app = try XCTUnwrap(app)
         let pinned = openRepo(named: "simple", in: app)
