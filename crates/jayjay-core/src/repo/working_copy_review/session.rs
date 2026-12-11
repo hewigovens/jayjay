@@ -13,7 +13,6 @@ use super::super::Repo;
 use super::super::review_snapshot::{
     review_display_group_map_from_hunk, review_snapshot_from_hunk,
 };
-use super::super::support::{block_on_result, load_workspace_internal};
 use super::models::{
     WorkingCopyReviewFile, WorkingCopyReviewMark, WorkingCopyReviewNote, WorkingCopyReviewStatus,
 };
@@ -54,20 +53,9 @@ impl WorkingCopyReview {
     }
 
     fn load_repository(path: &Path) -> JayResult<Repo> {
-        let workspace = load_workspace_internal(path, "open review workspace")?;
-        let loader = workspace.repo_loader();
-        let heads = block_on_result(
-            "read review operation heads",
-            loader.op_heads_store().get_op_heads(),
-        )?;
-        let [head] = heads.as_slice() else {
-            return Err(JayError::review(
-                "Concurrent repository operations; retry after they are reconciled",
-            ));
-        };
-        let operation = block_on_result("read review operation", loader.load_operation(head))?;
-        let loaded = block_on_result("load review operation", loader.load_at(&operation))?;
-        Ok(Repo::from_workspace(workspace, loaded))
+        Repo::open_at_single_op_head(path)?.ok_or_else(|| {
+            JayError::review("Concurrent repository operations; retry after they are reconciled")
+        })
     }
 
     pub fn commit_id(&self) -> &str {

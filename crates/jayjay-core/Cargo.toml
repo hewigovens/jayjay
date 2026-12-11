@@ -140,6 +140,7 @@ harness = false
 required-features = ["repository"]
 
 [dev-dependencies]
+filetime = "0.2"
 jayjay-network = { path = "../jayjay-network", features = ["mock"] }
 jj-test = { path = "../jj-test" }
 

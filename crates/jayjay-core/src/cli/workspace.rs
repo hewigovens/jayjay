@@ -1,5 +1,6 @@
 use std::fmt::Write as _;
 use std::path::Path;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use clap::{Parser, Subcommand};
 
@@ -40,6 +41,16 @@ pub(super) enum WorkspaceCommand {
         /// Prune every workspace except the current one
         #[arg(long)]
         all: bool,
+
+        /// Path to the jj repository (default: current directory)
+        #[arg(long, default_value = ".", allow_hyphen_values = true)]
+        repo: String,
+    },
+    /// Print the root of each workspace with a working-copy file written at or after --since
+    Changed {
+        /// Unix time in milliseconds
+        #[arg(long, value_parser = unix_millis)]
+        since: SystemTime,
 
         /// Path to the jj repository (default: current directory)
         #[arg(long, default_value = ".", allow_hyphen_values = true)]
@@ -95,6 +106,24 @@ impl WorkspaceCommand {
                 }
                 Ok(output)
             }
+            Self::Changed { since, repo } => {
+                // jj resolves recorded roots against the store path it was opened through; open canonically to print jj's spelling.
+                let repo = dunce::canonicalize(repo).unwrap_or_else(|_| repo.into());
+                let repo = Repo::open_at_single_op_head(&repo)?.ok_or_else(|| {
+                    JayError::internal(
+                        "concurrent operations are not reconciled yet; run any jj command, then retry",
+                    )
+                })?;
+                let roots = repo.workspaces_written_since(*since);
+                Ok(roots.iter().map(|root| format!("{root}\n")).collect())
+            }
         }
     }
+}
+
+fn unix_millis(value: &str) -> Result<SystemTime, String> {
+    let millis = value.parse().map_err(|error| format!("{error}"))?;
+    UNIX_EPOCH
+        .checked_add(Duration::from_millis(millis))
+        .ok_or_else(|| "out of range".to_owned())
 }

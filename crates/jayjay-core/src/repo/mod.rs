@@ -45,6 +45,7 @@ mod undo;
 mod working_copy;
 mod working_copy_ignore;
 mod working_copy_review;
+mod working_copy_write_scan;
 mod workspace;
 pub(crate) mod workspace_path;
 mod write_lock;

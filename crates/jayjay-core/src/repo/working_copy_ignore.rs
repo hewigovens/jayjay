@@ -209,7 +209,7 @@ fn path_components(path: &Path) -> Option<Vec<&str>> {
     Some(components)
 }
 
-fn path_component_is_internal(component: &str) -> bool {
+pub(super) fn path_component_is_internal(component: &str) -> bool {
     matches!(component, ".jj" | ".git" | ".DS_Store")
 }
 
@@ -220,7 +220,7 @@ fn chain_ignore_file(
     chain_ignore_file_at(ignores, RepoPath::root(), path)
 }
 
-fn chain_ignore_file_at(
+pub(super) fn chain_ignore_file_at(
     ignores: Arc<GitIgnoreFile>,
     prefix: &RepoPath,
     path: impl Into<PathBuf>,

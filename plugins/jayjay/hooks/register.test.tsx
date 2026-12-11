@@ -30,10 +30,10 @@ const WORKSPACES: Record<string, string> = {
 const SECONDARY: Record<string, string> = { '/src/alpha/.jj/repo': '../../repo/.jj/repo', '/src/beta/.jj/repo': '../../repo/.jj/repo' }
 const JJ_ROOTS = ['/src/repo', '/src/alpha', '/src/beta', '/src/solo']
 
-type Disk = { stats: Map<string, number>; runs: (readonly string[])[]; opens: number }
+type Disk = { stats: Map<string, number>; runs: (readonly string[])[]; opens: number; written: string[] }
 
 function engine(on: On, writes: (disk: Disk, command: string) => void = () => {}): Disk {
-  const disk: Disk = { stats: new Map(JJ_ROOTS.map(root => [`${root}/.jj/working_copy/checkout`, 1])), runs: [], opens: 0 }
+  const disk: Disk = { stats: new Map(JJ_ROOTS.map(root => [`${root}/.jj/working_copy/checkout`, 1])), runs: [], opens: 0, written: [] }
   on('session.cwd', () => ({ value: '/src/repo' }))
   on('fs.exists', (_, e) => ({
     value: e.path === '/src/lib/.git' || JJ_ROOTS.some(root => e.path === `${root}/.jj`) || (e.path.startsWith('/src/') && !e.path.includes('/.')),
@@ -50,8 +50,9 @@ function engine(on: On, writes: (disk: Disk, command: string) => void = () => {}
     disk.runs.push(e.argv)
     const root = e.argv[e.argv.indexOf('-R') + 1] ?? ''
     const store = root in { '/src/alpha': 1, '/src/beta': 1 } ? '/src/repo/.jj/repo' : `${root}/.jj/repo`
+    const stdout = e.argv[0] === 'jayjay' ? disk.written.join('\n') : (WORKSPACES[store] ?? '')
 
-    return { value: { exitCode: 0, stdout: WORKSPACES[store] ?? '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+    return { value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })
   on('ui.open', () => {
     disk.opens++
@@ -92,7 +93,7 @@ test('reads, failed edits, git-only repos and commands that leave jj untouched l
   await settle($)
   expect(disk.opens).toBe(0)
   expect(await run($, '')).toBe('No workspaces changed yet.')
-  expect(disk.runs.every(argv => argv[0] === 'jj' && argv[1] === '--ignore-working-copy')).toBe(true)
+  expect(disk.runs.every(argv => argv[0] === 'jayjay' || argv[1] === '--ignore-working-copy')).toBe(true)
 })
 
 test('a changed workspace shows its repository with every workspace, changed ones first and numbered across groups', async ($, on) => {
@@ -120,6 +121,18 @@ test('a changed workspace shows its repository with every workspace, changed one
 
   await run($, '3')
   expect(disk.runs.at(-1)).toEqual(['open', openUrl('/src/repo')])
+})
+
+test('a command that only writes files lists the workspaces the jayjay CLI reports', async ($, on) => {
+  const disk = engine(on, (disk, command) => {
+    if (command.includes('sed')) disk.written = ['/src/alpha']
+  })
+
+  await $.tool.call({ tool: 'Bash', command: 'sed -i s/a/b/ /src/alpha/a.md' })
+
+  await settle($)
+  expect(disk.runs).toContainEqual(['jayjay', 'workspace', 'changed', '--since', expect.any(String), '--repo', '/src/repo'])
+  expect(await run($, '')).toContain('1. ✓ alpha')
 })
 
 test('two changed workspaces of one repository form one group', async ($, on) => {

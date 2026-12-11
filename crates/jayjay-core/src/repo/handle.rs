@@ -48,7 +48,29 @@ pub struct Repo {
 
 impl Repo {
     pub fn open(path: &Path) -> JayResult<Self> {
-        let workspace = load_workspace(path).map_err(|error| {
+        let workspace = Self::open_workspace(path)?;
+        let repo = load_repo_at_head(&workspace, "failed to load repo")?;
+        Ok(Self::from_workspace(workspace, repo))
+    }
+
+    /// Never writes: jj-lib reconciles divergent operation heads by recording an operation, so those return `None`.
+    pub(crate) fn open_at_single_op_head(path: &Path) -> JayResult<Option<Self>> {
+        let workspace = Self::open_workspace(path)?;
+        let loader = workspace.repo_loader();
+        let heads = block_on_result(
+            "read operation heads",
+            loader.op_heads_store().get_op_heads(),
+        )?;
+        let [head] = heads.as_slice() else {
+            return Ok(None);
+        };
+        let operation = block_on_result("read operation", loader.load_operation(head))?;
+        let repo = block_on_result("load operation", loader.load_at(&operation))?;
+        Ok(Some(Self::from_workspace(workspace, repo)))
+    }
+
+    fn open_workspace(path: &Path) -> JayResult<Workspace> {
+        load_workspace(path).map_err(|error| {
             if path.join(".jj").is_dir() {
                 JayError::Internal {
                     message: format!("failed to load repo: {error}"),
@@ -58,11 +80,7 @@ impl Repo {
                     path: path.display().to_string(),
                 }
             }
-        })?;
-
-        let repo = load_repo_at_head(&workspace, "failed to load repo")?;
-
-        Ok(Self::from_workspace(workspace, repo))
+        })
     }
 
     pub(super) fn from_workspace(workspace: Workspace, repo: Arc<ReadonlyRepo>) -> Self {

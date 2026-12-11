@@ -1,5 +1,8 @@
 use std::fs;
+use std::path::Path;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use filetime::{FileTime, set_file_mtime};
 use jayjay_core::{CliCommandOutcome, run_app_cli_command};
 use jj_test::{init_jj_repo, review_store_env, run_jj_in};
 
@@ -149,4 +152,126 @@ fn workspace_prune_removes_landed_siblings_and_keeps_unsnapshotted_work() {
         primary.message
     );
     assert!(repo_path.join(".jj").exists());
+}
+
+#[test]
+fn workspace_changed_reports_workspaces_written_since_without_snapshotting() {
+    let temp_dir = init_jj_repo();
+    let repo_path = temp_dir.path().join("repo");
+    fs::write(repo_path.join(".gitignore"), "ignored/\nbuild/\n*.log\n").expect("write gitignore");
+    for dir in ["dir", "build"] {
+        fs::create_dir(repo_path.join(dir)).expect("create dir");
+    }
+    for file in ["dir/gone.txt", "dir/keep.txt", "build/keep"] {
+        fs::write(repo_path.join(file), "tracked\n").expect("write tracked file");
+    }
+    run_jj_in(
+        &repo_path,
+        &["file", "track", "--include-ignored", "root:build/keep"],
+    );
+    run_jj_in(&repo_path, &["commit", "-m", "base"]);
+    let repo = repo_path.to_str().expect("utf8 repo path");
+    let added = run(&["workspace", "add", "sib", "--repo", repo, "-r", "@-"]);
+    assert!(!added.is_error(), "{}", added.message);
+
+    let listed = run_jj_in(
+        &repo_path,
+        &[
+            "--ignore-working-copy",
+            "workspace",
+            "list",
+            "-T",
+            r#"root ++ "\n""#,
+        ],
+    );
+    let jj_roots: Vec<String> = String::from_utf8(listed.stdout)
+        .expect("utf8 jj output")
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    let [_, sib_jj_root] = jj_roots.as_slice() else {
+        panic!("expected default and sib roots: {jj_roots:?}");
+    };
+    let op_heads = || {
+        let mut heads: Vec<_> = fs::read_dir(repo_path.join(".jj/repo/op_heads/heads"))
+            .expect("read op heads")
+            .map(|entry| entry.expect("op head").file_name())
+            .collect();
+        heads.sort();
+        heads
+    };
+    let heads_before = op_heads();
+
+    let since = SystemTime::now() + Duration::from_secs(3600);
+    let since_ms = since
+        .duration_since(UNIX_EPOCH)
+        .expect("after epoch")
+        .as_millis()
+        .to_string();
+    let touch = |path: &Path, time: SystemTime| {
+        set_file_mtime(path, FileTime::from_system_time(time)).expect("set mtime");
+    };
+    let changed = |repo: &str| {
+        let outcome = run(&["workspace", "changed", "--since", &since_ms, "--repo", repo]);
+        assert!(!outcome.is_error(), "{}", outcome.message);
+        outcome
+            .message
+            .lines()
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    let after = since + Duration::from_secs(1);
+    let before = since - Duration::from_secs(1);
+
+    fs::create_dir(repo_path.join("ignored")).expect("create ignored dir");
+    fs::create_dir_all(repo_path.join("vendor/lib/.git")).expect("create nested repository");
+    for noise in [
+        "ignored/big.bin",
+        "build.log",
+        "build/cache",
+        "vendor/lib/file.txt",
+    ] {
+        fs::write(repo_path.join(noise), "noise\n").expect("write unsnapshotted file");
+        touch(&repo_path.join(noise), after);
+    }
+    fs::write(repo_path.join("old.txt"), "old\n").expect("write old file");
+    touch(&repo_path.join("old.txt"), before);
+    touch(&repo_path, after);
+    assert_eq!(changed(repo), Vec::<String>::new());
+
+    let sib_root = temp_dir.path().join("sib");
+    fs::write(sib_root.join("new.txt"), "new\n").expect("write new file");
+    touch(&sib_root.join("new.txt"), after);
+    assert_eq!(changed(repo), std::slice::from_ref(sib_jj_root));
+
+    touch(&repo_path.join("build/keep"), after);
+    assert_eq!(changed(repo), jj_roots);
+    touch(&repo_path.join("build/keep"), before);
+
+    fs::remove_file(repo_path.join("dir/gone.txt")).expect("delete tracked file");
+    touch(&repo_path.join("dir"), after);
+    assert_eq!(
+        changed(sib_root.to_str().expect("utf8 sibling path")),
+        jj_roots
+    );
+
+    assert_eq!(op_heads(), heads_before);
+
+    let base_op = heads_before[0].to_str().expect("utf8 op id");
+    for description in ["writer one", "writer two"] {
+        let args = [
+            "--ignore-working-copy",
+            "--at-op",
+            base_op,
+            "describe",
+            "-m",
+            description,
+        ];
+        run_jj_in(&repo_path, &args);
+    }
+    let divergent = op_heads();
+    assert_eq!(divergent.len(), 2);
+    let outcome = run(&["workspace", "changed", "--since", &since_ms, "--repo", repo]);
+    assert!(outcome.is_error(), "{}", outcome.message);
+    assert_eq!(op_heads(), divergent);
 }

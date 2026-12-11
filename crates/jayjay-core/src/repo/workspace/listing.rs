@@ -1,5 +1,6 @@
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
+use std::time::SystemTime;
 
 use futures::StreamExt as _;
 use jj_lib::commit::Commit;
@@ -13,6 +14,7 @@ use super::super::Repo;
 use super::super::support::{
     block_on_result, canonicalize, load_repo_at_head, load_workspace_internal, short_change_id,
 };
+use super::super::working_copy_write_scan::WorkingCopyWriteScan;
 use crate::repositories::normalize_repository_path;
 use crate::types::*;
 
@@ -62,6 +64,28 @@ impl Repo {
             });
         }
         Ok(workspaces)
+    }
+
+    /// Roots spelled as jj records them so callers can match `jj workspace list`; reads the loaded view and the disk, never snapshots.
+    pub fn workspaces_written_since(&self, since: SystemTime) -> Vec<String> {
+        let repo = self.get_repo();
+        let mut roots = Vec::new();
+        for (name, commit_id) in repo.view().wc_commit_ids() {
+            let recorded = self.recorded_workspace_root(name);
+            let Some(root) =
+                recorded.or_else(|| (*name == self.workspace_name).then(|| self.path.clone()))
+            else {
+                continue;
+            };
+            let written = root.is_dir()
+                && WorkingCopyWriteScan::new(&repo, commit_id, since)
+                    .and_then(|scan| scan.finds_write(&repo, &root))
+                    .unwrap_or(false);
+            if written {
+                roots.push(root.to_string_lossy().into_owned());
+            }
+        }
+        roots
     }
 
     fn workspace_files_changed(
