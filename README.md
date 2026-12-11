@@ -91,6 +91,14 @@ npx skills add hewigovens/jayjay --skill jayjay
 
 It needs the `jayjay` command on `PATH`: on macOS choose **JayJay → Install Command Line Tool…**; the Linux installer sets it up.
 
+### MCP server
+
+For agents that connect over the Model Context Protocol, `jayjay mcp` serves the same review, workspace, and pull request import operations as tools over stdio. On macOS it also opens a repository in JayJay, sets its revset, selects a change, shows a file, and reads the selection. On macOS, **Settings → Integrations → Coding Agents → MCP server → Copy Setup** copies the registration for Claude Code, Claude Desktop, Codex, or Antigravity; elsewhere, register it yourself:
+
+```bash
+claude mcp add --scope user jayjay -- jayjay mcp
+```
+
 ### Feedback
 
 Join the [JayJay Discord community](https://discord.gg/ekknRNkVrT) to ask questions, share workflows, and give feedback.

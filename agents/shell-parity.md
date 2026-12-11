@@ -14,7 +14,7 @@ Refresh it during the [release documentation pass](release.md), or when explicit
 | Operation Log pane | SwiftUI seats the toolbar toggle at the open pane's leading edge, makes the toggle and the list Tab stops, lists Restore Selected Operation in the command palette, and narrows the pane to fit a small window. GPUI on Linux and Windows pins the toggle to the window's trailing corner in every state, has no Tab stop for the toggle or list, restores from the row menu, Ctrl+Return, or Edit menu, and hides the pane with a notice when the window cannot keep its minimum width. |
 | Working-copy Commit | Both shells offer Commit in a described working copy's change menu and in its description sheet; only the SwiftUI command palette lists Commit. |
 | Multi-file diffs | SwiftUI can stack a selection of files. GPUI stacks the visible file list when **Show all files’ diffs in one list** is enabled. |
-| Desktop integration | SwiftUI provides macOS Dock icons and menus, AppleScript automation, Rex integration, and the Coding Agents skill-install toggle. GPUI follows Linux and Windows desktop conventions; these macOS integrations are not parity gaps. |
+| Desktop integration | SwiftUI provides macOS Dock icons and menus, AppleScript automation, Rex integration, and the Coding Agents skill-install toggle and MCP setup menu. GPUI follows Linux and Windows desktop conventions; these macOS integrations are not parity gaps. |
 | Tools and shortcuts | Linux uses desktop openers and system editor/terminal preferences; Windows uses Windows shell integration. Shortcuts use platform modifiers and native text-editing conventions. The Linux CLI installer links into `~/.local/bin`. |
 | Distribution | macOS uses the signed app and Sparkle updater. Linux ships AppImage and Debian packages. Windows ships Store packages and x64/ARM64 portable ZIPs; portable ZIPs have no automatic updater. |
 
@@ -22,6 +22,7 @@ Refresh it during the [release documentation pass](release.md), or when explicit
 
 | Platform | Missing behavior | Evidence |
 | --- | --- | --- |
+| Linux and Windows (GPUI) | App navigation from outside the app. `jayjay mcp` serves its review, workspace, and import tools on every platform, but the `app_open_repo`, `app_select_change`, `app_show_file`, and `app_get_selection` tools and the `revset`, `change`, and `file` parameters of `jayjay://open` links exist only in SwiftUI. | [MCP tool definitions](../crates/jayjay-core/src/cli/mcp/tools/definitions.rs), [SwiftUI link](../shell/mac/Sources/JayJay/App/Config/RepositoryLink.swift) |
 | Windows (GPUI) | Desktop notification when a background fetch or push finishes in an inactive window. Linux implements this notification; Windows currently returns without sending one. | [Windows adapter](../shell/gpui/src/platform/windows.rs), [Linux adapter](../shell/gpui/src/platform/linux.rs) |
 
 This is a list of known gaps, not a claim that every other interaction has been verified on both platforms. Add a gap only after checking current source and tests; identify the affected platform and concrete missing behavior. Remove it when the behavior is implemented and verified. Unverified platform behavior belongs in the validation report, not in this list as an assumed defect.
