@@ -1,6 +1,7 @@
 pub mod actions;
 pub mod cli_install;
 pub mod config;
+mod control;
 mod error_text;
 pub mod feedback;
 pub mod fetch_times;

@@ -177,6 +177,7 @@ expect "$first|all()|$parent" "$(mcp_state app_open_repo "'path':'$first','revse
 expect "$first|all()|$parent" "$(mcp_state app_show_file "'file':'a.txt','repo':'$first'")" "MCP app_show_file shows a file of the selected change"
 expect "$first|all()|$tip" "$(mcp_state app_select_change "'change':'@-','repo':'$first'")" "MCP app_select_change selects in the named repository"
 expect "$first|all()|$tip" "$(mcp_state app_get_selection "'repo':'$first'")" "MCP app_get_selection reads the selection back"
+expect "absolute local repository path|$first|all()|$tip" "$(mcp_tool app_open_repo "'path':'','change':'@--'" | grep -o 'absolute local repository path')|$(mcp_state app_get_selection "'repo':'$first'")" "MCP app_open_repo refuses an empty path instead of navigating the front repository"
 
 stack="$(jj -R "$first" log -r @ --no-graph -T change_id)"
 jj_first new --no-edit -m "side lane" 'root()'

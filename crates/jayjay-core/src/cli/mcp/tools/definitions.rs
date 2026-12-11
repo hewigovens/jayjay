@@ -5,7 +5,6 @@ use crate::cli::mcp::protocol::{ToolAnnotations, ToolDefinition};
 pub(crate) fn tool_definitions() -> Vec<ToolDefinition> {
     let mut tools = review_tools();
     tools.extend(workspace_tools());
-    #[cfg(target_os = "macos")]
     tools.extend(app_tools());
     tools
 }
@@ -191,12 +190,11 @@ fn workspace_tools() -> Vec<ToolDefinition> {
     ]
 }
 
-#[cfg(target_os = "macos")]
 fn app_tools() -> Vec<ToolDefinition> {
     vec![
         ToolDefinition {
             name: "app_open_repo",
-            description: "Open or activate a repository window in the JayJay macOS app, optionally setting the revset, selecting a change, and showing a file.",
+            description: "Open or activate a repository window in the JayJay app, optionally setting the revset, selecting a change, and showing a file.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -212,7 +210,7 @@ fn app_tools() -> Vec<ToolDefinition> {
         },
         ToolDefinition {
             name: "app_select_change",
-            description: "Select a change (and optionally update the revset) in a JayJay macOS repository window.",
+            description: "Select a change (and optionally update the revset) in a JayJay repository window.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -227,7 +225,7 @@ fn app_tools() -> Vec<ToolDefinition> {
         },
         ToolDefinition {
             name: "app_show_file",
-            description: "Select a file of the currently selected change in a JayJay macOS repository window.",
+            description: "Select a file of the currently selected change in a JayJay repository window.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -239,6 +237,7 @@ fn app_tools() -> Vec<ToolDefinition> {
             }),
             annotations: ToolAnnotations::local_write(true),
         },
+        #[cfg(target_os = "macos")]
         ToolDefinition {
             name: "app_show_overview",
             description: "Open the Overview window of a repository in the JayJay macOS app, which shows every lane of mutable work with its workspaces side by side. Optionally narrow it to the lanes matching a filter and select the lane holding a change. Returns the selected lane's ID, as the overview tool reports it.",
@@ -256,7 +255,7 @@ fn app_tools() -> Vec<ToolDefinition> {
         },
         ToolDefinition {
             name: "app_get_selection",
-            description: "Read the open repository path, revset, selected change IDs, and status from the running JayJay macOS app without launching it or opening a window. Returns {\"open\": false} when the app is not running or has no window for `repo`.",
+            description: "Read the open repository path, revset, selected change IDs, and status from the running JayJay app without launching it or opening a window. Returns {\"open\": false} when the app is not running or has no window for `repo`.",
             input_schema: json!({
                 "type": "object",
                 "properties": {

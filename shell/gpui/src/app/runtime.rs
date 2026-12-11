@@ -80,6 +80,7 @@ pub(crate) fn run(launch: GuiLaunch) {
                 }
                 super::repositories::install(cx);
                 super::menus::install(cx);
+                super::control::install(cx);
                 cx.spawn(async move |cx| {
                     let path = cx
                         .background_spawn(async move {

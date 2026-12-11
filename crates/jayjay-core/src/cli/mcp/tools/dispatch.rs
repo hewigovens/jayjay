@@ -5,20 +5,21 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 #[cfg(target_os = "macos")]
+use super::arguments::AppShowOverviewArgs;
 use super::arguments::{
-    AppOpenRepoArgs, AppSelectChangeArgs, AppShowFileArgs, AppShowOverviewArgs, OptionalRepoArg,
-};
-use super::arguments::{
-    RepoArg, ReviewAddNoteArgs, ReviewMarkArgs, ReviewNotesArgs, ReviewResolveNoteArgs,
-    ReviewStatusArgs, ReviewUnmarkArgs, WorkspaceAddArgs,
+    AppOpenRepoArgs, AppSelectChangeArgs, AppShowFileArgs, OptionalRepoArg, RepoArg,
+    ReviewAddNoteArgs, ReviewMarkArgs, ReviewNotesArgs, ReviewResolveNoteArgs, ReviewStatusArgs,
+    ReviewUnmarkArgs, WorkspaceAddArgs,
 };
 use super::overview::overview_lanes;
 use super::prune::prune_workspaces;
 use crate::cli::dispatch::describe_error;
 use crate::cli::import::ImportCommand;
+#[cfg(not(target_os = "macos"))]
+use crate::cli::mcp::control::{navigate, selection};
 use crate::cli::mcp::protocol::ToolCallOutput;
 #[cfg(target_os = "macos")]
-use crate::cli::mcp::scripting;
+use crate::cli::mcp::scripting::{navigate, selection, show_overview};
 use crate::repo::Repo;
 use crate::{
     JayResult, ReviewOutputFormat, SyncToken, add_review_note, mark_review_file,
@@ -117,33 +118,35 @@ fn call_tool_inner(name: &str, arguments: Value, sync: &SyncToken) -> Option<Too
                 .import(sync)
                 .map(|outcome| ToolCallOutput::ok_json(&outcome))
         }),
-        #[cfg(target_os = "macos")]
         "app_open_repo" => run_typed(arguments, |args: AppOpenRepoArgs| {
-            scripting::app_open_repo(
-                &args.path,
+            navigate(
+                Some(&args.path),
                 args.revset.as_deref(),
                 args.change.as_deref(),
                 args.file.as_deref(),
             )
             .map(ToolCallOutput::ok_text)
         }),
-        #[cfg(target_os = "macos")]
         "app_select_change" => run_typed(arguments, |args: AppSelectChangeArgs| {
-            scripting::app_select_change(&args.change, args.repo.as_deref(), args.revset.as_deref())
+            navigate(
+                args.repo.as_deref(),
+                args.revset.as_deref(),
+                Some(&args.change),
+                None,
+            )
+            .map(ToolCallOutput::ok_text)
+        }),
+        "app_show_file" => run_typed(arguments, |args: AppShowFileArgs| {
+            navigate(args.repo.as_deref(), None, None, Some(&args.file))
                 .map(ToolCallOutput::ok_text)
         }),
-        #[cfg(target_os = "macos")]
-        "app_show_file" => run_typed(arguments, |args: AppShowFileArgs| {
-            scripting::app_show_file(&args.file, args.repo.as_deref()).map(ToolCallOutput::ok_text)
+        "app_get_selection" => run_typed(arguments, |args: OptionalRepoArg| {
+            selection(args.repo.as_deref()).map(ToolCallOutput::ok_text)
         }),
         #[cfg(target_os = "macos")]
         "app_show_overview" => run_typed(arguments, |args: AppShowOverviewArgs| {
-            scripting::app_show_overview(&args.repo, &args.filter, args.change.as_deref())
+            show_overview(&args.repo, &args.filter, args.change.as_deref())
                 .map(ToolCallOutput::ok_text)
-        }),
-        #[cfg(target_os = "macos")]
-        "app_get_selection" => run_typed(arguments, |args: OptionalRepoArg| {
-            scripting::app_get_selection(args.repo.as_deref()).map(ToolCallOutput::ok_text)
         }),
         _ => return None,
     })

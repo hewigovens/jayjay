@@ -1,4 +1,6 @@
 mod client_setup;
+#[cfg(not(target_os = "macos"))]
+mod control;
 mod jsonrpc;
 mod protocol;
 #[cfg(target_os = "macos")]

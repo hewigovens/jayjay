@@ -1,4 +1,5 @@
-function run([command, target, ...args]) {
+function run([command, target, json]) {
+  const args = JSON.parse(json);
   const app = Application(target);
   const closed = JSON.stringify({ open: false });
   const state = (repo) =>
@@ -14,46 +15,30 @@ function run([command, target, ...args]) {
       (key, value) => value ?? undefined,
       2,
     );
-  const repository = (path) => {
-    if (path) return app.openRepository(path);
-    const front = app.frontRepository();
-    if (!front) throw new Error("No JayJay repository window is open");
-    return front;
-  };
 
   switch (command) {
-    case "open": {
-      const [path, revset, change, file] = args;
-      const repo = app.openRepository(path);
-      if (revset) repo.revset = revset;
-      if (change) app.selectChange(change, { in: repo });
-      if (file) app.showFile(file, { in: repo });
-      return state(repo);
-    }
-    case "select": {
-      const [change, path, revset] = args;
-      const repo = repository(path);
-      if (revset) repo.revset = revset;
-      app.selectChange(change, { in: repo });
-      return state(repo);
-    }
-    case "show": {
-      const [file, path] = args;
-      const repo = repository(path);
-      app.showFile(file, { in: repo });
+    case "navigate": {
+      let repo;
+      if (args.repo != null) {
+        repo = app.openRepository(args.repo);
+      } else {
+        repo = app.frontRepository();
+        if (!repo) throw new Error("No JayJay repository window is open");
+      }
+      if (args.revset != null) repo.revset = args.revset;
+      if (args.change != null) app.selectChange(args.change, { in: repo });
+      if (args.file != null) app.showFile(args.file, { in: repo });
       return state(repo);
     }
     case "overview": {
-      const [path, filter, change] = args;
-      const options = { matching: filter };
-      if (change) options.selecting = change;
-      const lane = app.showOverview(path, options);
-      return JSON.stringify({ filter, selected_lane_id: lane ?? undefined }, null, 2);
+      const options = { matching: args.filter };
+      if (args.change != null) options.selecting = args.change;
+      const lane = app.showOverview(args.repo, options);
+      return JSON.stringify({ filter: args.filter, selected_lane_id: lane ?? undefined }, null, 2);
     }
     case "selection": {
       if (!app.running()) return closed;
-      const [path] = args;
-      const repo = path ? app.repositories.byId(path) : app.frontRepository();
+      const repo = args.repo != null ? app.repositories.byId(args.repo) : app.frontRepository();
       return repo && repo.exists() ? state(repo) : closed;
     }
   }

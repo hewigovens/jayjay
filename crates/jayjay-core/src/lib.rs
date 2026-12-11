@@ -9,6 +9,8 @@ pub use jj_diff as diff;
 pub use jj_diff::syntax;
 #[cfg(feature = "repository")]
 pub mod agent_skills;
+#[cfg(feature = "repository")]
+pub mod app_control;
 mod bookmark_sync;
 #[cfg(feature = "repository")]
 mod cli;

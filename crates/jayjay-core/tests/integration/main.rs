@@ -1,4 +1,5 @@
 mod absorb;
+mod app_control;
 mod batch_mutations;
 mod bisect;
 mod bookmarks;

@@ -1,3 +1,4 @@
+mod app_control;
 mod cli_review;
 mod clone_repository;
 mod external_tool;

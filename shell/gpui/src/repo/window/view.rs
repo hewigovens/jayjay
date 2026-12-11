@@ -1,3 +1,4 @@
+use super::control::unix_millis_now;
 use super::diff_stack::DiffStackState;
 use crate::ui::commit_message_editor::CommitMessageEditor;
 use crate::ui::pane_drag::PaneDrag;
@@ -61,6 +62,7 @@ pub struct RepoWindow {
     pub(crate) selected_change_bounds: PanelBoundsSlot,
     pub(crate) selected_file_bounds: PanelBoundsSlot,
     pub(crate) pending_reveal: Option<(String, String)>,
+    pub(crate) activated_at: u64,
     pub(crate) diff: DiffPanelState,
     pub(crate) diff_edit: DiffEditState,
     pub(crate) conflict_editor: ConflictEditorState,
@@ -530,6 +532,7 @@ impl RepoWindow {
             selected_change_bounds: PanelBoundsSlot::default(),
             selected_file_bounds: PanelBoundsSlot::default(),
             pending_reveal: None,
+            activated_at: unix_millis_now(),
             diff: DiffPanelState::default(),
             diff_edit: DiffEditState::default(),
             conflict_editor: ConflictEditorState::default(),
@@ -587,7 +590,11 @@ impl RepoWindow {
         })
         .detach();
         cx.observe_window_activation(window, |view, window, cx| {
-            if window.is_window_active() && !view.sync_activity.is_fetching() {
+            if !window.is_window_active() {
+                return;
+            }
+            view.activated_at = unix_millis_now();
+            if !view.sync_activity.is_fetching() {
                 view.vm.update(cx, |vm, cx| vm.check_remote_updates(cx));
             }
         })

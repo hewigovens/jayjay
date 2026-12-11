@@ -114,7 +114,6 @@ pub(super) struct WorkspacePruneArgs {
     pub(super) all: bool,
 }
 
-#[cfg(target_os = "macos")]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct AppOpenRepoArgs {
@@ -124,7 +123,6 @@ pub(super) struct AppOpenRepoArgs {
     pub(super) file: Option<String>,
 }
 
-#[cfg(target_os = "macos")]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct AppSelectChangeArgs {
@@ -133,7 +131,6 @@ pub(super) struct AppSelectChangeArgs {
     pub(super) revset: Option<String>,
 }
 
-#[cfg(target_os = "macos")]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct AppShowFileArgs {
@@ -151,7 +148,6 @@ pub(super) struct AppShowOverviewArgs {
     pub(super) change: Option<String>,
 }
 
-#[cfg(target_os = "macos")]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct OptionalRepoArg {

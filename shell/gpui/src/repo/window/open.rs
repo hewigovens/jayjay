@@ -26,7 +26,7 @@ pub fn open_repo_window(path: PathBuf, cx: &mut App) {
     open_repo_window_then(path, |_, _| {}, cx);
 }
 
-fn open_repo_window_then(
+pub(super) fn open_repo_window_then(
     path: PathBuf,
     on_open: impl FnOnce(&mut RepoWindow, &mut Context<RepoWindow>) + 'static,
     cx: &mut App,
@@ -173,7 +173,7 @@ pub(crate) fn reveal_in_repo_window(
     );
 }
 
-fn repo_windows_at(normalized: &Path, cx: &App) -> Vec<WindowHandle<RepoWindow>> {
+pub(super) fn repo_windows_at(normalized: &Path, cx: &App) -> Vec<WindowHandle<RepoWindow>> {
     cx.windows()
         .into_iter()
         .filter_map(|handle| {

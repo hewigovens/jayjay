@@ -15,6 +15,7 @@ mod conflict_resolution;
 mod conflicts;
 mod context_expansion;
 mod context_menu_keyboard;
+mod control;
 mod converge;
 mod dag;
 pub(crate) mod dag_drag;

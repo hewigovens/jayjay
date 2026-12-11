@@ -1,60 +1,42 @@
 use std::path::Path;
 use std::process::Command;
 
+use serde_json::{Value, json};
+
 use crate::{JayError, JayResult};
 
 const SCRIPT: &str = include_str!("scripting.js");
 
-pub(super) fn app_open_repo(
-    path: &str,
+pub(super) fn navigate(
+    repo: Option<&str>,
     revset: Option<&str>,
     change: Option<&str>,
     file: Option<&str>,
 ) -> JayResult<String> {
     run(
-        "open",
-        &[
-            path,
-            revset.unwrap_or_default(),
-            change.unwrap_or_default(),
-            file.unwrap_or_default(),
-        ],
+        "navigate",
+        &json!({ "repo": repo, "revset": revset, "change": change, "file": file }),
     )
 }
 
-pub(super) fn app_select_change(
-    change: &str,
-    repo: Option<&str>,
-    revset: Option<&str>,
-) -> JayResult<String> {
+pub(super) fn selection(repo: Option<&str>) -> JayResult<String> {
+    run("selection", &json!({ "repo": repo }))
+}
+
+pub(super) fn show_overview(repo: &str, filter: &str, change: Option<&str>) -> JayResult<String> {
     run(
-        "select",
-        &[change, repo.unwrap_or_default(), revset.unwrap_or_default()],
+        "overview",
+        &json!({ "repo": repo, "filter": filter, "change": change }),
     )
 }
 
-pub(super) fn app_show_file(file: &str, repo: Option<&str>) -> JayResult<String> {
-    run("show", &[file, repo.unwrap_or_default()])
-}
-
-pub(super) fn app_get_selection(repo: Option<&str>) -> JayResult<String> {
-    run("selection", &[repo.unwrap_or_default()])
-}
-
-pub(super) fn app_show_overview(
-    repo: &str,
-    filter: &str,
-    change: Option<&str>,
-) -> JayResult<String> {
-    run("overview", &[repo, filter, change.unwrap_or_default()])
-}
-
-fn run(command: &str, args: &[&str]) -> JayResult<String> {
+/// Arguments travel as JSON so an empty string stays distinct from an absent one.
+fn run(command: &str, args: &Value) -> JayResult<String> {
     let exe = std::env::current_exe().ok();
     let output = Command::new("/usr/bin/osascript")
         .args(["-l", "JavaScript", "-e", SCRIPT, "--", command])
         .arg(app_target(exe.as_deref()))
-        .args(args)
+        .arg(args.to_string())
         .output()
         .map_err(|error| JayError::internal(format!("failed to run osascript: {error}")))?;
     if !output.status.success() {
