@@ -28,7 +28,7 @@ fn review_tools() -> Vec<ToolDefinition> {
         },
         ToolDefinition {
             name: "review_notes",
-            description: "List line-anchored review notes on the working-copy change (@), or the change `revision` names. Snapshots the working copy.",
+            description: "List line-anchored review notes on the working-copy change (@), or the change `revision` names. Snapshots the working copy. New notes are not pushed to you: call this again when the person says they reviewed, and before you report reviewed work as finished.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -114,7 +114,20 @@ fn workspace_tools() -> Vec<ToolDefinition> {
     vec![
         ToolDefinition {
             name: "workspace_list",
-            description: "List jj workspaces in the repository without snapshotting the working copy.",
+            description: "List the repository's jj workspaces with each one's path, working-copy change ID and description, without snapshotting any working copy.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "repo": { "type": "string", "description": "Path to the jj repository" }
+                },
+                "required": ["repo"],
+                "additionalProperties": false
+            }),
+            annotations: ToolAnnotations::read_only(),
+        },
+        ToolDefinition {
+            name: "overview",
+            description: "List every lane of mutable work in the repository, as the JayJay Overview window shows them: each lane's changes from head to base, the trunk or other commit it is based on and how far behind trunk that is, the workspaces checked out in it, and what needs attention. Does not snapshot any working copy.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -227,8 +240,23 @@ fn app_tools() -> Vec<ToolDefinition> {
             annotations: ToolAnnotations::local_write(true),
         },
         ToolDefinition {
+            name: "app_show_overview",
+            description: "Open the Overview window of a repository in the JayJay macOS app, which shows every lane of mutable work with its workspaces side by side. Optionally narrow it to the lanes matching a filter and select the lane holding a change. Returns the selected lane's ID, as the overview tool reports it.",
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "repo": { "type": "string", "description": "Absolute local path inside a jj workspace" },
+                    "filter": { "type": "string", "description": "Text narrowing the lanes shown, matched against descriptions, change IDs, bookmarks and workspace names (default: no filter)" },
+                    "change": { "type": "string", "description": "Optional jj revision expression naming one change; its lane is selected and its details are shown" }
+                },
+                "required": ["repo"],
+                "additionalProperties": false
+            }),
+            annotations: ToolAnnotations::local_write(true),
+        },
+        ToolDefinition {
             name: "app_get_selection",
-            description: "Read the open repository path, revset, selected change IDs, and status from the running JayJay macOS app without launching it.",
+            description: "Read the open repository path, revset, selected change IDs, and status from the running JayJay macOS app without launching it or opening a window. Returns {\"open\": false} when the app is not running or has no window for `repo`.",
             input_schema: json!({
                 "type": "object",
                 "properties": {

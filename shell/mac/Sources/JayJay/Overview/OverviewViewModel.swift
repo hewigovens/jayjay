@@ -5,7 +5,7 @@ import JayJayCore
 @Observable
 final class OverviewViewModel {
     let repoPath: String
-    private var repo: JayJayRepo?
+    private(set) var repo: JayJayRepo?
     private(set) var snapshot: OverviewSnapshot? {
         didSet {
             laneIds = snapshot.map { overviewLaneIds(snapshot: $0) } ?? []
@@ -42,7 +42,7 @@ final class OverviewViewModel {
     var hasRepoWindow: () -> Bool = { false }
 
     @ObservationIgnored private var fsWatcher: RepoFSWatcher?
-    @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var loadTask: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var lastInternalMutationAt: Date?
 

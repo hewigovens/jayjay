@@ -61,20 +61,14 @@ extension ScriptRepository {
 
     func selectChange(_ expression: String) async throws {
         let viewModel = try requireLiveViewModel()
-        let resolved: [ChangeInfo]
+        let match: ChangeInfo
         do {
-            resolved = try await viewModel.awaitRepoTask { try $0.log(revset: "latest(\(expression), 2)") }
+            match = try await viewModel.awaitRepoTask { try $0.scriptedChange(expression) }
         } catch {
             guard !viewModel.isShuttingDown else { throw ScriptError.repositoryClosed }
-            throw ScriptError(number: -1728, message: "No change matches \(expression).")
+            throw error
         }
         guard !viewModel.isShuttingDown else { throw ScriptError.repositoryClosed }
-        guard let match = resolved.first else {
-            throw ScriptError(number: -1728, message: "No change matches \(expression).")
-        }
-        guard resolved.count == 1 else {
-            throw ScriptError(number: -1728, message: "\(expression) matches more than one change.")
-        }
         guard let change = viewModel.changes.first(where: { $0.commitId.id == match.commitId.id }) else {
             throw ScriptError(number: -1728, message: "\(expression) is not shown by the current revset.")
         }

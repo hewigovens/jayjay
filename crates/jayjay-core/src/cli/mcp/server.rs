@@ -23,7 +23,7 @@ Options:
   -h, --help  Print help
 ";
 
-const SERVER_INSTRUCTIONS: &str = "JayJay MCP server for Jujutsu (jj) review state, sibling workspaces, pull request import, and (on macOS) JayJay window navigation. Review tools snapshot the working copy; serialize them per workspace and call review_status to obtain expected_commit before calling review_mark.";
+const SERVER_INSTRUCTIONS: &str = "JayJay MCP server for Jujutsu (jj) review state, sibling workspaces, pull request import, and (on macOS) JayJay window navigation. Review tools snapshot the working copy; serialize them per workspace and call review_status to obtain expected_commit before calling review_mark. The server cannot notify you of new review notes: call review_notes again when the person says they reviewed, and before you report reviewed work as finished.";
 
 pub(crate) fn run_cli(arguments: &[String], version: &str) -> CliCommandOutcome {
     match arguments {

@@ -6,6 +6,13 @@ extension NSScriptCommand {
         ((evaluatedReceivers as? [Any])?.count ?? 1) > 1
     }
 
+    func absolutePathParameter() throws -> String {
+        guard let path = directParameter as? String, path.hasPrefix("/") else {
+            throw ScriptError(number: -1700, message: "Expected an absolute local repository path.")
+        }
+        return path
+    }
+
     func complete(_ work: @escaping @MainActor () async throws -> Any?) {
         suspendExecution()
         Task { @MainActor in

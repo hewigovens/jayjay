@@ -155,6 +155,36 @@ fn workspace_tools_list_add_and_prune_siblings_over_mcp() {
     assert!(names.contains(&"pending"));
 
     fs::write(temp_dir.path().join("pending/work.txt"), "uncommitted").expect("write pending");
+    fs::write(repo_path.join("local.txt"), "uncommitted").expect("write local");
+
+    let operations = || {
+        run_jj_in(
+            &repo_path,
+            &[
+                "--ignore-working-copy",
+                "op",
+                "log",
+                "-T",
+                "id ++ \"\\n\"",
+                "--no-graph",
+            ],
+        )
+    };
+    let before = operations();
+    let (overview_text, is_error) = call_tool("overview", json!({ "repo": repo }));
+    assert!(!is_error, "{overview_text}");
+    let overview: Value = serde_json::from_str(&overview_text).expect("overview json");
+    let lanes = overview["lanes"].as_array().expect("lanes array");
+    let pending_lane = lanes
+        .iter()
+        .find(|lane| lane["workspaces"][0]["name"] == "pending")
+        .expect("pending lane");
+    assert_eq!(
+        pending_lane["id"],
+        pending_lane["changes"][0]["change_id"]["id"]
+    );
+    assert_eq!(pending_lane["base"]["kind"], "Trunk");
+    assert_eq!(operations(), before, "overview must not snapshot");
 
     let (prune_text, is_error) = call_tool("workspace_prune", json!({ "repo": repo, "all": true }));
     assert!(!is_error, "{prune_text}");

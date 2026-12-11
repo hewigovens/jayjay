@@ -76,5 +76,16 @@
                 <cocoa key="repository"/>
             </parameter>
         </command>
+        <command name="show overview" code="JjayShov" description="Open the Overview window of a repository and return after its lanes have loaded.">
+            <cocoa class="ShowOverviewScriptCommand"/>
+            <direct-parameter type="text" description="Absolute local path inside a jj workspace."/>
+            <parameter name="matching" code="Jjmt" type="text" optional="yes" description="Filter text that narrows the lanes shown. Empty text clears the filter.">
+                <cocoa key="filter"/>
+            </parameter>
+            <parameter name="selecting" code="Jjsl" type="text" optional="yes" description="A jj revision expression naming one change. Its lane is selected and its details are shown.">
+                <cocoa key="revision"/>
+            </parameter>
+            <result type="text" description="The ID of the selected lane: the change ID of its head, followed by a slash and the commit ID when another lane's head has the same change ID. Missing value when no lane is shown."/>
+        </command>
     </suite>
 </dictionary>

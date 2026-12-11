@@ -5,11 +5,14 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 #[cfg(target_os = "macos")]
-use super::arguments::{AppOpenRepoArgs, AppSelectChangeArgs, AppShowFileArgs, OptionalRepoArg};
+use super::arguments::{
+    AppOpenRepoArgs, AppSelectChangeArgs, AppShowFileArgs, AppShowOverviewArgs, OptionalRepoArg,
+};
 use super::arguments::{
     RepoArg, ReviewAddNoteArgs, ReviewMarkArgs, ReviewNotesArgs, ReviewResolveNoteArgs,
     ReviewStatusArgs, ReviewUnmarkArgs, WorkspaceAddArgs,
 };
+use super::overview::overview_lanes;
 use super::prune::prune_workspaces;
 use crate::cli::dispatch::describe_error;
 use crate::cli::import::ImportCommand;
@@ -98,6 +101,7 @@ fn call_tool_inner(name: &str, arguments: Value, sync: &SyncToken) -> Option<Too
                 &json!({ "workspaces": workspaces }),
             ))
         }),
+        "overview" => run_typed(arguments, overview_lanes),
         "workspace_add" => run_typed(arguments, |args: WorkspaceAddArgs| {
             let path = Repo::open(Path::new(&args.repo))?
                 .workspace_add_sibling(&args.name, &args.revision)?;
@@ -131,6 +135,11 @@ fn call_tool_inner(name: &str, arguments: Value, sync: &SyncToken) -> Option<Too
         #[cfg(target_os = "macos")]
         "app_show_file" => run_typed(arguments, |args: AppShowFileArgs| {
             scripting::app_show_file(&args.file, args.repo.as_deref()).map(ToolCallOutput::ok_text)
+        }),
+        #[cfg(target_os = "macos")]
+        "app_show_overview" => run_typed(arguments, |args: AppShowOverviewArgs| {
+            scripting::app_show_overview(&args.repo, &args.filter, args.change.as_deref())
+                .map(ToolCallOutput::ok_text)
         }),
         #[cfg(target_os = "macos")]
         "app_get_selection" => run_typed(arguments, |args: OptionalRepoArg| {

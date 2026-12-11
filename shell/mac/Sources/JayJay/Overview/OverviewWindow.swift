@@ -27,7 +27,7 @@ struct OverviewWindow: View {
             .background(WindowConfigurator { window in
                 window.representedURL = repoPath.repositoryLocationURL
                 windowNumber = window.windowNumber
-                windowManager.overviewWindowDidAppear(window, for: repoPath)
+                windowManager.overviewWindowDidAppear(window, showing: viewModel)
                 ActiveRepoTracker.shared.registerOverview(window)
             })
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in

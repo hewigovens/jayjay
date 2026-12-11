@@ -43,6 +43,13 @@ function run([command, target, ...args]) {
       app.showFile(file, { in: repo });
       return state(repo);
     }
+    case "overview": {
+      const [path, filter, change] = args;
+      const options = { matching: filter };
+      if (change) options.selecting = change;
+      const lane = app.showOverview(path, options);
+      return JSON.stringify({ filter, selected_lane_id: lane ?? undefined }, null, 2);
+    }
     case "selection": {
       if (!app.running()) return closed;
       const [path] = args;

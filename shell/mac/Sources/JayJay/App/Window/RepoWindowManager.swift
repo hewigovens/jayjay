@@ -31,7 +31,7 @@ final class RepoWindowManager {
     private var removalCountsByRepoPath: [String: Int] = [:]
     private var removalCountsByWorkspace: [WorkspaceKey: Int] = [:]
     private var pendingReveals: [String: (headChangeId: String, rev: String)] = [:]
-    var overviewWindows: [String: WeakWindow] = [:]
+    var overviewWindows: [String: OverviewRegistration] = [:]
     let workspaceDrafts = WorkspaceDraftStore()
 
     init(settings: AppSettings) {

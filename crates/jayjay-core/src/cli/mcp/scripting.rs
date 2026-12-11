@@ -41,6 +41,14 @@ pub(super) fn app_get_selection(repo: Option<&str>) -> JayResult<String> {
     run("selection", &[repo.unwrap_or_default()])
 }
 
+pub(super) fn app_show_overview(
+    repo: &str,
+    filter: &str,
+    change: Option<&str>,
+) -> JayResult<String> {
+    run("overview", &[repo, filter, change.unwrap_or_default()])
+}
+
 fn run(command: &str, args: &[&str]) -> JayResult<String> {
     let exe = std::env::current_exe().ok();
     let output = Command::new("/usr/bin/osascript")

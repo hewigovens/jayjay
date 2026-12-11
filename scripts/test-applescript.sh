@@ -178,6 +178,23 @@ expect "$first|all()|$parent" "$(mcp_state app_show_file "'file':'a.txt','repo':
 expect "$first|all()|$tip" "$(mcp_state app_select_change "'change':'@-','repo':'$first'")" "MCP app_select_change selects in the named repository"
 expect "$first|all()|$tip" "$(mcp_state app_get_selection "'repo':'$first'")" "MCP app_get_selection reads the selection back"
 
+stack="$(jj -R "$first" log -r @ --no-graph -T change_id)"
+jj_first new --no-edit -m "side lane" 'root()'
+side="$(jj -R "$first" log -r 'description(substring:"side lane")' --no-graph -T change_id)"
+expect "$side|$stack|-1728|-1728|-1700" "$(run <<EOF
+set sideLane to show overview $(quoted "$first/sub dir") selecting $(quoted "$side")
+set stackLane to show overview $(quoted "$first") selecting $(quoted "$parent")
+$(attempt hiddenResult "show overview $(quoted "$first") matching \"side lane\" selecting $(quoted "$parent")")
+$(attempt outsideResult "show overview $(quoted "$first") matching \"\" selecting \"root()\"")
+$(attempt relativeResult 'show overview "relative/path"')
+return sideLane & "|" & stackLane & "|" & hiddenResult & "|" & outsideResult & "|" & relativeResult
+EOF
+)" "show overview returns the lane holding the selected change; a filtered-out or laneless change and a relative path fail"
+
+jj_first new --no-edit -m "late lane" 'root()'
+late="$(jj -R "$first" log -r 'description(substring:"late lane")' --no-graph -T change_id)"
+expect "$late" "$(mcp_tool app_show_overview "'repo':'$first','filter':'late','change':'$late'" | jq -r .selected_lane_id)" "MCP app_show_overview reloads an open Overview and selects a lane made with the jj CLI"
+
 uri() { jq -rn --arg value "$1" '$value | @uri'; }
 link_state() {
     run <<EOF

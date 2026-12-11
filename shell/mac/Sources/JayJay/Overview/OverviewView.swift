@@ -41,7 +41,7 @@ struct OverviewView: View {
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                if isFilterShown {
+                if isFilterShown || !viewModel.filter.isEmpty {
                     filterField
                         .background(
                             Button(Localized.Overview.filterLanesTitle) { filterFocusGeneration += 1 }
