@@ -386,3 +386,87 @@ test("a moved block's badge jumps to where its lines went", async ({ page }) => 
   await page.locator(".jj-moved-badge", { hasText: "→ L8" }).click();
   await expect(page.locator('.jj-diff-cell[data-side="new"][data-line="8"]')).toBeFocused();
 });
+
+test("image overlays share pixel coordinates through swipe, zoom and pan", async ({ page }) => {
+  await page.goto("/");
+  await ready(page);
+  const svg = (width: number, color: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="100"><rect width="160" height="100" fill="${color}"/><rect x="80" width="1" height="100" fill="black"/></svg>\n`;
+  const importImages = () =>
+    page.getByLabel("Import change", { exact: true }).setInputFiles({
+      name: "images.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({
+          schemaVersion: 1,
+          repositoryId: "test/repository",
+          changeId: "overlay",
+          title: "Image comparison",
+          files: [
+            {
+              path: "colors.svg",
+              reviewIdentity: "1",
+              before: svg(140, "red"),
+              after: svg(160, "blue"),
+            },
+          ],
+        }),
+      ),
+    });
+  await importImages();
+  await ready(page);
+  const modes = page.locator(".jj-file-heading").getByRole("group", { name: "Image comparison" });
+  const mode = (name: string) => modes.getByRole("button", { name });
+  await expect(mode("Side-by-side")).toHaveAttribute("aria-pressed", "true");
+  await mode("Swipe").click();
+  const canvas = page.locator(".jj-image-stack canvas");
+  const pixel = (x: number) =>
+    canvas.evaluate(
+      (el: HTMLCanvasElement, x) => Array.from(el.getContext("2d")!.getImageData(x, 40, 1, 1).data),
+      x,
+    );
+  await expect(canvas).toBeVisible();
+  expect(await pixel(60)).toEqual([255, 0, 0, 255]);
+  expect(await pixel(100)).toEqual([0, 0, 255, 255]);
+  const divider = page.getByRole("slider", { name: "Image comparison divider" });
+  const box = (await canvas.boundingBox())!;
+  const move = (x: number) => page.mouse.move(box.x + box.width * x, box.y + box.height / 2);
+  await move(0.5);
+  await page.mouse.down();
+  await move(0.75);
+  await page.mouse.up();
+  expect(await pixel(100)).toEqual([255, 0, 0, 255]);
+  await divider.press("ArrowLeft");
+  await expect(divider).toHaveAttribute("aria-valuenow", "70");
+  await canvas.dblclick();
+  expect(await pixel(80)).toEqual([0, 0, 0, 255]);
+  await move(0.5);
+  await page.mouse.down();
+  await move(0.75);
+  await page.mouse.up();
+  expect(await pixel(80)).toEqual([255, 0, 0, 255]);
+  await canvas.dblclick();
+  await move(0.5);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -200);
+  await page.keyboard.up("Control");
+  expect(await pixel(84)).toEqual([0, 0, 0, 255]);
+  await canvas.dblclick();
+  await move(0.7);
+  await page.mouse.down();
+  await move(1.03);
+  await expect(divider).toHaveAttribute("aria-valuenow", "100");
+  expect(await pixel(159)).toEqual([0, 0, 0, 0]);
+  await move(-0.03);
+  await page.mouse.up();
+  await expect(divider).toHaveAttribute("aria-valuenow", "0");
+  expect(await pixel(0)).toEqual([0, 0, 255, 255]);
+  await mode("Onion skin").click();
+  await page.getByRole("slider", { name: /After opacity/ }).press("Home");
+  expect(await pixel(100)).toEqual([255, 0, 0, 255]);
+  await page.reload();
+  await ready(page);
+  await importImages();
+  await ready(page);
+  await expect(mode("Onion skin")).toHaveAttribute("aria-pressed", "true");
+});

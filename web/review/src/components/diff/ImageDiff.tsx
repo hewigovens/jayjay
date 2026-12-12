@@ -2,34 +2,26 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Labels } from "../../model/diff";
 import type { FileKind, ImageSide } from "../../model/review";
+import { useImageMode } from "../../hooks/useImageMode";
+import { ImageOverlay } from "./ImageOverlay";
 
-type Outcome = "shown" | "missing" | "failed";
-type Loaded =
-  | { url: string; bytes: number; width: number; height: number }
-  | "missing"
-  | "failed"
-  | null;
+export type Preview = { image: HTMLImageElement; bytes: number; width: number; height: number };
+type Loaded = Preview | "missing" | "failed" | null;
 
-function Side({
-  side,
-  version,
-  label,
-  load,
-  labels,
-  settle,
-}: {
-  side: ImageSide;
-  version: number;
-  label: string;
-  load: (side: ImageSide, signal: AbortSignal) => Promise<Blob | null>;
-  labels: Labels;
-  settle: (side: ImageSide, outcome: Outcome) => void;
-}) {
+function isPreview(value: Loaded): value is Preview {
+  return value !== null && typeof value === "object";
+}
+
+type Loader = (side: ImageSide, signal: AbortSignal) => Promise<Blob | null>;
+
+function usePreview(side: ImageSide, version: number, load: Loader, skip: boolean) {
   const [state, setState] = useState<Loaded>(null);
   // The host's loader is a fresh closure each render; the parent's key remounts this for another file.
   const loader = useRef(load);
   loader.current = load;
   useEffect(() => {
+    setState(null);
+    if (skip) return;
     const controller = new AbortController();
     let url = "";
     loader.current(side, controller.signal).then(
@@ -44,7 +36,7 @@ function Side({
         image.onload = () =>
           !controller.signal.aborted &&
           setState({
-            url,
+            image,
             bytes: blob.size,
             width: image.naturalWidth,
             height: image.naturalHeight,
@@ -58,31 +50,45 @@ function Side({
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [side, version]);
-  useEffect(() => {
-    if (state !== null) settle(side, typeof state === "object" ? "shown" : state);
-  }, [state]);
+  }, [side, version, skip]);
+  return state;
+}
+
+function Side({
+  side,
+  state,
+  labels,
+  stacked,
+}: {
+  side: ImageSide;
+  state: Loaded;
+  labels: Labels;
+  stacked: boolean;
+}) {
+  const label = side === "old" ? labels.before : labels.after;
   return (
     <figure className={`jj-image-side jj-${side}`}>
       <figcaption>
         <span className="jj-image-label">{label}</span>
-        {state && typeof state === "object" && (
+        {isPreview(state) && (
           <span className="jj-image-size">
             {state.width} × {state.height} · {size(state.bytes)}
           </span>
         )}
       </figcaption>
-      <div className="jj-image-frame">
-        {state === null ? (
-          <p className="jj-notice">{labels.loadingFile}</p>
-        ) : state === "missing" ? (
-          <p className="jj-notice">{labels.previewUnavailable}</p>
-        ) : state === "failed" ? (
-          <p className="jj-notice">{labels.renderError}</p>
-        ) : (
-          <img src={state.url} alt={`${label}: ${state.width} × ${state.height}`} />
-        )}
-      </div>
+      {!stacked && (
+        <div className="jj-image-frame">
+          {state === null ? (
+            <p className="jj-notice">{labels.loadingFile}</p>
+          ) : state === "missing" ? (
+            <p className="jj-notice">{labels.previewUnavailable}</p>
+          ) : state === "failed" ? (
+            <p className="jj-notice">{labels.renderError}</p>
+          ) : (
+            <img src={state.image.src} alt={`${label}: ${state.width} × ${state.height}`} />
+          )}
+        </div>
+      )}
     </figure>
   );
 }
@@ -103,43 +109,35 @@ export function ImageDiff({
 }: {
   version: number;
   kind: FileKind | undefined;
-  load: (side: ImageSide, signal: AbortSignal) => Promise<Blob | null>;
+  load: Loader;
   labels: Labels;
   keepSource: boolean;
   children: ReactNode;
 }) {
-  const [settled, setSettled] = useState<Partial<Record<ImageSide, Outcome>>>({});
+  const old = usePreview("old", version, load, kind === "added");
+  const next = usePreview("new", version, load, kind === "removed");
   const [sourceOpen, setSourceOpen] = useState(false);
-  const settle = (side: ImageSide, outcome: Outcome) =>
-    setSettled((previous) => ({ ...previous, [side]: outcome }));
-  const sides = kind === "added" || kind === "removed" ? 1 : 2;
-  const outcomes = Object.values(settled);
-  const shown = outcomes.includes("shown");
+  const mode = useImageMode();
+  const sides = [old, next].filter((side) => side !== null);
+  const shown = sides.some(isPreview);
   const required =
-    keepSource || outcomes.includes("failed") || (outcomes.length === sides && !shown);
+    keepSource ||
+    sides.includes("failed") ||
+    (sides.length === (kind === "added" || kind === "removed" ? 1 : 2) && !shown);
+  const pair =
+    isPreview(old) &&
+    isPreview(next) &&
+    old.width > 0 &&
+    old.height > 0 &&
+    next.width > 0 &&
+    next.height > 0;
+  const stacked = !!pair && mode !== "side-by-side";
   return (
     <>
       <div className="jj-image-diff">
-        {kind !== "added" && (
-          <Side
-            side="old"
-            version={version}
-            label={labels.before}
-            load={load}
-            labels={labels}
-            settle={settle}
-          />
-        )}
-        {kind !== "removed" && (
-          <Side
-            side="new"
-            version={version}
-            label={labels.after}
-            load={load}
-            labels={labels}
-            settle={settle}
-          />
-        )}
+        {kind !== "added" && <Side side="old" state={old} labels={labels} stacked={stacked} />}
+        {kind !== "removed" && <Side side="new" state={next} labels={labels} stacked={stacked} />}
+        {stacked && <ImageOverlay before={old} after={next} mode={mode} labels={labels} />}
       </div>
       {shown && !required && children && (
         <div className="jj-image-source">

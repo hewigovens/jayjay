@@ -6,6 +6,7 @@ use jayjay_core::diff::{
     self, ChangeGroup, ConflictLineKind, DiffLine, DiffSpan, FileDiff, SideBySideRow,
     WrappedDiffLine, WrappedSbsRow,
 };
+use jayjay_core::image_diff::ImageDiffMode;
 #[cfg(feature = "desktop")]
 use jayjay_core::{
     DiffEditRange, MergeEditorHunk, MergeEditorHunkExt, MergeHunkPick,
@@ -19,6 +20,28 @@ use jayjay_core::{FileDiffStats, SetiGlyph};
 use jayjay_core::JayError;
 
 use crate::lock_or_recover::LockOrRecover;
+
+#[uniffi::remote(Enum)]
+pub enum ImageDiffMode {
+    SideBySide,
+    Swipe,
+    OnionSkin,
+}
+
+#[uniffi::export]
+fn image_diff_modes() -> Vec<ImageDiffMode> {
+    ImageDiffMode::ALL.to_vec()
+}
+
+#[uniffi::export]
+fn image_diff_mode_id(mode: ImageDiffMode) -> String {
+    mode.id().into()
+}
+
+#[uniffi::export]
+fn image_diff_mode_label(mode: ImageDiffMode) -> String {
+    mode.label()
+}
 
 #[derive(uniffi::Record)]
 pub struct SetiIcon {

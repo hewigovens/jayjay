@@ -1,6 +1,6 @@
 /** @jsxRuntime automatic */
 import type { Labels } from "../../model/diff";
-import type { FilePreview, FileSummary, FileView } from "../../model/review";
+import { isImagePath, type FilePreview, type FileSummary, type FileView } from "../../model/review";
 import { MiddlePath } from "../files/MiddlePath";
 import { ReviewToggle } from "../files/ReviewToggle";
 import { ReviewStateIcon } from "../files/ReviewStateIcon";
@@ -8,6 +8,7 @@ import { SetiIcon } from "../files/SetiIcon";
 import { ChevronIcon, PreviewIcon, SourceIcon } from "../icons";
 import { CopyButton } from "./CopyButton";
 import { DiffStats } from "./DiffStats";
+import { ImageModeButtons } from "./ImageModeButtons";
 
 export function FileHeader({
   file,
@@ -19,6 +20,7 @@ export function FileHeader({
   fold,
   preview,
   onView,
+  images = false,
 }: {
   file: FileSummary;
   labels: Labels;
@@ -31,6 +33,8 @@ export function FileHeader({
   fold?: { folded: boolean; toggle: () => void };
   preview?: FilePreview;
   onView?: (view: FileView) => void;
+  /** The backend serves pictures, so a changed image file offers its comparison modes. */
+  images?: boolean;
 }) {
   const kind = file.kind ?? "modified";
   const projection = preview?.projection;
@@ -65,6 +69,11 @@ export function FileHeader({
         <DiffStats added={file.added} removed={file.removed} />
       </div>
       <div className="jj-header-actions">
+        {images &&
+          !fold?.folded &&
+          kind !== "added" &&
+          kind !== "removed" &&
+          isImagePath(file.path) && <ImageModeButtons labels={labels} />}
         {onView && preview?.isMarkdown && (
           <button
             className={`jj-header-action ${preview.view === "rendered" ? "jj-active" : ""}`}

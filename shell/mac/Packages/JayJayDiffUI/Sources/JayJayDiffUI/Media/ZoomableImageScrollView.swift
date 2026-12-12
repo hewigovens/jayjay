@@ -3,6 +3,11 @@ import AppKit
 final class ZoomableImageScrollView: NSScrollView {
     private let canvas = ZoomableImageCanvas()
 
+    var comparison: ImageComparison? {
+        get { canvas.comparison }
+        set { canvas.comparison = newValue }
+    }
+
     weak var sync: ImageZoomSync? {
         didSet {
             guard sync !== oldValue else { return }
@@ -60,6 +65,7 @@ final class ZoomableImageScrollView: NSScrollView {
     }
 
     @objc private func visibleRegionDidChange() {
+        if comparison != nil { canvas.needsDisplay = true }
         sync?.paneDidMove(self)
     }
 

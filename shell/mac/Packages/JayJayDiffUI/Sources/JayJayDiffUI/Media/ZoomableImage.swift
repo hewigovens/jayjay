@@ -6,6 +6,7 @@ struct ZoomableImage: NSViewRepresentable {
     let image: NSImage
     let accessibilityLabel: String
     var sync: ImageZoomSync?
+    var comparison: ImageComparison?
 
     func makeNSView(context: Context) -> ZoomableImageScrollView {
         ZoomableImageScrollView()
@@ -13,6 +14,7 @@ struct ZoomableImage: NSViewRepresentable {
 
     func updateNSView(_ view: ZoomableImageScrollView, context: Context) {
         view.show(image, accessibilityLabel: accessibilityLabel)
+        view.comparison = comparison
         view.sync = sync
     }
 

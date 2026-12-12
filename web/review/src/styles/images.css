@@ -53,3 +53,43 @@
   max-height: 60vh;
   object-fit: contain;
 }
+:where(.jayjay-review) .jj-image-overlay {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+:where(.jayjay-review) .jj-image-opacity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: calc(12px * var(--jj-interface-scale, 1));
+}
+:where(.jayjay-review) .jj-image-opacity input {
+  flex: 1;
+  min-width: 0;
+}
+:where(.jayjay-review) .jj-image-stack {
+  position: relative;
+  min-width: 0;
+  touch-action: none;
+}
+:where(.jayjay-review) .jj-image-stack canvas {
+  display: block;
+  width: 100%;
+}
+:where(.jayjay-review) .jj-image-cut {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  transform: translateX(-50%);
+  cursor: ew-resize;
+  background: linear-gradient(
+    to right,
+    transparent 6px,
+    #0008 6px 7px,
+    white 7px 9px,
+    #0008 9px 10px,
+    transparent 10px
+  );
+}

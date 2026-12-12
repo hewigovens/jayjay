@@ -1,0 +1,86 @@
+import AppKit
+import JayJayCore
+@testable import JayJayDiffUI
+import SwiftUI
+import XCTest
+
+@MainActor
+final class ImageComparisonTests: XCTestCase {
+    func testSwipeDragInZoomedPreview() throws {
+        let suite = UUID().uuidString
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        func write(_ name: String, _ color: NSColor, _ width: Int) throws -> String {
+            let path = directory.appendingPathComponent(name)
+            let rep = try XCTUnwrap(NSBitmapImageRep(
+                bitmapDataPlanes: nil,
+                pixelsWide: width,
+                pixelsHigh: 300,
+                bitsPerSample: 8,
+                samplesPerPixel: 4,
+                hasAlpha: true,
+                isPlanar: false,
+                colorSpaceName: .deviceRGB,
+                bytesPerRow: 0,
+                bitsPerPixel: 0
+            ))
+            let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: rep))
+            context.cgContext.setFillColor(color.cgColor)
+            context.cgContext.fill(CGRect(origin: .zero, size: rep.size))
+            try XCTUnwrap(rep.representation(using: .png, properties: [:])).write(to: path)
+            return path.path
+        }
+        let diff = try ImageDiffView(oldPath: write("old.png", .red, 400), newPath: write("new.png", .blue, 480), hunkType: .modified, mode: .swipe)
+        let host = NSHostingView(rootView: diff.frame(width: 560, height: 420))
+        let window = NSWindow(contentRect: host.bounds, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = host
+        window.orderBack(nil)
+        func find<T: NSView>(_ type: T.Type, in view: NSView) -> T? {
+            if let match = view as? T { return match }
+            return view.subviews.lazy.compactMap { find(type, in: $0) }.first
+        }
+        let deadline = Date().addingTimeInterval(3)
+        while find(ZoomableImageScrollView.self, in: host)?.comparison == nil, Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        let scroll = try XCTUnwrap(find(ZoomableImageScrollView.self, in: host))
+        let divider = try XCTUnwrap(find(ImageDiffDivider.MouseView.self, in: host))
+        XCTAssertEqual(scroll.comparison?.mode, .swipe)
+        scroll.follow(magnification: 2, center: CGPoint(x: 0.6, y: 0.5))
+        func drag(_ distance: CGFloat) throws {
+            let start = divider.convert(NSPoint(x: divider.bounds.midX, y: divider.bounds.midY), to: nil)
+            for (type, dx) in [(NSEvent.EventType.leftMouseDown, 0.0), (.leftMouseDragged, distance), (.leftMouseUp, distance)] {
+                try window.sendEvent(XCTUnwrap(NSEvent.mouseEvent(
+                    with: type,
+                    location: NSPoint(x: start.x + dx, y: start.y),
+                    modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber,
+                    context: nil,
+                    eventNumber: 0,
+                    clickCount: 1,
+                    pressure: 0
+                )))
+            }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.15))
+        }
+        try drag(48)
+        XCTAssertEqual(scroll.magnification, 2)
+        XCTAssertEqual(try XCTUnwrap(scroll.comparison).fraction, 0.5 + 48 / scroll.bounds.width, accuracy: 0.005)
+        let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        let y = bitmap.pixelsHigh / 2
+        let center = divider.convert(NSPoint(x: divider.bounds.midX, y: divider.bounds.midY), to: host)
+        let x = Int(center.x * CGFloat(bitmap.pixelsWide) / host.bounds.width)
+        XCTAssertGreaterThan(try XCTUnwrap(bitmap.colorAt(x: x - 6, y: y)).redComponent, 0.9)
+        XCTAssertGreaterThan(try XCTUnwrap(bitmap.colorAt(x: x + 6, y: y)).blueComponent, 0.9)
+
+        try drag(800)
+        XCTAssertEqual(scroll.comparison?.fraction, 1)
+        try drag(-800)
+        XCTAssertEqual(scroll.comparison?.fraction, 0)
+    }
+}

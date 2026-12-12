@@ -4,6 +4,10 @@ import AppKit
 final class ZoomableImageCanvas: NSView {
     static let inset: CGFloat = 8
 
+    var comparison: ImageComparison? {
+        didSet { needsDisplay = true }
+    }
+
     var image: NSImage? {
         didSet { needsDisplay = true }
     }
@@ -26,6 +30,12 @@ final class ZoomableImageCanvas: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let image, image.size.width > 0, image.size.height > 0 else { return }
         let area = bounds.insetBy(dx: Self.inset, dy: Self.inset)
+        if let comparison {
+            // The handle spans the full scroll view, including space reserved for scrollbars.
+            let viewport = enclosingScrollView.map { convert($0.bounds, from: $0) } ?? visibleRect
+            comparison.draw(before: image, in: area, visible: viewport, magnification: enclosingScrollView?.magnification ?? 1)
+            return
+        }
         let scale = min(1, area.width / image.size.width, area.height / image.size.height)
         let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
         let rect = CGRect(x: area.midX - size.width / 2, y: area.midY - size.height / 2, width: size.width, height: size.height)

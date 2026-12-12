@@ -3,6 +3,7 @@ use gpui::{
     ParentElement, SharedString, Styled, StyledText, div, px, rgb,
 };
 use jayjay_core::SetiGlyph;
+use jayjay_core::image_diff::ImageDiffMode;
 use unicode_width::UnicodeWidthStr;
 
 use super::{COMPACT_HEADER_WIDTH, DETAIL_INSET, FileHeaderState};
@@ -158,6 +159,9 @@ pub(super) fn header_reserved_width(
         reserved += action(&jayjay_i18n::diff::source());
     }
     reserved += t.scaled_font_size(28.) * state.html_external_url.is_some() as usize as f32;
+    if state.shows_image_modes() {
+        reserved += t.scaled_font_size(28.) * ImageDiffMode::ALL.len() as f32;
+    }
     reserved
 }
 

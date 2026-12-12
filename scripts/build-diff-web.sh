@@ -5,7 +5,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 rm -rf web/review/src/wasm
 npm run themes
-cargo run --locked -p jj-diff-web --bin export-web-labels -- web/review/src/wasm/labels
+cargo run --locked -p jj-diff-web --bin export-web-labels -- web/review/src/wasm
 bindgen="${WASM_BINDGEN:-$root/target/web-tools/bin/wasm-bindgen}"
 if [[ ! -x "$bindgen" && -z "${WASM_BINDGEN:-}" ]]; then bindgen=wasm-bindgen; fi
 version="$(bash "$root/scripts/wasm-bindgen-version.sh")"

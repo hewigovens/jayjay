@@ -126,6 +126,10 @@ final class AppSettings {
         didSet { defaults.set(sideBySideDiff, forKey: StorageKeys.sideBySideDiff) }
     }
 
+    var imageDiffMode: ImageDiffMode {
+        didSet { defaults.set(imageDiffMode.storedID, forKey: StorageKeys.imageDiffMode) }
+    }
+
     var showAllFileDiffs: Bool {
         didSet { defaults.set(showAllFileDiffs, forKey: StorageKeys.showAllFileDiffs) }
     }
@@ -316,6 +320,7 @@ final class AppSettings {
         lightColorTheme = colorTheme(id: lightPaletteId, isDark: false)
         darkColorTheme = colorTheme(id: darkPaletteId, isDark: true)
         sideBySideDiff = defaults.bool(forKey: StorageKeys.sideBySideDiff)
+        imageDiffMode = ImageDiffMode(storedID: defaults.string(forKey: StorageKeys.imageDiffMode) ?? "")
         showAllFileDiffs = defaults.bool(forKey: StorageKeys.showAllFileDiffs)
         ignoreWhitespace = defaults.bool(forKey: StorageKeys.ignoreWhitespace)
         hideGitLfsDiffs = defaults.object(forKey: StorageKeys.hideGitLfsDiffs) as? Bool ?? true

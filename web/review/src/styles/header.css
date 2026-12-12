@@ -240,6 +240,10 @@
   flex-wrap: wrap;
   margin-left: auto;
 }
+:where(.jayjay-review) .jj-image-modes {
+  display: flex;
+  gap: 2px;
+}
 :where(.jayjay-review) .jj-header-action {
   position: relative;
   display: inline-flex;

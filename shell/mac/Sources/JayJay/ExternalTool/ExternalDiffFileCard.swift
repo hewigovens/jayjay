@@ -7,6 +7,7 @@ struct ExternalDiffFileCard: View, DiffGutterSelectionActions {
     let editable: Bool
     let onToggleFile: () -> Void
 
+    @Environment(AppSettings.self) private var settings
     @Environment(\.jayjayTypography) private var typography
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.appThemes) private var appThemes
@@ -53,6 +54,11 @@ struct ExternalDiffFileCard: View, DiffGutterSelectionActions {
             stats
             HStack(spacing: 8) {
                 Spacer(minLength: 12)
+                if comparesImages, !file.isCollapsed {
+                    ImageDiffModeButtons()
+                        .minimumHitTarget()
+                        .fixedSize()
+                }
                 if editable, !file.supportsEditing {
                     Text(Localized.Merge.wholeFileSelection)
                         .jayjayFont(11)
@@ -64,13 +70,18 @@ struct ExternalDiffFileCard: View, DiffGutterSelectionActions {
         .onTapGesture { file.isCollapsed.toggle() }
     }
 
+    private var comparesImages: Bool {
+        file.hunk.hunkType == .modified && file.hunk.old.preview != nil && file.hunk.new.preview != nil
+    }
+
     @ViewBuilder
     private var bodyContent: some View {
         if file.hunk.old.preview != nil || file.hunk.new.preview != nil {
             ImageDiffView(
                 oldPath: file.hunk.old.preview?.imagePath,
                 newPath: file.hunk.new.preview?.imagePath,
-                hunkType: file.hunk.hunkType
+                hunkType: file.hunk.hunkType,
+                mode: settings.imageDiffMode
             )
             .frame(height: 320)
         } else if !file.displayDiff.lines.isEmpty {

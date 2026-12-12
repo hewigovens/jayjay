@@ -120,6 +120,10 @@ enum AID {
         static func fileToggle(_ path: String) -> String {
             "diff.fileToggle.\(path)"
         }
+
+        static func imageMode(_ id: String) -> String {
+            "diff.imageMode.\(id)"
+        }
     }
 
     enum ReviewNote {

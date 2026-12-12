@@ -1,3 +1,4 @@
+use jayjay_core::image_diff::ImageDiffMode;
 use serde_json::{Map, Value};
 
 pub(super) fn labels(languages: &str) -> Value {
@@ -6,6 +7,7 @@ pub(super) fn labels(languages: &str) -> Value {
         settings_labels()
             .into_iter()
             .chain(diff_labels())
+            .chain(ImageDiffMode::ALL.map(|mode| (mode.id(), mode.label())))
             .chain(review_labels())
             .chain(file_list_labels())
             .chain(pull_labels())
@@ -40,6 +42,12 @@ fn settings_labels() -> Vec<(&'static str, String)> {
 
 fn diff_labels() -> Vec<(&'static str, String)> {
     vec![
+        ("imageComparison", jayjay_i18n::diff::image_comparison()),
+        (
+            "imageDivider",
+            jayjay_i18n::diff::image_comparison_divider(),
+        ),
+        ("imageOpacity", jayjay_i18n::diff::image_opacity()),
         ("allFiles", jayjay_i18n::web::all_files()),
         ("undoImport", jayjay_i18n::web::undo_import()),
         ("result", jayjay_i18n::web::result()),

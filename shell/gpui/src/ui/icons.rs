@@ -14,6 +14,9 @@ pub const SYNC_PULL_SVG: &str = "icons/sync-pull.svg";
 pub const SYNC_PUSH_SVG: &str = "icons/sync-push.svg";
 pub const EXPAND_VERTICAL_SVG: &str = "icons/expand-vertical.svg";
 pub const COLLAPSE_VERTICAL_SVG: &str = "icons/collapse-vertical.svg";
+pub const IMAGE_SIDE_BY_SIDE_SVG: &str = "icons/image-side-by-side.svg";
+pub const IMAGE_SWIPE_SVG: &str = "icons/image-swipe.svg";
+pub const IMAGE_ONION_SKIN_SVG: &str = "icons/image-onion-skin.svg";
 pub const CHECK_SVG: &str = "icons/check.svg";
 /// Full color, drawn with `img` rather than tinted with `svg`.
 pub const HEART_CIRCLE_SVG: &str = "icons/heart-circle.svg";
@@ -39,6 +42,18 @@ pub const SVG_ASSETS: &[(&str, &[u8])] = &[
     (
         COLLAPSE_VERTICAL_SVG,
         include_bytes!("../../assets/icons/collapse-vertical.svg"),
+    ),
+    (
+        IMAGE_SIDE_BY_SIDE_SVG,
+        include_bytes!("../../assets/icons/image-side-by-side.svg"),
+    ),
+    (
+        IMAGE_SWIPE_SVG,
+        include_bytes!("../../assets/icons/image-swipe.svg"),
+    ),
+    (
+        IMAGE_ONION_SKIN_SVG,
+        include_bytes!("../../assets/icons/image-onion-skin.svg"),
     ),
     (CHECK_SVG, include_bytes!("../../assets/icons/check.svg")),
     (

@@ -88,6 +88,10 @@ export const UnifiedIcon = () => (
   <Icon size={12} d="M2.5 3.5h11M2.5 6.5h11M2.5 9.5h11M2.5 12.5h11" />
 );
 export const SplitIcon = () => <Icon size={12} d="M2 3h12v10H2V3ZM8 3v10" />;
+export const SwipeIcon = () => (
+  <Icon size={12} d="M8 2v12M5.25 5.5 2.75 8l2.5 2.5M10.75 5.5 13.25 8l-2.5 2.5" />
+);
+export const OnionSkinIcon = () => <Icon size={12} d="M2.5 2.5H10V10H2.5zM6 6h7.5v7.5H6z" />;
 export const WhitespaceIcon = () => (
   <Icon size={12} d="M2 11.5h3M6.5 11.5h3M11 11.5h3M4 4.5h8M8 4.5v4.5" />
 );

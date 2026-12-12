@@ -8,23 +8,41 @@ struct ImageDiffDivider: View {
     @Binding var fraction: CGFloat
     let availableWidth: CGFloat
 
+    var overlay = false
+
+    private static let step: CGFloat = 0.05
+
+    private var position: Binding<CGFloat> {
+        let range: ClosedRange<CGFloat> = overlay ? 0 ... 1 : 0.1 ... 0.9
+        return Binding(get: { fraction }, set: { fraction = min(range.upperBound, max(range.lowerBound, $0)) })
+    }
+
     var body: some View {
-        MouseHandler(fraction: $fraction, availableWidth: availableWidth)
+        MouseHandler(fraction: position, availableWidth: availableWidth)
             .frame(width: Self.width)
             .overlay {
                 Rectangle()
-                    .fill(Color.primary.opacity(0.15))
-                    .frame(width: 1)
+                    .fill(overlay ? Color.accentColor : Color.primary.opacity(0.15))
+                    .frame(width: overlay ? 2 : 1)
                     .allowsHitTesting(false)
             }
-            .help(Localized.Diff.dragToResizeImagesDoubleClick)
+            .focusable()
+            .onKeyPress(.leftArrow) {
+                position.wrappedValue -= Self.step
+                return .handled
+            }
+            .onKeyPress(.rightArrow) {
+                position.wrappedValue += Self.step
+                return .handled
+            }
+            .help(overlay ? Localized.Diff.imageComparisonDivider : Localized.Diff.dragToResizeImagesDoubleClick)
             .accessibilityElement()
             .accessibilityLabel(Localized.Diff.imageComparisonDivider)
-            .accessibilityValue(Localized.Diff.beforePercent(percent: Int(fraction * 100)))
+            .accessibilityValue(Localized.Diff.beforePercent(percent: Int((fraction * 100).rounded())))
             .accessibilityAdjustableAction { direction in
                 switch direction {
-                    case .increment: fraction = min(fraction + 0.05, 0.9)
-                    case .decrement: fraction = max(fraction - 0.05, 0.1)
+                    case .increment: position.wrappedValue += Self.step
+                    case .decrement: position.wrappedValue -= Self.step
                     @unknown default: break
                 }
             }
@@ -69,7 +87,7 @@ struct ImageDiffDivider: View {
             let dx = event.locationInWindow.x - dragStart.position.x
             let dy = event.locationInWindow.y - dragStart.position.y
             didDrag = didDrag || hypot(dx, dy) > 1
-            fraction.wrappedValue = min(max(dragStart.fraction + dx / availableWidth, 0.1), 0.9)
+            fraction.wrappedValue = dragStart.fraction + dx / availableWidth
         }
 
         override func mouseUp(with event: NSEvent) {

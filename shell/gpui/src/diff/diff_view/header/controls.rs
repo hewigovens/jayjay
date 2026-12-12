@@ -1,11 +1,13 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, App, ClickEvent, Context, Div, InteractiveElement, IntoElement, ParentElement,
-    SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px, rgb, svg,
+    Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px, rgb, svg,
 };
 use jayjay_core::DiffProjection;
+use jayjay_core::image_diff::ImageDiffMode;
 
 use super::super::DiffViewMode;
+use crate::app::config;
 use crate::app::theme::{Theme, ui_size};
 use crate::diff::projection;
 use crate::repo::window::ref_chips::copy_feedback_button;
@@ -267,6 +269,41 @@ pub(super) fn markdown_preview_button(
             view.toggle_markdown_rich_preview(cx);
         }),
     )
+}
+
+pub(crate) fn image_mode_buttons(t: &Theme, cx: &App) -> Div {
+    let current = ImageDiffMode::from_id(&config::current(cx).diff.image_mode);
+    div()
+        .flex()
+        .flex_none()
+        .flex_row()
+        .items_center()
+        .gap(ui_size(2.))
+        .children(ImageDiffMode::ALL.map(|mode| {
+            let (id, path) = match mode {
+                ImageDiffMode::SideBySide => {
+                    ("image-mode-side-by-side", icons::IMAGE_SIDE_BY_SIDE_SVG)
+                }
+                ImageDiffMode::Swipe => ("image-mode-swipe", icons::IMAGE_SWIPE_SVG),
+                ImageDiffMode::OnionSkin => ("image-mode-onion-skin", icons::IMAGE_ONION_SKIN_SVG),
+            };
+            let active = mode == current;
+            let icon = svg()
+                .path(path)
+                .size(ui_size(12.))
+                .text_color(rgb(if active { t.toggle_active_fg } else { t.fg_dim }));
+            header_action_with(id, icon, None, active, t)
+                .focusable()
+                .tab_stop(true)
+                .role(Role::Button)
+                .aria_label(mode.label())
+                .aria_toggled(active.into())
+                .help(mode.label())
+                .on_click(move |_, window, cx| {
+                    config::update(cx, |cfg| cfg.diff.image_mode = mode.id().into());
+                    window.refresh();
+                })
+        }))
 }
 
 pub(super) fn html_external_open_button(url: String, t: &Theme) -> AnyElement {

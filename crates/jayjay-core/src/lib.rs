@@ -35,6 +35,7 @@ pub mod fonts;
 pub mod fuzzy;
 #[cfg(feature = "repository")]
 mod image_cache;
+pub mod image_diff;
 #[cfg(feature = "repository")]
 mod jj_command;
 #[cfg(feature = "repository")]

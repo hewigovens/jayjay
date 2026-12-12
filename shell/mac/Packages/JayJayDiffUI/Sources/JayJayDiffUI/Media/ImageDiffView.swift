@@ -15,16 +15,20 @@ public struct ImageDiffView: View {
     public let oldPath: String?
     public let newPath: String?
     public let hunkType: HunkType
+    public let mode: ImageDiffMode
 
     @State private var oldImage: NSImage?
     @State private var newImage: NSImage?
+    @State private var swipe: CGFloat = 0.5
+    @State private var opacity: CGFloat = 0.5
     @State private var splitFraction: CGFloat = 0.5
     @State private var zoomSync = ImageZoomSync()
 
-    public init(oldPath: String?, newPath: String?, hunkType: HunkType) {
+    public init(oldPath: String?, newPath: String?, hunkType: HunkType, mode: ImageDiffMode = .sideBySide) {
         self.oldPath = oldPath
         self.newPath = newPath
         self.hunkType = hunkType
+        self.mode = mode
     }
 
     public var body: some View {
@@ -74,17 +78,61 @@ public struct ImageDiffView: View {
                 )
                 .padding(16)
             case .modified:
-                GeometryReader { geometry in
-                    let width = max(0, geometry.size.width - ImageDiffDivider.width)
-                    HStack(spacing: 0) {
-                        imagePane(image: oldImage, path: oldPath, label: Localized.Diff.before, tint: .red)
-                            .frame(width: width * splitFraction)
-                        ImageDiffDivider(fraction: $splitFraction, availableWidth: width)
-                        imagePane(image: newImage, path: newPath, label: Localized.Diff.after, tint: .green)
-                            .frame(width: width * (1 - splitFraction))
+                Group {
+                    if mode != .sideBySide, let oldImage, let newImage {
+                        overlay(oldImage, newImage)
+                    } else {
+                        split
                     }
                 }
                 .padding(16)
+        }
+    }
+
+    private var split: some View {
+        GeometryReader { geometry in
+            let width = max(0, geometry.size.width - ImageDiffDivider.width)
+            HStack(spacing: 0) {
+                imagePane(image: oldImage, path: oldPath, label: Localized.Diff.before, tint: .red)
+                    .frame(width: width * splitFraction)
+                ImageDiffDivider(fraction: $splitFraction, availableWidth: width)
+                imagePane(image: newImage, path: newPath, label: Localized.Diff.after, tint: .green)
+                    .frame(width: width * (1 - splitFraction))
+            }
+        }
+    }
+
+    private func overlay(_ before: NSImage, _ after: NSImage) -> some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text(Localized.Diff.before)
+                metadata(for: before, path: oldPath)
+                Spacer()
+                Text(Localized.Diff.after)
+                metadata(for: after, path: newPath)
+            }
+            .font(.caption)
+            if mode == .onionSkin {
+                Slider(value: $opacity, in: 0 ... 1) {
+                    Text(Localized.Diff.imageOpacity)
+                }
+                .accessibilityValue(Text(opacity, format: .percent.precision(.fractionLength(0))))
+            }
+            ZStack {
+                CheckerboardBackground()
+                ZoomableImage(
+                    image: before,
+                    accessibilityLabel: mode.label,
+                    comparison: ImageComparison(after: after, mode: mode, fraction: mode == .swipe ? swipe : opacity)
+                )
+                if mode == .swipe {
+                    GeometryReader { geometry in
+                        ImageDiffDivider(fraction: $swipe, availableWidth: geometry.size.width, overlay: true)
+                            .offset(x: geometry.size.width * swipe - ImageDiffDivider.width / 2)
+                    }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 10))
         }
     }
 
@@ -151,6 +199,7 @@ public struct ImageDiffView: View {
         async let old = loadImage(at: oldPath)
         async let new = loadImage(at: newPath)
         let (loadedOld, loadedNew) = await (old, new)
+        guard !Task.isCancelled else { return }
         await MainActor.run {
             oldImage = loadedOld
             newImage = loadedNew

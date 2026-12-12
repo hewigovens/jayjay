@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct DiffConfig {
+    pub image_mode: String,
     pub side_by_side: bool,
     pub(crate) ignore_whitespace: bool,
     pub hide_git_lfs: bool,
@@ -19,6 +20,9 @@ pub struct DiffConfig {
 impl Default for DiffConfig {
     fn default() -> Self {
         Self {
+            image_mode: jayjay_core::image_diff::ImageDiffMode::SideBySide
+                .id()
+                .into(),
             side_by_side: false,
             ignore_whitespace: false,
             hide_git_lfs: true,

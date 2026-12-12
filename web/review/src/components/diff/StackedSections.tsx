@@ -15,6 +15,7 @@ interface StackedSectionsProps {
   compact: boolean;
   labels: Labels;
   reviewMode: boolean;
+  images: boolean;
   disabled: boolean;
   toggleFiles: (files: number[]) => void;
   diffPane: (index: number, data: ReviewResult, stale?: boolean) => ReactNode;
@@ -27,6 +28,7 @@ export function StackedSections({
   compact,
   labels,
   reviewMode,
+  images,
   disabled,
   toggleFiles,
   diffPane,
@@ -54,6 +56,7 @@ export function StackedSections({
               fold={{ folded: folded(entry), toggle: () => toggleFold(entry) }}
               preview={section?.data.preview}
               onView={section ? (view) => setView(index, view) : undefined}
+              images={images}
             />
             <div
               className="jj-diff-scroll"

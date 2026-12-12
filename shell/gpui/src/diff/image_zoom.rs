@@ -1,10 +1,10 @@
-use std::path::PathBuf;
+use std::{ops::Range, path::PathBuf};
 
 use gpui::{
-    AnyElement, App, Bounds, DispatchPhase, Div, Entity, HitboxBehavior, InteractiveElement,
-    IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ObjectFit,
-    ParentElement, PinchEvent, Pixels, Point, ScrollEvent, SharedString, Size, Styled, StyledImage,
-    Window, canvas, div, point, px, relative,
+    AnyElement, App, AvailableSpace, Bounds, ContentMask, DispatchPhase, Div, Entity,
+    HitboxBehavior, Img, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, ObjectFit, ParentElement, PinchEvent, Pixels, Point, ScrollEvent,
+    SharedString, Size, Styled, StyledImage, Window, canvas, div, point, px, relative,
 };
 use jayjay_core::diff::DiffSide;
 
@@ -51,11 +51,52 @@ impl ImageZoom {
         })
     }
 
-    fn natural_size(&self, side: DiffSide) -> Option<Size<Pixels>> {
+    pub(super) fn natural_size(&self, side: DiffSide) -> Option<Size<Pixels>> {
         match side {
             DiffSide::Old => self.old_size,
             DiffSide::New => self.new_size,
         }
+    }
+
+    pub(super) fn layer(
+        &self,
+        extent: Size<Pixels>,
+        image: Img,
+        natural: Size<Pixels>,
+        clip_range: Range<f32>,
+    ) -> impl IntoElement + use<> {
+        let (scale, center) = (self.scale, self.center);
+        canvas(
+            move |bounds, window, cx| {
+                let fit = (bounds.size.width / extent.width)
+                    .min(bounds.size.height / extent.height)
+                    .min(1.)
+                    * scale;
+                let origin = bounds.origin
+                    + point(
+                        bounds.size.width * (0.5 + (0.5 - center.x) * scale),
+                        bounds.size.height * (0.5 + (0.5 - center.y) * scale),
+                    )
+                    - point(extent.width * fit * 0.5, extent.height * fit * 0.5);
+                let mut element = image
+                    .w(natural.width * fit)
+                    .h(natural.height * fit)
+                    .into_any_element();
+                element.layout_as_root(bounds.size.map(AvailableSpace::Definite), window, cx);
+                element.prepaint_at(origin, window, cx);
+                element
+            },
+            move |bounds, mut element, window, cx| {
+                let mut clip = bounds;
+                clip.origin.x += bounds.size.width * clip_range.start;
+                clip.size.width = bounds.size.width * (clip_range.end - clip_range.start);
+                window.with_content_mask(Some(ContentMask { bounds: clip }), |window| {
+                    element.paint(window, cx)
+                });
+            },
+        )
+        .absolute()
+        .inset_0()
     }
 
     fn is_zoomed(&self) -> bool {
@@ -145,17 +186,17 @@ pub(super) fn zoomable_image(
                 })
                 .child(image),
         )
-        .child(
-            canvas(
-                |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
-                move |bounds, hitbox, window, _| {
-                    register_zoom_handlers(&zoom, bounds, hitbox, window)
-                },
-            )
-            .absolute()
-            .size_full(),
-        )
+        .child(zoom_handlers(zoom))
         .into_any_element()
+}
+
+pub(super) fn zoom_handlers(zoom: Entity<ImageZoom>) -> impl IntoElement {
+    canvas(
+        |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+        move |bounds, hitbox, window, _| register_zoom_handlers(&zoom, bounds, hitbox, window),
+    )
+    .absolute()
+    .size_full()
 }
 
 fn register_zoom_handlers(

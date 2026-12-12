@@ -14,6 +14,7 @@ extension AppSettings {
         static let diffPaletteDark = "jayjay.diffPaletteDark"
 
         static let sideBySideDiff = "jayjay.sideBySideDiff"
+        static let imageDiffMode = "jayjay.imageDiffMode"
         static let showAllFileDiffs = "jayjay.showAllFileDiffs"
         static let ignoreWhitespace = "jayjay.ignoreWhitespace"
         static let hideGitLfsDiffs = "jayjay.hideGitLfsDiffs"

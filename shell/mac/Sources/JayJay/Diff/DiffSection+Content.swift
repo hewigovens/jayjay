@@ -17,7 +17,7 @@ extension DiffSection {
         isImageDiff || (isSvgFile && activeSvgRichView)
     }
 
-    private var isImageDiff: Bool {
+    var isImageDiff: Bool {
         effectiveOldPreview?.imagePath != nil || effectiveNewPreview?.imagePath != nil
     }
 
@@ -27,7 +27,8 @@ extension DiffSection {
             ImageDiffView(
                 oldPath: effectiveOldPreview?.imagePath,
                 newPath: effectiveNewPreview?.imagePath,
-                hunkType: hunk.hunkType
+                hunkType: hunk.hunkType,
+                mode: settings.imageDiffMode
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if isSvgFile, activeSvgRichView {

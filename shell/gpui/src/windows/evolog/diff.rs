@@ -224,7 +224,7 @@ fn comparison_content(
         .as_ref()
         .filter(|hunk| hunk_is_image(hunk))
     {
-        image_diff_view(hunk, theme, window, cx)
+        image_diff_view(hunk, true, theme, window, cx)
     } else if let Some(diff) = view.current_diff.clone() {
         read_only_diff("evolog-diff", diff, theme, cx)
     } else if view.diff_loading {

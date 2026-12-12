@@ -18,10 +18,15 @@ extension DiffSection {
             Spacer(minLength: 8)
             HStack(spacing: 2) {
                 if !isCollapsed {
+                    if comparesImages {
+                        ImageDiffModeButtons()
+                    }
                     richPreviewButtons
                 }
                 if showsSharedActions {
-                    sideBySideButton
+                    if !comparesImages {
+                        sideBySideButton
+                    }
                     if canOpenDiffEdit {
                         Button(action: openDiffEdit) {
                             actionLabel(Localized.Diff.editDiff, systemImage: "square.and.pencil")
@@ -57,6 +62,10 @@ extension DiffSection {
                 Text(title)
             }
         }
+    }
+
+    private var comparesImages: Bool {
+        isImageDiff && hunk.hunkType == .modified
     }
 
     /// Below this the labelled controls would squeeze the file name to nothing, so they drop to icons.

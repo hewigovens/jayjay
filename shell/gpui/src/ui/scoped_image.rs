@@ -19,8 +19,9 @@ impl ScopedImage {
     }
 }
 
-impl RenderOnce for ScopedImage {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+impl ScopedImage {
+    /// For callers that lay the image out themselves instead of rendering it as a child.
+    pub(crate) fn into_img(self, window: &mut Window, cx: &mut App) -> Img {
         match self.source {
             ImageSource::Resource(Resource::Path(path)) => {
                 let cache = window.use_keyed_state(path, cx, |_, cx| RetainAllImageCache::new(cx));
@@ -35,5 +36,11 @@ impl RenderOnce for ScopedImage {
             }
             _ => self.element,
         }
+    }
+}
+
+impl RenderOnce for ScopedImage {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        self.into_img(window, cx)
     }
 }

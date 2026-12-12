@@ -211,7 +211,7 @@ fn file_body(
     let body: AnyElement = if matches!(state.detail_mode, DetailMode::Annotate) {
         annotation_body(state, &scroll, t)
     } else if hunk_is_image(hunk) {
-        image_diff_view(hunk, t, window, cx)
+        image_diff_view(hunk, false, t, window, cx)
     } else if state.active_svg_preview && projection::can_render_svg_preview(hunk) {
         svg_diff_view(
             SvgDiffContent {

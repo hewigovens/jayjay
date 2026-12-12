@@ -559,6 +559,7 @@ export function ReviewWorkspace({
                     toggleReviewed={() => toggleFiles([result.file])}
                     preview={result.preview}
                     onView={(view) => select(result.file, view)}
+                    images={review.image !== undefined}
                     open
                   />
                 )}
@@ -590,6 +591,7 @@ export function ReviewWorkspace({
                       labels={labels}
                       reviewMode={reviewMode}
                       disabled={disabled}
+                      images={review.image !== undefined}
                       toggleFiles={toggleFiles}
                       diffPane={diffPane}
                     />

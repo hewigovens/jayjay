@@ -307,27 +307,76 @@ fn evolog_image_comparison_resizes_and_resets(cx: &mut TestAppContext) {
     assert!((wide / (wide + narrow) - 0.9).abs() < 0.01);
 }
 
+fn double_click(cx: &mut VisualTestContext, position: gpui::Point<gpui::Pixels>) {
+    cx.simulate_event(gpui::MouseDownEvent {
+        position,
+        button: MouseButton::Left,
+        click_count: 2,
+        ..Default::default()
+    });
+    cx.simulate_event(gpui::MouseUpEvent {
+        position,
+        button: MouseButton::Left,
+        click_count: 2,
+        ..Default::default()
+    });
+    settle_visual(cx);
+}
+
+#[gpui::test]
+fn image_comparison_swipe_keeps_unequal_layers_aligned(cx: &mut TestAppContext) {
+    let (_fixture, mut cx) = open_image_comparison(cx);
+    click(&mut cx, "image-mode-swipe");
+    let before = cx.debug_bounds("image-overlay-old").unwrap();
+    let after = cx.debug_bounds("image-overlay-new").unwrap();
+    assert_eq!(before.origin, after.origin);
+    let divider = cx.debug_bounds("image-swipe-handle").unwrap();
+    drag_handle(&mut cx, "image-swipe-handle", 40.);
+    let moved = cx.debug_bounds("image-swipe-handle").unwrap();
+    assert!((moved.origin.x - divider.origin.x - gpui::px(40.)).abs() < gpui::px(1.));
+    assert_eq!(cx.debug_bounds("image-overlay-old").unwrap(), before);
+    assert_eq!(cx.debug_bounds("image-overlay-new").unwrap(), after);
+    click(&mut cx, "image-swipe-handle");
+    keys(&mut cx, "left");
+    assert!(cx.debug_bounds("image-swipe-handle").unwrap().origin.x < moved.origin.x);
+    double_click(&mut cx, divider.center());
+    let old = cx.debug_bounds("image-overlay-old").unwrap();
+    let new = cx.debug_bounds("image-overlay-new").unwrap();
+    assert_eq!(old.origin, new.origin);
+    assert!((old.size.width / before.size.width - 2.).abs() < 0.02);
+    assert!((new.size.width / after.size.width - 2.).abs() < 0.02);
+    let frame = cx.debug_bounds("image-preview-pane").unwrap();
+    drag_handle(&mut cx, "image-swipe-handle", 2000.);
+    assert!(
+        (cx.debug_bounds("image-swipe-handle").unwrap().center().x - frame.right()).abs()
+            < gpui::px(2.)
+    );
+    keys(&mut cx, "left");
+    drag_handle(&mut cx, "image-swipe-handle", -2000.);
+    assert!(
+        (cx.debug_bounds("image-swipe-handle").unwrap().center().x - frame.left()).abs()
+            < gpui::px(2.)
+    );
+}
+
+#[gpui::test]
+fn image_comparison_adjusts_onion_skin_opacity(cx: &mut TestAppContext) {
+    let (_fixture, mut cx) = open_image_comparison(cx);
+    click(&mut cx, "image-mode-onion-skin");
+    assert!(cx.debug_bounds("image-overlay-new").is_some());
+    let slider = cx.debug_bounds("image-opacity-slider").unwrap();
+    drag_handle(&mut cx, "image-opacity-slider", -30.);
+    assert!(cx.debug_bounds("image-opacity-slider").unwrap().origin.x < slider.origin.x);
+    click(&mut cx, "image-mode-swipe");
+    assert!(cx.debug_bounds("image-opacity-slider").is_none());
+}
+
 #[gpui::test]
 fn image_comparison_zooms_and_pans_both_panes_together(cx: &mut TestAppContext) {
     let (_fixture, mut evolog_cx) = open_image_comparison(cx);
 
     let fit_old = evolog_cx.debug_bounds("image-zoom-old").unwrap();
     let fit_new = evolog_cx.debug_bounds("image-zoom-new").unwrap();
-    let double_click = |cx: &mut VisualTestContext, position| {
-        cx.simulate_event(gpui::MouseDownEvent {
-            position,
-            button: MouseButton::Left,
-            click_count: 2,
-            ..Default::default()
-        });
-        cx.simulate_event(gpui::MouseUpEvent {
-            position,
-            button: MouseButton::Left,
-            click_count: 2,
-            ..Default::default()
-        });
-        settle_visual(cx);
-    };
     double_click(&mut evolog_cx, fit_old.center());
     let zoomed_old = evolog_cx.debug_bounds("image-zoom-old").unwrap();
     let zoomed_new = evolog_cx.debug_bounds("image-zoom-new").unwrap();

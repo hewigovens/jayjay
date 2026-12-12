@@ -97,7 +97,7 @@ pub(super) fn comparison_diff(
         .as_ref()
         .filter(|hunk| hunk_is_image(hunk))
     {
-        image_diff_view(hunk, theme, window, cx)
+        image_diff_view(hunk, true, theme, window, cx)
     } else if let Some(diff) = view.current_diff.clone() {
         if diff.lines.is_empty() {
             placeholder(

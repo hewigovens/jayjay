@@ -10,13 +10,14 @@ use jayjay_review::ReviewFileRollup;
 
 use self::controls::*;
 pub(crate) use self::controls::{
-    collapse_chevron, edit_diff_button, file_collapse_buttons, mode_label, path_copy_button,
-    view_mode_button,
+    collapse_chevron, edit_diff_button, file_collapse_buttons, image_mode_buttons, mode_label,
+    path_copy_button, view_mode_button,
 };
 pub(crate) use self::path::file_icon_width;
 use self::path::*;
 pub(crate) use self::path::{file_icon, file_path_label, source_path_label};
 use crate::app::theme::{Theme, ui_size};
+use crate::diff::image_diff::compares_images;
 use crate::diff::line::tag_for_hunk_type;
 use crate::diff::line_stats;
 use crate::diff::projection::{self, ProjectionView};
@@ -52,6 +53,12 @@ pub(super) struct FileHeaderState<'a> {
     pub(super) collapsed: Option<bool>,
     pub(super) detail_width: f32,
     pub(super) focused: Option<FocusStop>,
+}
+
+impl FileHeaderState<'_> {
+    fn shows_image_modes(&self) -> bool {
+        self.collapsed != Some(true) && compares_images(self.hunk)
+    }
 }
 
 pub(super) fn file_header(
@@ -204,6 +211,9 @@ fn header_actions(
     }
     if state.can_render_svg_preview {
         actions = actions.child(svg_preview_button(state.active_svg_preview, compact, t, cx));
+    }
+    if state.shows_image_modes() {
+        actions = actions.child(image_mode_buttons(t, cx));
     }
     if state.can_edit_file {
         actions = actions.child(file_editor_button(

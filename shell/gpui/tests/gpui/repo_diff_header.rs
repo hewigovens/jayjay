@@ -1,12 +1,13 @@
 use std::fs;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::harness::{
     ever, install_test_globals, load_selected_change_files, open_repo, rendered_height,
     select_file, selector, settle_visual, zoom_to_max,
 };
-use gpui::{Modifiers, TestAppContext, VisualContext, VisualTestContext, px, size};
-use jayjay_core::DiffProjectionMode;
+use gpui::{ImageSource, Modifiers, TestAppContext, VisualContext, VisualTestContext, px, size};
+use jayjay_core::{DiffPreview, DiffProjectionMode};
 use jayjay_gpui::app::{
     actions::{ToggleIgnoreWhitespace, ToggleSideBySideDiff},
     config, fonts, menus,
@@ -633,6 +634,53 @@ fn raster_previews_fit_without_covering_the_header(cx: &mut TestAppContext) {
             "{name}"
         );
     }
+}
+
+#[gpui::test]
+fn modified_image_modes_sit_in_the_file_header(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let write = |color: [u8; 3]| {
+        image::RgbImage::from_pixel(40, 30, image::Rgb(color))
+            .save(fixture.path.join("logo.png"))
+            .expect("write image");
+    };
+    write([200, 40, 20]);
+    run_jj_in(&fixture.path, &["new"]);
+    write([20, 40, 200]);
+    run_jj_in(&fixture.path, &["st"]);
+
+    install_test_globals(cx);
+    let (view, cx) = cx.add_window_view(|_, cx| RepoWindow::new(fixture.path.clone(), cx));
+    let cx: &mut VisualTestContext = cx;
+    load_selected_change_files(&view, cx);
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    settle_visual(cx);
+    select_file(&view, "logo.png", cx);
+    cx.update(|window, cx| window.simulate_next_frame(cx));
+    settle_visual(cx);
+
+    let header = cx.debug_bounds("diff-header").expect("file header");
+    let swipe = cx.debug_bounds("image-mode-swipe").expect("swipe button");
+    assert!(header.contains(&swipe.center()), "{swipe:?} in {header:?}");
+    cx.simulate_click(swipe.center(), Modifiers::default());
+    settle_visual(cx);
+    assert!(cx.debug_bounds("image-overlay-old").is_some());
+
+    let layers = view.read_with(cx, |view, cx| {
+        let hunk = view.view_model().read(cx).selected_hunk().unwrap().clone();
+        [hunk.old.preview, hunk.new.preview].map(|preview| match preview {
+            Some(DiffPreview::Image { path }) => PathBuf::from(path),
+            None => panic!("image preview"),
+        })
+    });
+    cx.update(|_, cx| {
+        for layer in layers {
+            assert!(
+                !ImageSource::from(layer).is_asset_cached(cx),
+                "app-wide cache"
+            );
+        }
+    });
 }
 
 #[gpui::test]
