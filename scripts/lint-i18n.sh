@@ -11,6 +11,7 @@ names="JayJay|JayJay Feedback|Codex CLI|Claude CLI|Codex|Claude|Terminal|Finder|
 english=(
   shell/gpui/src/repo/window/control.rs
   shell/gpui/src/startup/arguments.rs
+  shell/gpui/src/windows/overview/control.rs
   shell/mac/Sources/JayJay/App/Scripting
   shell/mac/Sources/JayJayCore
   shell/mac/Sources/JayJay/Shared/AI/AppleIntelligence.swift

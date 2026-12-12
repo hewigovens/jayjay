@@ -33,6 +33,7 @@ fn fake_app(dir: &Path, path: &str, activated_at: u64) -> (ControlServer, Seen) 
             Request::Selection { repo: Some(repo) } if repo != path => Reply::Closed,
             Request::Selection { .. } => window(&path),
             Request::Navigate { repo, .. } => window(repo.as_deref().unwrap_or(&path)),
+            Request::Overview { change, .. } => Reply::Lane(change),
         }
     })
     .expect("start control server");
@@ -115,6 +116,39 @@ fn requests_reach_the_process_showing_the_repository_or_the_most_recent_window()
         navigations(&older_seen).len() + navigations(&newer_seen).len(),
         3
     );
+}
+
+#[test]
+fn the_overview_opens_in_the_process_showing_the_repository_and_reports_its_lane() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_older, older_seen) = fake_app(dir.path(), &work("older"), 10);
+    let (_newer, _) = fake_app(dir.path(), &work("newer"), 20);
+    let control = AppControl::with_launcher(dir.path(), &never_launch);
+
+    let selected = control
+        .show_overview(&work("older"), "side", Some("@-"))
+        .expect("show the overview");
+    let unselected = control
+        .show_overview(&work("older"), "", None)
+        .expect("show the overview without a lane");
+    let relative = control
+        .show_overview("work/older", "", None)
+        .expect_err("a relative path");
+
+    assert_eq!(
+        serde_json::from_str::<Value>(&selected).unwrap(),
+        json!({ "filter": "side", "selected_lane_id": "@-" })
+    );
+    assert_eq!(
+        serde_json::from_str::<Value>(&unselected).unwrap(),
+        json!({ "filter": "" })
+    );
+    assert!(relative.to_string().contains("absolute"), "{relative}");
+    assert!(older_seen.lock().unwrap().contains(&Request::Overview {
+        repo: work("older"),
+        filter: "side".to_owned(),
+        change: Some("@-".to_owned()),
+    }));
 }
 
 #[test]

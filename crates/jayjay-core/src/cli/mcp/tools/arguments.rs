@@ -138,7 +138,6 @@ pub(super) struct AppShowFileArgs {
     pub(super) repo: Option<String>,
 }
 
-#[cfg(target_os = "macos")]
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct AppShowOverviewArgs {

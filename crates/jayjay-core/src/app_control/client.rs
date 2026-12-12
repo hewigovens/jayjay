@@ -17,6 +17,7 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(3);
 const NAVIGATE_TIMEOUT: Duration = Duration::from_secs(60);
 const LAUNCH_TIMEOUT: Duration = Duration::from_secs(30);
 const LAUNCH_POLL: Duration = Duration::from_millis(100);
+const MISMATCHED: &str = "JayJay answered a different request; update it.";
 
 /// Drives the running app processes of this user; each process serves its own repository windows.
 pub struct AppControl<'a> {
@@ -44,7 +45,7 @@ impl<'a> AppControl<'a> {
     /// The window state as the MCP app tools report it, or `{"open": false}` when no process shows the repository.
     pub fn selection(&self, repo: Option<&str>) -> JayResult<String> {
         let request = Request::Selection {
-            repo: absolute(repo)?.map(str::to_owned),
+            repo: repo.map(absolute).transpose()?.map(str::to_owned),
         };
         Ok(match frontmost(&self.probe(&request)?) {
             Some((_, state)) => window_json(&state),
@@ -59,7 +60,7 @@ impl<'a> AppControl<'a> {
         change: Option<&str>,
         file: Option<&str>,
     ) -> JayResult<String> {
-        let endpoint = match absolute(repo)? {
+        let endpoint = match repo.map(absolute).transpose()? {
             Some(repo) => self.host(repo)?,
             None => {
                 frontmost(&self.probe(&Request::Selection { repo: None })?)
@@ -73,13 +74,34 @@ impl<'a> AppControl<'a> {
             change: change.map(str::to_owned),
             file: file.map(str::to_owned),
         };
-        match endpoint.call(&request, NAVIGATE_TIMEOUT) {
-            Ok(Reply::Window(state)) => Ok(window_json(&state)),
-            Ok(Reply::Closed) => Err(JayError::internal("The repository window closed")),
-            Ok(Reply::Error(message)) => Err(JayError::internal(message)),
-            Err(error) => Err(JayError::internal(format!(
-                "JayJay did not answer: {error}"
-            ))),
+        match answer(&endpoint, &request)? {
+            Reply::Window(state) => Ok(window_json(&state)),
+            _ => Err(JayError::internal(MISMATCHED)),
+        }
+    }
+
+    /// The filter and the selected lane's ID, as the MCP `app_show_overview` tool reports them.
+    pub fn show_overview(
+        &self,
+        repo: &str,
+        filter: &str,
+        change: Option<&str>,
+    ) -> JayResult<String> {
+        let endpoint = self.host(absolute(repo)?)?;
+        let request = Request::Overview {
+            repo: repo.to_owned(),
+            filter: filter.to_owned(),
+            change: change.map(str::to_owned),
+        };
+        match answer(&endpoint, &request)? {
+            Reply::Lane(lane) => {
+                let mut shown = json!({ "filter": filter });
+                if let Some(lane) = lane {
+                    shown["selected_lane_id"] = lane.into();
+                }
+                Ok(serde_json::to_string_pretty(&shown).unwrap_or_default())
+            }
+            _ => Err(JayError::internal(MISMATCHED)),
         }
     }
 
@@ -154,12 +176,24 @@ fn frontmost(answers: &[(Endpoint, Reply)]) -> Option<(Endpoint, WindowState)> {
 }
 
 /// The app would resolve a relative path against its own working directory, not the caller's.
-fn absolute(repo: Option<&str>) -> JayResult<Option<&str>> {
-    match repo {
-        Some(path) if !Path::new(path).is_absolute() => Err(JayError::internal(
+fn absolute(repo: &str) -> JayResult<&str> {
+    if Path::new(repo).is_absolute() {
+        Ok(repo)
+    } else {
+        Err(JayError::internal(
             "Expected an absolute local repository path.",
-        )),
-        repo => Ok(repo),
+        ))
+    }
+}
+
+fn answer(endpoint: &Endpoint, request: &Request) -> JayResult<Reply> {
+    match endpoint.call(request, NAVIGATE_TIMEOUT) {
+        Ok(Reply::Closed) => Err(JayError::internal("The repository window closed")),
+        Ok(Reply::Error(message)) => Err(JayError::internal(message)),
+        Ok(reply) => Ok(reply),
+        Err(error) => Err(JayError::internal(format!(
+            "JayJay did not answer: {error}"
+        ))),
     }
 }
 

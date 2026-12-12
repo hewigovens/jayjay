@@ -463,3 +463,19 @@ pub(crate) fn start_sheet_commit(cx: &mut VisualTestContext) {
         );
     });
 }
+
+/// Two lanes off `main`: the working copy `billing: wip`, and `search: normalize` under `search: rank`.
+pub(crate) fn fixture_with_lanes() -> LinearFixture {
+    let fixture = LinearFixture::build();
+    for (key, value) in [
+        ("revset-aliases.'trunk()'", "main"),
+        ("revset-aliases.'immutable_heads()'", "main"),
+    ] {
+        run_jj_in(&fixture.path, &["config", "set", "--repo", key, value]);
+    }
+    run_jj_in(&fixture.path, &["describe", "-m", "billing: wip"]);
+    run_jj_in(&fixture.path, &["new", "-m", "search: normalize", "main"]);
+    run_jj_in(&fixture.path, &["new", "-m", "search: rank"]);
+    run_jj_in(&fixture.path, &["edit", "subject(\"billing: wip\")"]);
+    fixture
+}

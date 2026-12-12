@@ -4,19 +4,17 @@ use std::path::Path;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-#[cfg(target_os = "macos")]
-use super::arguments::AppShowOverviewArgs;
 use super::arguments::{
-    AppOpenRepoArgs, AppSelectChangeArgs, AppShowFileArgs, OptionalRepoArg, RepoArg,
-    ReviewAddNoteArgs, ReviewMarkArgs, ReviewNotesArgs, ReviewResolveNoteArgs, ReviewStatusArgs,
-    ReviewUnmarkArgs, WorkspaceAddArgs,
+    AppOpenRepoArgs, AppSelectChangeArgs, AppShowFileArgs, AppShowOverviewArgs, OptionalRepoArg,
+    RepoArg, ReviewAddNoteArgs, ReviewMarkArgs, ReviewNotesArgs, ReviewResolveNoteArgs,
+    ReviewStatusArgs, ReviewUnmarkArgs, WorkspaceAddArgs,
 };
 use super::overview::overview_lanes;
 use super::prune::prune_workspaces;
 use crate::cli::dispatch::describe_error;
 use crate::cli::import::ImportCommand;
 #[cfg(not(target_os = "macos"))]
-use crate::cli::mcp::control::{navigate, selection};
+use crate::cli::mcp::control::{navigate, selection, show_overview};
 use crate::cli::mcp::protocol::ToolCallOutput;
 #[cfg(target_os = "macos")]
 use crate::cli::mcp::scripting::{navigate, selection, show_overview};
@@ -143,7 +141,6 @@ fn call_tool_inner(name: &str, arguments: Value, sync: &SyncToken) -> Option<Too
         "app_get_selection" => run_typed(arguments, |args: OptionalRepoArg| {
             selection(args.repo.as_deref()).map(ToolCallOutput::ok_text)
         }),
-        #[cfg(target_os = "macos")]
         "app_show_overview" => run_typed(arguments, |args: AppShowOverviewArgs| {
             show_overview(&args.repo, &args.filter, args.change.as_deref())
                 .map(ToolCallOutput::ok_text)

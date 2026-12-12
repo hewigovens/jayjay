@@ -237,10 +237,9 @@ fn app_tools() -> Vec<ToolDefinition> {
             }),
             annotations: ToolAnnotations::local_write(true),
         },
-        #[cfg(target_os = "macos")]
         ToolDefinition {
             name: "app_show_overview",
-            description: "Open the Overview window of a repository in the JayJay macOS app, which shows every lane of mutable work with its workspaces side by side. Optionally narrow it to the lanes matching a filter and select the lane holding a change. Returns the selected lane's ID, as the overview tool reports it.",
+            description: "Open the Overview window of a repository in the JayJay app, which shows every lane of mutable work with its workspaces side by side. Optionally narrow it to the lanes matching a filter and select the lane holding a change. Returns the selected lane's ID, as the overview tool reports it.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
