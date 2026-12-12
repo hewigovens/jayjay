@@ -39,6 +39,8 @@ mod jj_command;
 #[cfg(feature = "repository")]
 mod json_store;
 #[cfg(feature = "repository")]
+mod lock_registry;
+#[cfg(feature = "repository")]
 mod log_file;
 #[cfg(feature = "repository")]
 mod merge_editor;

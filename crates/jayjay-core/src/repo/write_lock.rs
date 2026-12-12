@@ -1,23 +1,18 @@
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, LazyLock};
 
 use parking_lot::{ReentrantMutex, ReentrantMutexGuard};
 
 use super::Repo;
+use crate::lock_registry::LockRegistry;
 use crate::types::JayResult;
 
 /// One lock per repository store, shared by every `Repo` opened on it; reentrant because mutations call other mutations.
-static LOCKS: LazyLock<Mutex<HashMap<PathBuf, Arc<ReentrantMutex<()>>>>> =
-    LazyLock::new(Mutex::default);
+static LOCKS: LazyLock<LockRegistry<PathBuf, ReentrantMutex<()>>> =
+    LazyLock::new(LockRegistry::new);
 
 pub(super) fn for_store(store: &Path) -> Arc<ReentrantMutex<()>> {
-    LOCKS
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-        .entry(store.to_owned())
-        .or_default()
-        .clone()
+    LOCKS.get(store.to_owned())
 }
 
 impl Repo {

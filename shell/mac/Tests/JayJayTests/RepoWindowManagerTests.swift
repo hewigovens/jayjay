@@ -1,6 +1,7 @@
 import AppKit
 @testable import JayJay
 import JayJayCore
+import SwiftUI
 import XCTest
 
 @MainActor
@@ -76,6 +77,50 @@ final class RepoWindowManagerTests: XCTestCase {
         window.representedURL = url
         window.orderFront(nil)
         return window
+    }
+
+    func testRemovingRepoContentReleasesViewModel() async throws {
+        let manager = try makeManager()
+        let (directory, repo) = try makeRepository(named: "repo-lifetime")
+        let window = makeWindow(representing: directory)
+        defer { window.close() }
+        let host = NSHostingView(rootView: AnyView(EmptyView()))
+        window.contentView = host
+        var overviewRequests = 0
+        manager.setWindowActions(
+            presenting: AppWindows.repo,
+            openWindow: { id, _ in
+                if id == AppWindows.overview { overviewRequests += 1 }
+            },
+            dismissWindow: { _ in }
+        )
+
+        for expectedRequests in 1 ... 2 {
+            weak var releasedModel: RepoViewModel?
+            do {
+                let model = try makeViewModel(at: directory, repo: repo)
+                releasedModel = model
+                host.rootView = AnyView(
+                    RepoContentView(viewModel: model, isSwitchingWorkspace: false, onSwitchWorkspace: { _ in })
+                        .appEnvironment(manager.settings)
+                        .environment(manager)
+                        .environment(RepositoryStore(storePath: directory.appending(path: "repos.json").path))
+                        .environment(NotificationManager(
+                            client: nil, isEnabled: { false }, isRepoWindowActive: { _ in false }, onOpenRepo: { _, _ in }
+                        ))
+                )
+                window.layoutIfNeeded()
+                runUntilMainRunLoopWaits()
+                ActiveRepoTracker.shared.handler?.showOverview()
+                XCTAssertEqual(overviewRequests, expectedRequests)
+            }
+            host.rootView = AnyView(EmptyView())
+            window.layoutIfNeeded()
+            for _ in 0 ..< 100 where releasedModel != nil {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            XCTAssertNil(releasedModel)
+        }
     }
 
     private func makeWorkspaceRemovalFixture() throws -> WorkspaceRemovalFixture {

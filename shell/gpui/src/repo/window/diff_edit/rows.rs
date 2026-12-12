@@ -115,12 +115,19 @@ impl RepoWindow {
             let loaded = self.diff_edit.loaded_files.get(&hunk.path);
             let supported = hunk_supports_diff_edit(hunk) && loaded.is_some();
             // The keyed lookup pins the default projection mode; a path scan can surface the wrong entry.
-            let preview = loaded.map(|file| file.display_diff.clone()).or_else(|| {
-                match self.vm.read(cx).diff_load_state(hunk) {
-                    DiffLoadState::Loaded(cached) => Some(cached.diff.clone()),
+            let preview = loaded
+                .map(|file| file.display_diff.clone())
+                .or_else(|| {
+                    self.diff_edit
+                        .known_unsupported
+                        .get(&hunk.path)
+                        .cloned()
+                        .flatten()
+                })
+                .or_else(|| match self.vm.read(cx).diff_load_state(hunk) {
+                    DiffLoadState::Loaded(cached) => Some(cached.diff),
                     _ => None,
-                }
-            });
+                });
             rows.push(DiffEditRow::HeaderPad { top: true });
             rows.push(DiffEditRow::Header(file_ix));
             rows.push(DiffEditRow::HeaderPad { top: false });
@@ -142,7 +149,7 @@ impl RepoWindow {
                     }
                     Some(_) => rows.push(DiffEditRow::Placeholder { loading: false }),
                     None => rows.push(DiffEditRow::Placeholder {
-                        loading: !self.diff_edit.known_unsupported.contains(&hunk.path),
+                        loading: !self.diff_edit.known_unsupported.contains_key(&hunk.path),
                     }),
                 }
             }

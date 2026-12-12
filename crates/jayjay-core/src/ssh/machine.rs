@@ -1,6 +1,7 @@
 use super::connection::{self, Connection};
 use super::helper::Helper;
 use super::{RemoteDirectory, RemoteLocation};
+use crate::lock_registry::LockRegistry;
 use crate::{JayError, JayResult};
 use serde::de::DeserializeOwned;
 use std::collections::HashMap;
@@ -25,7 +26,7 @@ pub enum ConnectionState {
 
 static CONNECTIONS: LazyLock<Mutex<HashMap<String, Arc<MachineConnection>>>> =
     LazyLock::new(Mutex::default);
-static SETUPS: LazyLock<Mutex<HashMap<String, Arc<Mutex<()>>>>> = LazyLock::new(Mutex::default);
+static SETUPS: LazyLock<LockRegistry<String, Mutex<()>>> = LazyLock::new(LockRegistry::new);
 
 pub(crate) struct MachineConnection {
     connection: Mutex<Arc<Connection>>,
@@ -57,12 +58,7 @@ impl MachineConnection {
     }
     pub fn connect(machine: &str) -> JayResult<Arc<Self>> {
         // Setup runs outside the global map lock so one slow host does not stall the others.
-        let setup = SETUPS
-            .lock()
-            .unwrap()
-            .entry(machine.into())
-            .or_default()
-            .clone();
+        let setup = SETUPS.get(machine.into());
         let _setup = setup.lock().unwrap();
         let existing = {
             let mut connections = CONNECTIONS.lock().unwrap();

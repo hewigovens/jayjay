@@ -18,13 +18,13 @@ struct WindowLeadingEdgeReader: NSViewRepresentable {
 
     final class ProbeView: NSView {
         /// Per window, so a view rebuilt by a workspace switch starts from its own window's edge instead of zero or a full-screen window's.
-        private static var settledEdges: [Int: CGFloat] = [:]
+        private static let settledEdges = NSMapTable<NSWindow, NSNumber>.weakToStrongObjects()
         var onChange: (CGFloat) -> Void = { _ in }
         private var reported: CGFloat?
         private var pending: DispatchWorkItem?
 
         static func settledEdge(in window: NSWindow?) -> CGFloat {
-            window.flatMap { settledEdges[$0.windowNumber] } ?? 0
+            window.flatMap { settledEdges.object(forKey: $0) }.map { CGFloat($0.doubleValue) } ?? 0
         }
 
         override func viewDidMoveToWindow() {
@@ -51,12 +51,12 @@ struct WindowLeadingEdgeReader: NSViewRepresentable {
                     return
                 }
                 reported = edge
-                Self.settledEdges[window.windowNumber] = edge
+                Self.settledEdges.setObject(NSNumber(value: Double(edge)), forKey: window)
                 onChange(edge)
             }
             pending = work
             // A window with no edge yet has nothing to hold still, so its first one is not worth the wait.
-            let isFirst = window.map { Self.settledEdges[$0.windowNumber] == nil } ?? false
+            let isFirst = window.map { Self.settledEdges.object(forKey: $0) == nil } ?? false
             DispatchQueue.main.asyncAfter(deadline: .now() + (isFirst ? 0 : 0.05), execute: work)
         }
     }

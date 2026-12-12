@@ -96,16 +96,19 @@ impl RepoWindow {
         }
         let was_stacked = stack.plan.is_some();
         stack.plan = self.plan_diff_stack(&mut stack, cx);
-        // Only the selected file reloads when a diff setting changes, so the files in view ask for theirs.
-        if let Some(plan) = &stack.plan
-            && plan
-                .blocks
-                .iter()
-                .any(|block| matches!(block.body, StackBody::Loading))
-        {
-            let files = plan.files.clone();
-            self.vm
-                .update(cx, |vm, cx| vm.preload_diffs_async(files, cx));
+        if let Some(plan) = &stack.plan {
+            self.vm.update(cx, |vm, cx| {
+                vm.diff_cache
+                    .set_visible(plan.blocks.iter().map(|block| block.hunk_ix));
+                let missing = plan
+                    .blocks
+                    .iter()
+                    .filter(|block| matches!(block.body, StackBody::Loading))
+                    .map(|block| block.hunk_ix);
+                vm.preload_diffs_async(missing, false, cx);
+            });
+        } else if was_stacked {
+            self.vm.update(cx, |vm, _| vm.diff_cache.set_visible([]));
         }
         if stack.plan.is_none() {
             stack.wraps.clear();

@@ -211,6 +211,7 @@ impl RepoViewModel {
             pending_error: None,
             bisect: BisectModel::default(),
             selection_cache: RefCell::new(None),
+            subscriptions: Vec::new(),
         }
     }
 
@@ -265,6 +266,7 @@ impl RepoViewModel {
             pending_error: None,
             bisect: BisectModel::default(),
             selection_cache: RefCell::new(None),
+            subscriptions: Vec::new(),
         }
     }
 
@@ -276,16 +278,16 @@ impl RepoViewModel {
 
     pub fn boot(&mut self, cx: &mut Context<Self>) {
         self.sync_diff_settings(cx);
-        cx.observe_global::<config::AppConfigStore>(|vm, cx| vm.sync_diff_settings(cx))
-            .detach();
-        cx.on_app_quit(|vm, _| {
-            vm.stop_bisect_for_shutdown();
-            if let Some(repo) = &vm.repo {
-                repo.cancel_running_jj_processes();
-            }
-            async {}
-        })
-        .detach();
+        self.subscriptions = vec![
+            cx.observe_global::<config::AppConfigStore>(|vm, cx| vm.sync_diff_settings(cx)),
+            cx.on_app_quit(|vm, _| {
+                vm.stop_bisect_for_shutdown();
+                if let Some(repo) = &vm.repo {
+                    repo.cancel_running_jj_processes();
+                }
+                async {}
+            }),
+        ];
         // Snapshot small repos on open so the WC is current; huge checkouts defer (snapshot is slow).
         if self.repo.as_ref().is_some_and(|repo| {
             !repo.is_read_only() && (repo.is_remote() || !repo.working_copy_is_large())

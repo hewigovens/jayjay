@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use gpui::Context;
+use gpui::{AppContext, Context};
 use jayjay_core::diff::FileDiff;
 use jayjay_core::{DiffHunk, DiffPreview};
 
 use super::super::{DiffLoadState, LoadedDiff, RepoViewModel};
-use super::diff_compute::{compute_diff_blocking, diff_cache_key};
+use super::diff_compute::{ComputedDiff, compute_diff_blocking, diff_cache_key};
 use crate::diff::{DetailMode, projection};
 
 impl RepoViewModel {
@@ -37,8 +37,7 @@ impl RepoViewModel {
             self.ignore_whitespace,
             self.language.as_deref(),
         );
-        self.diff_cache.load_failures.remove(&cache_key);
-        if let Some(cached) = self.diff_cache.loaded.get(&cache_key).cloned() {
+        if let Some(cached) = self.diff_cache.select(&cache_key) {
             self.show_cached_diff(hunk.path, cx, cached);
             cx.notify();
             return;
@@ -48,6 +47,7 @@ impl RepoViewModel {
             self.shown.clear();
         }
         self.loading.diff = true;
+        self.resume_warming(cx);
 
         let Some(repo) = self.repo.clone() else {
             self.loading.diff = false;
@@ -79,33 +79,12 @@ impl RepoViewModel {
                 vm.loading.diff = false;
                 match file_diff {
                     Ok(loaded) => {
-                        let file_diff = Arc::new(loaded.file_diff);
-                        vm.diff_cache.loaded.insert(
-                            cache_key,
-                            LoadedDiff {
-                                diff: file_diff.clone(),
-                                projection: loaded.projection.clone(),
-                                svg_preview: loaded.svg_preview.clone().map(Arc::new),
-                                markdown_preview: loaded.markdown_preview.clone().map(Arc::new),
-                                old_content: Some(loaded.old_content.clone()),
-                                new_content: Some(loaded.new_content.clone()),
-                                supports_file_editor: loaded.supports_file_editor,
-                                review: loaded.review,
-                            },
-                        );
-                        vm.shown.set_diff(Some(file_diff));
-                        vm.shown.source_path = Some(fallback_path.clone());
-                        vm.shown.projection = loaded.projection;
-                        vm.shown.svg_preview = loaded.svg_preview.map(Arc::new);
-                        vm.shown.markdown_preview = loaded.markdown_preview.map(Arc::new);
-                        vm.shown.old_content = Some(loaded.old_content);
-                        vm.shown.new_content = Some(loaded.new_content);
-                        vm.shown.supports_file_editor = loaded.supports_file_editor;
-                        vm.apply_hunk_previews(
-                            &fallback_path,
-                            loaded.old_preview,
-                            loaded.new_preview,
-                        );
+                        let Some(ix) = vm.selected_file_ix else {
+                            return;
+                        };
+                        let cached = vm.prepare_diff(&fallback_path, loaded);
+                        vm.diff_cache.insert(cache_key, ix, cached.clone());
+                        vm.show_cached_diff(fallback_path, cx, cached);
                     }
                     Err(error) => {
                         vm.diff_cache.load_failures.insert(cache_key);
@@ -118,10 +97,10 @@ impl RepoViewModel {
                             whitespace_only_hidden: false,
                         })));
                         vm.present_error(error);
+                        if matches!(vm.detail_mode, DetailMode::Annotate) {
+                            vm.load_annotate(cx);
+                        }
                     }
-                }
-                if matches!(vm.detail_mode, DetailMode::Annotate) {
-                    vm.load_annotate(cx);
                 }
                 cx.notify();
             },
@@ -148,6 +127,20 @@ impl RepoViewModel {
         }
     }
 
+    fn prepare_diff(&mut self, path: &str, loaded: ComputedDiff) -> LoadedDiff {
+        self.apply_hunk_previews(path, loaded.old_preview, loaded.new_preview);
+        LoadedDiff {
+            diff: Arc::new(loaded.file_diff),
+            projection: loaded.projection,
+            svg_preview: loaded.svg_preview.map(Arc::new),
+            markdown_preview: loaded.markdown_preview.map(Arc::new),
+            old_content: Some(loaded.old_content),
+            new_content: Some(loaded.new_content),
+            supports_file_editor: loaded.supports_file_editor,
+            review: loaded.review,
+        }
+    }
+
     fn apply_hunk_previews(
         &mut self,
         path: &str,
@@ -165,110 +158,102 @@ impl RepoViewModel {
         }
     }
 
+    pub(crate) fn warm_diffs(&mut self, cx: &mut Context<Self>) {
+        self.diff_cache.next_preload = Some(0);
+        self.resume_warming(cx);
+    }
+
+    fn resume_warming(&mut self, cx: &mut Context<Self>) {
+        if let Some(start) = self.diff_cache.next_preload
+            && self.diff_cache.can_warm()
+            && self.diff_cache.preloads_in_flight.is_empty()
+        {
+            let end = self.files.as_ref().map_or(0, |files| files.len());
+            self.preload_diffs_async(start..end, true, cx);
+        }
+    }
+
     pub(crate) fn preload_diffs_async(
         &mut self,
-        hunks: Arc<Vec<DiffHunk>>,
+        indices: impl IntoIterator<Item = usize>,
+        warm: bool,
         cx: &mut Context<Self>,
     ) {
-        let Some(repo) = self.repo.clone() else {
-            return;
-        };
-        let capacity = if repo.is_read_only() {
-            4usize.saturating_sub(self.diff_cache.preloads_in_flight.len())
-        } else {
-            usize::MAX
-        };
-        if capacity == 0 {
-            return;
-        }
-        let Some(rev) = self.selected_revision() else {
+        let (Some(repo), Some(files), Some(rev)) =
+            (&self.repo, &self.files, self.selected_revision())
+        else {
             return;
         };
         let generation = self.loading.change_gen;
         let ignore_whitespace = self.ignore_whitespace;
-        let language = self.language.clone();
         let reviewable = self.shows_review_controls();
-        let pending: Vec<_> = hunks
-            .iter()
-            .enumerate()
-            .filter(|(ix, _)| Some(*ix) != self.selected_file_ix)
-            .map(|(_, hunk)| {
-                let projection_mode = projection::default_mode(hunk.projection.as_ref());
-                (
-                    diff_cache_key(
-                        None,
-                        &rev,
-                        hunk,
-                        projection_mode,
-                        ignore_whitespace,
-                        language.as_deref(),
-                    ),
-                    hunk.clone(),
-                    projection_mode,
-                )
-            })
-            .filter(|(key, _, _)| {
-                !self.diff_cache.loaded.contains_key(key)
-                    && !self.diff_cache.preloads_in_flight.contains(key)
-                    && !self.diff_cache.load_failures.contains(key)
-            })
-            .take(capacity)
-            .collect();
-
-        if pending.is_empty() {
-            return;
-        }
-
-        for (cache_key, hunk, projection_mode) in pending {
-            self.diff_cache.preloads_in_flight.insert(cache_key.clone());
+        for ix in indices {
+            if self.diff_cache.preloads_in_flight.len() >= 4 {
+                break;
+            }
+            if warm {
+                self.diff_cache.next_preload = Some(ix + 1);
+            }
+            let hunk = &files[ix];
+            let mode = projection::default_mode(hunk.projection.as_ref());
+            let key = diff_cache_key(
+                None,
+                &rev,
+                hunk,
+                mode,
+                ignore_whitespace,
+                self.language.as_deref(),
+            );
+            if self.diff_cache.loaded.contains_key(&key)
+                || self.diff_cache.preloads_in_flight.contains_key(&key)
+                || self.diff_cache.load_failures.contains(&key)
+                || (Some(ix) == self.selected_file_ix && self.loading.diff)
+            {
+                continue;
+            }
             let repo = repo.clone();
             let rev = rev.clone();
-            let hunk_path = hunk.path.clone();
-            Self::background_update(
-                cx,
-                async move {
-                    compute_diff_blocking(
-                        &repo,
-                        &rev,
-                        &hunk,
-                        None,
-                        projection_mode,
-                        ignore_whitespace,
-                        reviewable,
-                    )
-                },
-                move |vm, result, cx| {
+            let path = hunk.path.clone();
+            let hunk = hunk.clone();
+            let cache_key = key.clone();
+            let task = cx.spawn(async move |this, cx| {
+                let result = cx
+                    .background_spawn(async move {
+                        compute_diff_blocking(
+                            &repo,
+                            &rev,
+                            &hunk,
+                            None,
+                            mode,
+                            ignore_whitespace,
+                            reviewable,
+                        )
+                    })
+                    .await;
+                let _ = this.update(cx, |vm, cx| {
+                    vm.diff_cache.preloads_in_flight.remove(&cache_key);
                     if vm.loading.change_gen != generation {
                         return;
                     }
-                    vm.diff_cache.preloads_in_flight.remove(&cache_key);
                     match result {
                         Ok(loaded) => {
-                            vm.diff_cache.load_failures.remove(&cache_key);
-                            vm.diff_cache.loaded.entry(cache_key).or_insert(LoadedDiff {
-                                diff: Arc::new(loaded.file_diff),
-                                projection: loaded.projection,
-                                svg_preview: loaded.svg_preview.map(Arc::new),
-                                markdown_preview: loaded.markdown_preview.map(Arc::new),
-                                // `or_insert` never overwrites, so planting `None` here would permanently starve Abandon Selected Lines for this entry.
-                                old_content: Some(loaded.old_content),
-                                new_content: Some(loaded.new_content),
-                                supports_file_editor: loaded.supports_file_editor,
-                                review: loaded.review,
-                            });
-                            vm.apply_hunk_previews(
-                                &hunk_path,
-                                loaded.old_preview,
-                                loaded.new_preview,
-                            );
+                            let cached = vm.prepare_diff(&path, loaded);
+                            if warm && !vm.diff_cache.fits_preload(&cached) {
+                                // Stop speculative work at the first oversized file. Visible blocks and editing still request it directly.
+                                vm.diff_cache.next_preload = None;
+                            } else {
+                                vm.diff_cache.insert(cache_key, ix, cached);
+                            }
                         }
                         Err(_) => {
                             vm.diff_cache.load_failures.insert(cache_key);
                         }
                     }
+                    vm.resume_warming(cx);
                     cx.notify();
-                },
-            );
+                });
+            });
+            self.diff_cache.preloads_in_flight.insert(key, task);
         }
     }
 
@@ -281,9 +266,6 @@ impl RepoViewModel {
         self.diff_cache.load_failures.clear();
         if let Some((hunk, rev)) = failed_selection {
             self.load_diff_async(rev, hunk, cx);
-        }
-        if let Some(files) = self.files.clone() {
-            self.preload_diffs_async(files, cx);
         }
         cx.notify();
     }
@@ -307,6 +289,48 @@ impl RepoViewModel {
             DiffLoadState::Failed
         } else {
             DiffLoadState::Missing
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{fs, sync::Arc};
+
+    use gpui::{AppContext, TestAppContext};
+    use jj_test::{LinearFixture, run_jj_in};
+
+    use super::{DiffLoadState, RepoViewModel};
+
+    #[gpui::test]
+    fn warming_resumes_when_selection_cancels_the_last_speculative_load(cx: &mut TestAppContext) {
+        let fixture = LinearFixture::build();
+        for ix in 0..8 {
+            fs::write(fixture.path.join(format!("file-{ix}.txt")), "hello\n").unwrap();
+        }
+        run_jj_in(&fixture.path, &["st"]);
+        for requested in [0, 3] {
+            let model = cx.new(|_| RepoViewModel::new(fixture.path.clone()));
+            model.update(cx, |vm, cx| {
+                let rev = vm.selected_revision().unwrap();
+                vm.files = Some(Arc::new(
+                    vm.repo.as_ref().unwrap().show_summary(&rev).unwrap().diff,
+                ));
+                vm.warm_diffs(cx);
+                for ix in 0..3 {
+                    vm.select_file(ix, cx);
+                }
+                vm.preload_diffs_async(4..4 + requested, false, cx);
+                vm.select_file(3, cx);
+            });
+            cx.run_until_parked();
+            model.read_with(cx, |vm, _| {
+                let last = vm.files.as_ref().unwrap().last().unwrap();
+                assert!(
+                    matches!(vm.diff_load_state(last), DiffLoadState::Loaded(_)),
+                    "warming stalled with {requested} demand loads"
+                );
+            });
         }
     }
 }

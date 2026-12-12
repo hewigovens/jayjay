@@ -4,11 +4,12 @@ use gpui::{
     AnyElement, App, Bounds, DispatchPhase, Div, Entity, HitboxBehavior, InteractiveElement,
     IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ObjectFit,
     ParentElement, PinchEvent, Pixels, Point, ScrollEvent, SharedString, Size, Styled, StyledImage,
-    Window, canvas, div, img, point, px, relative,
+    Window, canvas, div, point, px, relative,
 };
 use jayjay_core::diff::DiffSide;
 
 use crate::diff::media_diff::image_size;
+use crate::ui::scoped_image::ScopedImage;
 
 /// Zoom shared by an image diff's panes, so Before and After magnify and pan together.
 pub(super) struct ImageZoom {
@@ -113,16 +114,18 @@ pub(super) fn zoomable_image(
 ) -> AnyElement {
     let state = zoom.read(cx);
     let (scale, center) = (state.scale, state.center);
-    let image = img(path).debug_selector(|| "image-preview-image".to_owned());
-    // Sized up from the natural size rather than ScaleDown, which would stop small images from growing.
-    let image = match state.natural_size(side) {
-        Some(natural) => image
-            .size_full()
-            .max_w(natural.width * scale)
-            .max_h(natural.height * scale)
-            .object_fit(ObjectFit::Contain),
-        None => image.size_full().object_fit(ObjectFit::ScaleDown),
-    };
+    let image = ScopedImage::new(path, |image| {
+        let image = image.debug_selector(|| "image-preview-image".to_owned());
+        // Sized up from the natural size rather than ScaleDown, which would stop small images from growing.
+        match state.natural_size(side) {
+            Some(natural) => image
+                .size_full()
+                .max_w(natural.width * scale)
+                .max_h(natural.height * scale)
+                .object_fit(ObjectFit::Contain),
+            None => image.size_full().object_fit(ObjectFit::ScaleDown),
+        }
+    });
     let zoom = zoom.clone();
     frame
         .relative()

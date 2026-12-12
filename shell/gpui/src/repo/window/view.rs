@@ -84,7 +84,7 @@ pub struct RepoWindow {
     pub(crate) commit_ai: CommitAiState,
     pub(crate) modal: Option<RepoModal>,
     pub(crate) stacked_pr_provider: std::sync::Arc<dyn crate::repo::StackedPrProvider>,
-    fs_watcher: Option<RepoFsWatcher>,
+    fs_watcher: Option<gpui::Task<()>>,
     /// True once the watcher's start preconditions are met (repo open + `.jj`), even when the real OS watcher is suppressed under test; lets tests assert the decision.
     fs_watcher_armed: bool,
     pub(super) offline: bool,
@@ -774,11 +774,11 @@ impl RepoWindow {
     }
 
     fn poll_remote_working_copy(
-        &self,
+        &mut self,
         repo: std::sync::Arc<jayjay_core::Repo>,
         cx: &mut Context<Self>,
     ) {
-        cx.spawn(async move |this, cx| {
+        self.fs_watcher = Some(cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor()
                     .timer(std::time::Duration::from_secs(3))
@@ -813,8 +813,7 @@ impl RepoWindow {
                     break;
                 }
             }
-        })
-        .detach();
+        }));
     }
 
     fn start_fs_watcher(&mut self, cx: &mut Context<Self>) {
@@ -851,22 +850,20 @@ impl RepoWindow {
                 repo.has_unignored_working_copy_paths(&strs).unwrap_or(true)
             }
         });
-        cx.spawn(async move |this, cx| {
+        self.fs_watcher = Some(cx.spawn(async move |this, cx| {
             // inotify's recursive `watch` blocks until every directory is watched.
-            let Some(watcher) = cx
+            let Some(_watcher) = cx
                 .background_spawn(async move { RepoFsWatcher::new(&path, tx, filter) })
                 .await
             else {
                 return;
             };
-            let _ = this.update(cx, |view, _| view.fs_watcher = Some(watcher));
             while let Ok(event) = rx.recv_async().await {
                 let _ = this.update(cx, |view, cx| {
                     view.handle_fs_event(event, cx);
                 });
             }
-        })
-        .detach();
+        }));
     }
 }
 

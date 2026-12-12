@@ -1,22 +1,22 @@
 //! The circular avatar element and its fallback monogram.
 
-use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, div, img, rgb};
+use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, div, rgb};
 
 use jayjay_core::{CommitAuthor, avatar};
 
 use super::cache::cache_path;
 use crate::app::theme::ui_size;
+use crate::ui::scoped_image::ScopedImage;
 
 /// Circular avatar: the cached image if present, else a colored monogram (never hits the network).
 pub fn element(author: &CommitAuthor, size: f32) -> AnyElement {
     if let Some(path) = cache_path(&author.email)
         && path.exists()
     {
-        return img(path)
-            .w(ui_size(size))
-            .h(ui_size(size))
-            .rounded_full()
-            .into_any_element();
+        return ScopedImage::new(path, |image| {
+            image.w(ui_size(size)).h(ui_size(size)).rounded_full()
+        })
+        .into_any_element();
     }
     div()
         .flex()

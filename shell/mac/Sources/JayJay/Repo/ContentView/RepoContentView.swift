@@ -185,6 +185,7 @@ struct RepoContentView: View {
                 viewModel.setBackgroundRefreshSuspended(suspended)
             }
             .onDisappear {
+                menuCoordinator.onAction = nil
                 moveCoordinator.cancelDrag()
                 moveCoordinator.dismissPicker()
                 viewModel.setBackgroundRefreshSuspended(false)

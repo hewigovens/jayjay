@@ -63,6 +63,7 @@ final class ActiveRepoTracker {
         self.repoPath = repoPath
         self.settings = settings
         keyWindowIsOverview = false
+        handlers = handlers.filter { $0.value.value != nil }
         handlers[repoPath] = WeakRef(handler)
     }
 

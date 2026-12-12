@@ -1,9 +1,10 @@
-use std::fs;
+use std::{fs, sync::Arc};
 
 use crate::harness::{
     install_test_globals, load_selected_change_files, select_file, selector, settle_visual,
 };
-use gpui::{TestAppContext, px, size};
+use base64::Engine as _;
+use gpui::{Image, ImageFormat, ImageSource, TestAppContext, px, size};
 use jayjay_gpui::repo::RepoWindow;
 use jj_test::{LinearFixture, run_jj_in};
 
@@ -96,4 +97,24 @@ fn markdown_preview_renders_repo_and_inline_images_and_keeps_placeholders_for_mi
         cx.debug_bounds("markdown-image:images/missing.png")
             .is_none()
     );
+
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(INLINE_PNG.split_once(',').unwrap().1)
+        .unwrap();
+    let inline = Arc::new(Image::from_bytes(ImageFormat::Png, bytes));
+    let image_id = cx.update(|window, cx| {
+        let rendered = inline
+            .clone()
+            .get_render_image(window, cx)
+            .expect("decoded inline image");
+        assert!(window.has_image_atlas_entry(&rendered));
+        rendered.id
+    });
+    view.update_in(cx, |view, _, cx| view.toggle_markdown_rich_preview(cx));
+    settle_visual(cx);
+    cx.update(|window, cx| {
+        assert!(!inline.is_asset_cached(cx));
+        assert!(!window.has_image_frame_atlas_entry(image_id, 0));
+        assert!(!ImageSource::from(images.join("flow.png")).is_asset_cached(cx));
+    });
 }

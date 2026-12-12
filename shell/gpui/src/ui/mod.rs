@@ -21,6 +21,7 @@ pub(crate) mod popup_menu;
 pub mod primitives;
 pub(crate) mod resizable_pane;
 pub(crate) mod resize_handle;
+pub(crate) mod scoped_image;
 pub mod scrollbar;
 pub(crate) mod selection;
 pub mod text_area;

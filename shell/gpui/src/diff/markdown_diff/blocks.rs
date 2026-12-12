@@ -1,7 +1,6 @@
 use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ObjectFit, ParentElement,
-    Pixels, SharedString, StatefulInteractiveElement, Styled, StyledImage, Window, div, img, px,
-    rgb,
+    Pixels, SharedString, StatefulInteractiveElement, Styled, StyledImage, Window, div, px, rgb,
 };
 use std::sync::Arc;
 
@@ -13,6 +12,7 @@ use jayjay_markdown::{
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, ui_size};
 use crate::repo::window::{MarkdownExpandedSections, RepoWindow};
+use crate::ui::scoped_image::ScopedImage;
 
 use super::images::{MarkdownImages, ResolvedImage};
 use super::table::{table_block, table_diff_block};
@@ -296,18 +296,22 @@ fn image_block(
     let max_width = available_width
         .map(|width| width - px(2. * t.scaled_font_size(DOCUMENT_PADDING_X)))
         .filter(|width| *width > px(0.));
-    let mut element = img(image.source)
-        .debug_selector(|| format!("markdown-image:{source}"))
-        .object_fit(ObjectFit::ScaleDown)
-        .with_fallback(fallback);
-    element = match (image.size, max_width) {
-        (Some(natural), Some(max_width)) if natural.width > max_width => element.w(max_width).h(
-            px(f32::from(natural.height) * f32::from(max_width) / f32::from(natural.width)),
-        ),
-        (Some(natural), _) => element.w(natural.width).h(natural.height),
-        (None, Some(max_width)) => element.max_w(max_width),
-        (None, None) => element,
-    };
+    let element = ScopedImage::new(image.source, |element| {
+        let element = element
+            .debug_selector(|| format!("markdown-image:{source}"))
+            .object_fit(ObjectFit::ScaleDown)
+            .with_fallback(fallback);
+        match (image.size, max_width) {
+            (Some(natural), Some(max_width)) if natural.width > max_width => {
+                element.w(max_width).h(px(
+                    f32::from(natural.height) * f32::from(max_width) / f32::from(natural.width)
+                ))
+            }
+            (Some(natural), _) => element.w(natural.width).h(natural.height),
+            (None, Some(max_width)) => element.max_w(max_width),
+            (None, None) => element,
+        }
+    });
     wrapper.child(element).into_any_element()
 }
 

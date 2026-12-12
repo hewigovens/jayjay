@@ -33,6 +33,7 @@ pub struct CloneRepositoryView {
     cloning: Option<RunningClone>,
     error: Option<SharedString>,
     _subscriptions: [Subscription; 3],
+    _quit: Subscription,
 }
 
 impl CloneRepositoryView {
@@ -97,15 +98,15 @@ impl CloneRepositoryView {
             }),
         ];
         // jj runs in its own process group, so quitting cancels the clone and waits briefly for its cleanup.
-        cx.on_app_quit(|view: &mut Self, _| {
+        let quit = cx.on_app_quit(|view: &mut Self, _| {
             if let Some(clone) = view.cloning.take() {
                 clone.sync.cancel();
                 let _ = clone.finished.recv_timeout(Duration::from_secs(2));
             }
             async {}
-        })
-        .detach();
+        });
         Self {
+            _quit: quit,
             source,
             name,
             location,

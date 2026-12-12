@@ -38,7 +38,7 @@ pub struct DiffEditState {
     pub(super) session: DiffEditSession,
     pub(super) loaded_files: HashMap<String, DiffEditLoadedFile>,
     pub(super) loading: HashSet<String>,
-    pub(super) known_unsupported: HashSet<String>,
+    pub(super) known_unsupported: HashMap<String, Option<Arc<FileDiff>>>,
     pub(super) change_id: Option<String>,
     pub(super) working_copy: bool,
     /// The working copy starts fully selected, which has to wait for the file list.
@@ -62,7 +62,7 @@ impl Default for DiffEditState {
             session: DiffEditSession::default(),
             loaded_files: HashMap::new(),
             loading: HashSet::new(),
-            known_unsupported: HashSet::new(),
+            known_unsupported: HashMap::new(),
             change_id: None,
             working_copy: false,
             default_selection_pending: false,
@@ -94,16 +94,13 @@ impl RepoWindow {
         };
         let paths: Vec<String> = hunks.iter().map(|hunk| hunk.path.clone()).collect();
         self.diff_edit.session.prune_focus(&paths);
-        for hunk in hunks.iter() {
+        let mut missing = Vec::new();
+        for (ix, hunk) in hunks.iter().enumerate() {
             let path = hunk.path.clone();
             if self.diff_edit.loaded_files.contains_key(&path)
                 || self.diff_edit.loading.contains(&path)
-                || self.diff_edit.known_unsupported.contains(&path)
+                || self.diff_edit.known_unsupported.contains_key(&path)
             {
-                continue;
-            }
-            if !hunk_supports_diff_edit(hunk) {
-                self.mark_diff_edit_unsupported(path);
                 continue;
             }
             let (load_state, ignore_whitespace) = {
@@ -111,20 +108,24 @@ impl RepoWindow {
                 (vm.diff_load_state(hunk), vm.ignore_whitespace)
             };
             let cached = match load_state {
-                DiffLoadState::Missing => continue,
+                DiffLoadState::Missing => {
+                    missing.push(ix);
+                    continue;
+                }
                 DiffLoadState::Failed => {
-                    self.mark_diff_edit_unsupported(path);
+                    self.mark_diff_edit_unsupported(path, None);
                     continue;
                 }
                 DiffLoadState::Loaded(cached) => cached,
             };
             let (Some(old), Some(new)) = (cached.old_content.clone(), cached.new_content.clone())
             else {
-                self.mark_diff_edit_unsupported(path);
+                self.mark_diff_edit_unsupported(path, Some(cached.diff));
                 continue;
             };
-            if !is_editable_text(&old) || !is_editable_text(&new) {
-                self.mark_diff_edit_unsupported(path);
+            if !hunk_supports_diff_edit(hunk) || !is_editable_text(&old) || !is_editable_text(&new)
+            {
+                self.mark_diff_edit_unsupported(path, Some(cached.diff));
                 continue;
             }
             let epoch = self.diff_edit.epoch;
@@ -153,6 +154,10 @@ impl RepoWindow {
                 });
             })
             .detach();
+        }
+        if !missing.is_empty() {
+            self.vm
+                .update(cx, |vm, cx| vm.preload_diffs_async(missing, false, cx));
         }
     }
 
@@ -196,9 +201,9 @@ impl RepoWindow {
         self.invalidate_diff_edit_rows(cx);
     }
 
-    fn mark_diff_edit_unsupported(&mut self, path: String) {
+    fn mark_diff_edit_unsupported(&mut self, path: String, preview: Option<Arc<FileDiff>>) {
         self.diff_edit.session.skip(&path);
-        self.diff_edit.known_unsupported.insert(path);
+        self.diff_edit.known_unsupported.insert(path, preview);
         self.diff_edit.rows = None;
     }
 

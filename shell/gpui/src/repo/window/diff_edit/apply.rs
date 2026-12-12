@@ -103,7 +103,7 @@ impl RepoWindow {
                 .filter(|hunk| hunk_supports_diff_edit(hunk))
                 .all(|hunk| {
                     self.diff_edit.session.is_loaded(&hunk.path)
-                        || self.diff_edit.known_unsupported.contains(&hunk.path)
+                        || self.diff_edit.known_unsupported.contains_key(&hunk.path)
                 })
         })
     }

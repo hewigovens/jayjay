@@ -141,7 +141,7 @@ impl RepoViewModel {
                             let hunk = files[ix].clone();
                             vm.load_diff_async(rev, hunk, cx);
                             if !repo.is_read_only() {
-                                vm.preload_diffs_async(files.clone(), cx);
+                                vm.warm_diffs(cx);
                             }
                         }
                         if is_working_copy && !files.is_empty() {

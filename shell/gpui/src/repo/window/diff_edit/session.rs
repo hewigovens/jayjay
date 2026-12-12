@@ -38,10 +38,6 @@ impl RepoWindow {
         self.seed_diff_edit_collapse(cx);
         self.spawn_diff_edit_stats(cx);
         self.ensure_diff_edit_files(cx);
-        if let Some(files) = self.vm.read(cx).files.clone() {
-            self.vm
-                .update(cx, |vm, cx| vm.preload_diffs_async(files, cx));
-        }
         self.diff_edit.default_selection_pending = working_copy;
         self.apply_default_diff_edit_selection(cx);
         cx.notify();
@@ -146,7 +142,7 @@ impl RepoWindow {
                     .iter()
                     .filter(|hunk| {
                         hunk_supports_diff_edit(hunk)
-                            && !self.diff_edit.known_unsupported.contains(&hunk.path)
+                            && !self.diff_edit.known_unsupported.contains_key(&hunk.path)
                     })
                     .map(|hunk| hunk.path.clone())
                     .collect()
@@ -154,10 +150,6 @@ impl RepoWindow {
             .unwrap_or_default();
         if !self.diff_edit.session.toggle_all(&paths).is_empty() {
             self.ensure_diff_edit_files(cx);
-            if let Some(files) = self.vm.read(cx).files.clone() {
-                self.vm
-                    .update(cx, |vm, cx| vm.preload_diffs_async(files, cx));
-            }
         }
         cx.notify();
     }
@@ -188,10 +180,6 @@ impl RepoWindow {
             self.diff_edit.loading.clear();
             self.diff_edit.rows = None;
             self.spawn_diff_edit_stats(cx);
-            if let Some(files) = self.vm.read(cx).files.clone() {
-                self.vm
-                    .update(cx, |vm, cx| vm.preload_diffs_async(files, cx));
-            }
         }
         self.apply_default_diff_edit_selection(cx);
         self.ensure_diff_edit_files(cx);

@@ -17,6 +17,7 @@ use std::sync::Arc;
 
 pub struct RepoViewModel {
     pub repo: Option<Arc<Repo>>,
+    pub(super) subscriptions: Vec<gpui::Subscription>,
     pub(crate) fix_unavailable_reason: Option<SharedString>,
     pub(crate) repo_path: SharedString,
     pub(crate) repository_alias: Option<String>,
@@ -152,9 +153,7 @@ impl RepoViewModel {
     }
 
     pub(crate) fn clear_diff_cache_state(&mut self) {
-        self.diff_cache.loaded.clear();
-        self.diff_cache.preloads_in_flight.clear();
-        self.diff_cache.load_failures.clear();
+        self.diff_cache = DiffCache::default();
     }
 
     pub(crate) fn shows_review_controls(&self) -> bool {

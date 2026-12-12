@@ -6,7 +6,7 @@ use gpui::{
     AppContext, Focusable, Modifiers, ScrollStrategy, TestAppContext, VisualTestContext, px, size,
 };
 use jayjay_core::compare;
-use jayjay_gpui::app::{actions::ToggleIgnoreWhitespace, menus};
+use jayjay_gpui::app::{actions::ToggleIgnoreWhitespace, config, menus};
 use jayjay_gpui::diff::{DiffSelection, SbsSide};
 use jayjay_gpui::repo::view_model::RepoViewModel;
 use jayjay_gpui::repo::{ActivePane, FocusStop, RepoWindow};
@@ -786,4 +786,46 @@ fn page_keys_scroll_the_diff(cx: &mut TestAppContext) {
     assert_eq!(offset(cx), bottom, "Page Down stops at the end");
     cx.simulate_keystrokes("home");
     assert_eq!(offset(cx), px(0.));
+}
+
+#[gpui::test]
+fn large_change_does_not_cache_every_diff_and_can_load_a_cold_file(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    for ix in 0..36 {
+        fs::write(
+            fixture.path.join(format!("large-{ix:02}.txt")),
+            "line\n".repeat(1100),
+        )
+        .unwrap();
+    }
+    run_jj_in(&fixture.path, &["st"]);
+    install_test_globals(cx);
+    cx.update(|cx| config::update(cx, |config| config.diff.show_all_file_diffs = false));
+    let (view, cx) = cx.add_window_view(|_, cx| RepoWindow::new(fixture.path.clone(), cx));
+    settle_visual(cx);
+    let has_last_file = |cx: &VisualTestContext| {
+        view.read_with(cx, |view, cx| {
+            view.view_model()
+                .read(cx)
+                .diff_cache
+                .loaded
+                .values()
+                .any(|entry| entry.diff.path == "large-35.txt")
+        })
+    };
+    assert!(
+        !has_last_file(cx),
+        "opening the change preloaded every file"
+    );
+    select_file(&view, "large-35.txt", cx);
+    assert!(has_last_file(cx));
+    for ix in (0..35).rev() {
+        select_file(&view, &format!("large-{ix:02}.txt"), cx);
+    }
+    assert!(!has_last_file(cx), "the oldest diff was never evicted");
+    select_file(&view, "large-35.txt", cx);
+    view.read_with(cx, |view, cx| {
+        let vm = view.view_model().read(cx);
+        assert_eq!(vm.shown.diff().unwrap().path, "large-35.txt");
+    });
 }

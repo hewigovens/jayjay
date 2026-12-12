@@ -79,10 +79,17 @@ fn switching_workspaces_reuses_the_window_and_keeps_each_draft(cx: &mut TestAppC
     add_workspace(&fixture, "first");
     let (view, cx) = open_fixture(&fixture, cx);
     let source = current_workspace(&view, cx);
+    let retired = view.read_with(cx, |view, cx| {
+        std::sync::Arc::downgrade(view.view_model().read(cx).repo.as_ref().unwrap())
+    });
     type_summary(&view, "draft in source", cx);
 
     pick_workspace("first", Modifiers::default(), cx);
 
+    assert!(
+        retired.upgrade().is_none(),
+        "previous repository still retained"
+    );
     assert_eq!(current_workspace(&view, cx), "first");
     assert_eq!(repo_window_count(cx), 1);
     assert_ne!(summary(&view, cx), "draft in source");
