@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 final class ConflictResolutionScene: SceneBase {
@@ -35,10 +36,17 @@ final class ConflictResolutionScene: SceneBase {
         XCTAssertFalse(useBase.exists, "Base should stay hidden until requested")
         XCTAssertTrue(useLeft.exists, "Left source should be visible by default")
         XCTAssertTrue(useRight.exists, "Right source should be visible by default")
+        XCTAssertTrue(useLeft.label.contains("Rebase destination"), useLeft.label)
+        XCTAssertTrue(useRight.label.contains("Change being rebased"), useRight.label)
+        NSPasteboard.general.clearContents()
+        app.buttons["Copy Prompt for Agent"].click()
+        capture(app.windows.firstMatch, name: "merge-long-side-name")
+        XCTAssertTrue(NSPasteboard.general.string(forType: .string)?.contains("conflict.swift") == true)
         let baseVisibility = app.buttons[AID.ExternalTool.baseVisibility]
         XCTAssertTrue(baseVisibility.waitForExistence(timeout: 5), "Show Base action did not appear")
         baseVisibility.click()
         XCTAssertTrue(useBase.waitForExistence(timeout: 5), "Base source did not appear")
+        XCTAssertTrue(useBase.label.contains("Common ancestor"), useBase.label)
         XCTAssertFalse(useLeft.exists, "Base mode should replace the Left source")
         XCTAssertFalse(useRight.exists, "Base mode should replace the Right source")
         baseVisibility.click()

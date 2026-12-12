@@ -10,9 +10,14 @@ extension MergeEditorView {
                     .jayjayFont(12, weight: .semibold)
                 if hasHunkView {
                     resultModePicker
+                    if let prompt = session.agentPrompt {
+                        CopyIconButton(value: prompt, help: Localized.Merge.copyPrompt, label: Localized.Merge.copyPrompt)
+                    }
                 }
                 Spacer()
                 Text(resultHint)
+                    .lineLimit(1)
+                    .help(resultHint)
                     .jayjayFont(11)
                     .foregroundStyle(.secondary)
             }
@@ -26,7 +31,7 @@ extension MergeEditorView {
                     picks: session.picks,
                     selectedHunk: $selectedHunk,
                     scroll: scroll,
-                    sideHelp: session.sideHelp,
+                    sideName: session.sideName,
                     onUseSource: useHunkSource
                 )
             } else {
@@ -62,7 +67,7 @@ extension MergeEditorView {
 
     private var resultHint: String {
         if let selectedSource = session.selectedSource {
-            return Localized.Merge.usingSource(source: selectedSource.label)
+            return Localized.Merge.usingSource(source: session.sideName(selectedSource))
         }
         if session.isText {
             return Localized.Merge.editFreelyRemainingMarkersAreSaved

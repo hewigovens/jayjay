@@ -1,5 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::Abbreviate;
+
 const SHOWN_STDERR_LINES: usize = 3;
 const SHOWN_LINE_CHARS: usize = 200;
 
@@ -39,7 +41,7 @@ impl FixSummary {
             let mut reason = lines
                 .by_ref()
                 .take(SHOWN_STDERR_LINES)
-                .map(clip)
+                .map(|line| line.abbreviated(SHOWN_LINE_CHARS))
                 .collect::<Vec<_>>()
                 .join("\n");
             if lines.next().is_some() {
@@ -51,13 +53,6 @@ impl FixSummary {
             ));
         }
         message
-    }
-}
-
-fn clip(line: &str) -> String {
-    match line.char_indices().nth(SHOWN_LINE_CHARS) {
-        Some((end, _)) => format!("{}…", &line[..end]),
-        None => line.to_owned(),
     }
 }
 

@@ -8,7 +8,7 @@ struct MergeHunkList: View {
     let picks: [UInt32: MergeHunkSource]
     @Binding var selectedHunk: UInt32?
     let scroll: MergeScrollCoordinator
-    let sideHelp: (MergeHunkSource) -> String
+    let sideName: (MergeHunkSource) -> String
     let onUseSource: (MergeEditorHunk, MergeHunkSource) -> Void
 
     @State private var hunkFrames: [UInt32: CGRect] = [:]
@@ -27,7 +27,7 @@ struct MergeHunkList: View {
                             isUnresolved: unresolved,
                             pick: picks[item.hunk.index],
                             isSelected: selectedHunk == item.id,
-                            sideHelp: sideHelp,
+                            sideName: sideName,
                             onSelect: { selectedHunk = item.id },
                             onUseSource: { source in
                                 selectedHunk = item.id
@@ -124,7 +124,7 @@ private struct MergeHunkCard: View {
     let isUnresolved: Bool
     let pick: MergeHunkSource?
     let isSelected: Bool
-    let sideHelp: (MergeHunkSource) -> String
+    let sideName: (MergeHunkSource) -> String
     let onSelect: () -> Void
     let onUseSource: (MergeHunkSource) -> Void
 
@@ -147,17 +147,18 @@ private struct MergeHunkCard: View {
             .padding(.vertical, 7)
             Divider()
             HStack(spacing: 12) {
-                actionButton(Localized.Merge.acceptLeft, shortcut: .acceptLeftHunk, source: .left)
+                actionButton(Localized.Merge.useSource(source: sideName(.left)), shortcut: .acceptLeftHunk, source: .left)
                     .accessibilityIdentifier(AID.Conflict.hunkUse(highlights.hunk.index, "left"))
-                actionButton(Localized.Merge.acceptRight, shortcut: .acceptRightHunk, source: .right)
+                actionButton(Localized.Merge.useSource(source: sideName(.right)), shortcut: .acceptRightHunk, source: .right)
                     .accessibilityIdentifier(AID.Conflict.hunkUse(highlights.hunk.index, "right"))
-                actionButton(Localized.Merge.acceptBase, source: .base)
+                actionButton(Localized.Merge.useSource(source: sideName(.base)), source: .base)
                     .accessibilityIdentifier(AID.Conflict.hunkUse(highlights.hunk.index, "base"))
                 Spacer()
                 HStack(spacing: 8) {
-                    Label(Localized.Repo.left, systemImage: "minus")
-                    Label(Localized.Repo.right, systemImage: "plus")
+                    Label(sideName(.left), systemImage: "minus")
+                    Label(sideName(.right), systemImage: "plus")
                 }
+                .lineLimit(1)
                 .jayjayFont(10, design: .monospaced)
                 .foregroundStyle(.tertiary)
             }
@@ -190,7 +191,7 @@ private struct MergeHunkCard: View {
         if isUnresolved {
             return Localized.Merge.unresolved
         }
-        return pick.map { Localized.Merge.usingSource(source: $0.label) } ?? Localized.Repo.resolved
+        return pick.map { Localized.Merge.usingSource(source: sideName($0)) } ?? Localized.Repo.resolved
     }
 
     private func actionButton(
@@ -210,7 +211,9 @@ private struct MergeHunkCard: View {
             .foregroundStyle(.secondary)
         }
         .buttonStyle(.plain)
+        .lineLimit(1)
+        .accessibilityLabel(title)
         .disabled(!isUnresolved && (pick == nil || pick == source))
-        .help(sideHelp(source))
+        .help(title)
     }
 }

@@ -9,7 +9,7 @@ use jayjay_core::diff::{
 use jayjay_core::image_diff::ImageDiffMode;
 #[cfg(feature = "desktop")]
 use jayjay_core::{
-    DiffEditRange, MergeEditorHunk, MergeEditorHunkExt, MergeHunkPick,
+    ConflictEditorData, DiffEditRange, MergeEditorHunk, MergeEditorHunkExt, MergeHunkPick,
     external_tools::{
         ExternalDiffFile, ExternalDiffSelection, ExternalMerge, ExternalToolInvocation,
     },
@@ -167,6 +167,12 @@ fn merge_result_pick_hunk(
     pick: MergeHunkPick,
 ) -> Result<String, JayError> {
     jayjay_core::pick_merge_hunk(&original, &hunks, &picks, &result, pick)
+}
+
+#[cfg(feature = "desktop")]
+#[uniffi::export]
+fn conflict_agent_prompt(data: ConflictEditorData, workspace: String) -> String {
+    data.agent_prompt(&workspace)
 }
 
 #[cfg(feature = "desktop")]

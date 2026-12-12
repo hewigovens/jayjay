@@ -1,4 +1,4 @@
-use crate::ChangeInfo;
+use crate::{Abbreviate, ChangeInfo};
 
 #[derive(Debug, Clone)]
 pub struct MergeParentChoice {
@@ -26,13 +26,13 @@ impl MergeParentChoice {
                 };
                 let mut parts = vec![id.prefix(8.max(id.short_len as usize))];
                 if let Some(bookmark) = change.bookmarks.first().filter(|name| !name.is_empty()) {
-                    parts.push(Self::abbreviate(bookmark, 24));
+                    parts.push(bookmark.abbreviated(24));
                 }
                 let description = change.description.lines().next().unwrap_or("").trim();
                 parts.push(if description.is_empty() {
                     jayjay_i18n::repo::no_description_placeholder()
                 } else {
-                    Self::abbreviate(description, 40)
+                    description.abbreviated(40)
                 });
                 Self {
                     label: parts.join(" · "),
@@ -40,15 +40,6 @@ impl MergeParentChoice {
                 }
             })
             .collect()
-    }
-
-    fn abbreviate(text: &str, limit: usize) -> String {
-        let mut chars = text.chars();
-        let mut result: String = chars.by_ref().take(limit).collect();
-        if chars.next().is_some() {
-            result.push('…');
-        }
-        result
     }
 }
 

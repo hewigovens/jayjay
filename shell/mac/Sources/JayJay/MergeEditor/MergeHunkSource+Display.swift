@@ -24,12 +24,4 @@ extension MergeHunkSource {
             case .right: "right"
         }
     }
-
-    var useHelp: String {
-        switch self {
-            case .left: Localized.Merge.useLeftForThisConflict
-            case .base: Localized.Merge.useBaseForThisConflict
-            case .right: Localized.Merge.useRightForThisConflict
-        }
-    }
 }

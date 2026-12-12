@@ -17,6 +17,7 @@ protocol MergeEditingSession: AnyObject, Observable {
     var isLoading: Bool { get }
     var isSaving: Bool { get }
     var selectedSource: MergeHunkSource? { get set }
+    var agentPrompt: String? { get }
     var picks: [UInt32: MergeHunkSource] { get set }
     var loadError: String? { get }
     var actionError: String? { get set }
@@ -25,6 +26,7 @@ protocol MergeEditingSession: AnyObject, Observable {
 
     func useSource(_ source: MergeHunkSource)
     func sideLabel(_ source: MergeHunkSource) -> String?
+    func sideDetail(_ source: MergeHunkSource) -> String?
 }
 
 struct MergeEditState: Equatable {
@@ -34,6 +36,10 @@ struct MergeEditState: Equatable {
 }
 
 extension MergeEditingSession {
+    var agentPrompt: String? { nil }
+
+    func sideDetail(_: MergeHunkSource) -> String? { nil }
+
     var hasEdits: Bool {
         selectedSource != nil || highlights.map { result != $0.resultText } ?? false
     }
@@ -108,8 +114,7 @@ extension MergeEditingSession {
         return picks[hunk.index].map { $0 != source } ?? false
     }
 
-    func sideHelp(_ source: MergeHunkSource) -> String {
-        guard let label = sideLabel(source) else { return source.useHelp }
-        return "\(source.useHelp)\n\(label)"
+    func sideName(_ source: MergeHunkSource) -> String {
+        sideLabel(source) ?? source.label
     }
 }

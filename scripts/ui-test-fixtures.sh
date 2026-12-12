@@ -506,7 +506,7 @@ fixture_conflict() {
     jj new -m "main: conflicting edits"
     write_conflict_file main
     jj bookmark set main -r @
-    jj new -r 'main-' -m "feature: conflicting edits"
+    jj new -r 'main-' -m "feature: conflicting edits to display names and fallback titles across every supported platform and language"
     write_conflict_file feature
     jj rebase -r @ -d main
   )

@@ -3,7 +3,7 @@ use gpui::{
     SharedString, Stateful, StatefulInteractiveElement, Styled, div, px, rgb,
 };
 use jayjay_core::diff::{DiffLine, DiffSpanStyle, FileDiff};
-use jayjay_core::{MergeEditorHunk, MergeHunkSource};
+use jayjay_core::{ConflictEditorData, MergeEditorHunk, MergeHunkSource};
 
 use crate::app::actions::{MergeUseLeftHunk, MergeUseRightHunk};
 use crate::app::fonts::CodeText as _;
@@ -36,6 +36,8 @@ fn merge_hunk_action_link(
         .rounded_sm()
         .text_size(ui_size(10.))
         .text_color(rgb(t.diff_text_dim))
+        .min_w_0()
+        .truncate()
         .child(label);
     if enabled {
         action = action
@@ -48,7 +50,12 @@ fn merge_hunk_action_link(
     action
 }
 
+fn merge_side_name(data: Option<&ConflictEditorData>, source: MergeHunkSource) -> String {
+    data.map_or_else(|| source.label(), |data| data.side_name(source))
+}
+
 pub(crate) fn merge_hunk_action_links(
+    data: Option<&ConflictEditorData>,
     id_prefix: &'static str,
     index: usize,
     enabled: bool,
@@ -77,6 +84,12 @@ pub(crate) fn merge_hunk_action_links(
         ),
     ]
     .map(|(source, label, shortcut, help)| {
+        let (label, help) = if let Some(data) = data {
+            let title = jayjay_i18n::merge::use_source(&data.side_name(source));
+            (title.clone(), title)
+        } else {
+            (label, help)
+        };
         (
             source,
             merge_hunk_action_link(
@@ -113,6 +126,7 @@ pub(crate) fn merge_hunk_list_container(
 }
 
 pub(crate) fn merge_hunk_card(
+    data: Option<&ConflictEditorData>,
     hunk: &MergeEditorHunk,
     unified: &FileDiff,
     unresolved: bool,
@@ -179,10 +193,18 @@ pub(crate) fn merge_hunk_card(
                         .flex()
                         .items_center()
                         .gap(ui_size(8.))
+                        .min_w_0()
+                        .truncate()
                         .code_text(10., t)
                         .text_color(rgb(t.fg_faint))
-                        .child(format!("− {}", jayjay_i18n::repo::left()))
-                        .child(format!("+ {}", jayjay_i18n::repo::right())),
+                        .child(format!(
+                            "− {}",
+                            merge_side_name(data, MergeHunkSource::Left)
+                        ))
+                        .child(format!(
+                            "+ {}",
+                            merge_side_name(data, MergeHunkSource::Right)
+                        )),
                 ),
         )
         .child(
