@@ -1,6 +1,6 @@
 ---
 name: jayjay
-description: Work with a person who reviews jj (Jujutsu) changes in the JayJay app. Use the `jayjay review` CLI, or the matching tools of the `jayjay mcp` server, to read and resolve their line-anchored review notes, pre-mark straightforward files as agent-reviewed, leave notes for critical risks, print jj diff/merge tool config with `jayjay config`, create sibling workspaces or check out pull requests with `jayjay workspace` and `jayjay import`, and drive the running app (open a repository, set the revset, select a change, read the selection) with the MCP app tools on any platform, or on macOS with AppleScript or a `jayjay://open` link. Use when the user mentions JayJay, review notes, review marks, asks you to address their review feedback in a jj repository, or asks you to show something in JayJay.
+description: Work with a person who reviews jj (Jujutsu) changes in the JayJay app. Use the `jayjay review` CLI, or the matching tools of the `jayjay mcp` server, to read and resolve their line-anchored review notes, pre-mark straightforward files as agent-reviewed, leave notes for critical risks, print jj diff/merge tool config with `jayjay config`, create sibling workspaces or check out pull requests with `jayjay workspace` and `jayjay import`, and drive the running app (open a repository, set the revset, select a change, read the selection) with the MCP app tools or a `jayjay://open` link on any platform, or on macOS with AppleScript. Use when the user mentions JayJay, review notes, review marks, asks you to address their review feedback in a jj repository, or asks you to show something in JayJay.
 ---
 
 # JayJay
@@ -122,7 +122,7 @@ EOF
 - Errors come back as AppleScript errors with a message: `-1728` means no such repository, change or file (not open, unknown, ambiguous, or outside the current revset), `-10000` means the app tried and failed (for example an invalid revset), `-1700` a malformed argument such as a relative path, `-1712` that the window did not appear within 30 seconds, `-1708` that JayJay has not finished onboarding.
 - The first script from a terminal makes macOS ask the user to allow it to control JayJay. If `osascript` hangs or fails with `-1743`, ask the user to approve the prompt (System Settings ▸ Privacy & Security ▸ Automation); do not retry in a loop.
 - If JayJay answers that it does not understand a command, the installed version predates scripting; say so instead of falling back to simulated clicks or keystrokes.
-- A link does the navigation without the Automation prompt, but reads nothing back: `open "jayjay://open?path=<abs path>&revset=<revset>&change=<revision>&file=<path>"`. Only `path` is required; percent-encode every value. A part that cannot be followed shows as an error in the window.
+- A link does the navigation without the Automation prompt, but reads nothing back: `open "jayjay://open?path=<abs path>&revset=<revset>&change=<revision>&file=<path>"`. Only `path` is required; percent-encode every value. A part that cannot be followed shows as an error in the window. The link also works on Linux (`xdg-open "jayjay://…"`) and Windows (`start "" "jayjay://…"`); the portable Windows ZIP registers it the first time the app runs.
 
 ## MCP server
 
@@ -134,7 +134,7 @@ EOF
 | `workspace_list`, `workspace_add`, `workspace_prune`, `import_pull_request` | `jayjay workspace …` and `jayjay import`. `workspace_prune` takes `names` or `all: true` and reports per workspace whether it was removed or kept |
 | `overview` | No command. Lists every lane of mutable work as the Repo Overview shows them: each lane's changes, what it is based on and how far behind trunk that is, the workspaces checked out in it, and what needs attention. Does not snapshot |
 | `app_open_repo`, `app_select_change`, `app_show_file`, `app_get_selection` | The AppleScript commands above, on every platform; on Linux and Windows they are the only way to drive the app. Each returns the window state as JSON: `path`, `revset`, `selected_change_ids`, and `error_message` or `notice` when the window shows one. `app_get_selection` never launches the app and returns `{"open": false}` when no repository is open |
-| `app_show_overview` (macOS only) | `show overview`; takes `repo` and optional `filter` and `change`, and returns the selected lane's ID as `overview` reports it |
+| `app_show_overview` | `show overview`, on every platform; takes `repo` and optional `filter` and `change`, and returns the selected lane's ID as `overview` reports it |
 
 A failed tool call comes back as a result with `isError` set and the same message the command would print.
 
