@@ -93,7 +93,7 @@ It needs the `jayjay` command on `PATH`: on macOS choose **JayJay → Install Co
 
 ### MCP server
 
-For agents that connect over the Model Context Protocol, `jayjay mcp` serves the same review, workspace, and pull request import operations as tools over stdio. On macOS it also opens a repository in JayJay, sets its revset, selects a change, shows a file, and reads the selection. On macOS, **Settings → Integrations → Coding Agents → MCP server → Copy Setup** copies the registration for Claude Code, Claude Desktop, Codex, or Antigravity; elsewhere, register it yourself:
+For agents that connect over the Model Context Protocol, `jayjay mcp` serves the same review, workspace, and pull request import operations as tools over stdio. It also lists a repository's lanes of work and, on every platform, opens a repository in JayJay, sets its revset, selects a change, shows a file, and reads the selection; on macOS it opens the Repo Overview too. On macOS, **Settings → Integrations → Coding Agents → MCP server → Copy Setup** copies the registration for Claude Code, Claude Desktop, Codex, or Antigravity; elsewhere, register it yourself:
 
 ```bash
 claude mcp add --scope user jayjay -- jayjay mcp

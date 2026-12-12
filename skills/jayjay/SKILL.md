@@ -1,6 +1,6 @@
 ---
 name: jayjay
-description: Work with a person who reviews jj (Jujutsu) changes in the JayJay app. Use the `jayjay review` CLI, or the matching tools of the `jayjay mcp` server, to read and resolve their line-anchored review notes, pre-mark straightforward files as agent-reviewed, leave notes for critical risks, print jj diff/merge tool config with `jayjay config`, create sibling workspaces or check out pull requests with `jayjay workspace` and `jayjay import`, and on macOS drive the running app with AppleScript, MCP tools, or a `jayjay://open` link (open a repository, set the revset, select a change, read the selection). Use when the user mentions JayJay, review notes, review marks, asks you to address their review feedback in a jj repository, or asks you to show something in JayJay.
+description: Work with a person who reviews jj (Jujutsu) changes in the JayJay app. Use the `jayjay review` CLI, or the matching tools of the `jayjay mcp` server, to read and resolve their line-anchored review notes, pre-mark straightforward files as agent-reviewed, leave notes for critical risks, print jj diff/merge tool config with `jayjay config`, create sibling workspaces or check out pull requests with `jayjay workspace` and `jayjay import`, and drive the running app (open a repository, set the revset, select a change, read the selection) with the MCP app tools on any platform, or on macOS with AppleScript or a `jayjay://open` link. Use when the user mentions JayJay, review notes, review marks, asks you to address their review feedback in a jj repository, or asks you to show something in JayJay.
 ---
 
 # JayJay
@@ -80,9 +80,9 @@ jayjay workspace prune <name>... --repo .     # or --all; deletes only workspace
 
 `import` reports the existing workspace instead of importing a pull request twice. `prune` keeps any workspace with pending work and says how many changes it holds; ask before pruning a workspace you did not create.
 
-## Show something in the app (macOS)
+## Show something in the app
 
-On macOS, JayJay is scriptable through AppleScript, so you can put a repository, a revset, or a change in front of the user, or read what they have selected. This controls the window the user is looking at: do it when they ask ("show me that change in JayJay", "what do I have selected?"), not as a side effect. It only navigates; change the repository with `jj` as usual.
+On macOS, JayJay is scriptable through AppleScript; on Linux and Windows, use the `app_*` tools of the [MCP server](#mcp-server) instead. Either way you can put a repository, a revset, or a change in front of the user, or read what they have selected. This controls the window the user is looking at: do it when they ask ("show me that change in JayJay", "what do I have selected?"), not as a side effect. It only navigates; change the repository with `jj` as usual.
 
 ```bash
 osascript <<'EOF'
@@ -108,6 +108,7 @@ EOF
 | `refresh r` | Snapshots and reloads, for example after you ran `jj` |
 | `error message of r`, `notice of r` | The error or the latest notice the window shows; `missing value` when there is none |
 | `window id of r` | The window number, for `screencapture -x -o -l <id> <file.png>` to capture that window without focusing it; `missing value` while JayJay is hidden |
+| `show overview "<abs path>" matching "<filter>" selecting "<revision>"` | Opens the Repo Overview window of that repository and returns the selected lane's ID once the lanes have loaded. `matching` narrows the lanes shown (`""` clears the filter); `selecting` selects the lane holding that change. Both are optional |
 
 - Each command returns once the window has finished loading, so run them back to back with no `delay`.
 - `<revision>` is any jj revision expression that resolves to exactly one change (`@`, a change ID or unique prefix, a bookmark). The change must already be in the graph: if it is not, set a revset that includes it first.
@@ -131,7 +132,9 @@ EOF
 | --- | --- |
 | `review_status`, `review_notes`, `review_add_note`, `review_resolve_note`, `review_mark`, `review_unmark` | `jayjay review …`; `review_status` and `review_notes` return the JSON format. Each takes `repo` and an optional `revision`; `review_mark` needs `expected_commit` from `review_status` for the same revision |
 | `workspace_list`, `workspace_add`, `workspace_prune`, `import_pull_request` | `jayjay workspace …` and `jayjay import`. `workspace_prune` takes `names` or `all: true` and reports per workspace whether it was removed or kept |
-| `app_open_repo`, `app_select_change`, `app_show_file`, `app_get_selection` (macOS only) | The AppleScript commands above. Each returns the window state as JSON: `path`, `revset`, `selected_change_ids`, and `error_message` or `notice` when the window shows one. `app_get_selection` never launches the app and returns `{"open": false}` when no repository is open |
+| `overview` | No command. Lists every lane of mutable work as the Repo Overview shows them: each lane's changes, what it is based on and how far behind trunk that is, the workspaces checked out in it, and what needs attention. Does not snapshot |
+| `app_open_repo`, `app_select_change`, `app_show_file`, `app_get_selection` | The AppleScript commands above, on every platform; on Linux and Windows they are the only way to drive the app. Each returns the window state as JSON: `path`, `revset`, `selected_change_ids`, and `error_message` or `notice` when the window shows one. `app_get_selection` never launches the app and returns `{"open": false}` when no repository is open |
+| `app_show_overview` (macOS only) | `show overview`; takes `repo` and optional `filter` and `change`, and returns the selected lane's ID as `overview` reports it |
 
 A failed tool call comes back as a result with `isError` set and the same message the command would print.
 
