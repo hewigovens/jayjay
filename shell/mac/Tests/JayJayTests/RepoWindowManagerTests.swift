@@ -171,7 +171,7 @@ final class RepoWindowManagerTests: XCTestCase {
         defer { fixture.window.close() }
         let overview = makeWindow(representing: fixture.checkout)
         defer { overview.close() }
-        fixture.manager.overviewWindowDidAppear(overview, for: fixture.checkout.path)
+        fixture.manager.overviewWindowDidAppear(overview, showing: OverviewViewModel(repoPath: fixture.checkout.path))
 
         await fixture.manager.withWorkspaceRemoval(fixture.workspace, repositoryStorePath: fixture.source.repo.repositoryStorePath()) {
             do {
