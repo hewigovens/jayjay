@@ -46,10 +46,11 @@ serde_json = { workspace = true }
 toml = { workspace = true }
 unicode-segmentation = { workspace = true }
 unicode-width = { workspace = true }
+url = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 raw-window-handle = "0.6"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Storage_Packaging_Appx", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 font-kit = { version = "0.14", features = ["source-fontconfig-default"] }

@@ -81,6 +81,9 @@ pub(crate) fn run(launch: GuiLaunch) {
                 super::repositories::install(cx);
                 super::menus::install(cx);
                 super::control::install(cx);
+                #[cfg(windows)]
+                cx.background_spawn(async { crate::platform::register_link_scheme() })
+                    .detach();
                 cx.spawn(async move |cx| {
                     let path = cx
                         .background_spawn(async move {

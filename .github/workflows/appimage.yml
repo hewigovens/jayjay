@@ -118,7 +118,7 @@ jobs:
           test -f squashfs-root/usr/share/icons/hicolor/scalable/apps/dev.hewig.JayJay.svg
           test -f squashfs-root/usr/share/icons/hicolor/256x256/apps/dev.hewig.JayJay.png
           grep -q '#3B82F6' squashfs-root/usr/share/icons/hicolor/scalable/apps/dev.hewig.JayJay.svg
-          grep -q '^Exec=jayjay-gpui %F$' squashfs-root/dev.hewig.JayJay.desktop
+          grep -q '^Exec=jayjay-gpui %U$' squashfs-root/dev.hewig.JayJay.desktop
           grep -q '^Icon=dev.hewig.JayJay$' squashfs-root/dev.hewig.JayJay.desktop
 
       - name: Upload artifact

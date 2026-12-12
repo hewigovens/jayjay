@@ -1,13 +1,15 @@
 use std::cell::RefCell;
 use std::fs;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{AsyncApp, TestAppContext};
-use jayjay_core::app_control::WindowState;
+use jayjay_core::app_control::{RepositoryLink, WindowState};
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::windows::overview::OverviewView;
 use jj_test::{init_jj_repo, run_jj_in};
+use tempfile::TempDir;
 
 use crate::harness::{fixture_with_lanes, install_test_globals, settle};
 
@@ -63,6 +65,31 @@ fn show_overview(
     })
 }
 
+fn follow(cx: &mut TestAppContext, link: RepositoryLink) -> Result<WindowState, String> {
+    answered(cx, |mut cx| async move {
+        RepoWindow::follow(link, &mut cx).await
+    })
+}
+
+/// A change adding `a.txt` and `b.txt`, with an empty working-copy change on top.
+fn two_files_under_a_tip() -> (TempDir, PathBuf) {
+    let temp = init_jj_repo();
+    let repo = temp.path().join("repo");
+    fs::write(repo.join("a.txt"), "one\n").unwrap();
+    fs::write(repo.join("b.txt"), "two\n").unwrap();
+    run_jj_in(&repo, &["describe", "-m", "two files"]);
+    run_jj_in(&repo, &["new", "-m", "tip"]);
+    (temp, repo)
+}
+
+fn change_id(repo: &Path, revision: &str) -> String {
+    let log = run_jj_in(
+        repo,
+        &["log", "-r", revision, "--no-graph", "-T", "change_id"],
+    );
+    String::from_utf8(log.stdout).unwrap()
+}
+
 fn shown_file(cx: &mut TestAppContext) -> Option<String> {
     cx.update(|cx| {
         let view = RepoWindow::controlled(None, cx)?.upgrade()?;
@@ -75,20 +102,8 @@ fn shown_file(cx: &mut TestAppContext) -> Option<String> {
 
 #[gpui::test]
 fn navigation_opens_one_window_and_applies_the_revset_change_and_file(cx: &mut TestAppContext) {
-    let temp = init_jj_repo();
-    let repo = temp.path().join("repo");
-    fs::write(repo.join("a.txt"), "one\n").unwrap();
-    fs::write(repo.join("b.txt"), "two\n").unwrap();
-    run_jj_in(&repo, &["describe", "-m", "two files"]);
-    run_jj_in(&repo, &["new", "-m", "tip"]);
-    let change_id = |revision: &str| {
-        let log = run_jj_in(
-            &repo,
-            &["log", "-r", revision, "--no-graph", "-T", "change_id"],
-        );
-        String::from_utf8(log.stdout).unwrap()
-    };
-    let (parent, tip) = (change_id("@-"), change_id("@"));
+    let (_temp, repo) = two_files_under_a_tip();
+    let (parent, tip) = (change_id(&repo, "@-"), change_id(&repo, "@"));
     let path = repo.to_str().unwrap();
     install_test_globals(cx);
 
@@ -161,4 +176,32 @@ fn the_overview_opens_once_narrows_to_the_filter_and_selects_the_lane_of_a_chang
     assert_eq!(overviews, 1);
     assert!(hidden.contains("The filter hides the lane"), "{hidden}");
     assert!(outside.contains("is not in a lane"), "{outside}");
+}
+
+#[gpui::test]
+fn a_link_is_followed_and_the_step_it_cannot_take_shows_in_the_window(cx: &mut TestAppContext) {
+    let (_temp, repo) = two_files_under_a_tip();
+    let parent = change_id(&repo, "@-");
+    let link = RepositoryLink {
+        path: repo.to_str().unwrap().to_owned(),
+        revset: Some("all()".to_owned()),
+        change: Some("@-".to_owned()),
+        file: Some("b.txt".to_owned()),
+    };
+    let missing = RepositoryLink {
+        file: Some("missing.txt".to_owned()),
+        ..link.clone()
+    };
+    install_test_globals(cx);
+
+    let followed = follow(cx, link).unwrap();
+    let file = shown_file(cx);
+    let failed = follow(cx, missing).unwrap();
+
+    assert_eq!(followed.revset, "all()");
+    assert_eq!(followed.selected_change_ids, [parent]);
+    assert_eq!(followed.error_message, None);
+    assert_eq!(file.as_deref(), Some("b.txt"));
+    let error = failed.error_message.expect("the window shows the failure");
+    assert!(error.contains("missing.txt"), "{error}");
 }

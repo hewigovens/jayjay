@@ -32,6 +32,11 @@
             <desktop:ExecutionAlias Alias="jayjay.exe" />
           </uap3:AppExecutionAlias>
         </uap3:Extension>
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="jayjay">
+            <uap:DisplayName>JayJay</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
       </Extensions>
     </Application>
   </Applications>

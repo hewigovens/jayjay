@@ -1,4 +1,5 @@
 use clap::Parser;
+use jayjay_core::app_control::AppControl;
 
 use super::arguments::Arguments;
 use super::invocation::Invocation;
@@ -33,6 +34,15 @@ pub fn run(arguments: &[String]) -> i32 {
                 print!("{}", outcome.message);
             }
             outcome.exit_code
+        }
+        Invocation::Link(link) => {
+            match AppControl::new().and_then(|control| control.follow(&link)) {
+                Ok(()) => 0,
+                Err(error) => {
+                    eprintln!("error: {error}");
+                    1
+                }
+            }
         }
         Invocation::Gui(launch) => {
             #[cfg(target_os = "linux")]
