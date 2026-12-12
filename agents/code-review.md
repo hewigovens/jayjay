@@ -63,11 +63,23 @@ Use adversarial review when the patch changes a trust boundary, destructive repo
 
 ## Reporting
 
-Report concrete defects first, ordered by severity, with file and line references. Each finding needs a specific failing scenario or minimal test case, expected versus actual behavior, impact, and the smallest reasonable fix. Do not report style nits, speculative concerns, missing tests, or duplicated logic without a supported behavioral failure. In a review of someone else's patch, cleanup (trivial helpers, restating comments, unused parameters) belongs to the author's cleanup rounds, not to findings; a pre-push review of your own change fixes it directly.
+Report concrete defects first, ordered by severity, with file and line references. Each finding needs a specific failing scenario or minimal test case, expected versus actual behavior, impact, and the smallest reasonable fix. Do not report style nits, speculative concerns, missing tests, or duplicated logic without a supported behavioral failure as findings. Cleanup never carries a severity and never blocks; a pre-push review of your own change fixes it directly instead of listing it.
 
-After the findings, two separate non-blocking lists: verification gaps (a behavioral bug fix without its regression test, scenarios no test covers, checks not run) and pre-existing bugs found near the change, which are reported against the base revision, not the patch.
+After the findings, three separate non-blocking lists:
 
-If no issues are found, say that clearly and still list the two lists above.
+- **Verification gaps**: a behavioral bug fix without its regression test, scenarios no test covers, checks not run.
+- **Pre-existing bugs** found near the change, reported against the base revision, not the patch.
+- **Cleanup and simplification**: what the author's [cleanup rounds](../AGENTS.md#two-cleanup-rounds-before-you-say-done) would still remove or merge. Each item is one line naming the site, checked against the code like a finding, and worth an edit on its own; formatting and taste are not.
+
+Look for cleanup after the correctness pass, in the same reading of the diff:
+
+- Code the change left dead: unused strings, parameters, fields, and helpers whose last caller the patch removed.
+- The same expression or rule written at several sites, in one shell or across shells, that a method on the owning type or a core function would state once.
+- State or protocol requirements added for one implementer, and downcasts to it from shared code.
+- String or boolean stand-ins for a type that already exists.
+- Once-used wrappers, avoidable nesting, restating comments, and tests or names that no longer match what they cover.
+
+If no issues are found, say that clearly and still list the three lists above.
 
 Use the agent's native severity labels when available. Otherwise use:
 
