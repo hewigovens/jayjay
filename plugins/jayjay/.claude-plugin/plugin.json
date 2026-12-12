@@ -5,6 +5,9 @@
   "author": {
     "name": "hewigovens"
   },
+  "engines": {
+    "claude-code": ">=2.1.345"
+  },
   "types": "./types/index.d.ts",
   "userConfig": {
     "autoOpenPanel": {
