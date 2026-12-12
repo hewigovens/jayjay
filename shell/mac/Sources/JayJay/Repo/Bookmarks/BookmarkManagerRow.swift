@@ -14,6 +14,7 @@ protocol BookmarkManagerRowActions {
 
 struct BookmarkManagerRow<Actions: BookmarkManagerRowActions>: View {
     let bookmark: BookmarkInfo
+    let displayName: String
     let prHostName: String?
     let actions: Actions
 
@@ -37,24 +38,26 @@ struct BookmarkManagerRow<Actions: BookmarkManagerRowActions>: View {
         return "@\(first)"
     }
 
+    @ViewBuilder
+    private var bookmarkLabel: some View {
+        let label = Text(displayName + remoteSuffix)
+            .jayjayFont(13, weight: .medium, design: .monospaced)
+            .lineLimit(1)
+        if displayName == bookmark.name {
+            label
+        } else {
+            label.help(bookmark.name + remoteSuffix)
+        }
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             statusIcon
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(bookmark.name + remoteSuffix)
-                        .jayjayFont(13, weight: .medium, design: .monospaced)
-                        .lineLimit(1)
-                    if bookmark.isDeleted {
-                        badge(Localized.Bookmarks.deleted, color: .red)
-                    }
+                    bookmarkLabel
                     if bookmark.isConflicted {
                         badge(Localized.Bookmarks.conflicted, color: .orange)
-                    }
-                    if !bookmark.hasLocalTarget, !bookmark.isDeleted {
-                        badge(Localized.Bookmarks.remoteOnly, color: .blue)
-                    } else if bookmark.hasLocalTarget, !bookmark.isTrackingRemote, !bookmark.isDeleted {
-                        badge(Localized.Bookmarks.local, color: .secondary)
                     }
                 }
                 HStack(spacing: 6) {

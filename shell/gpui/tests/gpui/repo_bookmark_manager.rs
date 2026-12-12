@@ -2,6 +2,7 @@ use crate::harness::*;
 use gpui::{Entity, Modifiers, MouseButton, TestAppContext, VisualContext, VisualTestContext};
 use jayjay_core::{RemoteSyncStatus, Repo};
 use jayjay_gpui::app::actions::OpenBookmarkManager;
+use jayjay_gpui::app::config::{self, AppConfigStore};
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::windows::bookmark_manager::BookmarkManagerView;
 use jj_test::{LinearFixture, run_git, run_jj_in};
@@ -122,14 +123,22 @@ fn bookmark_count_and_manager_ignore_deleted_until_requested(cx: &mut TestAppCon
     let show_deleted = manager_cx
         .debug_bounds("bookmark-show-deleted")
         .expect("show deleted checkbox");
+    assert!(
+        show_deleted.top()
+            >= manager_cx
+                .debug_bounds("bookmark-row-main")
+                .unwrap()
+                .bottom()
+    );
     manager_cx.simulate_click(show_deleted.center(), Modifiers::default());
     settle_visual(&mut manager_cx);
 
     assert!(manager_cx.debug_bounds("bookmark-row-stale").is_some());
-    let filter = manager_cx
-        .debug_bounds("bookmark-filter")
-        .expect("bookmark filter");
-    manager_cx.simulate_click(filter.center(), Modifiers::default());
+    assert!(manager_cx.debug_bounds("bookmark-filter").is_none());
+    let search = manager_cx.debug_bounds("bookmark-search").unwrap();
+    manager_cx.simulate_click(search.center(), Modifiers::default());
+    settle_visual(&mut manager_cx);
+    assert!(manager_cx.debug_bounds("bookmark-filter").is_some());
     manager_cx.simulate_input("stale");
     settle_visual(&mut manager_cx);
     assert!(manager_cx.debug_bounds("bookmark-row-main").is_none());
@@ -261,4 +270,156 @@ fn bookmark_manager_rename_ignores_an_unchanged_name(cx: &mut TestAppContext) {
     );
     assert!(manager_cx.debug_bounds("bookmark-rename-error").is_none());
     assert!(manager_cx.debug_bounds("bookmark-row-rename-me").is_some());
+}
+
+fn click_manager(cx: &mut VisualTestContext, id: &'static str) {
+    let bounds = cx
+        .debug_bounds(id)
+        .unwrap_or_else(|| panic!("missing {id}"));
+    cx.simulate_click(bounds.center(), Modifiers::default());
+    settle_visual(cx);
+}
+
+#[gpui::test]
+fn bookmark_search_reveals_remote_matches_then_restores_disclosure(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let _remote = fixture.add_bare_origin();
+    run_git(
+        &fixture.path,
+        &["update-ref", "refs/remotes/origin/team/remote", "HEAD"],
+    );
+    run_jj_in(&fixture.path, &["git", "import"]);
+    let (view, repo_cx) = open_fixture(&fixture, cx);
+    let mut manager = open_manager(&view, repo_cx);
+    let remote = "bookmark-row-team/remote";
+    assert!(manager.debug_bounds(remote).is_some());
+    click_manager(&mut manager, "bookmark-remote");
+    assert!(manager.debug_bounds(remote).is_none());
+    let initial = manager.debug_bounds("bookmark-row-main").unwrap();
+    click_manager(&mut manager, "bookmark-search");
+    assert_eq!(
+        initial.top(),
+        manager.debug_bounds("bookmark-row-main").unwrap().top()
+    );
+    manager.simulate_input("remote");
+    settle_visual(&mut manager);
+    assert!(manager.debug_bounds(remote).is_some());
+    keys(&mut manager, "escape");
+    assert!(manager.debug_bounds("bookmark-filter").is_none());
+    assert!(manager.debug_bounds(remote).is_none());
+    assert!(manager.debug_bounds("bookmark-row-main").is_some());
+    click_manager(&mut manager, "bookmark-remote");
+    assert!(manager.debug_bounds(remote).is_some());
+}
+
+#[gpui::test]
+fn bookmark_view_mode_survives_config_reload_independently_of_files(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    run_jj_in(
+        &fixture.path,
+        &["bookmark", "create", "topic/one", "-r", "@"],
+    );
+    let (view, repo_cx) = open_fixture(&fixture, cx);
+    let mut manager = open_manager(&view, repo_cx);
+    for tree in [true, false] {
+        click_manager(&mut manager, "bookmark-tree");
+        keys(&mut manager, "escape");
+        repo_cx.update(|_, cx| {
+            let saved = toml::to_string_pretty(config::current(cx).as_ref()).unwrap();
+            let restored = toml::from_str(&saved).unwrap();
+            cx.set_global(AppConfigStore::new_ephemeral(restored));
+            assert!(!config::current(cx).diff.tree_file_list);
+        });
+        manager = open_manager(&view, repo_cx);
+        assert_eq!(
+            manager.debug_bounds("bookmark-group-Local-topic").is_some(),
+            tree
+        );
+        assert_eq!(
+            manager.debug_bounds("bookmark-row-topic/one").is_some(),
+            !tree
+        );
+    }
+}
+
+#[gpui::test]
+fn bookmark_tree_search_and_rename_keep_the_full_target(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    run_jj_in(
+        &fixture.path,
+        &[
+            "bookmark",
+            "create",
+            "feature/auth/login",
+            "fix/login",
+            "-r",
+            "@",
+        ],
+    );
+    let (view, repo_cx) = open_fixture(&fixture, cx);
+    let mut manager = open_manager(&view, repo_cx);
+    let leaf = "bookmark-row-feature/auth/login";
+    assert!(manager.debug_bounds(leaf).is_some());
+    click_manager(&mut manager, "bookmark-tree");
+    assert!(manager.debug_bounds(leaf).is_none());
+    click_manager(&mut manager, "bookmark-group-Local-feature");
+    let parent = manager
+        .debug_bounds("bookmark-group-Local-feature")
+        .unwrap();
+    let child = manager
+        .debug_bounds("bookmark-group-Local-feature/auth")
+        .unwrap();
+    assert_eq!(parent.bottom(), child.top());
+    click_manager(&mut manager, "bookmark-group-Local-feature/auth");
+    assert!(manager.debug_bounds(leaf).is_some());
+    click_manager(&mut manager, "bookmark-group-Local-feature");
+    click_manager(&mut manager, "bookmark-search");
+    manager.simulate_input("login");
+    settle_visual(&mut manager);
+    click_manager(&mut manager, "bookmark-group-Local-feature");
+    assert!(manager.debug_bounds(leaf).is_none());
+    click_manager(&mut manager, "bookmark-filter");
+    manager.simulate_keystrokes(&format!("{}-a", jayjay_gpui::platform::MOD_KEY));
+    manager.simulate_input("auth/login");
+    settle_visual(&mut manager);
+    let row = manager
+        .debug_bounds(leaf)
+        .expect("search reveals nested match");
+    manager.simulate_mouse_down(row.center(), MouseButton::Right, Modifiers::default());
+    settle_visual(&mut manager);
+    click_manager(&mut manager, "bookmark-context-Rename");
+    replace_rename_name(&mut manager, "signed-in");
+    click_manager(&mut manager, "bookmark-rename-primary");
+    let names = live_bookmark_names(&fixture.path);
+    assert!(names.iter().any(|n| n == "signed-in"));
+    assert!(names.iter().any(|n| n == "fix/login"));
+    assert!(!names.iter().any(|n| n == "feature/auth/login"));
+}
+
+#[gpui::test]
+fn bookmark_rows_align_with_a_short_first_bookmark_in_both_modes(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    run_jj_in(
+        &fixture.path,
+        &["bookmark", "create", "a", "z/one", "-r", "@"],
+    );
+    let (view, repo_cx) = open_fixture(&fixture, cx);
+    let mut manager = open_manager(&view, repo_cx);
+    let main = manager.debug_bounds("bookmark-row-main").unwrap();
+    assert_eq!(
+        main.bottom(),
+        manager.debug_bounds("bookmark-row-z/one").unwrap().top()
+    );
+    keys(&mut manager, "tab");
+    keys(&mut manager, "enter");
+    let group = manager.debug_bounds("bookmark-group-Local-z").unwrap();
+    assert_eq!(
+        manager.debug_bounds("bookmark-row-main").unwrap().bottom(),
+        group.top()
+    );
+    assert!(group.size.height < main.size.height);
+    click_manager(&mut manager, "bookmark-group-Local-z");
+    let child = manager.debug_bounds("bookmark-row-z/one").unwrap();
+    assert_eq!(group.bottom(), child.top());
+    assert_eq!(child.size.height, main.size.height);
 }

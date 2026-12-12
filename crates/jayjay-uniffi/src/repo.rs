@@ -61,6 +61,15 @@ fn revset_filter(revset: String) -> jayjay_core::RevsetFilter {
 }
 
 #[uniffi::export]
+fn bookmark_tree_rows(
+    names: Vec<String>,
+    toggled: Vec<String>,
+    searching: bool,
+) -> Vec<jayjay_core::bookmark_tree::BookmarkTreeRow> {
+    jayjay_core::bookmark_tree::rows(&names, &toggled.into_iter().collect(), searching)
+}
+
+#[uniffi::export]
 fn bookmark_filter_targets(
     bookmarks: Vec<jayjay_core::BookmarkInfo>,
 ) -> Vec<jayjay_core::BookmarkFilterTarget> {

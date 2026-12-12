@@ -3,18 +3,20 @@ use super::artwork::Artwork;
 use super::store_source::FlockStoreSource;
 use crate::app::theme::{Theme, ui_size};
 use crate::app::{config, links};
+use crate::ui::button_group::action;
 use crate::ui::icons::{self, glyph};
+use crate::ui::navigation::move_focus;
 use crate::ui::{logo::Logo, text_area::TextArea};
 use gpui::{
     Animation, AnimationExt, AnyElement, App, AppContext, BoxShadow, Context, Div, Entity,
-    Focusable, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render,
-    Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, img,
-    prelude::FluentBuilder as _, px, rgb,
+    Focusable, FontWeight, InteractiveElement, IntoElement, ParentElement, Render, SharedString,
+    Stateful, StatefulInteractiveElement, Styled, Window, div, img, prelude::FluentBuilder as _,
+    px, rgb,
 };
 use jayjay_core::flock::{FlockIcon, FlockMember};
 use jayjay_core::theme::mix;
 use jayjay_i18n::{common, settings};
-use std::{rc::Rc, time::Duration};
+use std::time::Duration;
 
 const FEATHER_BG: u32 = 0xFAF2DE;
 const FEATHER_FG: u32 = 0x1F3861;
@@ -133,30 +135,9 @@ impl FlockView {
                 &self.code
             };
             window.focus(&next.focus_handle(cx), cx);
-        } else if backward {
-            window.focus_prev(cx);
         } else {
-            window.focus_next(cx);
+            move_focus(backward, window, cx);
         }
-    }
-
-    pub(super) fn action(
-        control: Stateful<Div>,
-        cx: &Context<Self>,
-        action: impl Fn(&mut Self, &mut Context<Self>) + 'static,
-    ) -> Stateful<Div> {
-        let action = Rc::new(action);
-        let click = action.clone();
-        control
-            .tab_index(0)
-            .role(Role::Button)
-            .on_click(cx.listener(move |view, _, _, cx| click(view, cx)))
-            .on_key_down(cx.listener(move |view, event: &KeyDownEvent, _, cx| {
-                if matches!(event.keystroke.key.as_str(), "enter" | "space") {
-                    cx.stop_propagation();
-                    action(view, cx);
-                }
-            }))
     }
 
     fn header(&self, t: &Theme, cx: &Context<Self>) -> Div {
@@ -176,7 +157,7 @@ impl FlockView {
                             .font_weight(FontWeight::BOLD)
                             .child(settings::flock_title()),
                     )
-                    .child(Self::action(
+                    .child(action(
                         link("flock-forget", settings::flock_forget(), t.fg_dim)
                             .debug_selector(|| "flock-forget".to_owned()),
                         cx,
@@ -239,7 +220,7 @@ impl FlockView {
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(settings::flock_feather_title()),
             );
-        Self::action(card.cursor_pointer(), cx, |view, cx| {
+        action(card.cursor_pointer(), cx, |view, cx| {
             view.replay += 1;
             cx.notify();
         })
@@ -287,7 +268,7 @@ impl FlockView {
                             .text_center()
                             .child(icon.title()),
                     );
-            Self::action(tile.cursor_pointer(), cx, move |_, cx| {
+            action(tile.cursor_pointer(), cx, move |_, cx| {
                 config::update(cx, |cfg| cfg.flock_icon = bird.to_owned());
                 cx.notify();
             })
@@ -423,7 +404,7 @@ pub(super) fn link(
 }
 
 pub(super) fn sponsor_link(t: &Theme, cx: &Context<FlockView>) -> Stateful<Div> {
-    FlockView::action(
+    action(
         link(
             "flock-sponsor",
             settings::flock_sponsor(),

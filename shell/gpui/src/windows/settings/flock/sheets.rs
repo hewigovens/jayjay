@@ -1,6 +1,7 @@
 use super::activation::Activation;
 use crate::app::links;
 use crate::app::theme::{Theme, ui_size};
+use crate::ui::button_group::action;
 use crate::ui::icons::{self, glyph};
 use crate::ui::overlay::{overlay_actions, overlay_card, overlay_layer};
 use crate::ui::text_area::TextArea;
@@ -25,8 +26,8 @@ impl FlockView {
         // Controls behind an open sheet must not take keyboard focus.
         let (code, verify) = if self.sheet.is_none() {
             (
-                Self::action(code, cx, |view, cx| view.open_code(cx)),
-                Self::action(verify, cx, |view, cx| view.open_activation(cx)),
+                action(code, cx, |view, cx| view.open_code(cx)),
+                action(verify, cx, |view, cx| view.open_activation(cx)),
             )
         } else {
             (code, verify)
@@ -91,7 +92,7 @@ impl FlockView {
         let unlock = button("flock-redeem", settings::flock_code_unlock(), t, true)
             .debug_selector(|| "flock-redeem".to_owned());
         let unlock = if self.code_ready(cx) && !self.busy {
-            Self::action(unlock, cx, |view, cx| view.redeem(cx))
+            action(unlock, cx, |view, cx| view.redeem(cx))
         } else {
             unlock.opacity(0.45).cursor_default()
         };
@@ -109,7 +110,7 @@ impl FlockView {
             card = card.child(error(message.clone(), t));
         }
         card.child(sponsor_link(t, cx)).child(overlay_actions(
-            Self::action(
+            action(
                 button("flock-code-cancel", common::cancel(), t, false)
                     .debug_selector(|| "flock-code-cancel".to_owned()),
                 cx,
@@ -155,7 +156,7 @@ impl FlockView {
         }
         if !activation.busy {
             card = card
-                .child(Self::action(
+                .child(action(
                     small_button("flock-other-account", settings::flock_another_account(), t)
                         .self_start(),
                     cx,
@@ -166,7 +167,7 @@ impl FlockView {
         let confirm = match &activation.sign_in {
             Some((code, uri)) => {
                 let (code, uri) = (code.clone(), uri.clone());
-                Self::action(
+                action(
                     button("flock-open", settings::copy_code_and_open(), t, true),
                     cx,
                     move |_, cx| {
@@ -180,12 +181,12 @@ impl FlockView {
                 if activation.busy {
                     verify.opacity(0.45).cursor_default()
                 } else {
-                    Self::action(verify, cx, |view, cx| view.verify(false, cx))
+                    action(verify, cx, |view, cx| view.verify(false, cx))
                 }
             }
         };
         card.child(overlay_actions(
-            Self::action(
+            action(
                 button("flock-cancel", common::cancel(), t, false),
                 cx,
                 |view, cx| view.close_sheet(cx),

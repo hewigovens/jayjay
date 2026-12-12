@@ -1,4 +1,18 @@
-use gpui::KeyDownEvent;
+use gpui::{App, KeyDownEvent, Window};
+
+pub(crate) fn tab_direction(event: &KeyDownEvent) -> Option<bool> {
+    let modifiers = &event.keystroke.modifiers;
+    (event.keystroke.key == "tab" && !(modifiers.platform || modifiers.alt || modifiers.control))
+        .then_some(modifiers.shift)
+}
+
+pub(crate) fn move_focus(backward: bool, window: &mut Window, cx: &mut App) {
+    if backward {
+        window.focus_prev(cx);
+    } else {
+        window.focus_next(cx);
+    }
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ListNav {

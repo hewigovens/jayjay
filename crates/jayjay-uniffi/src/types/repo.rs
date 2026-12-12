@@ -1,4 +1,5 @@
 use jayjay_core as core;
+use jayjay_core::bookmark_tree::BookmarkTreeRow;
 use jayjay_core::{
     AnnotationLine, BookmarkFilterTarget, BookmarkInfo, ChecksStatus, CliStatus, FetchResult,
     FixSummary, FixToolFailure, InsertPosition, JjCommandResult, PrInfo, PrState,
@@ -28,6 +29,16 @@ pub struct RevsetPreset {
     pub id: String,
     pub label: String,
     pub revset: String,
+}
+
+#[uniffi::remote(Record)]
+pub struct BookmarkTreeRow {
+    pub name: String,
+    pub path: String,
+    pub depth: u32,
+    pub bookmark_index: Option<u32>,
+    pub count: u32,
+    pub expanded: bool,
 }
 
 #[uniffi::remote(Record)]

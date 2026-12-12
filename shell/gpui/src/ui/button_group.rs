@@ -1,7 +1,8 @@
 use gpui::{
-    AnyElement, Div, InteractiveElement, MouseButton, ParentElement, SharedString, Stateful,
-    StatefulInteractiveElement, Styled, div, rgb,
+    AnyElement, Context, Div, InteractiveElement, KeyDownEvent, MouseButton, ParentElement, Role,
+    SharedString, Stateful, StatefulInteractiveElement, Styled, div, rgb,
 };
+use std::rc::Rc;
 
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::primitives::{HelpTag, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_WIDTH};
@@ -65,4 +66,23 @@ pub(crate) fn button_group(theme: &Theme, children: Vec<AnyElement>) -> Div {
         .overflow_hidden()
         .bg(rgb(theme.toolbar_group_bg))
         .children(children)
+}
+
+pub(crate) fn action<T: 'static>(
+    control: Stateful<Div>,
+    cx: &Context<T>,
+    action: impl Fn(&mut T, &mut Context<T>) + 'static,
+) -> Stateful<Div> {
+    let action = Rc::new(action);
+    let click = action.clone();
+    control
+        .tab_index(0)
+        .role(Role::Button)
+        .on_click(cx.listener(move |view, _, _, cx| click(view, cx)))
+        .on_key_down(cx.listener(move |view, event: &KeyDownEvent, _, cx| {
+            if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                cx.stop_propagation();
+                action(view, cx);
+            }
+        }))
 }

@@ -12,6 +12,7 @@ pub mod agent_skills;
 #[cfg(feature = "repository")]
 pub mod app_control;
 mod bookmark_sync;
+pub mod bookmark_tree;
 #[cfg(feature = "repository")]
 mod cli;
 pub mod commit_message;

@@ -150,6 +150,10 @@ final class AppSettings {
         didSet { defaults.set(treeFileList, forKey: StorageKeys.treeFileList) }
     }
 
+    var treeBookmarkList: Bool {
+        didSet { defaults.set(treeBookmarkList, forKey: StorageKeys.treeBookmarkList) }
+    }
+
     var autoExpandDescription: Bool {
         didSet { defaults.set(autoExpandDescription, forKey: StorageKeys.autoExpandDescription) }
     }
@@ -318,6 +322,7 @@ final class AppSettings {
         showGitSubmoduleChanges = defaults.bool(forKey: StorageKeys.showGitSubmoduleChanges)
         hideReviewedFiles = defaults.bool(forKey: StorageKeys.hideReviewedFiles)
         treeFileList = defaults.bool(forKey: StorageKeys.treeFileList)
+        treeBookmarkList = defaults.bool(forKey: StorageKeys.treeBookmarkList)
         autoExpandDescription = defaults.bool(forKey: StorageKeys.autoExpandDescription)
         tintWindowWithWallpaper = defaults.object(forKey: StorageKeys.tintWindowWithWallpaper) as? Bool ?? false
         skipAbandonConfirmation = defaults.bool(forKey: StorageKeys.skipAbandonConfirmation)

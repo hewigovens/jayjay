@@ -1,3 +1,4 @@
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 mod chrome;
@@ -6,8 +7,8 @@ mod rows;
 
 use gpui::{
     App, AppContext, Context, Entity, FocusHandle, Focusable, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Point, Render, SharedString, Styled, WeakEntity, Window, div, px, rgb,
-    size,
+    ListAlignment, ListState, ParentElement, Pixels, Point, Render, SharedString, Styled,
+    WeakEntity, Window, div, px, rgb, size,
 };
 use jayjay_core::compare;
 use jayjay_core::{BookmarkInfo, JayResult, Repo};
@@ -19,14 +20,15 @@ use crate::app::{centered_window_options, open_window};
 use crate::repo::view_model::RepoViewModel;
 use crate::repo::window::RepoWindow;
 use crate::ui::loading::loading_status;
+use crate::ui::navigation::{move_focus, tab_direction};
 use crate::ui::overlay::{PromptSlots, PromptStyle, TextPrompt};
 use crate::ui::popup_menu::PopupMenu;
 use crate::ui::primitives::{MenuHost, placeholder, placeholder_err};
-use crate::ui::text_area::{Newline, TextArea};
-use chrome::{BookmarkStats, footer, header, stats_bar};
+use crate::ui::text_area::{Newline, TextArea, TextAreaUpdated};
+use chrome::{BookmarkStats, footer, header};
 use context_menu::render_context_menu as render_bookmark_context_menu;
 use context_menu::{BookmarkContextAction, bookmark_menu_items};
-use rows::bookmark_list;
+use rows::{Section, bookmark_list};
 
 pub struct BookmarkManagerView {
     repo: Arc<Repo>,
@@ -35,7 +37,13 @@ pub struct BookmarkManagerView {
     bookmarks: Arc<Vec<BookmarkInfo>>,
     pr_host_name: Option<SharedString>,
     filter: Entity<TextArea>,
+    list: ListState,
     show_deleted: bool,
+    expanded: HashMap<Section, HashSet<String>>,
+    collapsed_matches: HashMap<Section, HashSet<String>>,
+    remote_expanded: bool,
+    search_open: bool,
+    focus_search: bool,
     loading: bool,
     error: Option<SharedString>,
     context_menu: Option<PopupMenu<BookmarkContextAction>>,
@@ -69,8 +77,13 @@ impl BookmarkManagerView {
                 .detach();
                 let filter = cx.new(|cx| {
                     TextArea::new("", jayjay_i18n::repo::filter_bookmarks(), false, 32., cx)
+                        .tab_stop(true)
                 });
-                TextArea::subscribe_updates(&filter, cx);
+                cx.subscribe(&filter, |view: &mut Self, _, _: &TextAreaUpdated, cx| {
+                    view.collapsed_matches.clear();
+                    cx.notify();
+                })
+                .detach();
                 Self {
                     repo,
                     parent: parent.downgrade(),
@@ -78,7 +91,13 @@ impl BookmarkManagerView {
                     bookmarks,
                     pr_host_name,
                     filter,
+                    list: ListState::new(0, ListAlignment::Top, px(240.)),
                     show_deleted: false,
+                    expanded: HashMap::new(),
+                    collapsed_matches: HashMap::new(),
+                    remote_expanded: true,
+                    search_open: false,
+                    focus_search: false,
                     loading: false,
                     error: None,
                     context_menu: None,
@@ -86,12 +105,26 @@ impl BookmarkManagerView {
                     focus_handle: cx.focus_handle(),
                 }
             },
-            |view, window, cx| {
-                let focus = view.filter.focus_handle(cx);
-                window.focus(&focus, cx);
-            },
+            |view, window, cx| window.focus(&view.focus_handle, cx),
             cx,
         );
+    }
+
+    fn toggled(&mut self, cx: &App) -> &mut HashMap<Section, HashSet<String>> {
+        if !self.filter.read(cx).text().trim().is_empty() {
+            &mut self.collapsed_matches
+        } else {
+            &mut self.expanded
+        }
+    }
+
+    fn toggle_search(&mut self, cx: &mut Context<Self>) {
+        self.search_open = !self.search_open;
+        self.focus_search = true;
+        if !self.search_open {
+            self.filter.update(cx, |field, cx| field.clear(cx));
+        }
+        cx.notify();
     }
 
     fn run_bookmark_action(
@@ -284,6 +317,13 @@ impl Focusable for BookmarkManagerView {
 
 impl Render for BookmarkManagerView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if std::mem::take(&mut self.focus_search) {
+            if self.search_open {
+                window.focus(&self.filter.focus_handle(cx), cx);
+            } else {
+                window.focus(&self.focus_handle, cx);
+            }
+        }
         if let Some(rename) = self.rename.as_mut() {
             rename.take_focus(window, cx);
         }
@@ -321,40 +361,55 @@ impl Render for BookmarkManagerView {
         });
         let query = self.filter.read(cx).text().trim().to_lowercase();
         let stats = BookmarkStats::from_bookmarks(&self.bookmarks);
-        let mut bookmarks: Vec<_> = self
-            .bookmarks
-            .iter()
-            .filter(|bookmark| self.show_deleted || !bookmark.is_deleted)
-            .cloned()
-            .collect();
-        bookmarks.sort_by_cached_key(|bookmark| bookmark.name.to_lowercase());
-        if !query.is_empty() {
-            bookmarks.retain(|bookmark| bookmark.name.to_lowercase().contains(&query));
+        let mut sections = BTreeMap::<Section, Vec<usize>>::new();
+        for (index, bookmark) in self.bookmarks.iter().enumerate() {
+            if (!self.show_deleted && bookmark.is_deleted)
+                || (!query.is_empty() && !bookmark.name.to_lowercase().contains(&query))
+            {
+                continue;
+            }
+            sections
+                .entry(Section::from(bookmark))
+                .or_default()
+                .push(index);
         }
-        let count = bookmarks.len();
         let body = if self.rename.is_none() && self.loading {
             loading_status(jayjay_i18n::repo::loading_bookmarks_ellipsis(), &t)
         } else if self.rename.is_none()
             && let Some(error) = self.error.clone()
         {
             placeholder_err(&error, &t)
-        } else if count == 0 {
+        } else if sections.is_empty() {
             placeholder(jayjay_i18n::bookmarks::no_bookmarks_found(), &t)
         } else {
-            bookmark_list(Arc::new(bookmarks), &t, cx)
+            bookmark_list(self, sections, !query.is_empty(), &t, cx)
         };
 
         let mut root = div()
             .font_family(crate::app::fonts::interface())
             .track_focus(&self.focus_handle)
             .key_context("BookmarkManagerView")
+            .capture_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, window, cx| {
+                if view.rename.is_none()
+                    && view.context_menu.is_none()
+                    && let Some(backward) = tab_direction(event)
+                {
+                    move_focus(backward, window, cx);
+                    cx.stop_propagation();
+                }
+            }))
             .on_action(cx.listener(|view, _: &CloseWindow, window, cx| {
                 if !view.dismiss_overlay(cx) {
                     window.remove_window();
                 }
             }))
             .on_action(cx.listener(|view, _: &Dismiss, window, cx| {
-                if !view.dismiss_overlay(cx) {
+                if view.dismiss_overlay(cx) {
+                    return;
+                }
+                if view.search_open {
+                    view.toggle_search(cx);
+                } else {
                     window.remove_window();
                 }
             }))
@@ -369,10 +424,9 @@ impl Render for BookmarkManagerView {
             .size_full()
             .bg(rgb(t.detail_bg))
             .text_color(rgb(t.fg))
-            .child(header(self.filter.clone(), &t))
-            .child(stats_bar(stats, self.show_deleted, &t, cx))
+            .child(header(self, &t, cx))
             .child(body)
-            .child(footer(&t, cx));
+            .child(footer(stats, self.show_deleted, &t, cx));
         if let Some(menu) = context_menu_overlay {
             root = root.child(menu);
         }

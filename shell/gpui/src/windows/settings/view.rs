@@ -4,6 +4,7 @@ use super::{
     SettingsSection, about, appearance, cli_diagnostics, config, data_privacy, diff, fonts,
     integrations, tools, workflow,
 };
+use crate::ui::navigation::{move_focus, tab_direction};
 
 use gpui::{
     AnyElement, App, AppContext, Context, Entity, FocusHandle, Focusable, FontWeight,
@@ -226,13 +227,10 @@ impl Render for SettingsView {
             .track_focus(&self.focus_handle)
             .key_context("SettingsView")
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
-                let modifiers = &event.keystroke.modifiers;
                 if this.section == SettingsSection::Flock
-                    && event.keystroke.key == "tab"
-                    && !(modifiers.platform || modifiers.alt || modifiers.control)
+                    && let Some(backward) = tab_direction(event)
                     && let Some(flock) = this.flock.clone()
                 {
-                    let backward = event.keystroke.modifiers.shift;
                     flock.update(cx, |flock, cx| flock.handle_tab(backward, window, cx));
                     cx.stop_propagation();
                 }
@@ -263,16 +261,9 @@ impl Render for SettingsView {
                 if matches!(
                     this.section,
                     SettingsSection::KeyboardShortcuts | SettingsSection::Appearance
-                ) && event.keystroke.key == "tab"
-                    && !event.keystroke.modifiers.control
-                    && !event.keystroke.modifiers.platform
-                    && !event.keystroke.modifiers.alt
+                ) && let Some(backward) = tab_direction(event)
                 {
-                    if event.keystroke.modifiers.shift {
-                        window.focus_prev(cx);
-                    } else {
-                        window.focus_next(cx);
-                    }
+                    move_focus(backward, window, cx);
                     cx.stop_propagation();
                 }
             }))

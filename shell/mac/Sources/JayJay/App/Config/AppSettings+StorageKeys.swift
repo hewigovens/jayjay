@@ -20,6 +20,7 @@ extension AppSettings {
         static let showGitSubmoduleChanges = "jayjay.showGitSubmoduleChanges"
         static let hideReviewedFiles = "jayjay.hideReviewedFiles"
         static let treeFileList = "jayjay.treeFileList"
+        static let treeBookmarkList = "jayjay.treeBookmarkList"
         static let autoExpandDescription = "jayjay.autoExpandDescription"
         static let tintWindowWithWallpaper = "jayjay.tintWindowWithWallpaper"
         static let sidebarWidth = "jayjay.sidebarWidth"

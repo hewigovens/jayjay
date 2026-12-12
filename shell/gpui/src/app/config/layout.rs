@@ -10,6 +10,7 @@ pub struct LayoutConfig {
     pub(crate) sidebar_width: f32,
     pub(crate) sidebar_hidden: bool,
     pub show_status_bar: bool,
+    pub(crate) tree_bookmark_list: bool,
     pub(crate) show_operation_log: bool,
     pub(crate) operation_log_width: f32,
     #[serde(alias = "file_column_width")]
@@ -27,6 +28,7 @@ impl Default for LayoutConfig {
             sidebar_width: 360.0,
             sidebar_hidden: false,
             show_status_bar: true,
+            tree_bookmark_list: false,
             show_operation_log: false,
             operation_log_width: OPERATION_LOG_DEFAULT,
             secondary_pane_width: SECONDARY_PANE_DEFAULT,

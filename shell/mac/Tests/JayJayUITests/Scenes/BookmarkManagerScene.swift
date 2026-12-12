@@ -18,6 +18,16 @@ final class BookmarkManagerScene: SceneBase {
             XCTAssertTrue(title.waitForExistence(timeout: 5), "Bookmark Manager did not open")
             let bookmark = app.sheets.staticTexts[name]
             XCTAssertTrue(bookmark.waitForExistence(timeout: 5))
+            if name == "other-work@origin" {
+                app.sheets.checkBoxes["Show deleted"].click()
+                XCTAssertTrue(app.sheets.staticTexts["Deleted"].waitForExistence(timeout: 3))
+                capture(app.sheets.firstMatch, name: "Deleted")
+                let disclosure = app.sheets.buttons["bookmark-remote"]
+                disclosure.click()
+                XCTAssertTrue(bookmark.waitForNonExistence(timeout: 5))
+                disclosure.click()
+                XCTAssertTrue(bookmark.waitForExistence(timeout: 5))
+            }
             bookmark.rightClick()
             app.menuItems["Filter in DAG"].click()
             XCTAssertTrue(title.waitForNonExistence(timeout: 5))

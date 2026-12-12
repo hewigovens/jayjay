@@ -25,7 +25,7 @@ setup_defaults() {
   defaults write "$bundle_id" jayjay.showsRecentRepositoriesPanel -bool YES
   defaults delete "$bundle_id" jayjay.lastOpenedRepo 2>/dev/null || true
   defaults delete "$bundle_id" commandPalette.frameOrigin 2>/dev/null || true
-  for key in jayjay.windowFrame.repo-window jayjay.windowFrame.repo-list-window jayjay.showsOperationLog jayjay.operationLogWidth jayjay.secondaryPaneWidth jayjay.fileColumnWidth jayjay.diffPaletteLight jayjay.diffPaletteDark; do
+  for key in jayjay.treeBookmarkList jayjay.windowFrame.repo-window jayjay.windowFrame.repo-list-window jayjay.showsOperationLog jayjay.operationLogWidth jayjay.secondaryPaneWidth jayjay.fileColumnWidth jayjay.diffPaletteLight jayjay.diffPaletteDark; do
     defaults delete "$bundle_id" "$key" 2>/dev/null || true
   done
 }
@@ -45,6 +45,18 @@ fixture_simple() {
     jj new
     echo "wip 1" > wip1.txt
     echo "wip 2" > wip2.txt
+  )
+}
+
+fixture_bookmark_tree() {
+  copy_fixture simple bookmark-tree
+  (
+    cd "$fixtures/bookmark-tree"
+    jj bookmark create feature/auth/login feature/auth/logout fix/caret -r 'subject("add hello")'
+    git remote add origin https://example.invalid/origin.git
+    git update-ref refs/remotes/origin/main HEAD
+    git update-ref refs/remotes/origin/feature/auth/remote HEAD~1
+    jj bookmark track main@origin
   )
 }
 
@@ -638,6 +650,7 @@ fixture_clone_hang
 fixture_bookmark_diff
 fixture_revset_completion
 fixture_remote_bookmarks
+fixture_bookmark_tree
 fixture_stacked_pr
 fixture_unknown_host
 fixture_formats

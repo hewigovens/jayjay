@@ -1,44 +1,225 @@
-use std::sync::Arc;
+use std::collections::BTreeMap;
 
 use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement, SharedString, Styled, div, rgb, uniform_list,
+    ParentElement, SharedString, StatefulInteractiveElement, Styled, div, list, rgb,
 };
+use jayjay_core::bookmark_tree::BookmarkTreeRow;
 use jayjay_core::{BookmarkInfo, RemoteBookmarkTarget, RemoteSyncStatus};
 
 use super::BookmarkManagerView;
+use crate::app::config;
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{FONT_ID, Theme, ui_size};
 use crate::repo::window::{compact_id, id_cell};
+use crate::ui::button_group::action;
 use crate::ui::icons::{self, glyph};
-use crate::ui::primitives::{capsule, no_scrollbar_gutter};
+use crate::ui::primitives::capsule;
+
+fn row_padding(depth: u32) -> gpui::Rems {
+    ui_size(16. + 18. * depth.min(12) as f32)
+}
+
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub(super) enum Section {
+    Tracked,
+    Local,
+    Remote,
+    Deleted,
+}
+
+impl From<&BookmarkInfo> for Section {
+    fn from(bookmark: &BookmarkInfo) -> Self {
+        if bookmark.is_deleted {
+            Self::Deleted
+        } else if !bookmark.has_local_target {
+            Self::Remote
+        } else if bookmark.is_tracking_remote {
+            Self::Tracked
+        } else {
+            Self::Local
+        }
+    }
+}
+
+enum Row {
+    Header(Section, usize),
+    Bookmark(usize, Option<BookmarkTreeRow>),
+    Group(Section, BookmarkTreeRow),
+}
 
 pub(super) fn bookmark_list(
-    bookmarks: Arc<Vec<BookmarkInfo>>,
+    view: &mut BookmarkManagerView,
+    sections: BTreeMap<Section, Vec<usize>>,
+    searching: bool,
     t: &Theme,
     cx: &mut Context<BookmarkManagerView>,
 ) -> AnyElement {
-    let count = bookmarks.len();
-    let theme = Arc::new(t.clone());
-    let list = uniform_list(
-        "bookmark-manager",
-        count,
-        cx.processor(move |_this, range: std::ops::Range<usize>, _w, cx| {
-            range
-                .map(|ix| bookmark_row(bookmarks[ix].clone(), theme.clone(), cx))
-                .collect()
+    let tree = config::current(cx).layout.tree_bookmark_list;
+    let bookmarks = view.bookmarks.clone();
+    let mut rows = Vec::new();
+    for (section, mut visible) in sections {
+        rows.push(Row::Header(section, visible.len()));
+        if section == Section::Remote && !view.remote_expanded && !searching {
+            continue;
+        }
+        visible.sort_by_cached_key(|&i| bookmarks[i].name.to_lowercase());
+        if tree {
+            let names = visible
+                .iter()
+                .map(|&i| bookmarks[i].name.as_str())
+                .collect::<Vec<_>>();
+            let toggled = view.toggled(cx).entry(section).or_default();
+            for row in jayjay_core::bookmark_tree::rows(&names, toggled, searching) {
+                rows.push(match row.bookmark_index {
+                    Some(i) => Row::Bookmark(visible[i as usize], Some(row)),
+                    None => Row::Group(section, row),
+                });
+            }
+        } else {
+            rows.extend(visible.into_iter().map(|i| Row::Bookmark(i, None)));
+        }
+    }
+    let theme = t.clone();
+    if view.list.item_count() != rows.len() {
+        let top = view.list.logical_scroll_top();
+        view.list.reset(rows.len());
+        view.list.scroll_to(top);
+    }
+    list(
+        view.list.clone(),
+        cx.processor(move |view, ix: usize, _, cx| match &rows[ix] {
+            Row::Header(section, count) => section_header(
+                *section,
+                *count,
+                (!searching).then_some(view.remote_expanded),
+                &theme,
+                cx,
+            ),
+            Row::Bookmark(i, row) => bookmark_row(&bookmarks[*i], row.as_ref(), &theme, cx),
+            Row::Group(section, row) => group_row(*section, row, &theme, cx),
         }),
-    );
-    no_scrollbar_gutter(list)
-        .flex_1()
-        .min_h_0()
+    )
+    .flex_1()
+    .min_h_0()
+    .w_full()
+    .into_any_element()
+}
+
+fn section_header(
+    section: Section,
+    count: usize,
+    remote_expanded: Option<bool>,
+    t: &Theme,
+    cx: &mut Context<BookmarkManagerView>,
+) -> AnyElement {
+    let label = match section {
+        Section::Tracked => jayjay_i18n::repo::tracked(),
+        Section::Local => jayjay_i18n::repo::local_only(),
+        Section::Remote => jayjay_i18n::repo::remote_only(),
+        Section::Deleted => jayjay_i18n::bookmarks::deleted_section(),
+    };
+    let header = div()
+        .flex()
+        .items_center()
         .w_full()
-        .into_any_element()
+        .h(ui_size(30.))
+        .px(ui_size(16.))
+        .gap(ui_size(6.))
+        .text_size(ui_size(12.))
+        .bg(rgb(t.row_alt_bg))
+        .text_color(rgb(t.fg))
+        .font_weight(gpui::FontWeight::SEMIBOLD)
+        .child(label.clone())
+        .child(capsule(count.to_string(), t.border, t.fg_dim, 11.));
+    if section == Section::Remote
+        && let Some(expanded) = remote_expanded
+    {
+        let caret = if expanded {
+            glyph::CARET_DOWN
+        } else {
+            glyph::CARET_RIGHT
+        };
+        return action(
+            header
+                .id("bookmark-remote")
+                .debug_selector(|| "bookmark-remote".to_owned())
+                .aria_label(label)
+                .aria_expanded(expanded)
+                .cursor_pointer(),
+            cx,
+            |view, cx| {
+                view.remote_expanded = !view.remote_expanded;
+                cx.notify();
+            },
+        )
+        .child(div().flex_1())
+        .child(icons::icon(caret, 12., t.fg_dim))
+        .into_any_element();
+    }
+    header.into_any_element()
+}
+
+fn group_row(
+    section: Section,
+    row: &BookmarkTreeRow,
+    t: &Theme,
+    cx: &mut Context<BookmarkManagerView>,
+) -> AnyElement {
+    let path = row.path.clone();
+    let id = format!("bookmark-group-{section:?}-{path}");
+    let caret = if row.expanded {
+        glyph::CARET_DOWN
+    } else {
+        glyph::CARET_RIGHT
+    };
+
+    action(
+        div()
+            .id(SharedString::from(id.clone()))
+            .debug_selector(move || id.clone())
+            .aria_label(format!("{} ({})", row.path, row.count))
+            .aria_expanded(row.expanded),
+        cx,
+        move |view, cx| {
+            let toggled = view.toggled(cx).entry(section).or_default();
+            if !toggled.remove(&path) {
+                toggled.insert(path.clone());
+            }
+            cx.notify();
+        },
+    )
+    .flex()
+    .items_center()
+    .w_full()
+    .cursor_pointer()
+    .h(ui_size(34.))
+    .pl(row_padding(row.depth))
+    .gap(ui_size(6.))
+    .border_b_1()
+    .border_color(rgb(t.row_border))
+    .hover(|s| s.bg(rgb(t.row_alt_bg)))
+    .child(icons::icon(caret, 12., t.fg_dim))
+    .child(icons::icon(glyph::FOLDER, 15., t.selected_accent))
+    .child(
+        div()
+            .text_size(ui_size(13.))
+            .truncate()
+            .child(row.name.clone()),
+    )
+    .child(
+        div()
+            .text_size(ui_size(12.))
+            .text_color(rgb(t.fg_dim))
+            .child(row.count.to_string()),
+    )
+    .into_any_element()
 }
 
 fn bookmark_row(
-    bookmark: BookmarkInfo,
-    t: Arc<Theme>,
+    bookmark: &BookmarkInfo,
+    row: Option<&BookmarkTreeRow>,
+    t: &Theme,
     cx: &mut Context<BookmarkManagerView>,
 ) -> AnyElement {
     let remote_suffix = bookmark
@@ -47,7 +228,8 @@ fn bookmark_row(
         .filter(|_| !bookmark.has_local_target)
         .map(|remote| format!("@{remote}"))
         .unwrap_or_default();
-    let name = format!("{}{remote_suffix}", bookmark.name);
+    let label = row.map_or(&bookmark.name, |row| &row.name);
+    let name = format!("{label}{remote_suffix}");
     let row_selector = format!("bookmark-row-{}", bookmark.name);
     let bookmark_for_menu = bookmark.clone();
 
@@ -59,8 +241,9 @@ fn bookmark_row(
         .w_full()
         .items_center()
         .gap(ui_size(10.))
-        .px(ui_size(16.))
-        .py(ui_size(8.))
+        .pr(ui_size(16.))
+        .pl(row_padding(row.map_or(0, |r| r.depth)))
+        .h(ui_size(56.))
         .border_b_1()
         .border_color(rgb(t.row_border))
         .hover(|s| s.bg(rgb(t.row_alt_bg)))
@@ -70,7 +253,7 @@ fn bookmark_row(
                 view.open_context_menu(ev.position, bookmark_for_menu.clone(), cx);
             }),
         )
-        .child(status_icon(&bookmark, &t))
+        .child(status_icon(bookmark, t))
         .child(
             div()
                 .flex()
@@ -86,15 +269,22 @@ fn bookmark_row(
                         .gap(ui_size(6.))
                         .child(
                             div()
-                                .code_text(13., &t)
+                                .code_text(13., t)
                                 .text_color(rgb(t.fg))
                                 .child(SharedString::from(name)),
                         )
-                        .children(status_chips(&bookmark, &t)),
+                        .children(bookmark.is_conflicted.then(|| {
+                            capsule(
+                                jayjay_i18n::bookmarks::conflicted(),
+                                t.tag_conflict_bg,
+                                t.tag_conflict_fg,
+                                9.,
+                            )
+                        })),
                 )
-                .child(bookmark_meta(&bookmark, &t)),
+                .child(bookmark_meta(bookmark, t)),
         )
-        .children((!bookmark.change_id.is_empty()).then(|| change_id(&bookmark, &t)))
+        .children((!bookmark.change_id.is_empty()).then(|| change_id(bookmark, t)))
         .into_any_element()
 }
 
@@ -139,48 +329,6 @@ fn bookmark_meta(bookmark: &BookmarkInfo, t: &Theme) -> AnyElement {
         meta = meta.child(remote_badge(target, t));
     }
     meta.into_any_element()
-}
-
-fn status_chips(bookmark: &BookmarkInfo, t: &Theme) -> Vec<AnyElement> {
-    let mut chips = Vec::new();
-    if bookmark.is_deleted {
-        chips.push(
-            capsule(
-                jayjay_i18n::bookmarks::deleted(),
-                t.tag_removed_bg,
-                t.tag_removed_fg,
-                9.,
-            )
-            .into_any_element(),
-        );
-    }
-    if bookmark.is_conflicted {
-        chips.push(
-            capsule(
-                jayjay_i18n::bookmarks::conflicted(),
-                t.tag_conflict_bg,
-                t.tag_conflict_fg,
-                9.,
-            )
-            .into_any_element(),
-        );
-    }
-    if !bookmark.has_local_target && !bookmark.is_deleted {
-        chips.push(
-            capsule(
-                jayjay_i18n::bookmarks::remote_only(),
-                t.toggle_active_bg,
-                t.toggle_active_fg,
-                9.,
-            )
-            .into_any_element(),
-        );
-    } else if bookmark.has_local_target && !bookmark.is_tracking_remote && !bookmark.is_deleted {
-        chips.push(
-            capsule(jayjay_i18n::bookmarks::local(), t.tag_bg, t.tag_fg, 9.).into_any_element(),
-        );
-    }
-    chips
 }
 
 fn remote_badge(target: &RemoteBookmarkTarget, t: &Theme) -> AnyElement {
