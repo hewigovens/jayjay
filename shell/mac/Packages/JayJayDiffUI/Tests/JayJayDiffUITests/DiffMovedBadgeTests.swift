@@ -122,4 +122,61 @@ final class DiffMovedBadgeTests: XCTestCase {
             window.contentView = nil
         }
     }
+
+    func testJumpScrollsTheStackAroundAFittedDiff() throws {
+        _ = NSApplication.shared
+        func line(_ style: DiffSpanStyle, _ old: UInt32?, _ new: UInt32?, _ moved: MovedRow? = nil) -> DiffLine {
+            DiffLine(
+                oldLineNo: old,
+                newLineNo: new,
+                style: style,
+                spans: [DiffSpan(text: "let value = compute()", style: style, token: .plain)],
+                conflictKind: .none,
+                noEofNewline: false,
+                contextRegion: nil,
+                moved: moved
+            )
+        }
+        let context = (2 ... 120).map { line(.context, $0, $0 - 1) }
+        let diff = FileDiff(path: "moved.rs", language: "rust", lines:
+            [line(.removed, 1, nil, MovedRow(counterpartLine: 120, startsBlock: true))] + context
+                + [line(.added, nil, 120, MovedRow(counterpartLine: 1, startsBlock: true))], whitespaceOnlyHidden: false)
+        for sideBySide in [false, true] {
+            let hosting = NSHostingView(rootView: ScrollView {
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: 200)
+                    Group {
+                        if sideBySide {
+                            SideBySideDiffView(diff: diff, onContentHeightChanged: { _ in })
+                        } else {
+                            NativeDiffView(diff: diff, onContentHeightChanged: { _ in })
+                        }
+                    }
+                    .frame(height: 3000)
+                }
+            })
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            window.contentView = hosting
+            hosting.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+            func all<T: NSView>(_: T.Type, in view: NSView) -> [T] {
+                ((view as? T).map { [$0] } ?? []) + view.subviews.flatMap { all(T.self, in: $0) }
+            }
+            let badges = all(DiffMovedBadgeButton.self, in: hosting).filter { !$0.isHidden }
+            let stack = try XCTUnwrap(all(DiffTextContainerView.self, in: hosting).first?.enclosingScrollView)
+            let down = try XCTUnwrap(badges.first { $0.title.contains("120") })
+            let up = try XCTUnwrap(badges.first { !$0.title.contains("120") })
+            func isShown(_ view: NSView) -> Bool {
+                stack.contentView.bounds.intersects(view.convert(view.bounds, to: stack.contentView))
+            }
+            XCTAssertFalse(isShown(up))
+            down.performClick(nil)
+            XCTAssertTrue(isShown(up), "side by side: \(sideBySide)")
+            XCTAssertFalse(isShown(down))
+            up.performClick(nil)
+            XCTAssertTrue(isShown(down), "side by side: \(sideBySide)")
+        }
+    }
 }

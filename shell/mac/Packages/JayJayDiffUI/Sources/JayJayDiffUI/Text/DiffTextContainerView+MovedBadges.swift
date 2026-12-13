@@ -1,6 +1,8 @@
 import AppKit
 
 extension DiffTextContainerView {
+    private static let stackMargin: CGFloat = 72
+
     func setMovedBadges(_ badges: [DiffMovedBadge], font: NSFont, onJump: @escaping (Int) -> Void) {
         movedBadges = badges
         movedBadgeFont = font
@@ -40,9 +42,27 @@ extension DiffTextContainerView {
 
     func revealLine(_ index: Int) {
         let text = textView.string as NSString
-        guard let range = characterRange(ofLine: index, in: text, starts: text.lineStarts()) else { return }
+        let starts = text.lineStarts()
+        guard let range = characterRange(ofLine: index, in: text, starts: starts) else { return }
         textView.scrollRangeToVisible(range)
+        if (scrollView as? DiffScrollView)?.forwardsScrollWheel == true, let rect = lineRect(index, in: text, starts: starts) {
+            centerInStack(convert(rect, from: textView))
+        }
         textView.showFindIndicator(for: range)
+    }
+
+    /// A stacked diff shows all its lines, so only the scroll view around the stack can bring one into view.
+    private func centerInStack(_ line: NSRect) {
+        guard let stack = enclosingScrollView else { return }
+        let clip = stack.contentView
+        let target = convert(line, to: clip)
+        // The pinned file header covers the top of the stack.
+        let margin = min(Self.stackMargin, clip.bounds.height / 3)
+        guard target.midY < clip.bounds.minY + margin || target.midY > clip.bounds.maxY - margin else { return }
+        var bounds = clip.bounds
+        bounds.origin.y = target.midY - bounds.height / 2
+        clip.scroll(to: clip.constrainBoundsRect(bounds).origin)
+        stack.reflectScrolledClipView(clip)
     }
 
     private func lineRect(_ index: Int, in text: NSString, starts: [Int]) -> NSRect? {
