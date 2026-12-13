@@ -215,6 +215,12 @@ Features:
 
 See [`crates/jj-diff/README.md`](crates/jj-diff/README.md) for the full API.
 
+## Architecture
+
+[![JayJay Source City showing the SwiftUI and GPUI shells around the shared Rust core](docs/imgs/source-city.png)](https://jayjay.hewig.dev/source-city.html)
+
+Each tower represents one source file, with one floor per 50 lines. Arcs point from a component to the ones it depends on. Click the map to explore it file by file.
+
 ## Docs
 
 - [User Guide](https://jayjay.hewig.dev/guide.html) - shipped features and workflows (`docs/guide.html`).

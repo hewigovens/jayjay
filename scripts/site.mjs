@@ -10,8 +10,9 @@ const docs = path.join(root, 'docs');
 const check = process.argv.includes('--check');
 const ogLocales = { ja: 'ja_JP', 'zh-Hans': 'zh_CN', 'zh-Hant': 'zh_TW' };
 const locales = Object.keys(ogLocales).map(lang => lang.toLowerCase());
+// scripts/source-city/build.py generates source-city.html whole, without the site chrome.
 const pages = fs.readdirSync(docs, { recursive: true })
-  .filter(file => file.endsWith('.html') && !locales.includes(file.split(path.sep)[0]))
+  .filter(file => file.endsWith('.html') && file !== 'source-city.html' && !locales.includes(file.split(path.sep)[0]))
   .map(file => file.split(path.sep).join('/'));
 // The macOS download button gets the newest stable zip in the appcast; beta items carry a sparkle:channel.
 const stableItem = fs.readFileSync(path.join(docs, 'appcast.xml'), 'utf8').split('<item>').slice(1).find(item => !item.includes('<sparkle:channel>'));

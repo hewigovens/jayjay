@@ -73,6 +73,8 @@ Do not edit `docs/appcast.xml` in this pass; step 4 owns it.
 
 Refresh only scenes affected by the release. Resize the window, adjust its panes, or use a focused crop so the changed controls and text are readable at the guide’s normal width, with little blank space. Inspect the captures in the rendered guide as well as at their source resolution.
 
+`uv run scripts/source-city/build.py` redraws the Source City from the working copy (`docs/source-city.html` and the README's `docs/imgs/source-city.png`); run it once per release.
+
 ## Release Notes
 
 `releases/<version>.html` is mandatory, covers only the SwiftUI macOS app, and remains the sole source for the Sparkle update prompt. When the release range has user-visible GPUI changes, write `releases/<version>-gpui.md`; publication adds a “GPUI for Linux and Windows” section to the GitHub release body without exposing those notes to Sparkle. Missing or empty SwiftUI notes abort publication. Missing GPUI notes do not block publication while AppImage artifacts remain asynchronous.

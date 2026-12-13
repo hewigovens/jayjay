@@ -10,6 +10,7 @@ Load this file when changing the public site at [jayjay.hewig.dev](https://jayja
 - `docs/tutorial/` is the English video watch page; it reuses `landing.css` and lists each clip as a `VideoObject`. Update its clip URLs, posters, and durations when a take is republished.
 - `docs/llms.txt` is the machine-readable project summary; `docs/sitemap.xml` and `docs/robots.txt` cover discovery.
 - `docs/css/`, `docs/js/`, `docs/imgs/`, and the site icons are shared website assets.
+- `docs/source-city.html` is the interactive architecture map behind the README image. `scripts/source-city/build.py` generates it whole, so it carries no site chrome and `just site` skips it; never edit it by hand.
 - `docs/appcast.xml` is the Sparkle update feed, not website content. Load [Release](release.md) before changing it.
 
 ## Shared Head, Nav, And Footer

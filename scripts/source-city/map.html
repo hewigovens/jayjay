@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>JayJay — Source City</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #ece9e0;
+      color: #213639;
+      font:
+        14px Menlo,
+        monospace;
+    }
+    canvas {
+      display: block;
+      width: min(100%, calc((100dvh - 58px) * 2400 / 1740));
+      margin: 0 auto;
+      touch-action: none;
+      cursor: grab;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 12px 3%;
+      border-bottom: 1px solid #bbb8ac;
+    }
+    button,
+    select {
+      font: inherit;
+      background: #faf8f1;
+      border: 1px solid #aaa99e;
+      border-radius: 4px;
+      padding: 6px 10px;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+    }
+    output {
+      position: fixed;
+      pointer-events: none;
+      max-width: 94vw;
+      overflow-wrap: anywhere;
+      background: #172f33;
+      color: white;
+      padding: 11px;
+      line-height: 1.6;
+      border-radius: 4px;
+    }
+    output:empty {
+      display: none;
+    }
+    @media print {
+      nav,
+      output {
+        display: none;
+      }
+    }
+  </style>
+  <nav>
+    <select aria-label="District">
+      <option value="-1">All districts</option>
+    </select>
+    <button id="links">Hide links</button>
+    <button id="minus" aria-label="Zoom out">−</button>
+    <button id="plus" aria-label="Zoom in">+</button>
+    <button id="home">Reset</button>
+    <button id="save">Save PNG</button>
+    <small>Drag to pan · Scroll or pinch to zoom · Click a tower for its file, a label for its district</small>
+  </nav>
+  <canvas
+    aria-label="Source files grouped by component and scaled by line count"
+    width="2400"
+    height="1740"
+  ></canvas>
+  <output></output>
+  <script>
+    const { links, plus, minus, home, save } = Object.fromEntries(
+      Array.from(document.querySelectorAll("button"), (b) => [b.id, b]),
+    );
+
+    const { districts: layout, links: dependencies, revision } = CITY_DATA;
+    const source = "https://github.com/hewigovens/jayjay/blob/" + revision + "/",
+      still = location.hash === "#export";
+    const edges = dependencies.map((pair) =>
+      pair.map((name) => layout.findIndex((d) => d.name === name)),
+    );
+    const canvas = document.querySelector("canvas"),
+      c = canvas.getContext("2d"),
+      selector = document.querySelector("select"),
+      tip = document.querySelector("output");
+    const ink = "#193438",
+      paper = "#f5f2e9",
+      rust = "#b14a2b",
+      tones = ["#397889", "#32665f", "#335978", "#af5831", "#956737"],
+      fmt = (n) => n.toLocaleString("en-US"),
+      num = (i) => ("0" + (i + 1)).slice(-2);
+    let zoom = 1,
+      X = 0,
+      Y = 0,
+      show = true,
+      hot = null,
+      near = -1,
+      armed = null,
+      travel = 0,
+      queued = 0;
+    const fingers = new Map();
+    const districts = layout.map(({ name, x, w, ink, row, leader, files: f }, i) => {
+      selector.add(new Option(name, i));
+      return {
+        name,
+        x,
+        y: 0,
+        w,
+        h: Math.ceil(f.length / w),
+        color: tones[ink],
+        f,
+        i,
+        row,
+        leader,
+        n: f.reduce((s, r) => s + r[1], 0),
+      };
+    });
+    const front = districts.filter((d) => d.row);
+    const street = Math.max(...districts.filter((d) => !d.row).map((d) => d.h)) + 3;
+    for (const d of front) d.y = street;
+    const depth = street + Math.max(...front.map((d) => d.h)) + 2;
+    const lineHeight = Math.min(
+      0.31,
+      350 / Math.max(...districts.flatMap((d) => d.f.map((file) => file[1]))),
+    );
+    function path(p, s, w = 0.7, f = null) {
+      c.beginPath();
+      for (let [x, y] of p) c.lineTo(x, y);
+      if (f) {
+        c.closePath();
+        c.fillStyle = f;
+        c.fill();
+      }
+      if (s) {
+        c.strokeStyle = s;
+        c.lineWidth = w;
+        c.stroke();
+      }
+    }
+    function label(
+      t,
+      x,
+      y,
+      size = 14,
+      color = ink,
+      align = "left",
+      font = "Menlo, monospace",
+      weight = 400,
+    ) {
+      c.font = weight + " " + size + "px " + font;
+      c.fillStyle = color;
+      c.textAlign = align;
+      c.fillText(t, x, y);
+    }
+    const pt = (x, y, z = 0) => [
+      432 + x * 14.15 - (y * 318) / depth,
+      341 + x * 3.25 + (y * 6.4 * 40) / depth - z,
+    ];
+    function rect(x, y, w, h, z = 0) {
+      return [pt(x, y, z), pt(x + w, y, z), pt(x + w, y + h, z), pt(x, y + h, z)];
+    }
+    function tower(t) {
+      let { x, y, n, color: b } = t,
+        h = n * lineHeight,
+        base = rect(x, y, 0.79, 0.79),
+        roof = rect(x, y, 0.79, 0.79, h);
+      t.poly = [roof[0], roof[1], base[1], base[2], base[3], roof[3]];
+      path([...base, base[0]], b + "80", 0.5);
+      path([base[0], roof[0]], b + "55", 0.45);
+      for (let j of [1, 2])
+        path(
+          [base[j], base[j + 1], roof[j + 1], roof[j]],
+          ink + "a5",
+          0.58,
+          b + (j == 1 ? "45" : "17"),
+        );
+      for (let z = 50 * lineHeight; z < h - 0.1; z += 50 * lineHeight)
+        path(rect(x, y, 0.79, 0.79, z).slice(1), b + "ae", 0.48);
+      path(roof, ink, 0.64, b + "72");
+      if (n > 400) {
+        path(rect(x + 0.18, y + 0.18, 0.43, 0.43, h + 0.8), ink, 0.56, paper);
+        path([pt(x + 0.4, y + 0.4, h), pt(x + 0.4, y + 0.4, h + 12)], ink, 0.8);
+        path([pt(x + 0.4, y + 0.4, h + 12), pt(x + 0.4, y + 0.4, h + 8)], rust, 2);
+      }
+    }
+    const tiles = districts.flatMap(({ x, y, w, f, color, i }) =>
+      f.map(([p, n], j) => ({ x: x + (j % w), y: y + Math.floor(j / w), n, p, color, i })),
+    );
+    tiles.sort((a, b) => pt(a.x, a.y)[1] - pt(b.x, b.y)[1]);
+    const total = districts.reduce((a, d) => a + d.n, 0);
+    function draw() {
+      c.setTransform(1.5, 0, 0, 1.5, 0, 0);
+      c.fillStyle = paper;
+      c.fillRect(0, 0, 1600, 1160);
+      const id = +selector.value,
+        focus = districts[id],
+        active = focus ? id : hot ? hot.i : near,
+        traced = districts[active];
+      for (let y of [38, 143, 929, 1112])
+        path(
+          [
+            [52, y],
+            [1548, y],
+          ],
+          ink,
+          1,
+        );
+      label("JayJay", 52, 111, 69, ink, "left", "Helvetica, Arial, sans-serif", 700);
+      label("SOURCE CITY", 310, 104, 28, ink);
+      label("AXONOMETRIC STUDY    /    01", 1548, 80, 17, ink, "right");
+      label("REV. " + revision, 1548, 109, 15, rust, "right");
+      label(
+        fmt(tiles.length) +
+          " FILES     /     " +
+          fmt(total) +
+          " LINES     /     " +
+          districts.length +
+          " DISTRICTS",
+        52,
+        176,
+        16,
+      );
+      label(
+        "1 TOWER  =  1 FILE      1 FLOOR  =  50 LINES      FLAG  =  OVER 400 LINES",
+        1548,
+        176,
+        15,
+        ink,
+        "right",
+      );
+      c.save();
+      c.beginPath();
+      c.rect(42, 194, 1516, 723);
+      c.clip();
+      c.translate(X, Y);
+      c.scale(zoom, zoom);
+      for (let x = -7; x <= 84; x++) path([pt(x, -2), pt(x, depth)], ink + "24", 0.48);
+      for (let y = -2; y <= depth; y++) path([pt(-7, y), pt(84, y)], ink + "24", 0.48);
+      for (const { x, y, w, h, color } of districts) {
+        path(rect(x - 0.45, y - 0.45, w + 0.7, h + 0.7), color, 0.85, color + "0e");
+      }
+      for (let t of tiles) {
+        c.globalAlpha = focus && id != t.i ? 0.09 : 1;
+        tower(t);
+      }
+      c.globalAlpha = 1;
+      if (hot) path(hot.poly, rust, 1.6, rust + "38");
+      if (show)
+        for (let [i, j] of edges) {
+          if (traced && i != active && j != active) continue;
+          let a = districts[i],
+            b = districts[j],
+            u = pt(a.x + a.w / 2, a.y + a.h / 2, 42),
+            v = pt(b.x + b.w / 2, b.y + b.h / 2, 42),
+            h = 65 + Math.abs(u[0] - v[0]) * 0.23;
+          c.beginPath();
+          c.moveTo(...u);
+          c.bezierCurveTo(u[0], u[1] - h, v[0], v[1] - h, ...v);
+          const stroke = !traced ? rust + (still ? "a0" : "48") : j == active ? ink : rust;
+          c.strokeStyle = stroke;
+          c.lineWidth = traced ? 2 : 1;
+          c.stroke();
+          path(
+            [[v[0] - 3, v[1] - 9], v, [v[0] + 3, v[1] - 9]],
+            null,
+            0,
+            traced ? stroke : still ? rust : rust + "80",
+          );
+        }
+      for (const d of districts) {
+        let { x, y, w, h, name, i, color, row, leader } = d;
+        let [a, b] = pt(x + w / 2, y + h + 0.6);
+        if (!row) {
+          [a, b] = pt(x + w / 2, y);
+          path(
+            [
+              [a, b],
+              [a, b - leader],
+            ],
+            ink,
+            0.9,
+          );
+          b -= leader + 28;
+        } else {
+          const l = Math.min(878 - b, leader);
+          path(
+            [
+              [a, b],
+              [a, b + l],
+            ],
+            ink,
+            0.9,
+          );
+          b += l + 6;
+        }
+        let s = num(i) + "  " + name;
+        let width = s.length * 9.7 + 18;
+        d.plaque = [a - width / 2, b - 1, a + width / 2, b + 27];
+        c.fillStyle = paper;
+        c.fillRect(a - width / 2, b - 1, width, 28);
+        path(
+          [
+            [a - width / 2, b - 1],
+            [a + width / 2, b - 1],
+          ],
+          color,
+          2,
+        );
+        label(s, a, b + 18, 16, color, "center", "Menlo, monospace", 700);
+      }
+      c.restore();
+      label("SOURCE SCHEDULE", 52, 962, 15, rust);
+
+      for (let k = 0; k < districts.length; k++) {
+        let d = districts[k],
+          x = 52 + Math.floor(k / 4) * 385,
+          y = 1016 + (k % 4) * 25;
+        d.entry = [x, y - 17, x + 338, y + 7];
+        if (k % 4 === 0) {
+          label("DISTRICT", x, 990);
+          label("FILES", x + 236, 990, 14, ink, "right");
+          label("LINES", x + 338, 990, 14, ink, "right");
+        }
+        label(num(d.i) + "  " + d.name, x, y, 16, d.color, "left", "Menlo, monospace", 700);
+        label(fmt(d.f.length), x + 236, y, 16, ink, "right");
+        label(fmt(d.n), x + 338, y, 16, ink, "right");
+      }
+      ["SwiftUI shell", "Rust crates", "GPUI shell", "Bindings, CLI", "Web"].forEach((name, k) => {
+        let cell = districts.length + Math.floor(k / 2),
+          x = 52 + Math.floor(cell / 4) * 385 + (k % 2) * 170,
+          y = 1016 + (cell % 4) * 25;
+        c.fillStyle = tones[k];
+        c.fillRect(x, y - 10, 10, 10);
+        label(name, x + 18, y);
+      });
+
+      const count = (side) => edges.filter((edge) => edge[side] == active).length;
+      let right = 1548;
+      for (const [text, color] of traced
+        ? [
+            ["  ·  used by " + count(1), ink],
+            [traced.name + "  /  " + fmt(traced.n) + " lines  /  uses " + count(0), rust],
+          ]
+        : [[show ? "Arcs point from consumer to dependency" : "Dependency arcs hidden", rust]]) {
+        label(text, right, 962, 16, color, "right");
+        right -= c.measureText(text).width;
+      }
+      label(
+        "Product source trees  /  Rust, Swift, TypeScript, TSX, CSS  /  Physical lines including blanks and comments",
+        52,
+        1141,
+        14,
+      );
+      label("JAYJAY    /    01", 1548, 1141, 14, ink, "right");
+    }
+    const redraw = () => (queued ||= requestAnimationFrame(() => ((queued = 0), draw())));
+    draw();
+    if (still) document.body.textContent = canvas.toDataURL();
+
+    function pos(e) {
+      let r = canvas.getBoundingClientRect();
+      return [((e.clientX - r.left) * 1600) / r.width, ((e.clientY - r.top) * 1160) / r.height];
+    }
+    const inside = ([x0, y0, x1, y1], x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    function hit(e) {
+      let [a, b] = pos(e),
+        x = (a - X) / zoom,
+        y = (b - Y) / zoom;
+      const mapped = inside([42, 194, 1558, 917], a, b);
+      const district = districts.find(
+        (d) => inside(d.entry, a, b) || (mapped && inside(d.plaque, x, y)),
+      );
+      if (district || !mapped) return { district };
+      for (let k = tiles.length - 1; k >= 0; k--) {
+        let t = tiles[k];
+        if (+selector.value >= 0 && +selector.value !== t.i) continue;
+        let p = t.poly;
+        if (x < p[5][0] || x > p[1][0] || y < p[0][1] || y > p[3][1]) continue;
+        if (
+          p.some(([u, v], j) => {
+            let [r, s] = p[(j + 1) % 6];
+            return (r - u) * (y - v) < (s - v) * (x - u);
+          })
+        )
+          continue;
+        return { tile: t };
+      }
+      return {};
+    }
+    function hover(e) {
+      const { tile = null, district } = hit(e),
+        over = district ? district.i : -1;
+      canvas.style.cursor = tile || district ? "pointer" : "grab";
+      tip.textContent = tile
+        ? tile.p +
+          " · " +
+          fmt(tile.n) +
+          " lines" +
+          (e.pointerType === "touch" ? " · tap again to open" : "")
+        : "";
+      if (tile) {
+        tip.style.left = Math.min(innerWidth - tip.offsetWidth - 10, e.clientX + 14) + "px";
+        tip.style.top = Math.min(innerHeight - tip.offsetHeight - 10, e.clientY + 16) + "px";
+      }
+      if (tile !== hot || over !== near) {
+        hot = tile;
+        near = over;
+        redraw();
+      }
+      return { tile, district };
+    }
+    const centre = (p) => [0, 1].map((k) => p.reduce((s, q) => s + q[k], 0) / p.length),
+      spread = ([p, q]) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    canvas.onpointerdown = (e) => {
+      fingers.set(e.pointerId, pos(e));
+      canvas.setPointerCapture(e.pointerId);
+      travel = fingers.size > 1 ? Infinity : 0;
+      armed = hot;
+    };
+    canvas.onpointermove = (e) => {
+      if (!fingers.has(e.pointerId)) return hover(e);
+      const before = [...fingers.values()];
+      fingers.set(e.pointerId, pos(e));
+      const after = [...fingers.values()],
+        [ax, ay] = centre(before),
+        [bx, by] = centre(after);
+      travel += Math.hypot(bx - ax, by - ay);
+      if (travel < 4) return;
+      tip.textContent = "";
+      hot = null;
+      canvas.style.cursor = "grabbing";
+      X += bx - ax;
+      Y += by - ay;
+      if (after.length > 1) scale(spread(after) / spread(before), bx, by);
+      else redraw();
+    };
+    canvas.onpointerup = (e) => {
+      const tap = fingers.size === 1 && travel < 4;
+      fingers.delete(e.pointerId);
+      const { tile, district } = hover(e);
+      if (!tap) return;
+      if (district) focusOn(district.i === +selector.value ? -1 : district.i);
+      else if (tile && tile === armed)
+        open(source + tile.p.split("/").map(encodeURIComponent).join("/"), "_blank", "noopener");
+    };
+    // A lifted finger leaves the canvas right after its tap, so only a hovering pointer leaving clears the highlight.
+    canvas.onpointercancel = canvas.onpointerleave = (e) => {
+      fingers.delete(e.pointerId);
+      if (e.pointerType === "touch") return;
+      tip.textContent = "";
+      hot = null;
+      near = -1;
+      redraw();
+    };
+    canvas.onwheel = (e) => {
+      e.preventDefault();
+      tip.textContent = "";
+      hot = null;
+      const delta = e.deltaMode ? e.deltaY * 30 : e.deltaY;
+      scale(Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.002)), ...pos(e));
+    };
+    function scale(k, x = 800, y = 550) {
+      const z = Math.min(8, Math.max(1, zoom * k)),
+        r = z / zoom;
+      zoom = z;
+      X = x + (X - x) * r;
+      Y = y + (Y - y) * r;
+      if (zoom === 1) X = Y = 0;
+      redraw();
+    }
+    function focusOn(i) {
+      selector.value = i;
+      let d = districts[i];
+      if (!d) return scale(0);
+      let [a, b] = pt(
+        d.x + d.w / 2,
+        d.y + d.h / 2,
+        (Math.max(...d.f.map((f) => f[1])) * lineHeight) / 2,
+      );
+      zoom = d.row ? 1.65 : 1.36;
+      X = 800 - a * zoom;
+      Y = 550 - b * zoom;
+      redraw();
+    }
+    plus.onclick = () => scale(1.5);
+    minus.onclick = () => scale(1 / 1.5);
+    links.onclick = () => {
+      show = !show;
+      links.textContent = show ? "Hide links" : "Show links";
+      redraw();
+    };
+    selector.onchange = () => focusOn(+selector.value);
+    home.onclick = () => {
+      show = true;
+      links.textContent = "Hide links";
+      focusOn(-1);
+    };
+    save.onclick = () => {
+      let a = document.createElement("a");
+      a.download = "JayJay.png";
+      a.href = canvas.toDataURL();
+      a.click();
+    };
+  </script>
+</html>
