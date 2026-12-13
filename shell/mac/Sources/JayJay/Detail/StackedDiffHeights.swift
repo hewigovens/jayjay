@@ -1,4 +1,5 @@
 import CoreGraphics
+import JayJayDiffUI
 
 /// Remembers how tall each stacked diff last was: a diff scrolled back into view reloads, and at any other height it would move the files below it.
 final class StackedDiffHeights {
@@ -23,6 +24,22 @@ final class StackedDiffHeights {
         case sideBySide
         /// A diff that renders unified whatever the setting keeps its height through the toggle.
         case alwaysUnified
+    }
+
+    @MainActor lazy var viewCache = StackedDiffViewCache()
+
+    private var metrics: (typography: Typography, height: CGFloat)?
+
+    func unwrappedHeight(lines: Int, typography: Typography) -> CGFloat {
+        // TextKit reserves an extra line fragment for the terminal newline.
+        let rows = CGFloat(lines + 1)
+        if let metrics, metrics.typography == typography { return rows * metrics.height }
+        let style = typography.diffTypography
+        let manager = LineSpacingLayoutManager()
+        manager.setLineSpacing(style.lineSpacing, for: style.font)
+        let height = manager.rowHeight(for: style.font)
+        metrics = (typography, height)
+        return rows * height
     }
 
     private var commitId: String?

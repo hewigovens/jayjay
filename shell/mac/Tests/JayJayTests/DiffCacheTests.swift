@@ -96,7 +96,69 @@ final class DiffCacheTests: XCTestCase {
         XCTAssertNil(cached, "a failed fetch must be retried, not served as an empty diff")
     }
 
+    func testSyntaxEmphasisSurvivesModeSwitchesAndStackedPreload() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try initJjGitRepo(path: directory.path)
+        let repo = try JayJayRepo.open(path: directory.path)
+        let store = DiffStore()
+        let hunk = testHunk(
+            path: "connect.rs",
+            oldContent: "fn f() {\n    connect(host, 8080, true);\n}\n",
+            newContent: "fn f() {\n    connect(\n        host, 9090, true,\n    );\n}\n",
+            projection: nil
+        )
+        func emphasis(_ syntaxAware: Bool) async throws -> String {
+            let loaded = await store.loadDiff(hunk: hunk, rev: "@", commitId: "c1", repo: repo, syntaxAware: syntaxAware)
+            return try XCTUnwrap(loaded).diff.lines.flatMap(\.spans).filter { $0.style == .added }.map(\.text).joined()
+        }
+        let standard = try await emphasis(false)
+        let refined = try await emphasis(true)
+        let restored = try await emphasis(false)
+        XCTAssertEqual(refined, "9090,")
+        XCTAssertNotEqual(standard, refined)
+        XCTAssertEqual(restored, standard)
+
+        func section(_ commit: String = "c1", syntax: Bool = true) -> DiffSectionLoadedDiff? {
+            store.initialSection(hunk: hunk, commitId: commit, compareFromRev: nil, ignoreWhitespace: false, syntaxAware: syntax)
+        }
+        store.preload(hunks: [hunk], rev: "@", commitId: "c1", repo: repo, syntaxAware: true, prepareSections: true)
+        for _ in 0 ..< 200 where section() == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let loaded = try XCTUnwrap(section())
+        let spans = try XCTUnwrap(loaded.displayLines).flatMap(\.spans)
+        XCTAssertEqual(spans.filter { $0.style == .added }.map(\.text).joined(), refined)
+        XCTAssertNotNil(loaded.reviewQuery)
+        XCTAssertNil(section("c2"))
+        XCTAssertNil(section(syntax: false))
+    }
+
     // MARK: - LRU eviction
+
+    func testPreparedSectionSharesTheDiffBudgetAndCannotOutliveItsEntry() async {
+        let cached = entry(bytes: 10)
+        let loaded = DiffSectionLoadedDiff(
+            path: "b",
+            displayLines: [DiffLine(
+                oldLineNo: nil, newLineNo: 1, style: .added, spans: [],
+                conflictKind: .none, noEofNewline: false, contextRegion: nil
+            )],
+            content: cached.content
+        )
+        let cache = DiffCache(budgetBytes: 100)
+        await cache.set("a", value: entry(bytes: 10))
+        await cache.set("b", value: cached)
+        await cache.prepare("b", section: loaded)
+        let evicted = await cache.get("a")
+        XCTAssertNil(evicted)
+        XCTAssertNotNil(cache.section(for: "b"))
+        await cache.set("c", value: entry(bytes: 10))
+        XCTAssertNil(cache.section(for: "b"))
+        await cache.prepare("b", section: loaded)
+        XCTAssertNil(cache.section(for: "b"))
+    }
 
     func testEvictsLeastRecentlyUsedPastBudget() async {
         let cache = DiffCache(budgetBytes: 100)
@@ -131,7 +193,8 @@ final class DiffCacheTests: XCTestCase {
             content: DiffLoadedContent(
                 oldContent: "",
                 newContent: String(repeating: "x", count: bytes)
-            )
+            ),
+            key: "f"
         )
     }
 
@@ -159,6 +222,7 @@ final class DiffCacheTests: XCTestCase {
             rev: rev,
             compareFromRev: compareFromRev,
             ignoreWhitespace: ignoreWhitespace,
+            syntaxAware: false,
             path: "f",
             oldPath: oldPath,
             projectionKey: projectionKey

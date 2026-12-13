@@ -16,6 +16,7 @@ extension AppSettings {
         static let sideBySideDiff = "jayjay.sideBySideDiff"
         static let imageDiffMode = "jayjay.imageDiffMode"
         static let showAllFileDiffs = "jayjay.showAllFileDiffs"
+        static let syntaxAwareDiff = "jayjay.syntaxAwareDiff"
         static let ignoreWhitespace = "jayjay.ignoreWhitespace"
         static let hideGitLfsDiffs = "jayjay.hideGitLfsDiffs"
         static let showGitSubmoduleChanges = "jayjay.showGitSubmoduleChanges"

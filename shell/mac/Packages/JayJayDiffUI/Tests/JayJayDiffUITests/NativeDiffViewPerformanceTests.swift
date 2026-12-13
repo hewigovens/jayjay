@@ -90,9 +90,8 @@ final class NativeDiffViewPerformanceTests: XCTestCase {
                 showsNoteColumn: false
             ),
             review: .init(
-                reviewModeEnabled: false,
                 groupIndexAtLineNumber: [:],
-                reviewActions: nil,
+                reviewStates: nil,
                 notedLines: [],
                 resolvedOnlyLines: [],
                 currentSelectedLineRange: nil

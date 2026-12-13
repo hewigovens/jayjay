@@ -82,7 +82,11 @@ extension ChangeDetailView {
                 stackPlace: stacked ? stackPlace : nil,
                 isCollapsed: stacked && collapsedFiles.contains(hunk.path),
                 onToggleCollapse: stacked ? { collapsedFiles.formSymmetricDifference([hunk.path]) } : nil,
-                onRevealHeader: { proxy?.scrollTo(hunk.path, anchor: .top) }
+                onRevealHeader: { proxy?.scrollTo(hunk.path, anchor: .top) },
+                loadedDiff: stacked ? diffStore.initialSection(
+                    hunk: hunk, commitId: detail.info.commitId.id, compareFromRev: comparison?.fromId,
+                    ignoreWhitespace: appSettings.ignoreWhitespace, syntaxAware: appSettings.syntaxAwareDiff
+                ) : nil
             )
             // Rebuild DiffSection on commit-id change so Abandon-Selected-Lines refreshes @State fileDiff.
             .id("\(detail.info.commitId.id)|\(hunk.oldPath ?? "")|\(hunk.path)")

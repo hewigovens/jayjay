@@ -186,6 +186,7 @@ fn continuation_side(
         style: source.style,
         conflict_kind: source.conflict_kind,
         moved: source.moved,
+        reflowed: source.reflowed,
     }
 }
 
@@ -233,6 +234,7 @@ fn full_width_side(source: &RowSide, spans: Vec<DiffSpan>) -> RowSide {
         style: source.style,
         conflict_kind: source.conflict_kind,
         moved: source.moved,
+        reflowed: source.reflowed,
     }
 }
 

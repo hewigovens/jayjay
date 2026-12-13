@@ -1,5 +1,6 @@
 extension AID {
     enum Settings {
+        static let syntaxAwareDiff = "settings.syntaxAwareDiff"
         static let hideReviewedFiles = "settings.hideReviewedFiles"
         static let sidebar = "settings.sidebar"
         static let search = "settings.search"

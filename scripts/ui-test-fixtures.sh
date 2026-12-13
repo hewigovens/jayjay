@@ -73,6 +73,17 @@ fixture_image_stack() {
   )
 }
 
+fixture_syntax_aware() {
+  jj git init --colocate "$fixtures/syntax-aware"
+  (
+    cd "$fixtures/syntax-aware"
+    printf 'connect(host, 8080, true)\n' > service.swift
+    jj describe -m "connect to service"
+    jj new
+    printf 'connect(\n host, 9090, true\n)\n' > service.swift
+  )
+}
+
 fixture_many_renames() {
   jj git init --colocate "$fixtures/many-renames"
   (
@@ -661,6 +672,7 @@ fixture_undo_blocked
 fixture_context_expansion
 fixture_complex
 fixture_many_renames
+fixture_syntax_aware
 fixture_image_stack
 copy_fixture complex file-selection-scroll
 printf 'Root file\n' > "$fixtures/file-selection-scroll/a-root.txt"

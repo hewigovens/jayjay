@@ -1,26 +1,16 @@
 use std::sync::Arc;
 
-mod cache;
-
-use cache::HighlightCache;
-
-// Shared across rendering and expansion workers, with bounded retention when a file is never expanded.
-static HIGHLIGHTS: HighlightCache = HighlightCache::new(64, 64 * 1024 * 1024);
-
+use crate::source_cache::{RetainedSize, SourceCache};
 use crate::syntax::{self, HighlightSpan, SyntaxToken};
 
 use super::highlights::apply_highlights;
 use super::types::{DiffLine, DiffSide, DiffSpan, DiffSpanStyle, LineIndex};
 use super::word_diff::word_diff_paired_line;
 
-pub(super) struct HighlightInputs<'a> {
-    pub old: &'a str,
-    pub new: &'a str,
-    pub old_line_index: &'a LineIndex,
-    pub new_line_index: &'a LineIndex,
-    pub language: &'a str,
-    pub skip_highlight: bool,
-}
+type HighlightCache = SourceCache<SideHighlights>;
+
+// Shared across rendering and expansion workers, with bounded retention when a file is never expanded.
+static HIGHLIGHTS: HighlightCache = HighlightCache::new(64, 64 * 1024 * 1024);
 
 pub(super) fn plain_spans(text: &str, style: DiffSpanStyle) -> Vec<DiffSpan> {
     if text.is_empty() {
@@ -32,16 +22,6 @@ pub(super) fn plain_spans(text: &str, style: DiffSpanStyle) -> Vec<DiffSpan> {
         token: SyntaxToken::Plain,
         tooltip: None,
     }]
-}
-
-/// Both sides are highlighted from their whole source: a fragment of visible lines loses the lexer state of the hidden ones, so a string or comment opened above a collapsed region mis-tokenizes everything after it.
-pub(super) fn apply_rendered_highlights(lines: &mut [DiffLine], inputs: HighlightInputs<'_>) {
-    if inputs.skip_highlight {
-        return;
-    }
-    let old_highlights = SideHighlights::full(inputs.old, inputs.old_line_index, inputs.language);
-    let new_highlights = SideHighlights::full(inputs.new, inputs.new_line_index, inputs.language);
-    apply_side_highlights(lines, &old_highlights, &new_highlights);
 }
 
 pub(crate) fn apply_side_highlights(
@@ -131,6 +111,7 @@ impl SideHighlights {
         {
             return Arc::new(Self::uncached(source, line_index, language));
         }
+        // Highlight the whole source so collapsed rows still inherit string and comment state.
         HIGHLIGHTS.get_or_insert_with(source, language, || {
             Self::uncached(source, line_index, language)
         })
@@ -149,12 +130,6 @@ impl SideHighlights {
         Self { spans, offsets }
     }
 
-    fn retained_bytes(&self) -> usize {
-        std::mem::size_of::<Self>()
-            + self.spans.capacity() * std::mem::size_of::<HighlightSpan>()
-            + self.offsets.capacity() * std::mem::size_of::<usize>()
-    }
-
     fn spans(&self) -> &[HighlightSpan] {
         &self.spans
     }
@@ -165,6 +140,26 @@ impl SideHighlights {
             .and_then(|index| self.offsets.get(index as usize))
             .copied()
             .unwrap_or(0)
+    }
+}
+
+impl RetainedSize for SideHighlights {
+    fn retained_bytes(&self) -> usize {
+        std::mem::size_of::<Self>()
+            + self.spans.capacity() * std::mem::size_of::<HighlightSpan>()
+            + self.offsets.capacity() * std::mem::size_of::<usize>()
+    }
+}
+
+impl HighlightCache {
+    fn get_or_insert_with(
+        &self,
+        source: &str,
+        language: &str,
+        compute: impl FnOnce() -> SideHighlights,
+    ) -> Arc<SideHighlights> {
+        self.get_or_try_insert_with(source, language, || Some(compute()))
+            .expect("highlighting always returns a result")
     }
 }
 
@@ -180,5 +175,53 @@ mod tests {
             let highlights = SideHighlights::full(source, &line_index, language);
             assert_eq!(!highlights.offsets.is_empty(), mapped, "{language}");
         }
+    }
+
+    fn load(cache: &HighlightCache, source: &str, language: &str) -> Arc<SideHighlights> {
+        cache.get_or_insert_with(source, language, || {
+            SideHighlights::uncached(source, &LineIndex::from_text(source), language)
+        })
+    }
+
+    #[test]
+    fn reuse_crosses_threads_but_content_and_language_changes_miss() {
+        let cache = Arc::new(HighlightCache::new(8, 1024 * 1024));
+        let source = "const value: usize = 1;\n";
+        let first = load(&cache, source, "rust");
+        let other_thread = cache.clone();
+        let reused = std::thread::spawn(move || {
+            other_thread.get_or_insert_with(source, "rust", || panic!("source parsed again"))
+        })
+        .join()
+        .unwrap();
+        assert!(Arc::ptr_eq(&first, &reused));
+        assert!(!Arc::ptr_eq(
+            &first,
+            &load(&cache, "const value: usize = 2;\n", "rust")
+        ));
+        let plain = load(&cache, source, "plaintext");
+        assert!(!Arc::ptr_eq(&first, &plain));
+        assert!(plain.spans().is_empty());
+    }
+
+    #[test]
+    fn eviction_respects_recency_and_memory_without_invalidating_live_highlights() {
+        let sample = load(&HighlightCache::new(0, 0), "let a = 1;\n", "rust");
+        let bytes = sample.retained_bytes();
+        for cache in [
+            HighlightCache::new(2, usize::MAX),
+            HighlightCache::new(8, bytes * 2),
+        ] {
+            let first = load(&cache, "let a = 1;\n", "rust");
+            let second = load(&cache, "let b = 2;\n", "rust");
+            assert!(Arc::ptr_eq(&first, &load(&cache, "let a = 1;\n", "rust")));
+            load(&cache, "let c = 3;\n", "rust");
+            assert!(Arc::ptr_eq(&first, &load(&cache, "let a = 1;\n", "rust")));
+            assert!(!Arc::ptr_eq(&second, &load(&cache, "let b = 2;\n", "rust")));
+            assert!(!second.spans().is_empty());
+        }
+        let cache = HighlightCache::new(8, bytes - 1);
+        let first = load(&cache, "let a = 1;\n", "rust");
+        assert!(!Arc::ptr_eq(&first, &load(&cache, "let a = 1;\n", "rust")));
     }
 }

@@ -45,6 +45,48 @@ final class DiffTextRenderingTests: XCTestCase {
         assertSameColor(theme.spanText(unchangedString, lineStyle: .added, conflictKind: .none), theme.tokenColor(.stringLit, fallback: theme.contextText))
     }
 
+    func test_reflowedRowKeepsItsColorOnlyInTheGutter() {
+        let theme = DiffPalettes.standard.colors(for: .light)
+        let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        let spans = [DiffSpan(text: "launch(state)", style: .unchanged, token: .plain)]
+        let line = DiffLine(
+            oldLineNo: nil,
+            newLineNo: 1,
+            style: .added,
+            spans: spans,
+            conflictKind: .none,
+            noEofNewline: false,
+            contextRegion: nil,
+            reflowed: true
+        )
+        let unified = NSMutableAttributedString()
+        let sideBySide = NSMutableAttributedString()
+        var colors: [NSColor] = []
+        var locations: [DiffViewportLineLocation] = []
+        appendNativeDiffLine(
+            line,
+            to: unified,
+            context: NativeDiffLineRenderContext(font: font, theme: theme, enablesContextExpansion: false),
+            bgColors: &colors,
+            viewportLineLocations: &locations
+        )
+        appendTextLine(
+            to: sideBySide,
+            spans: spans,
+            style: .added,
+            conflictKind: .none,
+            reflowed: true,
+            font: font,
+            theme: theme,
+            bgColors: &colors
+        )
+        XCTAssertEqual(colors, [.clear, .clear])
+        assertSameColor(theme.lineBg(line), theme.addedBg)
+        for rendered in [unified, sideBySide] {
+            assertSameColor(colorAttribute(.foregroundColor, at: 0, in: rendered), theme.contextText.withAlphaComponent(0.6))
+        }
+    }
+
     func test_binarySizeTooltipReachesBothNativeRenderers() {
         let theme = DiffPalettes.standard.colors(for: .light)
         let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)

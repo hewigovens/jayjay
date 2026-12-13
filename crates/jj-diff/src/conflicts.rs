@@ -141,6 +141,7 @@ fn conflict_label_line(section: &ConflictBlockSection) -> DiffLine {
         no_eof_newline: false,
         context_region: None,
         moved: None,
+        reflowed: false,
     }
 }
 

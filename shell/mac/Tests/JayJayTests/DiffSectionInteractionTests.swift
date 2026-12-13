@@ -7,6 +7,60 @@ import XCTest
 
 @MainActor
 final class DiffSectionInteractionTests: XCTestCase {
+    func testReturningUnifiedCardUsesWrappedHeightBeforeLayoutCallback() throws {
+        try checkReturningCard(banner: false)
+        try checkReturningCard(banner: true)
+    }
+
+    private func checkReturningCard(banner: Bool) throws {
+        let suite = "DiffSectionInteractionTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AppSettings(defaults: defaults)
+        let heights = StackedDiffHeights()
+        let text = String(repeating: "long line of text ", count: 20)
+        let hunk = testHunk(path: "wrapped.txt", newContent: text)
+        let line = DiffLine(
+            oldLineNo: nil, newLineNo: 1, style: .added,
+            spans: [DiffSpan(text: text, style: .unchanged, token: .plain)],
+            conflictKind: .none, noEofNewline: false, contextRegion: nil
+        )
+        let loaded = DiffSectionLoadedDiff(
+            path: hunk.path,
+            fileDiff: FileDiff(path: hunk.path, language: "plaintext", lines: [line], whitespaceOnlyHidden: banner),
+            displayLines: [line],
+            content: DiffLoadedContent(oldContent: nil, newContent: text),
+            basis: DiffStore.key(.init(
+                hunk: hunk, rev: nil, commitId: "c1", compareFromRev: nil,
+                ignoreWhitespace: false, syntaxAware: settings.syntaxAwareDiff, projectionMode: nil
+            ))
+        )
+        func card() -> NSView {
+            let section = DiffSection(
+                hunk: hunk, rev: nil, commitId: "c1", repo: nil, actions: nil, isWorkingCopy: false,
+                diffStore: DiffStore(), reviewStore: nil, noteEditor: .constant(nil),
+                fitsContent: true, stackedHeights: heights, loadedDiff: loaded
+            )
+            return NSHostingView(rootView: section.environment(settings).frame(width: 360).fixedSize())
+        }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let first = card()
+        window.contentView = first
+        first.layoutSubtreeIfNeeded()
+        let estimate = first.fittingSize.height
+        RunLoop.main.run(until: Date().addingTimeInterval(0.25))
+        let wrapped = first.fittingSize.height
+        XCTAssertGreaterThan(wrapped, estimate)
+        let returning = card()
+        window.contentView = returning
+        returning.layoutSubtreeIfNeeded()
+        XCTAssertEqual(returning.fittingSize.height, wrapped)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.25))
+        XCTAssertEqual(returning.fittingSize.height, wrapped)
+    }
+
     func testImageDividerDragIsNotIntercepted() throws {
         let content = DiffContent(content: nil, preview: .image(path: "/unavailable-preview.png"))
         let hunk = DiffHunk(

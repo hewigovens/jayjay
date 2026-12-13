@@ -43,6 +43,7 @@ fn diff_line(text: &str, conflict_kind: ConflictLineKind) -> DiffLine {
         no_eof_newline: false,
         context_region: None,
         moved: None,
+        reflowed: false,
     }
 }
 

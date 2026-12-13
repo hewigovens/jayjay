@@ -16,7 +16,11 @@ impl FileDiff {
         };
         let moves = self.moves_between_hunks(&found);
         for line in self.lines.iter_mut().filter(|line| line.is_changed()) {
-            line.moved = moves.iter().find_map(|block| block.row(line));
+            // Syntax-aware rendering may have linked the row already.
+            line.moved = moves
+                .iter()
+                .find_map(|block| block.row(line))
+                .or(line.moved);
         }
     }
 
@@ -48,20 +52,24 @@ impl FileDiff {
     }
 
     /// Old → new line, zero-based, for every line the displayed diff keeps.
-    pub(super) fn kept_rows(&self) -> HashMap<usize, usize> {
-        let mut rows = HashMap::new();
+    pub(super) fn kept_rows(&self, old_lines: usize) -> Vec<usize> {
+        let mut rows = vec![usize::MAX; old_lines];
         for line in &self.lines {
             if let Some(region) = line.context_region {
-                for offset in 0..region.line_count {
-                    rows.insert(
-                        (region.old_start_line + offset - 1) as usize,
-                        (region.new_start_line + offset - 1) as usize,
-                    );
+                let start = region.old_start_line as usize - 1;
+                for (offset, row) in rows
+                    .iter_mut()
+                    .skip(start)
+                    .take(region.line_count as usize)
+                    .enumerate()
+                {
+                    *row = region.new_start_line as usize - 1 + offset;
                 }
             } else if let (DiffSpanStyle::Context, Some(old), Some(new)) =
                 (line.style, line.old_line_no, line.new_line_no)
+                && let Some(row) = rows.get_mut(old as usize - 1)
             {
-                rows.insert(old as usize - 1, new as usize - 1);
+                *row = new as usize - 1;
             }
         }
         rows
@@ -82,7 +90,7 @@ impl FileDiff {
     }
 
     /// A nearby reorder is already in view, and the line diff may pair a moved block's closing brace as context.
-    fn moves_between_hunks(&self, moved: &[MovedLines]) -> Vec<MovedLines> {
+    pub(super) fn moves_between_hunks(&self, moved: &[MovedLines]) -> Vec<MovedLines> {
         // Line number → (hunk, row index) of each removed and added row.
         let (mut removed, mut added) = (HashMap::new(), HashMap::new());
         for (hunk, row, line) in self.changed_rows() {
@@ -120,6 +128,7 @@ impl FileDiff {
                     old_rows.start.saturating_sub(new_rows.end)
                 };
                 (old_hunk != new_hunk && rows_apart >= MIN_ROWS_APART).then_some(MovedLines {
+                    atoms: block.atoms.clone(),
                     old_lines,
                     new_lines,
                 })

@@ -21,6 +21,7 @@ fn change_line(text: &str, style: DiffSpanStyle) -> DiffLine {
         no_eof_newline: false,
         context_region: None,
         moved: None,
+        reflowed: false,
     }
 }
 

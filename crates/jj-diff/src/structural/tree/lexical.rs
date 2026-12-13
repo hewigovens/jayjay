@@ -1,8 +1,13 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 
-use super::{Atom, MAX_ATOMS, Subtree};
+use super::{MAX_ATOMS, Subtree};
 use crate::syntax::{SyntaxToken, lex};
+
+pub(super) struct Atom<'a> {
+    pub(super) key: (u16, &'a str),
+    pub(super) range: Range<usize>,
+}
 
 pub(super) fn subtrees(
     text: &str,

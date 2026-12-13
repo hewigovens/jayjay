@@ -8,6 +8,7 @@ struct PaneAccumulator {
     var entries: [DiffGutterTextView.Entry] = []
     var width: CGFloat = 0
     var colors: [NSColor] = []
+    var gutterColors: [NSColor] = []
     var stripes: [NSColor] = []
     var viewportLineLocations: [DiffViewportLineLocation] = []
     var movedRows: [DiffMovedRowInfo] = []
@@ -28,6 +29,7 @@ struct PaneAccumulator {
             spans: side.spans,
             style: side.style,
             conflictKind: side.conflictKind,
+            reflowed: side.reflowed,
             contextRegion: contextRegion,
             enablesContextExpansion: enablesContextExpansion,
             font: font,
@@ -43,6 +45,7 @@ struct PaneAccumulator {
                 )
             ))
         }
+        gutterColors.append(theme.lineBg(side.style, conflictKind: side.conflictKind))
         stripes.append(conflictStripe(conflictKind: side.conflictKind, theme: theme))
         movedRows.append(DiffMovedRowInfo(side))
         appendGutterLine(
@@ -70,7 +73,7 @@ struct PaneAccumulator {
         pane.textLayout.lineStripeColors = stripes
         pane.textLayout.lineStripeX = 0
         pane.textLayout.lineStripeWidth = 3
-        pane.gutterLayout.lineBgColors = colors
+        pane.gutterLayout.lineBgColors = gutterColors
         pane.gutterLayout.lineStripeColors = stripes
         pane.gutterLayout.lineStripeX = 0
         pane.gutterLayout.lineStripeWidth = 3

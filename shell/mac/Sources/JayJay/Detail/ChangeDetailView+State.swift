@@ -17,13 +17,18 @@ extension ChangeDetailView {
         }
         paneMode = .files
         let liveSnapshotKeys = Set(detail.diff.map(\.reviewSnapshotKey))
-        reviewSnapshots = reviewSnapshots.filter { liveSnapshotKeys.contains($0.key) }
-        resolvedReviewSnapshotKeys.formIntersection(liveSnapshotKeys)
+        reviewSnapshots.retain(liveSnapshotKeys)
         reviewSnapshotRequestId &+= 1
         loadConflictedPaths()
         loadTrackedGitLfsPaths()
         loadDiffStats()
         loadFileStats()
+        preloadDiffs()
+        refreshReviewState()
+        reconcileFileSelection()
+    }
+
+    func preloadDiffs() {
         // No clear(): content-addressed by commit id, so prior changes stay warm and never go stale.
         diffStore.preload(
             hunks: detail.diff,
@@ -31,10 +36,10 @@ extension ChangeDetailView {
             commitId: detail.info.commitId.id,
             repo: repo,
             compareFromRev: comparison?.fromId,
-            ignoreWhitespace: appSettings.ignoreWhitespace
+            ignoreWhitespace: appSettings.ignoreWhitespace,
+            syntaxAware: appSettings.syntaxAwareDiff,
+            prepareSections: isStacked
         )
-        refreshReviewState()
-        reconcileFileSelection()
     }
 
     func loadDiffStats() {

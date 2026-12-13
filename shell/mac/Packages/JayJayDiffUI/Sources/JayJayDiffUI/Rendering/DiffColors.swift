@@ -135,6 +135,11 @@ public struct DiffColors: Equatable {
         lineBg(line.style, conflictKind: line.conflictKind)
     }
 
+    /// The gutter keeps its color on a reflowed row, so it still reads as added or removed.
+    func codeBg(_ style: DiffSpanStyle, conflictKind: ConflictLineKind, reflowed: Bool) -> NSColor {
+        reflowed ? .clear : lineBg(style, conflictKind: conflictKind)
+    }
+
     func lineBg(_ style: DiffSpanStyle, conflictKind: ConflictLineKind) -> NSColor {
         switch conflictKind {
             case .start:

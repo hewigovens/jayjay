@@ -1091,8 +1091,16 @@ impl JayJayRepo {
         old_content: String,
         new_content: String,
         ignore_whitespace: bool,
+        syntax_aware: bool,
     ) -> FileDiff {
-        crate::diff::compute_file_diff(path, old_content, new_content, ignore_whitespace)
+        let compute = if syntax_aware {
+            jayjay_core::diff::compute_file_diff_syntax
+        } else {
+            jayjay_core::diff::compute_file_diff
+        };
+        let mut diff = compute(&path, &old_content, &new_content, ignore_whitespace);
+        diff.detect_moves(&old_content, &new_content);
+        diff
     }
 
     fn compute_native_diff_full(

@@ -111,6 +111,7 @@ extension DiffSection {
                     } else {
                         NativeDiffView(
                             diff: diff,
+                            stackedCache: stackedHeights?.viewCache,
                             gutterActions: self,
                             reviewNotes: reviewNotesEnabled ? loadedReviewNoteSummaries() : [],
                             displayLines: loadedDisplayLines,
@@ -121,7 +122,9 @@ extension DiffSection {
                             resetSelectionGeneration: contextExpansionDisplay.selectionGeneration,
                             reviewStateGeneration: reviewStore?.marksVersion ?? 0,
                             revealFeedback: contextExpansionDisplay.revealFeedback,
-                            onContentHeightChanged: fitsContent ? { fittedDiffHeight = $0 } : nil
+                            onContentHeightChanged: fitsContent ? { height in
+                                if fittedHeight(of: diff) != height { fittedDiffHeight = height }
+                            } : nil
                         )
                         .frame(height: fittedHeight(of: diff))
                         .id("unified-\(hunk.path)")
@@ -145,7 +148,15 @@ extension DiffSection {
     }
 
     private func fittedHeight(of diff: FileDiff) -> CGFloat? {
-        fitsContent ? fittedDiffHeight ?? diff.estimatedCardHeight(typography: settings.typography) : nil
+        guard fitsContent else { return nil }
+        if let fittedDiffHeight { return fittedDiffHeight }
+        if let stackedHeights, !settings.sideBySideDiff {
+            let estimate = stackedHeights.unwrappedHeight(lines: loadedDisplayLines?.count ?? diff.lines.count, typography: settings.typography)
+            // The remembered height includes banners. Let the text fill the remaining space until TextKit reports.
+            if let measured = stackedHeights.height(of: hunk.path, in: heightBasis), measured != estimate { return nil }
+            return estimate
+        }
+        return diff.estimatedCardHeight(typography: settings.typography)
     }
 
     private func richPreviewWithGutter(@ViewBuilder content: () -> some View) -> some View {
@@ -290,7 +301,7 @@ extension DiffSection {
     }
 
     /// Fitting a diff to its content lays out every line at once, so a larger one opens alone, in its own scroll view.
-    private static let stackedLineLimit = 3000
+    nonisolated static let stackedLineLimit = 3000
 
     private var foldsLargeDiff: Bool {
         onShowAlone != nil && hasCurrentRenderableDiff && (fileDiff?.lines.count ?? 0) > Self.stackedLineLimit
@@ -306,6 +317,9 @@ extension DiffSection {
         }
         if !isImageDiff, foldsLargeDiff || (hasNoTextualPreview && !awaitsDiffText) {
             return nil
+        }
+        if !settings.sideBySideDiff, hasCurrentRenderableDiff, fileDiff?.lines.isEmpty == false, !showsMediaPreview {
+            return fittedDiffHeight == nil ? stackedHeights?.height(of: hunk.path, in: heightBasis) : nil
         }
         return fittedDiffHeight == nil ? (awaitsDiffText ? stackedHeights?.height(of: hunk.path, in: heightBasis) : nil) ?? 320 : nil
     }

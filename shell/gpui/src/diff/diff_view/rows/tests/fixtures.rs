@@ -23,6 +23,7 @@ pub(super) fn line(
         no_eof_newline: false,
         context_region: None,
         moved: None,
+        reflowed: false,
     }
 }
 

@@ -65,8 +65,7 @@ struct ChangeDetailView: View {
     @State var fileRollups: [String: ReviewFileRollup] = [:]
     @State var agentMarkedPaths: Set<String> = []
     // Identity-keyed and never cleared on refresh: a working-copy reload must not re-materialize every changed file to rebuild snapshots it already has.
-    @State var reviewSnapshots: [ReviewSnapshotKey: ReviewFileSnapshot] = [:]
-    @State var resolvedReviewSnapshotKeys: Set<ReviewSnapshotKey> = []
+    @State var reviewSnapshots = ReviewSnapshotCache()
     @State var reviewSnapshotRequestId: UInt64 = 0
     @State var reviewNoteStatuses: [ReviewNoteStatus] = []
     @State var reviewNotesRequestId: UInt64 = 0
@@ -218,6 +217,9 @@ struct ChangeDetailView: View {
         }
         .onChange(of: actions?.fileRevealRequest?.id) { _, _ in
             showRequestedFile()
+        }
+        .onChange(of: appSettings.syntaxAwareDiff) { _, _ in
+            preloadDiffs()
         }
         .onChange(of: appSettings.ignoreWhitespace) { _, _ in
             loadFileStats()

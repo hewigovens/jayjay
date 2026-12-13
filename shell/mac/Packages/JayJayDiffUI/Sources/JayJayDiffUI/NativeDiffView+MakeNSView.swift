@@ -7,6 +7,17 @@ public extension NativeDiffView {
     }
 
     func makeNSView(context: Context) -> DiffTextContainerView {
+        if let stackedCache, let displayLines {
+            let coordinator = context.coordinator
+            coordinator.stackedCache = stackedCache
+            coordinator.stackedPath = diff.path
+            if let entry = stackedCache.take(diff.path), entry.render.lines == displayLines {
+                coordinator.stackedRender = entry.render
+                coordinator.stackedGutter = entry.gutter
+                entry.view.textView.delegate = coordinator
+                return entry.view
+            }
+        }
         let gutterContainer = NSTextContainer(
             containerSize: NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
         )

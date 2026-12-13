@@ -205,6 +205,8 @@ pub struct DiffLine {
     pub context_region: Option<core::diff::ContextRegion>,
     #[uniffi(default = None)]
     pub moved: Option<core::diff::MovedRow>,
+    #[uniffi(default = false)]
+    pub reflowed: bool,
 }
 
 #[uniffi::remote(Record)]
@@ -270,6 +272,8 @@ pub struct RowSide {
     pub conflict_kind: core::diff::ConflictLineKind,
     #[uniffi(default = None)]
     pub moved: Option<core::diff::MovedRow>,
+    #[uniffi(default = false)]
+    pub reflowed: bool,
 }
 
 #[uniffi::remote(Record)]

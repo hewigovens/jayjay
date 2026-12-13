@@ -45,6 +45,7 @@ pub fn wrap_diff_lines(
                     no_eof_newline: line.no_eof_newline && end == line_len,
                     context_region: None,
                     moved: line.moved,
+                    reflowed: line.reflowed,
                 },
             });
         }
