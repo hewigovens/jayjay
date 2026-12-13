@@ -18,7 +18,7 @@ protocol MergeEditingSession: AnyObject, Observable {
     var isSaving: Bool { get }
     var selectedSource: MergeHunkSource? { get set }
     var agentPrompt: String? { get }
-    var picks: [UInt32: MergeHunkSource] { get set }
+    var picks: [UInt32: MergeHunkChoice] { get set }
     var loadError: String? { get }
     var actionError: String? { get set }
     var unresolvedCount: Int { get }
@@ -31,7 +31,7 @@ protocol MergeEditingSession: AnyObject, Observable {
 
 struct MergeEditState: Equatable {
     var result: String
-    var picks: [UInt32: MergeHunkSource]
+    var picks: [UInt32: MergeHunkChoice]
     var selectedSource: MergeHunkSource?
 }
 
@@ -83,7 +83,7 @@ extension MergeEditingSession {
         }
     }
 
-    func useHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkSource, undoManager: UndoManager?) -> Bool {
+    func useHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkChoice, undoManager: UndoManager?) -> Bool {
         guard let highlights, canUseHunkSource(hunk, source) else { return false }
         do {
             let updated = try mergeResultPickHunk(
@@ -107,7 +107,7 @@ extension MergeEditingSession {
     }
 
     /// A resolved hunk can only switch sides while its pick is still what produced the result.
-    func canUseHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkSource) -> Bool {
+    func canUseHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkChoice) -> Bool {
         if mergeHunkIsUnresolved(result: result, hunk: hunk) {
             return true
         }

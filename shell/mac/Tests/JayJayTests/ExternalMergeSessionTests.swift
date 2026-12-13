@@ -66,6 +66,11 @@ final class ExternalMergeSessionTests: XCTestCase {
         step { XCTAssertTrue(session.useHunkSource(hunk, .left, undoManager: undoManager)) }
         step { XCTAssertTrue(session.useHunkSource(hunk, .right, undoManager: undoManager)) }
         XCTAssertEqual(session.result, "right\n", "a resolved hunk takes the other side")
+        step { XCTAssertTrue(session.useHunkSource(hunk, .rightThenLeft, undoManager: undoManager)) }
+        XCTAssertEqual(session.result, "right\nleft\n")
+        undoManager.undo()
+        XCTAssertEqual(session.result, "right\n")
+        XCTAssertEqual(session.picks, [hunk.index: .right])
         undoManager.undo()
         XCTAssertEqual(session.result, "left\n")
         XCTAssertEqual(session.picks, [hunk.index: .left])

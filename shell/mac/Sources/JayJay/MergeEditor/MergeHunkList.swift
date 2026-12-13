@@ -5,11 +5,11 @@ import SwiftUI
 struct MergeHunkList: View {
     let highlights: [MergeHunkHighlights]
     let result: String
-    let picks: [UInt32: MergeHunkSource]
+    let picks: [UInt32: MergeHunkChoice]
     @Binding var selectedHunk: UInt32?
     let scroll: MergeScrollCoordinator
     let sideName: (MergeHunkSource) -> String
-    let onUseSource: (MergeEditorHunk, MergeHunkSource) -> Void
+    let onUseSource: (MergeEditorHunk, MergeHunkChoice) -> Void
 
     @State private var hunkFrames: [UInt32: CGRect] = [:]
     @State private var viewport: CGRect = .zero
@@ -122,11 +122,11 @@ private struct MergeHunkFrames: PreferenceKey {
 private struct MergeHunkCard: View {
     let highlights: MergeHunkHighlights
     let isUnresolved: Bool
-    let pick: MergeHunkSource?
+    let pick: MergeHunkChoice?
     let isSelected: Bool
     let sideName: (MergeHunkSource) -> String
     let onSelect: () -> Void
-    let onUseSource: (MergeHunkSource) -> Void
+    let onUseSource: (MergeHunkChoice) -> Void
 
     @State private var measuredDiffHeight: CGFloat?
     @Environment(\.jayjayTypography) private var typography
@@ -153,6 +153,26 @@ private struct MergeHunkCard: View {
                     .accessibilityIdentifier(AID.Conflict.hunkUse(highlights.hunk.index, "right"))
                 actionButton(Localized.Merge.useSource(source: sideName(.base)), source: .base)
                     .accessibilityIdentifier(AID.Conflict.hunkUse(highlights.hunk.index, "base"))
+                if !highlights.hunk.left.isEmpty, !highlights.hunk.right.isEmpty {
+                    Menu {
+                        orderedChoice(.leftThenRight)
+                        orderedChoice(.rightThenLeft)
+                    } label: {
+                        HStack(spacing: 3) {
+                            Text(Localized.Merge.acceptBoth)
+                            Image(systemName: "chevron.down")
+                                .imageScale(.small)
+                                .accessibilityHidden(true)
+                        }
+                        .jayjayFont(10)
+                        .foregroundStyle(.secondary)
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
+                    .fixedSize()
+                    .accessibilityIdentifier(AID.Conflict.hunkUse(highlights.hunk.index, "both"))
+                    .disabled(!canPick(.leftThenRight) && !canPick(.rightThenLeft))
+                }
                 Spacer()
                 HStack(spacing: 8) {
                     Label(sideName(.left), systemImage: "minus")
@@ -191,13 +211,32 @@ private struct MergeHunkCard: View {
         if isUnresolved {
             return Localized.Merge.unresolved
         }
-        return pick.map { Localized.Merge.usingSource(source: sideName($0)) } ?? Localized.Repo.resolved
+        return pick.map { Localized.Merge.usingSource(source: choiceName($0)) } ?? Localized.Repo.resolved
+    }
+
+    private func choiceName(_ choice: MergeHunkChoice) -> String {
+        switch choice {
+            case .left: sideName(.left)
+            case .base: sideName(.base)
+            case .right: sideName(.right)
+            case .leftThenRight: Localized.Merge.sideOrder(first: sideName(.left), second: sideName(.right))
+            case .rightThenLeft: Localized.Merge.sideOrder(first: sideName(.right), second: sideName(.left))
+        }
+    }
+
+    private func canPick(_ choice: MergeHunkChoice) -> Bool {
+        isUnresolved || (pick != nil && pick != choice)
+    }
+
+    private func orderedChoice(_ choice: MergeHunkChoice) -> some View {
+        Button(choiceName(choice)) { onUseSource(choice) }
+            .disabled(!canPick(choice))
     }
 
     private func actionButton(
         _ title: String,
         shortcut: AppShortcut? = nil,
-        source: MergeHunkSource
+        source: MergeHunkChoice
     ) -> some View {
         Button { onUseSource(source) } label: {
             HStack(spacing: 4) {
@@ -213,7 +252,7 @@ private struct MergeHunkCard: View {
         .buttonStyle(.plain)
         .lineLimit(1)
         .accessibilityLabel(title)
-        .disabled(!isUnresolved && (pick == nil || pick == source))
+        .disabled(!canPick(source))
         .help(title)
     }
 }

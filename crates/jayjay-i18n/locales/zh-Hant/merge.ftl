@@ -1,3 +1,5 @@
+merge-accept-both = 接受兩側
+merge-side-order = 先{ $first }，後{ $second }
 merge-accept-base = 接受基準
 merge-use-base-for-this-conflict = 對此衝突使用基準
 merge-accept-left = 接受左側

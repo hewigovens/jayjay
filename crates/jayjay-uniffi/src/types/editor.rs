@@ -1,7 +1,7 @@
 use jayjay_core as core;
 use jayjay_core::{
-    ConflictEditorData, ConflictSide, FileEditorData, MergeEditorHunk, MergeHunkPick,
-    MergeHunkSource, MergePane,
+    ConflictEditorData, ConflictSide, FileEditorData, MergeEditorHunk, MergeHunkChoice,
+    MergeHunkPick, MergeHunkSource, MergePane,
 };
 
 #[uniffi::remote(Record)]
@@ -29,6 +29,15 @@ pub struct ConflictSide {
 }
 
 #[uniffi::remote(Enum)]
+pub enum MergeHunkChoice {
+    Left,
+    Base,
+    Right,
+    LeftThenRight,
+    RightThenLeft,
+}
+
+#[uniffi::remote(Enum)]
 pub enum MergeHunkSource {
     Left,
     Base,
@@ -38,7 +47,7 @@ pub enum MergeHunkSource {
 #[uniffi::remote(Record)]
 pub struct MergeHunkPick {
     pub index: u32,
-    pub source: MergeHunkSource,
+    pub source: MergeHunkChoice,
 }
 
 #[uniffi::remote(Record)]

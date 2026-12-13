@@ -1,3 +1,5 @@
+merge-accept-both = 両方を採用
+merge-side-order = { $first }、次に{ $second }
 merge-accept-base = ベースを採用
 merge-use-base-for-this-conflict = この競合にベースを使用
 merge-accept-left = 左を採用

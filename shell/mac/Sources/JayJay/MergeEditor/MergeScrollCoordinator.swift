@@ -89,6 +89,11 @@ final class MergeScrollCoordinator {
         synchronize()
     }
 
+    func didResize(_ pane: MergePane) {
+        guard let lastScroll else { return }
+        apply(lastScroll, only: pane)
+    }
+
     func didScroll(hunk: UInt32) {
         guard !isRaw, !isApplying else { return }
         visibleHunk = hunk

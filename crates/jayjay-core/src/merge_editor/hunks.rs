@@ -1,10 +1,12 @@
+use std::borrow::Cow;
+
 use jj_lib::conflicts::ConflictMaterializeOptions;
 use jj_lib::files::{MergeResult, merge_hunks};
 use jj_lib::merge::Merge;
 
 use crate::diff::{FileDiff, compute_file_diff};
 use crate::file_display::optional_bytes_to_display;
-use crate::{JayError, JayResult, MergeEditorHunk, MergeHunkPick, MergeHunkSource};
+use crate::{JayError, JayResult, MergeEditorHunk, MergeHunkChoice, MergeHunkPick};
 
 const HUNK_CONTEXT_LINES: usize = 3;
 
@@ -82,26 +84,46 @@ fn result_with_picks(original: &str, hunks: &[MergeEditorHunk], picks: &[MergeHu
     replacements.sort_by_key(|(range, _)| std::cmp::Reverse(range.start));
     let mut result = original.to_owned();
     for (range, side) in replacements {
-        result.replace_range(range, side);
+        result.replace_range(range, &side);
     }
     result
 }
 
-fn side(hunk: &MergeEditorHunk, source: MergeHunkSource) -> &str {
+fn side(hunk: &MergeEditorHunk, source: MergeHunkChoice) -> Cow<'_, str> {
     match source {
-        MergeHunkSource::Left => &hunk.left,
-        MergeHunkSource::Base => &hunk.base,
-        MergeHunkSource::Right => &hunk.right,
+        MergeHunkChoice::Left => Cow::Borrowed(&hunk.left),
+        MergeHunkChoice::Base => Cow::Borrowed(&hunk.base),
+        MergeHunkChoice::Right => Cow::Borrowed(&hunk.right),
+        MergeHunkChoice::LeftThenRight => join_sides(&hunk.left, &hunk.right),
+        MergeHunkChoice::RightThenLeft => join_sides(&hunk.right, &hunk.left),
     }
 }
 
+fn join_sides<'a>(first: &'a str, second: &'a str) -> Cow<'a, str> {
+    if first.is_empty() {
+        return Cow::Borrowed(second);
+    }
+    if second.is_empty() {
+        return Cow::Borrowed(first);
+    }
+    // An unterminated last line must not fuse with the next side's first line.
+    let separator = if first.ends_with('\n') {
+        ""
+    } else if first.contains("\r\n") || second.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    };
+    Cow::Owned(format!("{first}{separator}{second}"))
+}
+
 pub trait MergeEditorHunkExt {
-    fn use_source(&self, result: &str, source: MergeHunkSource) -> JayResult<String>;
+    fn use_source(&self, result: &str, source: MergeHunkChoice) -> JayResult<String>;
     fn display_diff(&self, path: &str, result: &str) -> FileDiff;
 }
 
 impl MergeEditorHunkExt for MergeEditorHunk {
-    fn use_source(&self, result: &str, source: MergeHunkSource) -> JayResult<String> {
+    fn use_source(&self, result: &str, source: MergeHunkChoice) -> JayResult<String> {
         let replacement = side(self, source);
         let Some(start) = self.occurrence_start(result) else {
             return Err(JayError::Internal {
@@ -112,7 +134,7 @@ impl MergeEditorHunkExt for MergeEditorHunk {
             });
         };
         let mut updated = result.to_owned();
-        updated.replace_range(start..start + self.raw.len(), replacement);
+        updated.replace_range(start..start + self.raw.len(), &replacement);
         Ok(updated)
     }
 
@@ -211,6 +233,43 @@ mod tests {
     }
 
     #[test]
+    fn both_orders_replace_only_the_chosen_block_and_can_be_reselected() {
+        let hunk = MergeEditorHunk {
+            index: 0,
+            occurrence: 0,
+            raw: "<<<<<<< a\nx\n>>>>>>> a\n".into(),
+            left: "left\n".into(),
+            base: "base\n".into(),
+            right: "right\n".into(),
+        };
+        let original = format!("before\n{}after\n", hunk.raw);
+        let edited = format!("edited\n{}after\n", hunk.raw);
+        let picks = |source| MergeHunkPick { index: 0, source };
+        let first = picks(MergeHunkChoice::LeftThenRight);
+        let second = picks(MergeHunkChoice::RightThenLeft);
+        let hunks = [hunk];
+        let result = pick_merge_hunk(&original, &hunks, &[], &original, first).unwrap();
+        assert_eq!(result, "before\nleft\nright\nafter\n");
+        assert_eq!(
+            pick_merge_hunk(&original, &hunks, &[first], &result, second).unwrap(),
+            "before\nright\nleft\nafter\n"
+        );
+        assert_eq!(
+            pick_merge_hunk(&original, &hunks, &[], &edited, second).unwrap(),
+            "edited\nright\nleft\nafter\n"
+        );
+    }
+
+    #[test]
+    fn combined_sides_keep_eof_and_empty_content() {
+        assert_eq!(join_sides("first", "second"), "first\nsecond");
+        assert_eq!(join_sides("a\r\nb", "c"), "a\r\nb\r\nc");
+        assert_eq!(join_sides("a\r\n", "b\r\n"), "a\r\nb\r\n");
+        assert_eq!(join_sides("first", ""), "first");
+        assert_eq!(join_sides("", "second"), "second");
+    }
+
+    #[test]
     fn identical_blocks_resolve_at_their_own_occurrence() {
         let raw = "<<<<<<< a\nx\n>>>>>>> a\n";
         let hunk = |index: u32, occurrence: u32| MergeEditorHunk {
@@ -226,24 +285,24 @@ mod tests {
         let result = format!("top\n{raw}middle\n{raw}bottom\n");
 
         let after_second = second
-            .use_source(&result, MergeHunkSource::Right)
+            .use_source(&result, MergeHunkChoice::Right)
             .expect("resolve second identical block first");
         assert!(first.is_unresolved(&after_second));
         assert!(second.is_unresolved(&after_second));
         assert_eq!(
             first
-                .use_source(&after_second, MergeHunkSource::Left)
+                .use_source(&after_second, MergeHunkChoice::Left)
                 .unwrap(),
             "top\nleft\nmiddle\nright\nbottom\n"
         );
 
         let after_first = first
-            .use_source(&result, MergeHunkSource::Left)
+            .use_source(&result, MergeHunkChoice::Left)
             .expect("resolve first identical block first");
         assert!(first.is_unresolved(&after_first));
         assert!(second.is_unresolved(&after_first));
         let resolved = second
-            .use_source(&after_first, MergeHunkSource::Right)
+            .use_source(&after_first, MergeHunkChoice::Right)
             .expect("the remaining identical block must stay actionable");
         assert_eq!(resolved, "top\nleft\nmiddle\nright\nbottom\n");
         assert!(!first.is_unresolved(&resolved));
@@ -270,28 +329,28 @@ mod tests {
             &hunks,
             &[],
             &original,
-            pick(0, MergeHunkSource::Left),
+            pick(0, MergeHunkChoice::Left),
         )
         .unwrap();
-        let picks = [pick(0, MergeHunkSource::Left)];
+        let picks = [pick(0, MergeHunkChoice::Left)];
         let both = pick_merge_hunk(
             &original,
             &hunks,
             &picks,
             &first,
-            pick(1, MergeHunkSource::Right),
+            pick(1, MergeHunkChoice::Right),
         )
         .unwrap();
         let picks = [
-            pick(0, MergeHunkSource::Left),
-            pick(1, MergeHunkSource::Right),
+            pick(0, MergeHunkChoice::Left),
+            pick(1, MergeHunkChoice::Right),
         ];
         let switched = pick_merge_hunk(
             &original,
             &hunks,
             &picks,
             &both,
-            pick(0, MergeHunkSource::Base),
+            pick(0, MergeHunkChoice::Base),
         )
         .unwrap();
         assert_eq!(switched, "top\none base\nmiddle\ntwo right\n");
@@ -303,7 +362,7 @@ mod tests {
                 &hunks,
                 &picks[..1],
                 &edited,
-                pick(0, MergeHunkSource::Right)
+                pick(0, MergeHunkChoice::Right)
             )
             .is_err()
         );
@@ -313,7 +372,7 @@ mod tests {
                 &hunks,
                 &picks[..1],
                 &edited,
-                pick(1, MergeHunkSource::Right)
+                pick(1, MergeHunkChoice::Right)
             )
             .unwrap(),
             "// edited\ntop\none left\nmiddle\ntwo right\n",

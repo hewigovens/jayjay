@@ -1,30 +1,48 @@
 import AppKit
+import JayJayCore
 
 @MainActor
 final class MergeTextScrollAnchor {
     private weak var textView: NSTextView?
-    private var observer: NSObjectProtocol?
+    private let pane: MergePane
+    private weak var coordinator: MergeScrollCoordinator?
+    private var observers: [NSObjectProtocol] = []
+    private var bounds = NSRect.zero
     private var lineStarts = [0]
     private var text = ""
 
-    init(textView: NSTextView, onScroll: @escaping @MainActor () -> Void) {
+    init(textView: NSTextView, pane: MergePane, coordinator: MergeScrollCoordinator) {
         self.textView = textView
-        if let scrollView = textView.enclosingScrollView {
-            scrollView.contentView.postsBoundsChangedNotifications = true
-            observer = NotificationCenter.default.addObserver(
-                forName: NSView.boundsDidChangeNotification,
-                object: scrollView.contentView,
-                queue: .main
-            ) { _ in
-                MainActor.assumeIsolated { onScroll() }
+        self.pane = pane
+        self.coordinator = coordinator
+        if let clipView = textView.enclosingScrollView?.contentView {
+            bounds = clipView.bounds
+            clipView.postsBoundsChangedNotifications = true
+            clipView.postsFrameChangedNotifications = true
+            observers = [NSView.boundsDidChangeNotification, NSView.frameDidChangeNotification].map { name in
+                NotificationCenter.default.addObserver(forName: name, object: clipView, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.clipViewChanged() }
+                }
             }
         }
         updateText()
     }
 
     deinit {
-        if let observer {
+        for observer in observers {
             NotificationCenter.default.removeObserver(observer)
+        }
+    }
+
+    /// Layout resizes the clip view and AppKit moves it while doing so; only a move at a settled size is the user scrolling.
+    private func clipViewChanged() {
+        guard let clipView = textView?.enclosingScrollView?.contentView else { return }
+        let previous = bounds
+        bounds = clipView.bounds
+        if bounds.size != previous.size {
+            coordinator?.didResize(pane)
+        } else if bounds.minY != previous.minY {
+            coordinator?.didScroll(pane)
         }
     }
 

@@ -4,7 +4,7 @@ use jj_lib::config::{ConfigLayer, ConfigSource, StackedConfig};
 use jj_lib::settings::UserSettings;
 use jj_test::{current_op_id, init_jj_repo, run_jj_in};
 
-use crate::{ConflictEditorData, MergeEditorHunkExt, MergeHunkSource, Repo};
+use crate::{ConflictEditorData, MergeEditorHunkExt, MergeHunkChoice, Repo};
 
 fn conflict_fixture() -> (tempfile::TempDir, Repo) {
     let temp_dir = init_jj_repo();
@@ -211,7 +211,7 @@ fn applies_one_hunk_source_without_editing_marker_prefixes() {
     let hunk = editor.hunks.first().expect("conflict hunk");
 
     let result = hunk
-        .use_source(&editor.result, MergeHunkSource::Right)
+        .use_source(&editor.result, MergeHunkChoice::Right)
         .expect("use right hunk");
     repo.apply_conflict_editor("@", &editor, &result)
         .expect("apply hunk resolution");

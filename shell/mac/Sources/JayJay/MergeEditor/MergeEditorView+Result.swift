@@ -97,7 +97,7 @@ extension MergeEditorView {
         }
     }
 
-    func useSelectedHunk(_ source: MergeHunkSource) {
+    func useSelectedHunk(_ source: MergeHunkChoice) {
         ensureHunkSelection()
         guard let selectedHunk,
               let hunk = session.highlights?.hunks.first(where: { $0.id == selectedHunk })?.hunk
@@ -105,7 +105,7 @@ extension MergeEditorView {
         useHunkSource(hunk, source)
     }
 
-    func useHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkSource) {
+    func useHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkChoice) {
         guard session.useHunkSource(hunk, source, undoManager: undoManager) else { return }
         let remaining = unresolvedHunks
         selectedHunk = remaining.first(where: { $0.id > hunk.index })?.id

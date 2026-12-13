@@ -91,6 +91,24 @@ final class MergeScrollCoordinatorTests: XCTestCase {
         XCTAssertEqual(right.anchor.centerLine, 101, accuracy: 0.08)
     }
 
+    func testLayingOutAPaneKeepsTheRevealedHunk() {
+        let raw = "<<<<<<<\nleft\n=======\nright\n>>>>>>>\n"
+        let context = (0 ..< 4).map { "context \($0)\n" }.joined()
+        let tail = (0 ..< 60).map { "tail \($0)\n" }.joined()
+        let original = context + raw + context + raw + tail
+        let source = context + "source\n" + context + "source\n" + tail
+        let hunks = (0 ..< 2).map {
+            MergeEditorHunk(index: UInt32($0), occurrence: UInt32($0), raw: raw, left: "source\n", base: "source\n", right: "source\n")
+        }
+        let controller = MergeScrollCoordinator()
+        controller.update(map: MergeScrollMap(left: source, base: source, right: source, original: original, hunks: hunks), hunks: [0, 1])
+        let left = makePane(source, width: 250, height: 0, pane: .left, controller: controller)
+        controller.reveal(hunk: 0)
+        left.scrollView.setFrameSize(NSSize(width: 250, height: 160))
+        XCTAssertEqual(controller.visibleHunk, 0)
+        XCTAssertEqual(left.scrollView.contentView.bounds.minY, 0)
+    }
+
     func testResultMapRefreshReconcilesCurrentResultPosition() throws {
         let source = (0 ..< 120).map { "line \($0)\n" }.joined()
         let edited = String(repeating: "inserted\n", count: 10) + source
@@ -175,7 +193,7 @@ final class MergeScrollCoordinatorTests: XCTestCase {
         view.string = text
         scroll.documentView = view
         view.sizeToFit()
-        let anchor = MergeTextScrollAnchor(textView: view) { [weak controller] in controller?.didScroll(pane) }
+        let anchor = MergeTextScrollAnchor(textView: view, pane: pane, coordinator: controller)
         controller.register(pane, anchor: anchor)
         return (scroll, anchor)
     }

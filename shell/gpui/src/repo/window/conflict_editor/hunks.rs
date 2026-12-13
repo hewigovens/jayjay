@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px, rgb,
 };
-use jayjay_core::{ConflictEditorData, MergeHunkSource};
+use jayjay_core::{ConflictEditorData, MergeHunkChoice, MergeHunkSource};
 
 use crate::app::actions::{MergeNextHunk, MergePreviousHunk, MergeUseLeftHunk, MergeUseRightHunk};
 use crate::app::key_caps::KeyCaps;
@@ -114,17 +114,18 @@ fn hunk_list(
         .enumerate()
         .map(|(index, (hunk, unified))| {
             let unresolved = hunk.is_unresolved(result_text);
-            let actions = merge_hunk_action_links(Some(data), "conflict", index, unresolved, t, cx)
-                .map(|(source, mut action)| {
-                    if unresolved {
-                        action = action.on_click(cx.listener(move |view, _, window, cx| {
-                            // The card selects on click; without this the parent would undo the advance.
-                            cx.stop_propagation();
-                            view.use_conflict_hunk(index, source, window, cx);
-                        }));
-                    }
-                    action.into_any_element()
-                });
+            let actions =
+                merge_hunk_action_links(Some(data), "conflict", index, hunk, unresolved, t, cx)
+                    .map(|(source, mut action)| {
+                        if unresolved {
+                            action = action.on_click(cx.listener(move |view, _, window, cx| {
+                                // The card selects on click; without this the parent would undo the advance.
+                                cx.stop_propagation();
+                                view.use_conflict_hunk(index, source, window, cx);
+                            }));
+                        }
+                        action.into_any_element()
+                    });
             merge_hunk_card(Some(data), hunk, unified, unresolved, actions, t).on_click(
                 cx.listener(move |view, _, window, cx| {
                     view.select_conflict_hunk(index, window, cx)
@@ -134,10 +135,10 @@ fn hunk_list(
         .collect::<Vec<_>>();
     view.merge_hunk_list("conflict-hunks-scroll", cards, cx)
         .on_action(cx.listener(|view, _: &MergeUseLeftHunk, window, cx| {
-            view.use_selected_conflict_hunk(MergeHunkSource::Left, window, cx);
+            view.use_selected_conflict_hunk(MergeHunkChoice::Left, window, cx);
         }))
         .on_action(cx.listener(|view, _: &MergeUseRightHunk, window, cx| {
-            view.use_selected_conflict_hunk(MergeHunkSource::Right, window, cx);
+            view.use_selected_conflict_hunk(MergeHunkChoice::Right, window, cx);
         }))
         .on_action(cx.listener(|view, _: &MergePreviousHunk, window, cx| {
             view.move_conflict_hunk(-1, window, cx);

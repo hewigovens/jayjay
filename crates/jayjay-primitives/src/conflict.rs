@@ -28,6 +28,15 @@ pub struct ConflictSide {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MergeHunkChoice {
+    Left,
+    Base,
+    Right,
+    LeftThenRight,
+    RightThenLeft,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MergeHunkSource {
     Left,
     Base,
@@ -102,7 +111,7 @@ impl ConflictEditorData {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MergeHunkPick {
     pub index: u32,
-    pub source: MergeHunkSource,
+    pub source: MergeHunkChoice,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

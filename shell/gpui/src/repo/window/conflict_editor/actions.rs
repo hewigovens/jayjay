@@ -1,5 +1,5 @@
 use gpui::{App, Context, Entity, Window};
-use jayjay_core::{MergeEditorHunkExt, MergeHunkSource, MergePane};
+use jayjay_core::{MergeEditorHunkExt, MergeHunkChoice, MergeHunkSource, MergePane};
 
 use crate::ui::merge_nav::next_unresolved_hunk_index;
 use crate::ui::merge_scroll::{MergeSync, MergeSynchronized};
@@ -95,7 +95,7 @@ impl RepoWindow {
 
     pub(crate) fn use_selected_conflict_hunk(
         &mut self,
-        source: MergeHunkSource,
+        source: MergeHunkChoice,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -105,7 +105,7 @@ impl RepoWindow {
     pub(crate) fn use_conflict_hunk(
         &mut self,
         index: usize,
-        source: MergeHunkSource,
+        source: MergeHunkChoice,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {

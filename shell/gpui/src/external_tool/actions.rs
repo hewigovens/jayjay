@@ -1,5 +1,5 @@
 use gpui::{App, Context, Entity, Window};
-use jayjay_core::{MergeEditorHunkExt, MergeHunkSource, MergePane};
+use jayjay_core::{MergeEditorHunkExt, MergeHunkChoice, MergeHunkSource, MergePane};
 
 use crate::ui::merge_nav::next_unresolved_hunk_index;
 use crate::ui::merge_scroll::{MergeSync, MergeSynchronized};
@@ -111,7 +111,7 @@ impl ExternalToolWindow {
 
     pub(super) fn use_selected_merge_hunk(
         &mut self,
-        source: MergeHunkSource,
+        source: MergeHunkChoice,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -121,7 +121,7 @@ impl ExternalToolWindow {
     pub(super) fn use_merge_hunk(
         &mut self,
         index: usize,
-        source: MergeHunkSource,
+        source: MergeHunkChoice,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {

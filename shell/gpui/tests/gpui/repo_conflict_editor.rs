@@ -146,6 +146,27 @@ fn conflict_banner_edits_and_saves_inside_the_repository_window(cx: &mut TestApp
     );
 }
 
+#[gpui::test]
+fn accepting_both_saves_the_requested_order(cx: &mut TestAppContext) {
+    let fixture = conflicted_repo();
+    let path = fixture.path().join("repo");
+    let (_view, cx) = open_repo(path.clone(), cx);
+    for selector in [
+        "conflict-resolve-jayjay",
+        "conflict-hunk-0-RightThenLeft",
+        "conflict-editor-save",
+    ] {
+        let button = cx.debug_bounds(selector).expect(selector);
+        cx.simulate_click(button.center(), Modifiers::default());
+        settle_visual(cx);
+    }
+    let text = fs::read_to_string(path.join("greeting.rs")).expect("read saved resolution");
+    assert_eq!(
+        text,
+        "fn greeting(name: &str) -> String {\n    format!(\"Welcome from right, {name}\")\n    format!(\"Welcome from left, {name}\")\n}\n"
+    );
+}
+
 #[cfg(unix)]
 #[gpui::test]
 fn conflict_banner_resolves_with_the_configured_merge_editor(cx: &mut TestAppContext) {

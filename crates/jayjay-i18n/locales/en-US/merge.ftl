@@ -1,3 +1,5 @@
+merge-accept-both = Accept Both
+merge-side-order = { $first } then { $second }
 merge-accept-base = Accept Base
 merge-use-base-for-this-conflict = Use Base for this conflict
 merge-accept-left = Accept Left

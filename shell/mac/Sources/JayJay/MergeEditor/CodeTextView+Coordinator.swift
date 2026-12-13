@@ -84,9 +84,7 @@ extension CodeTextView {
             }
             revealInitialLine(in: textView)
             if scrollAnchor == nil, let pane = parent.mergePane, let scroll = parent.mergeScroll {
-                let anchor = MergeTextScrollAnchor(textView: textView) { [weak scroll] in
-                    scroll?.didScroll(pane)
-                }
+                let anchor = MergeTextScrollAnchor(textView: textView, pane: pane, coordinator: scroll)
                 scrollAnchor = anchor
                 scroll.register(pane, anchor: anchor)
             }
