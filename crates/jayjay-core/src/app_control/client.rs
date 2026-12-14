@@ -1,6 +1,8 @@
 use std::env;
 use std::fs;
 use std::io;
+#[cfg(windows)]
+use std::path::{Component, Prefix};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
@@ -9,6 +11,7 @@ use std::time::{Duration, Instant};
 use serde_json::json;
 
 use super::endpoint::Endpoint;
+use super::link::RepositoryLink;
 use super::protocol::{Reply, Request, WindowState};
 use crate::tools::detach_stdio;
 use crate::{JayError, JayResult};
@@ -78,6 +81,19 @@ impl<'a> AppControl<'a> {
             Reply::Window(state) => Ok(window_json(&state)),
             _ => Err(JayError::internal(MISMATCHED)),
         }
+    }
+
+    /// Launches the app when none runs; what the link asks for and the window cannot show is reported there, not here.
+    pub fn follow(&self, link: &RepositoryLink) -> JayResult<()> {
+        let path = absolute(&link.path)?;
+        #[cfg(windows)]
+        if !on_local_drive(path) {
+            return Err(JayError::internal(
+                "Expected a repository path on a local drive.",
+            ));
+        }
+        let endpoint = self.host(path)?;
+        answer(&endpoint, &Request::Follow(link.clone())).map(|_| ())
     }
 
     /// The filter and the selected lane's ID, as the MCP `app_show_overview` tool reports them.
@@ -184,6 +200,15 @@ fn absolute(repo: &str) -> JayResult<&str> {
             "Expected an absolute local repository path.",
         ))
     }
+}
+
+/// Anyone can write a link, and looking at a path on a share or device would send them the user's Windows credentials.
+#[cfg(windows)]
+fn on_local_drive(path: &str) -> bool {
+    matches!(
+        Path::new(path).components().next(),
+        Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_))
+    )
 }
 
 fn answer(endpoint: &Endpoint, request: &Request) -> JayResult<Reply> {

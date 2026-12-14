@@ -8,7 +8,9 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use jayjay_core::app_control::{AppControl, ControlServer, Reply, Request, WindowState};
+use jayjay_core::app_control::{
+    AppControl, ControlServer, Reply, RepositoryLink, Request, WindowState,
+};
 use serde_json::{Value, json};
 
 type Seen = Arc<Mutex<Vec<Request>>>;
@@ -33,6 +35,7 @@ fn fake_app(dir: &Path, path: &str, activated_at: u64) -> (ControlServer, Seen) 
             Request::Selection { repo: Some(repo) } if repo != path => Reply::Closed,
             Request::Selection { .. } => window(&path),
             Request::Navigate { repo, .. } => window(repo.as_deref().unwrap_or(&path)),
+            Request::Follow(link) => window(&link.path),
             Request::Overview { change, .. } => Reply::Lane(change),
         }
     })
@@ -149,6 +152,51 @@ fn the_overview_opens_in_the_process_showing_the_repository_and_reports_its_lane
         filter: "side".to_owned(),
         change: Some("@-".to_owned()),
     }));
+}
+
+#[test]
+fn a_link_is_followed_by_the_process_showing_its_repository() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_older, older_seen) = fake_app(dir.path(), &work("older"), 10);
+    let (_newer, newer_seen) = fake_app(dir.path(), &work("newer"), 20);
+    let control = AppControl::with_launcher(dir.path(), &never_launch);
+    let link = RepositoryLink {
+        path: work("older"),
+        revset: None,
+        change: Some("@-".to_owned()),
+        file: None,
+    };
+    let relative = RepositoryLink {
+        path: "work/older".to_owned(),
+        ..link.clone()
+    };
+
+    control.follow(&link).expect("follow the link");
+    let refused = control.follow(&relative).expect_err("a relative path");
+
+    #[cfg(windows)]
+    for path in [
+        r"\\server\share\repo",
+        "//server/share/repo",
+        r"\\?\UNC\server\share\repo",
+        r"\\.\pipe\repo",
+    ] {
+        let remote = RepositoryLink {
+            path: path.to_owned(),
+            ..link.clone()
+        };
+        control.follow(&remote).expect_err(path);
+    }
+
+    assert!(refused.to_string().contains("absolute"), "{refused}");
+    assert!(older_seen.lock().unwrap().contains(&Request::Follow(link)));
+    assert!(
+        !newer_seen
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|request| matches!(request, Request::Follow(_)))
+    );
 }
 
 #[test]

@@ -1,10 +1,12 @@
 use std::path::PathBuf;
 
+use jayjay_core::app_control::RepositoryLink;
 use jayjay_core::external_tools::{ExternalToolInvocation, parse_external_tool_invocation};
 use jayjay_core::{
     JAYJAY_CONFIG_COMMAND, JAYJAY_IMPORT_COMMAND, JAYJAY_MCP_COMMAND, JAYJAY_REVIEW_COMMAND,
     JAYJAY_TOOL_COMMAND, JAYJAY_WORKSPACE_COMMAND, JayResult,
 };
+use url::Url;
 
 use super::arguments::{Arguments, Command};
 
@@ -20,6 +22,7 @@ pub(crate) enum GuiLaunch {
 #[derive(Debug, PartialEq)]
 pub(super) enum Invocation {
     Command(Vec<String>),
+    Link(RepositoryLink),
     Gui(GuiLaunch),
 }
 
@@ -42,12 +45,16 @@ impl TryFrom<Arguments> for Invocation {
             }
             forwarded
         } else if arguments.paths.len() == 2 {
-            arguments.paths
+            arguments.paths.into_iter().map(local_path).collect()
         } else {
+            let argument = arguments.paths.into_iter().next();
+            if let Some(link) = argument.as_deref().and_then(RepositoryLink::parse) {
+                return Ok(Self::Link(link));
+            }
             return Ok(Self::Gui(GuiLaunch::Repository {
                 path: arguments
                     .repo
-                    .or_else(|| arguments.paths.into_iter().next().map(PathBuf::from)),
+                    .or_else(|| argument.map(local_path).map(PathBuf::from)),
                 foreground: arguments.foreground,
             }));
         };
@@ -57,6 +64,15 @@ impl TryFrom<Arguments> for Invocation {
             ))
         })
     }
+}
+
+/// A desktop launcher hands over what is dropped on it as `file://` URLs.
+fn local_path(argument: String) -> String {
+    let path = argument.starts_with("file://").then(|| {
+        let path = Url::parse(&argument).ok()?.to_file_path().ok()?;
+        path.into_os_string().into_string().ok()
+    });
+    path.flatten().unwrap_or(argument)
 }
 
 #[cfg(test)]
@@ -94,6 +110,33 @@ mod tests {
                 path: Some(PathBuf::from("--help")),
                 foreground: true
             }
+        );
+    }
+
+    #[test]
+    fn an_open_link_is_followed_and_file_urls_open_their_paths() {
+        assert_eq!(
+            parse(&["--", "jayjay://open?path=%2Fwork%2Frepo&change=%40-"]),
+            Invocation::Link(RepositoryLink {
+                path: "/work/repo".to_owned(),
+                revset: None,
+                change: Some("@-".to_owned()),
+                file: None,
+            })
+        );
+        let folder = std::env::temp_dir().join("my repo");
+        let other = std::env::temp_dir().join("other repo");
+        let [url, other_url] = [&folder, &other].map(|path| Url::from_file_path(path).unwrap());
+        assert_eq!(
+            parse(&[url.as_str(), other_url.as_str()]),
+            parse(&[folder.to_str().unwrap(), other.to_str().unwrap()])
+        );
+        assert_eq!(
+            parse(&[url.as_str()]),
+            Invocation::Gui(GuiLaunch::Repository {
+                path: Some(folder),
+                foreground: false
+            })
         );
     }
 

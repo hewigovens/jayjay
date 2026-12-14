@@ -26,7 +26,7 @@ pub(super) struct Arguments {
     )]
     pub repo: Option<PathBuf>,
 
-    #[arg(value_name = "PATH", num_args = 0..=2, help = "Repository path, or two paths to compare")]
+    #[arg(value_name = "PATH", num_args = 0..=2, help = "Repository path, a jayjay://open link, or two paths to compare")]
     pub paths: Vec<String>,
 
     #[command(subcommand)]

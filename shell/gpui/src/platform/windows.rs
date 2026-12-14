@@ -10,6 +10,10 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     TPM_RETURNCMD, TrackPopupMenu, WM_SYSCOMMAND,
 };
 
+mod link_scheme;
+
+pub(crate) use link_scheme::register_link_scheme;
+
 pub fn file_manager_name() -> String {
     jayjay_i18n::settings::file_explorer()
 }

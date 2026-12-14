@@ -55,6 +55,10 @@ async fn answer(request: Request, cx: &mut AsyncApp) -> Reply {
             Ok(state) => Reply::Window(state),
             Err(message) => Reply::Error(message),
         },
+        Request::Follow(link) => match RepoWindow::follow(link, cx).await {
+            Ok(state) => Reply::Window(state),
+            Err(message) => Reply::Error(message),
+        },
         Request::Overview {
             repo,
             filter,

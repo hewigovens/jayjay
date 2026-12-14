@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use super::link::RepositoryLink;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum Request {
@@ -12,6 +14,8 @@ pub enum Request {
         change: Option<String>,
         file: Option<String>,
     },
+    /// Opens the link's repository and follows its revset, change and file; a step that cannot be followed shows as the window's error.
+    Follow(RepositoryLink),
     /// Opens the Overview window of `repo` and reloads one already open, narrows its lanes to `filter`, and selects the lane holding `change`.
     Overview {
         repo: String,

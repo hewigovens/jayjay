@@ -4,7 +4,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use gpui::{App, AppContext, AsyncApp, Context, WeakEntity};
 use jayjay_core::Repo;
-use jayjay_core::app_control::WindowState;
+use jayjay_core::app_control::{RepositoryLink, WindowState};
 use jayjay_core::repositories::normalize_repository_path;
 
 use super::open::{open_repo_window_then, repo_windows_at};
@@ -86,22 +86,7 @@ impl RepoWindow {
         };
         Self::settled(&view, cx).await?;
         if let Some(revset) = revset {
-            if !revset.trim().is_empty() {
-                let repo = Self::repo(&view, cx)?;
-                let checked = revset.clone();
-                cx.background_spawn(async move { repo.check_revset(&checked) })
-                    .await
-                    .map_err(|error| crate::app::error_text(&error))?;
-            }
-            view.update(cx, |view, cx| view.apply_revset(&revset, cx))
-                .map_err(closed)?;
-            Self::settled(&view, cx).await?;
-            let error = view
-                .read_with(cx, |view, cx| view.vm.read(cx).error.clone())
-                .map_err(closed)?;
-            if let Some(error) = error {
-                return Err(error.to_string());
-            }
+            Self::show_revset(&view, &revset, cx).await?;
         }
         if let Some(change) = change {
             Self::select_revision(&view, &change, cx).await?;
@@ -112,6 +97,58 @@ impl RepoWindow {
         }
         view.read_with(cx, |view, cx| view.control_state(cx))
             .map_err(closed)
+    }
+
+    /// Opens the link's repository and follows its revset, change and file in order; the first step that fails shows as the window's error.
+    pub async fn follow(link: RepositoryLink, cx: &mut AsyncApp) -> Result<WindowState, String> {
+        let view = Self::opened(link.path, cx).await?;
+        Self::settled(&view, cx).await?;
+        let failure = if let Some(revset) = &link.revset
+            && Self::show_revset(&view, revset, cx).await.is_err()
+        {
+            Some(jayjay_i18n::repo::link_revset_failed(revset))
+        } else if let Some(change) = &link.change
+            && Self::select_revision(&view, change, cx).await.is_err()
+        {
+            Some(jayjay_i18n::repo::link_change_failed(change))
+        } else if let Some(file) = &link.file
+            && !matches!(
+                view.update(cx, |view, cx| view.show_file(file, cx)),
+                Ok(Ok(()))
+            )
+        {
+            Some(jayjay_i18n::repo::link_file_failed(file))
+        } else {
+            None
+        };
+        view.update(cx, |view, cx| {
+            if let Some(failure) = failure {
+                view.show_error(failure, cx);
+            }
+            view.control_state(cx)
+        })
+        .map_err(closed)
+    }
+
+    async fn show_revset(
+        view: &WeakEntity<Self>,
+        revset: &str,
+        cx: &mut AsyncApp,
+    ) -> Result<(), String> {
+        if !revset.trim().is_empty() {
+            let repo = Self::repo(view, cx)?;
+            let checked = revset.to_owned();
+            cx.background_spawn(async move { repo.check_revset(&checked) })
+                .await
+                .map_err(|error| crate::app::error_text(&error))?;
+        }
+        view.update(cx, |view, cx| view.apply_revset(revset, cx))
+            .map_err(closed)?;
+        Self::settled(view, cx).await?;
+        let error = view
+            .read_with(cx, |view, cx| view.vm.read(cx).error.clone())
+            .map_err(closed)?;
+        error.map_or(Ok(()), |error| Err(error.to_string()))
     }
 
     fn show_file(&mut self, path: &str, cx: &mut Context<Self>) -> Result<(), String> {

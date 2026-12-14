@@ -144,10 +144,10 @@ install_appimage() {
   install -m755 "$tmp/$asset" "$app_dir/JayJay.AppImage"
   ln -sfn "$app_dir/JayJay.AppImage" "$bin_dir/jayjay"
   ln -sfn "$app_dir/JayJay.AppImage" "$bin_dir/jayjay-gpui"
-  # The menu entry must not depend on the session PATH, so it launches the image by its absolute path, quoted per the desktop-entry rules.
+  # The menu entry must not depend on the session PATH, so it launches the image by its absolute path.
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
-      Exec=*) printf 'Exec="%s" %%F\n' "$exec_path" ;;
+      Exec=*) printf 'Exec=%s %s\n' "$exec_path" "${line##* }" ;;
       *) printf '%s\n' "$line" ;;
     esac
   done < "$desktop_entry" > "$data_dir/applications/dev.hewig.JayJay.desktop"
@@ -189,7 +189,11 @@ main() {
     bin_dir="$HOME/.local/bin"
   fi
   app_dir="$data_dir/jayjay"
-  exec_path="$(printf '%s' "$app_dir/JayJay.AppImage" | sed 's/[\\"$`]/\\&/g')"
+  # xdg-open reads a quoted command with its quotes and finds no such program, so the path is quoted only where the desktop-entry rules require it.
+  case "$app_dir" in
+    *[!A-Za-z0-9_./-]*) exec_path="\"$(printf '%s' "$app_dir/JayJay.AppImage" | sed 's/[\\"$`]/\\&/g')\"" ;;
+    *) exec_path="$app_dir/JayJay.AppImage" ;;
+  esac
   machine="$(uname -m)"
   case "$machine" in
     x86_64 | amd64) arch="x86_64" ;;

@@ -14,7 +14,7 @@ Requires x64 Windows 10 (version 1903 or later) or Windows 11, with a working Di
 Settings offers Windows editors and terminals. System Editor uses VISUAL or EDITOR when set, otherwise the Windows file association. Windows Terminal runs PowerShell, falling back to Windows PowerShell if wt.exe is unavailable. A custom terminal command must accept an executable and its arguments appended to the configured command. Custom editor/terminal commands use Windows double-quote/backslash argument rules; quote executable paths containing spaces, for example:
   "C:\Program Files\Microsoft VS Code\bin\code.cmd" --wait
 
-Configuration and history use your Windows user application-data directories; portable describes deployment, not a separate data profile. No installation or CLI installer is required. There are no automatic updates or notifications. This beta is unsigned, so Windows may show a trust/SmartScreen warning.
+Configuration and history use your Windows user application-data directories; portable describes deployment, not a separate data profile. Starting the GUI registers jayjay:// links for your user under HKEY_CURRENT_USER\Software\Classes\jayjay, pointing at this folder; delete that key if you remove JayJay. No installation or CLI installer is required. There are no automatic updates or notifications. This beta is unsigned, so Windows may show a trust/SmartScreen warning.
 
 SHA256SUMS verifies the extracted files; the adjacent .zip.sha256 verifies the archive. LICENSE.txt covers the app; CORE-LICENSE.txt and THIRD-PARTY-*.html contain core and dependency terms. OCTICONS-LICENSE.txt and SETI-LICENSE.txt cover the embedded icon fonts; TOOLBAR-ICONS-LICENSE.txt and DASHBOARD-ICONS-LICENSE.txt cover the toolbar's app marks.
 
