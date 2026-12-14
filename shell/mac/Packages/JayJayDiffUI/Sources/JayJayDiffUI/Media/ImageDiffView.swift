@@ -17,8 +17,7 @@ public struct ImageDiffView: View {
     public let hunkType: HunkType
     public let mode: ImageDiffMode
 
-    @State private var oldImage: NSImage?
-    @State private var newImage: NSImage?
+    @State private var loaded: LoadedImages?
     @State private var swipe: CGFloat = 0.5
     @State private var opacity: CGFloat = 0.5
     @State private var splitFraction: CGFloat = 0.5
@@ -55,7 +54,19 @@ public struct ImageDiffView: View {
     public var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .task(id: "\(oldPath ?? "")|\(newPath ?? "")") { await loadImages() }
+            .task(id: paths) { await loadImages() }
+    }
+
+    private var paths: [String?] {
+        [oldPath, newPath]
+    }
+
+    private var oldImage: NSImage? {
+        loaded?.paths == paths ? loaded?.old : nil
+    }
+
+    private var newImage: NSImage? {
+        loaded?.paths == paths ? loaded?.new : nil
     }
 
     @ViewBuilder
@@ -216,14 +227,12 @@ public struct ImageDiffView: View {
     }
 
     private func loadImages() async {
+        let paths = paths
         async let old = loadImage(at: oldPath)
         async let new = loadImage(at: newPath)
         let (loadedOld, loadedNew) = await (old, new)
         guard !Task.isCancelled else { return }
-        await MainActor.run {
-            oldImage = loadedOld
-            newImage = loadedNew
-        }
+        loaded = LoadedImages(paths: paths, old: loadedOld, new: loadedNew)
     }
 
     nonisolated private func loadImage(at path: String?) async -> NSImage? {
@@ -242,6 +251,12 @@ public struct ImageDiffView: View {
         let bytes = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? Int) ?? 0
         return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
     }
+}
+
+private struct LoadedImages {
+    let paths: [String?]
+    let old: NSImage?
+    let new: NSImage?
 }
 
 /// 10pt checkerboard so transparent PNGs are obvious.

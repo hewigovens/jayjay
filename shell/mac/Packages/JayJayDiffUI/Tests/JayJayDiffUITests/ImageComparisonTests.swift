@@ -76,6 +76,21 @@ final class ImageComparisonTests: XCTestCase {
         }
     }
 
+    func testSelectingAnotherFileNeverShowsThePreviousImages() throws {
+        func diff(_ old: String, _ new: String) -> some View {
+            ImageDiffView(oldPath: old, newPath: new, hunkType: .modified).frame(width: 560, height: 420)
+        }
+        let host = try host(diff(write("a-old.png", .red, 400), write("a-new.png", .blue, 400)))
+        waitForImages(2, in: host)
+        XCTAssertEqual(findAll(ZoomableImageScrollView.self, in: host).count, 2)
+
+        host.rootView = try diff(write("b-old.png", .green, 480), write("b-new.png", .yellow, 480))
+        host.layoutSubtreeIfNeeded()
+        XCTAssertTrue(findAll(ZoomableImageScrollView.self, in: host).isEmpty)
+        waitForImages(2, in: host)
+        XCTAssertEqual(findAll(ZoomableImageCanvas.self, in: host).map { $0.image?.size.width }, [480, 480])
+    }
+
     func testSwipeDragInZoomedPreview() throws {
         let diff = try ImageDiffView(oldPath: write("old.png", .red, 400), newPath: write("new.png", .blue, 480), hunkType: .modified, mode: .swipe)
         let host = host(diff.frame(width: 560, height: 420))
