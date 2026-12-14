@@ -18,8 +18,10 @@ use super::view::FileDragSource;
 use crate::app::theme::{Theme, ui_size};
 use crate::repo::window::RepoWindow;
 use crate::ui::icons::{self, glyph};
+use crate::ui::primitives::HelpTag;
 
 const TREE_DIR_ROW_HEIGHT: f32 = 28.;
+const TREE_DIR_ROW_CHROME: f32 = 44.;
 const TREE_ROW_HORIZONTAL_MARGIN: f32 = 4.;
 const TREE_ROW_VERTICAL_MARGIN: f32 = 0.;
 const TREE_ROW_GAP: f32 = 0.;
@@ -171,7 +173,7 @@ pub(super) fn tree_body(state: TreeBodyState, cx: &mut Context<RepoWindow>) -> A
                 None => div().into_any_element(),
             }
         } else {
-            directory_row(cx, &theme, &collapsed, ix, entry)
+            directory_row(cx, &theme, &collapsed, ix, entry, row_width)
         };
         list = list.child(row);
     }
@@ -185,6 +187,7 @@ fn directory_row(
     collapsed: &Arc<HashSet<String>>,
     ix: usize,
     entry: &FileTreeEntry,
+    row_width: f32,
 ) -> AnyElement {
     let is_collapsed = collapsed.contains(&entry.path);
     let dir_path = entry.path.clone();
@@ -193,6 +196,7 @@ fn directory_row(
         entry,
         ix,
         is_collapsed,
+        row_width,
         theme,
         cx.listener(move |view, _event, _window, cx| {
             view.toggle_dir(dir_path.clone(), cx);
@@ -286,6 +290,7 @@ fn tree_dir_row<F, FR>(
     entry: &FileTreeEntry,
     ix: usize,
     is_collapsed: bool,
+    row_width: f32,
     t: &Theme,
     on_click: F,
     on_right_click: FR,
@@ -300,6 +305,8 @@ where
     } else {
         glyph::CARET_DOWN
     };
+    let text_px = (row_width - t.scaled_font_size(TREE_DIR_ROW_CHROME + indent)).max(80.0);
+    let name = super::flat::middle_elide(&entry.name, file_text_limits(text_px, t).0);
     div()
         .id(("tree-dir", ix))
         .debug_selector(move || format!("tree-dir-{ix}"))
@@ -314,6 +321,7 @@ where
         .h(px(TREE_DIR_ROW_HEIGHT + t.scaled_font_size(12.) - 12.))
         .relative()
         .cursor_pointer()
+        .help(entry.path.clone())
         .on_click(on_click)
         .on_mouse_down(MouseButton::Right, on_right_click)
         .child(row_separator(36. + indent, t))
@@ -326,7 +334,8 @@ where
                 .text_size(ui_size(12.))
                 .font_weight(gpui::FontWeight::MEDIUM)
                 .text_color(rgb(t.fg))
-                .child(SharedString::from(entry.name.clone())),
+                .truncate()
+                .child(SharedString::from(name)),
         ))
         .into_any_element()
 }

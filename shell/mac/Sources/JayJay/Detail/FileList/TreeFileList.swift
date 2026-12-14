@@ -60,13 +60,14 @@ struct TreeFileList<RowContent: View, FolderMenu: View>: View {
                     .jayjayFont(9)
                     .frame(width: 10)
                 Image(systemName: "folder").foregroundStyle(.secondary).jayjayFont(13)
-                Text(entry.name).jayjayFont(12, weight: .medium)
+                Text(entry.name).jayjayFont(12, weight: .medium).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
             .padding(.leading, CGFloat(entry.depth) * 12)
         }
         .buttonStyle(.plain)
+        .help(entry.path)
         .contextMenu { folderMenu(entry.path) }
     }
 
