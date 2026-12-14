@@ -19,7 +19,7 @@ final class ImageComparisonTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    private func write(_ name: String, _ color: NSColor, _ width: Int) throws -> String {
+    private func write(_ name: String, _ color: NSColor, _ width: Int, pixelsPerPoint: CGFloat = 1) throws -> String {
         let path = directory.appendingPathComponent(name)
         let rep = try XCTUnwrap(NSBitmapImageRep(
             bitmapDataPlanes: nil,
@@ -36,6 +36,7 @@ final class ImageComparisonTests: XCTestCase {
         let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: rep))
         context.cgContext.setFillColor(color.cgColor)
         context.cgContext.fill(CGRect(origin: .zero, size: rep.size))
+        rep.size = NSSize(width: rep.size.width / pixelsPerPoint, height: rep.size.height / pixelsPerPoint)
         try XCTUnwrap(rep.representation(using: .png, properties: [:])).write(to: path)
         return path.path
     }
@@ -63,6 +64,35 @@ final class ImageComparisonTests: XCTestCase {
         while findAll(ZoomableImageScrollView.self, in: host).count < count, Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         }
+    }
+
+    private func comparisonView(in host: NSView) throws -> ZoomableImageScrollView {
+        let deadline = Date().addingTimeInterval(3)
+        while find(ZoomableImageScrollView.self, in: host)?.comparison == nil, Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        return try XCTUnwrap(find(ZoomableImageScrollView.self, in: host))
+    }
+
+    func testOverlayKeepsAHighDensityImageAtItsPointSize() throws {
+        let diff = try ImageDiffView(
+            oldPath: write("old.png", .red, 200, pixelsPerPoint: 2),
+            newPath: write("new.png", .blue, 200, pixelsPerPoint: 2),
+            hunkType: .modified,
+            mode: .swipe
+        )
+        let host = host(diff.frame(width: 560, height: 420))
+        let scroll = try comparisonView(in: host)
+        let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        let center = scroll.convert(NSPoint(x: scroll.bounds.midX, y: scroll.bounds.midY), to: host)
+        let pixels = CGFloat(bitmap.pixelsWide) / host.bounds.width
+        func isRed(_ offset: CGFloat) throws -> Bool {
+            let color = try XCTUnwrap(bitmap.colorAt(x: Int((center.x + offset) * pixels), y: Int(center.y * pixels)))
+            return color.redComponent > 0.9 && color.blueComponent < 0.5
+        }
+        XCTAssertTrue(try isRed(-30))
+        XCTAssertFalse(try isRed(-80))
     }
 
     func testRenameComparesBothSidesOnlyWhenItsBytesChanged() throws {
@@ -95,11 +125,7 @@ final class ImageComparisonTests: XCTestCase {
         let diff = try ImageDiffView(oldPath: write("old.png", .red, 400), newPath: write("new.png", .blue, 480), hunkType: .modified, mode: .swipe)
         let host = host(diff.frame(width: 560, height: 420))
         let window = try XCTUnwrap(host.window)
-        let deadline = Date().addingTimeInterval(3)
-        while find(ZoomableImageScrollView.self, in: host)?.comparison == nil, Date() < deadline {
-            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
-        }
-        let scroll = try XCTUnwrap(find(ZoomableImageScrollView.self, in: host))
+        let scroll = try comparisonView(in: host)
         let divider = try XCTUnwrap(find(ImageDiffDivider.MouseView.self, in: host))
         XCTAssertEqual(scroll.comparison?.mode, .swipe)
         scroll.follow(magnification: 2, center: CGPoint(x: 0.6, y: 0.5))
