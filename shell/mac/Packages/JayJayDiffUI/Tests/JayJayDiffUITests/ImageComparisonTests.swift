@@ -6,42 +6,80 @@ import XCTest
 
 @MainActor
 final class ImageComparisonTests: XCTestCase {
-    func testSwipeDragInZoomedPreview() throws {
-        let suite = UUID().uuidString
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+    private var directory: URL!
+    private var windows: [NSWindow] = []
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        func write(_ name: String, _ color: NSColor, _ width: Int) throws -> String {
-            let path = directory.appendingPathComponent(name)
-            let rep = try XCTUnwrap(NSBitmapImageRep(
-                bitmapDataPlanes: nil,
-                pixelsWide: width,
-                pixelsHigh: 300,
-                bitsPerSample: 8,
-                samplesPerPixel: 4,
-                hasAlpha: true,
-                isPlanar: false,
-                colorSpaceName: .deviceRGB,
-                bytesPerRow: 0,
-                bitsPerPixel: 0
-            ))
-            let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: rep))
-            context.cgContext.setFillColor(color.cgColor)
-            context.cgContext.fill(CGRect(origin: .zero, size: rep.size))
-            try XCTUnwrap(rep.representation(using: .png, properties: [:])).write(to: path)
-            return path.path
-        }
-        let diff = try ImageDiffView(oldPath: write("old.png", .red, 400), newPath: write("new.png", .blue, 480), hunkType: .modified, mode: .swipe)
-        let host = NSHostingView(rootView: diff.frame(width: 560, height: 420))
+    }
+
+    override func tearDown() {
+        windows.forEach { $0.close() }
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    private func write(_ name: String, _ color: NSColor, _ width: Int) throws -> String {
+        let path = directory.appendingPathComponent(name)
+        let rep = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: width,
+            pixelsHigh: 300,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ))
+        let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: rep))
+        context.cgContext.setFillColor(color.cgColor)
+        context.cgContext.fill(CGRect(origin: .zero, size: rep.size))
+        try XCTUnwrap(rep.representation(using: .png, properties: [:])).write(to: path)
+        return path.path
+    }
+
+    private func host<Content: View>(_ view: Content) -> NSHostingView<Content> {
+        let host = NSHostingView(rootView: view)
         let window = NSWindow(contentRect: host.bounds, styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        defer { window.close() }
         window.contentView = host
         window.orderBack(nil)
-        func find<T: NSView>(_ type: T.Type, in view: NSView) -> T? {
-            if let match = view as? T { return match }
-            return view.subviews.lazy.compactMap { find(type, in: $0) }.first
+        windows.append(window)
+        return host
+    }
+
+    private func find<T: NSView>(_ type: T.Type, in view: NSView) -> T? {
+        findAll(type, in: view).first
+    }
+
+    private func findAll<T: NSView>(_ type: T.Type, in view: NSView) -> [T] {
+        (view as? T).map { [$0] } ?? view.subviews.flatMap { findAll(type, in: $0) }
+    }
+
+    private func waitForImages(_ count: Int, in host: NSView) {
+        let deadline = Date().addingTimeInterval(3)
+        while findAll(ZoomableImageScrollView.self, in: host).count < count, Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         }
+    }
+
+    func testRenameComparesBothSidesOnlyWhenItsBytesChanged() throws {
+        let red = try write("red.png", .red, 400)
+        let renamedRed = try write("red.jpeg", .red, 400)
+        let blue = try write("blue.png", .blue, 400)
+        for (oldPath, newPath, panes) in [(red, blue, 2), (red, red, 1), (red, renamedRed, 1), (nil, blue, 1)] {
+            let host = host(ImageDiffView(oldPath: oldPath, newPath: newPath, hunkType: .renamed).frame(width: 560, height: 420))
+            waitForImages(panes, in: host)
+            XCTAssertEqual(findAll(ZoomableImageScrollView.self, in: host).count, panes, "\(oldPath ?? "nil") to \(newPath)")
+        }
+    }
+
+    func testSwipeDragInZoomedPreview() throws {
+        let diff = try ImageDiffView(oldPath: write("old.png", .red, 400), newPath: write("new.png", .blue, 480), hunkType: .modified, mode: .swipe)
+        let host = host(diff.frame(width: 560, height: 420))
+        let window = try XCTUnwrap(host.window)
         let deadline = Date().addingTimeInterval(3)
         while find(ZoomableImageScrollView.self, in: host)?.comparison == nil, Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.05))

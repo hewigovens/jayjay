@@ -31,6 +31,27 @@ public struct ImageDiffView: View {
         self.mode = mode
     }
 
+    public static func comparesSides(hunkType: HunkType, oldPath: String?, newPath: String?) -> Bool {
+        switch hunkType {
+            case .modified:
+                return true
+            case .renamed, .copied:
+                guard let oldPath, let newPath else { return false }
+                // Previews are named by content digest, so a rename or copy with equal stems kept its bytes.
+                return Self.digest(oldPath) != Self.digest(newPath)
+            case .added, .removed:
+                return false
+        }
+    }
+
+    private static func digest(_ path: String) -> String {
+        URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
+    }
+
+    private var comparesSides: Bool {
+        Self.comparesSides(hunkType: hunkType, oldPath: oldPath, newPath: newPath)
+    }
+
     public var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -58,8 +79,7 @@ public struct ImageDiffView: View {
                     showsLabel: false
                 )
                 .padding(16)
-            case .renamed:
-                // Usually content-identical — single pane avoids an empty "Before".
+            case .renamed where !comparesSides:
                 imagePane(
                     image: newImage,
                     path: newPath,
@@ -68,7 +88,7 @@ public struct ImageDiffView: View {
                     showsLabel: false
                 )
                 .padding(16)
-            case .copied:
+            case .copied where !comparesSides:
                 imagePane(
                     image: newImage,
                     path: newPath,
@@ -77,7 +97,7 @@ public struct ImageDiffView: View {
                     showsLabel: false
                 )
                 .padding(16)
-            case .modified:
+            case .modified, .renamed, .copied:
                 Group {
                     if mode != .sideBySide, let oldImage, let newImage {
                         overlay(oldImage, newImage)
@@ -159,7 +179,7 @@ public struct ImageDiffView: View {
                     ZoomableImage(
                         image: image,
                         accessibilityLabel: Localized.Diff.imageLabel(side: label),
-                        sync: hunkType == .modified ? zoomSync : nil
+                        sync: comparesSides ? zoomSync : nil
                     )
                 } else if path == nil {
                     Text("—")

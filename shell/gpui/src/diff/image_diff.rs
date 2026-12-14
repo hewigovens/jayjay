@@ -24,9 +24,19 @@ pub fn hunk_is_image(hunk: &DiffHunk) -> bool {
 }
 
 pub(crate) fn compares_images(hunk: &DiffHunk) -> bool {
-    hunk.hunk_type == HunkType::Modified
-        && matches!(hunk.old.preview, Some(DiffPreview::Image { .. }))
-        && matches!(hunk.new.preview, Some(DiffPreview::Image { .. }))
+    let (Some(DiffPreview::Image { path: old }), Some(DiffPreview::Image { path: new })) =
+        (&hunk.old.preview, &hunk.new.preview)
+    else {
+        return false;
+    };
+    match hunk.hunk_type {
+        HunkType::Modified => true,
+        // Previews are named by content digest, so a rename or copy with equal stems kept its bytes.
+        HunkType::Renamed | HunkType::Copied => {
+            Path::new(old).file_stem() != Path::new(new).file_stem()
+        }
+        HunkType::Added | HunkType::Removed => false,
+    }
 }
 
 /// `inline_modes` draws the mode buttons above the image, for windows without a file header.
@@ -55,7 +65,7 @@ pub fn image_diff_view(
         let viewer = image_viewer(path, side, &zoom, t, cx);
         media_pane(label, label_bg, label_fg, show_label, viewer, Some(meta))
     };
-    if hunk.hunk_type != HunkType::Modified {
+    if hunk.hunk_type != HunkType::Modified && !compares_images(hunk) {
         return media_diff_layout(hunk.hunk_type, t, pane);
     }
     let mode = ImageDiffMode::from_id(&config::current(cx).diff.image_mode);

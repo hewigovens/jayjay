@@ -7,7 +7,7 @@ use crate::harness::{
     select_file, selector, settle_visual, zoom_to_max,
 };
 use gpui::{ImageSource, Modifiers, TestAppContext, VisualContext, VisualTestContext, px, size};
-use jayjay_core::{DiffPreview, DiffProjectionMode};
+use jayjay_core::{DiffPreview, DiffProjectionMode, HunkType};
 use jayjay_gpui::app::{
     actions::{ToggleIgnoreWhitespace, ToggleSideBySideDiff},
     config, fonts, menus,
@@ -632,6 +632,55 @@ fn raster_previews_fit_without_covering_the_header(cx: &mut TestAppContext) {
         assert!(
             image.origin.y >= cx.debug_bounds("diff-copy-path").unwrap().bottom(),
             "{name}"
+        );
+    }
+}
+
+#[gpui::test]
+fn copied_or_renamed_image_compares_only_when_its_bytes_changed(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let write = |name: &str, color: [u8; 3]| {
+        image::RgbImage::from_pixel(40, 30, image::Rgb(color))
+            .save(fixture.path.join(name))
+            .expect("write image");
+    };
+    write("logo.png", [200, 40, 20]);
+    write("mark.png", [20, 200, 40]);
+    run_jj_in(&fixture.path, &["new"]);
+    write("logo.png", [20, 40, 200]);
+    write("logo-copy.png", [20, 40, 200]);
+    fs::rename(
+        fixture.path.join("mark.png"),
+        fixture.path.join("mark-moved.png"),
+    )
+    .expect("rename");
+    run_jj_in(&fixture.path, &["st"]);
+
+    install_test_globals(cx);
+    let (view, cx) = cx.add_window_view(|_, cx| RepoWindow::new(fixture.path.clone(), cx));
+    let cx: &mut VisualTestContext = cx;
+    load_selected_change_files(&view, cx);
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    settle_visual(cx);
+    for (file, expected, compares) in [
+        ("logo-copy.png", HunkType::Copied, true),
+        ("mark-moved.png", HunkType::Renamed, false),
+    ] {
+        select_file(&view, file, cx);
+        cx.update(|window, cx| window.simulate_next_frame(cx));
+        settle_visual(cx);
+        let hunk_type = view.read_with(cx, |view, cx| {
+            view.view_model()
+                .read(cx)
+                .selected_hunk()
+                .unwrap()
+                .hunk_type
+        });
+        assert_eq!(hunk_type, expected, "{file}");
+        assert_eq!(
+            cx.debug_bounds("image-mode-swipe").is_some(),
+            compares,
+            "{file}"
         );
     }
 }

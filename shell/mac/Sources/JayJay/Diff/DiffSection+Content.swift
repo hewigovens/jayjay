@@ -21,6 +21,11 @@ extension DiffSection {
         effectiveOldPreview?.imagePath != nil || effectiveNewPreview?.imagePath != nil
     }
 
+    var comparesImages: Bool {
+        guard let oldPath = effectiveOldPreview?.imagePath, let newPath = effectiveNewPreview?.imagePath else { return false }
+        return ImageDiffView.comparesSides(hunkType: hunk.hunkType, oldPath: oldPath, newPath: newPath)
+    }
+
     @ViewBuilder
     var diffContent: some View {
         if isImageDiff {

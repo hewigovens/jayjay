@@ -64,10 +64,6 @@ extension DiffSection {
         }
     }
 
-    private var comparesImages: Bool {
-        isImageDiff && hunk.hunkType == .modified
-    }
-
     /// Below this the labelled controls would squeeze the file name to nothing, so they drop to icons.
     private static let compactHeaderWidth: CGFloat = 600
 
