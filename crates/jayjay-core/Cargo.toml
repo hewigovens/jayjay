@@ -81,7 +81,7 @@ jj-server-common = { git = "https://github.com/jj-vcs/jj-server", rev = "b61a783
 prost = { version = "0.14", optional = true }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync"], optional = true }
 toml = { workspace = true, optional = true }
-tonic = { version = "0.12.3", features = ["tls-webpki-roots"], optional = true }
+tonic = { version = "0.14.9", features = ["tls-webpki-roots"], optional = true }
 unicode-width = { workspace = true }
 cap-fs-ext = { version = "4.0.3", optional = true }
 cap-std = { version = "4.0.3", optional = true }
