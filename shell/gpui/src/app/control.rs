@@ -2,6 +2,7 @@ use gpui::{App, AsyncApp, Global};
 use jayjay_core::app_control::{ControlServer, Reply, Request};
 
 use crate::repo::RepoWindow;
+use crate::windows::overview::OverviewView;
 
 /// Dropping the server removes its registration, so it lives as long as the app.
 struct Control {
@@ -52,6 +53,14 @@ async fn answer(request: Request, cx: &mut AsyncApp) -> Reply {
             file,
         } => match RepoWindow::navigate(repo, revset, change, file, cx).await {
             Ok(state) => Reply::Window(state),
+            Err(message) => Reply::Error(message),
+        },
+        Request::Overview {
+            repo,
+            filter,
+            change,
+        } => match OverviewView::show(repo, filter, change, cx).await {
+            Ok(lane) => Reply::Lane(lane),
             Err(message) => Reply::Error(message),
         },
     }

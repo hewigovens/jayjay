@@ -12,12 +12,20 @@ pub enum Request {
         change: Option<String>,
         file: Option<String>,
     },
+    /// Opens the Overview window of `repo` and reloads one already open, narrows its lanes to `filter`, and selects the lane holding `change`.
+    Overview {
+        repo: String,
+        filter: String,
+        change: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Reply {
     Window(WindowState),
+    /// The ID of the lane the Overview window selected, if it shows one.
+    Lane(Option<String>),
     Closed,
     Error(String),
 }

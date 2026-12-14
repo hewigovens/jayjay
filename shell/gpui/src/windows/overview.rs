@@ -4,7 +4,7 @@ use std::sync::Arc;
 use gpui::{
     App, AppContext, ClickEvent, Context, Entity, FocusHandle, Focusable, InteractiveElement,
     IntoElement, ParentElement, Render, ScrollHandle, SharedString, StatefulInteractiveElement,
-    Styled, WeakEntity, Window, div, px, rgb, size,
+    Styled, WeakEntity, Window, WindowHandle, div, px, rgb, size,
 };
 use jayjay_core::overview::OverviewSnapshot;
 use jayjay_core::{JayResult, Repo};
@@ -23,6 +23,7 @@ use crate::ui::text_area::Newline;
 mod actions;
 mod canvas;
 mod chrome;
+mod control;
 mod lane_panel;
 mod menu;
 mod panel;
@@ -56,6 +57,7 @@ pub struct OverviewView {
 struct LoadState {
     repo: Option<Arc<Repo>>,
     generation: u64,
+    loading: bool,
     /// Identity of the repo window's graph data at the last load; a refresh there replaces it.
     graph_seen: usize,
     error: Option<SharedString>,
@@ -68,11 +70,7 @@ fn graph_identity(vm: &RepoViewModel) -> usize {
 impl OverviewView {
     pub(crate) fn open(parent: Entity<RepoWindow>, vm: Entity<RepoViewModel>, cx: &mut App) {
         let repo_path = vm.read(cx).repo_path.clone();
-        let existing = cx.windows().into_iter().find_map(|handle| {
-            let handle = handle.downcast::<Self>()?;
-            (handle.read(cx).ok()?.repo_path == repo_path).then_some(handle)
-        });
-        if let Some(existing) = existing {
+        if let Some(existing) = Self::window(&repo_path, cx) {
             let _ = existing.update(cx, |view, window, cx| {
                 window.activate_window();
                 window.focus(&view.focus_handle, cx);
@@ -109,6 +107,7 @@ impl OverviewView {
                     load: LoadState {
                         repo: None,
                         generation: 0,
+                        loading: false,
                         graph_seen: graph_identity(vm.read(cx)),
                         error: None,
                     },
@@ -134,7 +133,15 @@ impl OverviewView {
         );
     }
 
+    fn window(repo_path: &str, cx: &App) -> Option<WindowHandle<Self>> {
+        cx.windows().into_iter().find_map(|handle| {
+            let handle = handle.downcast::<Self>()?;
+            (handle.read(cx).ok()?.repo_path.as_ref() == repo_path).then_some(handle)
+        })
+    }
+
     fn load(&mut self, cx: &mut Context<Self>) {
+        self.load.loading = true;
         self.load.generation += 1;
         let generation = self.load.generation;
         let repo = self.load.repo.clone();
@@ -154,6 +161,7 @@ impl OverviewView {
                 if view.load.generation != generation {
                     return;
                 }
+                view.load.loading = false;
                 match result {
                     Ok((repo, snapshot)) => {
                         view.load.repo = Some(repo);

@@ -5,21 +5,6 @@ use jayjay_gpui::app::actions::{OpenOverview, OpenOverviewFilter};
 use jayjay_gpui::windows::overview::OverviewView;
 use jj_test::{LinearFixture, run_jj_in};
 
-fn fixture_with_lanes() -> LinearFixture {
-    let fixture = LinearFixture::build();
-    for (key, value) in [
-        ("revset-aliases.'trunk()'", "main"),
-        ("revset-aliases.'immutable_heads()'", "main"),
-    ] {
-        run_jj_in(&fixture.path, &["config", "set", "--repo", key, value]);
-    }
-    run_jj_in(&fixture.path, &["describe", "-m", "billing: wip"]);
-    run_jj_in(&fixture.path, &["new", "-m", "search: normalize", "main"]);
-    run_jj_in(&fixture.path, &["new", "-m", "search: rank"]);
-    run_jj_in(&fixture.path, &["edit", "subject(\"billing: wip\")"]);
-    fixture
-}
-
 fn lane_selector(prefix: String) -> &'static str {
     selector(format!("overview-lane-{prefix}"))
 }

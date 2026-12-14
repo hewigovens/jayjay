@@ -134,7 +134,10 @@ impl RepoWindow {
         Ok(())
     }
 
-    async fn opened(path: String, cx: &mut AsyncApp) -> Result<WeakEntity<Self>, String> {
+    pub(crate) async fn opened(
+        path: String,
+        cx: &mut AsyncApp,
+    ) -> Result<WeakEntity<Self>, String> {
         let candidate = PathBuf::from(&path);
         let root = cx
             .background_spawn(async move { jayjay_core::enclosing_workspace_root(&candidate) })
@@ -163,7 +166,7 @@ impl RepoWindow {
             .ok_or_else(|| "The repository is not open.".to_owned())
     }
 
-    async fn settled(view: &WeakEntity<Self>, cx: &mut AsyncApp) -> Result<(), String> {
+    pub(crate) async fn settled(view: &WeakEntity<Self>, cx: &mut AsyncApp) -> Result<(), String> {
         for _ in 0..SETTLE_POLLS {
             let (is_open, is_loading, error) = view
                 .read_with(cx, |view, cx| {
@@ -184,21 +187,30 @@ impl RepoWindow {
         Err("JayJay did not finish loading within 30 seconds.".to_owned())
     }
 
-    async fn select_revision(
+    /// The commit ID of the one change the revision expression names.
+    pub(crate) async fn resolved(
         view: &WeakEntity<Self>,
         change: &str,
         cx: &mut AsyncApp,
-    ) -> Result<(), String> {
+    ) -> Result<String, String> {
         let repo = Self::repo(view, cx)?;
         let expression = format!("latest({change}, 2)");
         let resolved = cx
             .background_spawn(async move { repo.log(&expression) })
             .await;
-        let commit_id = match resolved.as_deref() {
-            Ok([only]) => only.commit_id.id.clone(),
-            Ok([]) | Err(_) => return Err(format!("No change matches {change}.")),
-            Ok(_) => return Err(format!("{change} matches more than one change.")),
-        };
+        match resolved.as_deref() {
+            Ok([only]) => Ok(only.commit_id.id.clone()),
+            Ok([]) | Err(_) => Err(format!("No change matches {change}.")),
+            Ok(_) => Err(format!("{change} matches more than one change.")),
+        }
+    }
+
+    async fn select_revision(
+        view: &WeakEntity<Self>,
+        change: &str,
+        cx: &mut AsyncApp,
+    ) -> Result<(), String> {
+        let commit_id = Self::resolved(view, change, cx).await?;
         view.update(cx, |view, cx| {
             let changes = &view.vm.read(cx).graph.changes;
             if !changes.iter().any(|shown| shown.commit_id.id == commit_id) {
