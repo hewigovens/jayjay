@@ -46,6 +46,27 @@ pub(super) fn workflow_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
         ))
         .child(
             form_section(
+                settings::repository_windows(),
+                [toggle_field(
+                    glyph::COLUMNS,
+                    SettingsItem::RepoTabs.label(t),
+                    cfg.layout.repo_tabs,
+                    |c| c.layout.repo_tabs ^= true,
+                    "workflow-repo-tabs",
+                    t,
+                )],
+                t,
+            )
+            .child(
+                div()
+                    .px(ui_size(12.))
+                    .text_size(ui_size(11.))
+                    .text_color(rgb(t.fg_dim))
+                    .child(settings::repo_tabs_detail()),
+            ),
+        )
+        .child(
+            form_section(
                 settings::remotes(),
                 [toggle_field(
                     glyph::CLOUD,

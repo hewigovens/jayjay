@@ -6,14 +6,18 @@ use super::change_actions::{ChangeAction, change_action};
 use crate::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::glyph;
 
-pub(super) fn workspace_menu_items(workspace: &WorkspaceInfo) -> Vec<ContextMenuItem> {
+pub(super) fn workspace_menu_items(workspace: &WorkspaceInfo, cx: &App) -> Vec<ContextMenuItem> {
     let mut items = vec![
         workspace_filter_item(&workspace.name),
         ContextMenuItem::separator(),
     ];
     if workspace.is_switch_target() {
         items.push(ContextMenuItem::new(
-            jayjay_i18n::menu::open_in_new_window(),
+            if crate::app::config::current(cx).layout.repo_tabs {
+                jayjay_i18n::menu::open_in_new_tab()
+            } else {
+                jayjay_i18n::menu::open_in_new_window()
+            },
             glyph::COLUMNS,
             ContextAction::OpenWorkspaceAt(workspace.path.clone().into()),
         ));
@@ -55,7 +59,7 @@ impl RepoWindow {
             .iter()
             .find(|workspace| workspace.name == name)
         {
-            workspace_menu_items(workspace)
+            workspace_menu_items(workspace, cx)
         } else {
             vec![workspace_filter_item(name)]
         };

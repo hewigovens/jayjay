@@ -7,7 +7,7 @@ use jayjay_core::Repo;
 use jayjay_core::app_control::{RepositoryLink, WindowState};
 use jayjay_core::repositories::normalize_repository_path;
 
-use super::open::{open_repo_window_then, repo_windows_at};
+use super::open::{open_repo_window_then, repo_views, repo_views_at};
 use super::view::RepoWindow;
 
 const SETTLE_POLL: Duration = Duration::from_millis(20);
@@ -31,12 +31,10 @@ impl RepoWindow {
                 let path = Path::new(path);
                 let root = jayjay_core::enclosing_workspace_root(path)
                     .unwrap_or_else(|| normalize_repository_path(path));
-                repo_windows_at(&root, cx).first()?.entity(cx).ok()?
+                repo_views_at(&root, cx).into_iter().next()?
             }
-            None => cx
-                .windows()
+            None => repo_views(cx)
                 .into_iter()
-                .filter_map(|handle| handle.downcast::<Self>()?.entity(cx).ok())
                 .max_by_key(|view| view.read(cx).activated_at)?,
         };
         Some(view.downgrade())

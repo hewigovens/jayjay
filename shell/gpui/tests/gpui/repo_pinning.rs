@@ -2,7 +2,7 @@ use crate::harness::{install_test_globals, opened_window, settle_visual};
 use gpui::{Modifiers, TestAppContext, VisualTestContext};
 use jayjay_core::repositories::normalize_repository_path;
 use jayjay_gpui::app::{config, repositories};
-use jayjay_gpui::repo::{RepoWindow, open_repo_window};
+use jayjay_gpui::repo::open_repo_window;
 use jayjay_gpui::windows::repo_list::RepoListWindow;
 use jj_test::{LinearFixture, run_jj_in};
 
@@ -43,7 +43,7 @@ fn pinning_a_recent_repo_moves_it_without_opening_it(cx: &mut TestAppContext) {
             .cx
             .windows()
             .iter()
-            .filter(|handle| handle.downcast::<RepoWindow>().is_some())
+            .filter(|handle| crate::harness::is_repo_window(handle))
             .count(),
         0,
         "pinning must not open a repository window"
@@ -204,7 +204,7 @@ fn repo_title_switcher_lists_open_windows_and_closed_pins(cx: &mut TestAppContex
     let window = cx
         .windows()
         .iter()
-        .find(|handle| handle.downcast::<RepoWindow>().is_some())
+        .find(|handle| crate::harness::is_repo_window(handle))
         .copied()
         .expect("repo window");
     let mut visual = VisualTestContext::from_window(window, cx);

@@ -11,7 +11,6 @@ use crate::app::actions::{CloseWindow, Dismiss};
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::ui_size;
 use crate::app::{centered_window_options, find_window, open_window};
-use crate::repo::RepoWindow;
 use crate::ui::primitives::{Enabled as _, button};
 use crate::ui::text_area::{Newline, TextArea};
 
@@ -131,12 +130,9 @@ impl IdentityDialog {
                 // Runs in the app context, so closing the dialog mid-save skips none of it.
                 Ok(()) => {
                     // A refresh reloads each repo's settings too, so views such as `mine()` follow the new identity.
-                    for handle in cx.windows() {
-                        if let Some(repo) = handle.downcast::<RepoWindow>() {
-                            let _ = repo.update(cx, |view, _, cx| {
-                                view.view_model().update(cx, |vm, cx| vm.refresh(true, cx));
-                            });
-                        }
+                    for view in crate::repo::window::repo_views(cx) {
+                        let vm = view.read(cx).view_model();
+                        vm.update(cx, |vm, cx| vm.refresh(true, cx));
                     }
                     let added_meanwhile = this
                         .update(cx, |dialog, _| std::mem::take(&mut dialog.on_saved))

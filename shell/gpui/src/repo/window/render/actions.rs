@@ -1,4 +1,4 @@
-use gpui::{Context, Div, InteractiveElement, Styled, Window, div, rgb};
+use gpui::{Context, Div, InteractiveElement, ParentElement, Styled, Window, div, rgb};
 
 use super::super::{RepoModal, RepoWindow};
 use crate::app::actions::{
@@ -12,6 +12,7 @@ use crate::app::actions::{
 };
 use crate::app::theme::Theme;
 use crate::platform::append_menu_bar;
+use crate::repo::tabs::tab_strip;
 use crate::repo::view_model::OperationStep;
 use crate::ui::pane_drag::TrackPaneDrag;
 use crate::ui::text_area::Newline;
@@ -125,6 +126,9 @@ impl RepoWindow {
             });
         }
 
+        if let Some(host) = self.tab_host().filter(|host| host.read(cx).shows_strip(cx)) {
+            return root.child(tab_strip(self, &host, t, window, cx));
+        }
         append_menu_bar(root, self, t, window, cx)
     }
 
@@ -210,7 +214,12 @@ impl RepoWindow {
             )
             .on_action(
                 cx.listener(|view, _: &crate::app::actions::CloseWindow, window, cx| {
-                    if !view.dismiss_overlay(window, cx) {
+                    if view.dismiss_overlay(window, cx) {
+                        return;
+                    }
+                    if view.tabs.is_some() {
+                        cx.propagate();
+                    } else {
                         crate::repo::window::remember_window_bounds(window, cx);
                         RepoListWindow::open_if_last_repo_window(cx);
                         window.remove_window();

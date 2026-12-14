@@ -191,3 +191,9 @@ menu-move-files-into-change =
        *[other] Move { $count } Files into Change…
     }
 menu-open-in-new-tab = Open in New Tab
+menu-move-tab-to-new-window = Move to New Window
+menu-close-other-tabs = Close Other Tabs
+menu-close-tab = Close Tab
+menu-more-tabs = { $count } more
+menu-application-menu = Application Menu
+menu-new-tab = New Tab

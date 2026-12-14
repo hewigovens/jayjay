@@ -5,7 +5,7 @@ use std::rc::Rc;
 use gpui::{
     Action, Anchor, AnyElement, App, Bounds, Entity, InteractiveElement, IntoElement, MouseButton,
     MouseDownEvent, OwnedMenu, OwnedMenuItem, ParentElement, Pixels, Point, SharedString,
-    StatefulInteractiveElement, Styled, Window, anchored, canvas, deferred, div,
+    StatefulInteractiveElement, Styled, Window, anchored, canvas, deferred, div, point,
     prelude::FluentBuilder as _, px, rgb,
 };
 use jayjay_core::UndoState;
@@ -14,6 +14,7 @@ use crate::app::actions::{RestoreSelectedOperation, ToggleOperationLog};
 use crate::app::key_caps::KeyCaps;
 use crate::app::theme::{Theme, ui_size};
 use crate::repo::view_model::OperationStep;
+use crate::repo::window::app_menu_button::root_panel;
 use crate::repo::window::picker::{below, opener};
 use crate::repo::window::{RepoWindow, operation_log_title};
 use crate::ui::icons::{self, glyph};
@@ -134,20 +135,29 @@ impl MenuRow {
     }
 }
 
+/// `menu_button` is the ≡ button's bounds when the menus cascade from it instead of hanging from a menu bar.
 pub(crate) fn render_app_menu(
     state: &AppMenuState,
     window_state: &WindowMenuState,
     titles: &MenuTitleBounds,
+    menu_button: Option<Bounds<Pixels>>,
     t: &Theme,
     view: &Entity<RepoWindow>,
     cx: &mut gpui::Context<RepoWindow>,
 ) -> AnyElement {
     let rows = MenuRow::for_menu(&state.menu_name, window_state, cx);
     // Read at render time so the menu follows its title when zoom resizes the bar.
-    let anchor = titles
-        .borrow()
-        .get(&state.menu_name)
-        .map_or_else(Point::default, |title| below(*title));
+    let title = titles.borrow().get(&state.menu_name).copied();
+    let anchor = if menu_button.is_some() {
+        title.map(|title| {
+            point(
+                title.right() + px(t.scaled_font_size(6.)),
+                title.top() - px(t.scaled_font_size(4.)),
+            )
+        })
+    } else {
+        Some(title.map_or_else(Point::default, below))
+    };
     let backdrop_left_view = view.clone();
     let backdrop_right_view = view.clone();
     let backdrop = div()
@@ -163,11 +173,22 @@ pub(crate) fn render_app_menu(
             backdrop_right_view.update(cx, |this, cx| this.close_app_menu(cx));
         });
 
-    let menu = anchored()
-        .anchor(Anchor::TopLeft)
-        .position(anchor)
-        .snap_to_window_with_margin(px(t.scaled_font_size(6.)))
-        .child(menu_panel(rows, state.selected, t, view, cx));
+    let margin = px(t.scaled_font_size(6.));
+    let root = menu_button.map(|button| {
+        anchored()
+            .anchor(Anchor::TopLeft)
+            .position(below(button))
+            .snap_to_window_with_margin(margin)
+            .child(root_panel(state, titles, t, cx))
+    });
+    // The cascaded menu waits a frame for its row in the root panel to be painted.
+    let menu = anchor.map(|anchor| {
+        anchored()
+            .anchor(Anchor::TopLeft)
+            .position(anchor)
+            .snap_to_window_with_margin(margin)
+            .child(menu_panel(rows, state.selected, t, view, cx))
+    });
 
     deferred(
         div()
@@ -176,10 +197,27 @@ pub(crate) fn render_app_menu(
             .left_0()
             .size_full()
             .child(backdrop)
-            .child(menu),
+            .children(root)
+            .children(menu),
     )
     .with_priority(2)
     .into_any_element()
+}
+
+/// Records where a menu's title is painted, asking for another frame when it moved.
+pub(super) fn title_bounds(painted: (SharedString, MenuTitleBounds)) -> impl IntoElement {
+    canvas(
+        move |bounds, window, _| {
+            let (name, titles) = &painted;
+            if titles.borrow().get(name) != Some(&bounds) {
+                titles.borrow_mut().insert(name.clone(), bounds);
+                window.request_animation_frame();
+            }
+        },
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .inset_0()
 }
 
 pub(crate) fn menu_bar(
@@ -281,20 +319,7 @@ fn menu_bar_item(
                 view.open_named_app_menu(hovered.clone(), None, cx);
             }
         }))
-        .child(
-            canvas(
-                move |bounds, window, _| {
-                    let (name, titles) = &painted;
-                    if titles.borrow().get(name) != Some(&bounds) {
-                        titles.borrow_mut().insert(name.clone(), bounds);
-                        window.request_animation_frame();
-                    }
-                },
-                |_, _, _, _| {},
-            )
-            .absolute()
-            .inset_0(),
-        )
+        .child(title_bounds(painted))
         .child(name);
     opener(
         title,

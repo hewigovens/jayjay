@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use gpui::{AnyWindowHandle, Context, KeyDownEvent};
+use gpui::{Context, KeyDownEvent};
 
 use super::model::{RepoSwitcherAction, RepoSwitcherScope, RepoSwitcherState};
 use super::sections::switcher_sections;
@@ -13,19 +13,11 @@ use crate::ui::input::LineInput;
 use crate::windows::repo_list::RepoListWindow;
 
 impl RepoWindow {
-    pub(crate) fn open_repo_switcher(
-        &mut self,
-        scope: RepoSwitcherScope,
-        current_window: AnyWindowHandle,
-        cx: &mut Context<Self>,
-    ) {
+    pub(crate) fn open_repo_switcher(&mut self, scope: RepoSwitcherScope, cx: &mut Context<Self>) {
         let vm = self.vm.read(cx);
         let current = vm.repo_path.to_string();
-        let can_edit_alias = vm
-            .repo
-            .as_ref()
-            .is_some_and(|repo| repo.can_edit_repository_alias());
-        let open = open_repo_rows(current_window, vm, cx);
+        let can_edit_alias = self.can_edit_alias(cx);
+        let open = open_repo_rows(cx.entity_id(), vm, cx);
         let open_paths: HashSet<_> = open.iter().map(|row| &row.path).collect();
         let pinned = repositories::current(cx)
             .into_iter()
@@ -71,6 +63,7 @@ impl RepoWindow {
     pub(super) fn dispatch_repo_switcher(
         &mut self,
         action: RepoSwitcherAction,
+        alternate: bool,
         cx: &mut Context<Self>,
     ) {
         self.close_repo_switcher(cx);
@@ -83,8 +76,8 @@ impl RepoWindow {
                     crate::repo::window::open::activate_repo_window(Path::new(&path), cx);
                 });
             }
-            RepoSwitcherAction::SwitchWorkspace(path) => {
-                self.switch_workspace(PathBuf::from(path), cx)
+            RepoSwitcherAction::PickWorkspace(path) => {
+                self.pick_workspace(PathBuf::from(path), alternate, cx)
             }
             RepoSwitcherAction::Open(path) => {
                 cx.defer(move |cx| {
@@ -119,7 +112,9 @@ impl RepoWindow {
         match outcome {
             PickerOutcome::Handled => {}
             PickerOutcome::Dismiss => self.close_repo_switcher(cx),
-            PickerOutcome::Activate(action) => self.dispatch_repo_switcher(action, cx),
+            PickerOutcome::Activate(action) => {
+                self.dispatch_repo_switcher(action, event.keystroke.modifiers.alt, cx)
+            }
         }
         true
     }

@@ -217,7 +217,7 @@ fn disclosure_header(
         .cursor_pointer()
         .on_mouse_down(MouseButton::Left, move |_: &MouseDownEvent, window, cx| {
             cx.stop_propagation();
-            if let Some(view) = window.root::<RepoWindow>().flatten() {
+            if let Some(view) = RepoWindow::in_window(window, cx) {
                 view.update(cx, disclosure.toggle);
             }
         })

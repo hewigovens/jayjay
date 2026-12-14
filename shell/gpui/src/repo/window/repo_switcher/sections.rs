@@ -92,7 +92,7 @@ fn workspace_section(
             height: 46.,
             action: workspace
                 .is_switch_target()
-                .then(|| RepoSwitcherAction::SwitchWorkspace(workspace.path.clone())),
+                .then(|| RepoSwitcherAction::PickWorkspace(workspace.path.clone())),
             content: RowContent::Workspace(workspace),
         })
         .collect();

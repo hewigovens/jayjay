@@ -7,7 +7,6 @@ use super::panel::RecentPanel;
 use crate::app::config::{self, AppConfigStore};
 use crate::app::repositories::{self, StoreHandle};
 use crate::app::{find_window, open_window};
-use crate::repo::RepoWindow;
 use crate::ui::logo::Logo;
 
 const WINDOW_WIDTH: f32 = 780.;
@@ -85,7 +84,7 @@ impl RepoListWindow {
         let repo_windows = cx
             .windows()
             .iter()
-            .filter(|handle| handle.downcast::<RepoWindow>().is_some())
+            .filter(|handle| crate::repo::window::is_repo_window(handle))
             .count();
         if repo_windows <= 1 {
             Self::open(cx);

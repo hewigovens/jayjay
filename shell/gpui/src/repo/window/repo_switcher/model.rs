@@ -35,7 +35,7 @@ pub(crate) struct RepoSwitcherState {
 #[derive(Clone)]
 pub(super) enum RepoSwitcherAction {
     Activate(String),
-    SwitchWorkspace(String),
+    PickWorkspace(String),
     Open(String),
     EditAlias,
     ShowRepositoryList,

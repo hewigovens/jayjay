@@ -35,10 +35,14 @@ pub(super) fn dynamic_rows(
     selected: Option<&ChangeInfo>,
     sync: &SyncActivity,
     default_revset: &str,
+    repo_tabs: bool,
 ) -> Vec<DynamicRow> {
     let mut rows = cancel_sync_rows(sync);
     for workspace in workspaces.iter().filter(|workspace| !workspace.is_current) {
         if workspace.is_switch_target() {
+            if repo_tabs {
+                rows.push(open_tab_row(workspace));
+            }
             rows.push(switch_row(workspace));
         }
         rows.push(forget_row(workspace));
@@ -105,6 +109,19 @@ fn cancel_sync_rows(sync: &SyncActivity) -> Vec<DynamicRow> {
         ));
     }
     rows
+}
+
+fn open_tab_row(workspace: &WorkspaceInfo) -> DynamicRow {
+    let label = jayjay_i18n::palette::open_workspace_in_new_tab(&workspace.name);
+    DynamicRow {
+        search: format!("{label} workspace"),
+        selector: format!("command-palette-open-workspace-{}", workspace.name),
+        glyph: glyph::COLUMNS,
+        kind: DynamicKind::Context(ContextAction::OpenWorkspaceAt(
+            workspace.path.clone().into(),
+        )),
+        label,
+    }
 }
 
 fn switch_row(workspace: &WorkspaceInfo) -> DynamicRow {

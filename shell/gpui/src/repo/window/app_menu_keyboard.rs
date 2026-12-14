@@ -16,7 +16,7 @@ impl RepoWindow {
         }
     }
 
-    /// Arrow keys walk the open menu bar menu, Enter runs the selected item; Escape is the window's Dismiss.
+    /// Arrow keys walk the open menu, Enter runs the selected item; Escape is the window's Dismiss. Under the tab strip the menus cascade, so Up and Down pick a menu until Right or Enter steps into it.
     #[cfg(not(target_os = "macos"))]
     pub(super) fn handle_app_menu_key(
         &mut self,
@@ -34,7 +34,26 @@ impl RepoWindow {
         }
         let state = self.window_menu_state(cx);
         let rows = MenuRow::for_menu(&menu.menu_name, &state, cx);
+        let picking_menu = self.shows_tab_strip(cx) && menu.selected.is_none();
         match key.key.as_str() {
+            "down" | "up" if picking_menu => {
+                self.step_app_menu(key.key == "down", false, &state, cx);
+            }
+            "right" | "enter" if picking_menu => {
+                let first = MenuRow::step(&rows, None, true);
+                if let Some(menu) = self.app_menu.as_mut() {
+                    menu.selected = first;
+                }
+                cx.notify();
+            }
+            "left" | "right" if self.shows_tab_strip(cx) => {
+                if key.key == "left"
+                    && let Some(menu) = self.app_menu.as_mut()
+                {
+                    menu.selected = None;
+                    cx.notify();
+                }
+            }
             "down" | "up" => {
                 let selected = MenuRow::step(&rows, menu.selected, key.key == "down");
                 if let Some(menu) = self.app_menu.as_mut() {
@@ -54,28 +73,43 @@ impl RepoWindow {
                 self.close_app_menu(cx);
                 window.dispatch_action(action, cx);
             }
-            "left" | "right" => {
-                let names: Vec<_> = cx
-                    .get_menus()
-                    .unwrap_or_default()
-                    .into_iter()
-                    .map(|menu| menu.name)
-                    .collect();
-                let Some(current) = names.iter().position(|name| *name == menu.menu_name) else {
-                    return true;
-                };
-                let next = if key.key == "right" {
-                    (current + 1) % names.len()
-                } else {
-                    current.checked_sub(1).unwrap_or(names.len() - 1)
-                };
-                let name = names[next].clone();
-                let first = MenuRow::step(&MenuRow::for_menu(&name, &state, cx), None, true);
-                self.open_named_app_menu(name, first, cx);
-            }
+            "left" | "right" => self.step_app_menu(key.key == "right", true, &state, cx),
             _ => return false,
         }
         true
+    }
+
+    /// Opens the menu after or before the open one, wrapping at the ends.
+    #[cfg(not(target_os = "macos"))]
+    fn step_app_menu(
+        &mut self,
+        forward: bool,
+        select_first: bool,
+        state: &WindowMenuState,
+        cx: &mut Context<Self>,
+    ) {
+        let names: Vec<_> = cx
+            .get_menus()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|menu| menu.name)
+            .collect();
+        let Some(current) = self
+            .open_app_menu_name()
+            .and_then(|open| names.iter().position(|name| name == open))
+        else {
+            return;
+        };
+        let next = if forward {
+            (current + 1) % names.len()
+        } else {
+            current.checked_sub(1).unwrap_or(names.len() - 1)
+        };
+        let name = names[next].clone();
+        let first = select_first
+            .then(|| MenuRow::step(&MenuRow::for_menu(&name, state, cx), None, true))
+            .flatten();
+        self.open_named_app_menu(name, first, cx);
     }
 
     #[cfg(target_os = "macos")]

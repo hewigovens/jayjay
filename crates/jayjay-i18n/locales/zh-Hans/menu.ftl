@@ -155,3 +155,9 @@ menu-move-files-into-change =
        *[other] 将 { $count } 个文件移至变更…
     }
 menu-open-in-new-tab = 在新标签页中打开
+menu-move-tab-to-new-window = 移到新窗口
+menu-close-other-tabs = 关闭其他标签页
+menu-close-tab = 关闭标签页
+menu-more-tabs = 另外 { $count } 个
+menu-application-menu = 应用程序菜单
+menu-new-tab = 新建标签页

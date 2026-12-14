@@ -1,4 +1,7 @@
+use std::path::Path;
+
 use super::RepoWindow;
+use crate::app::repositories;
 use crate::diff::DetailMode;
 use crate::repo::view_model::RepoViewModel;
 #[cfg(not(target_os = "macos"))]
@@ -37,6 +40,20 @@ impl RepoWindow {
         self.app_menu = Some(AppMenuState {
             menu_name,
             selected,
+        });
+        cx.notify();
+    }
+
+    /// Opens the first menu from the tab strip's menu button; the others cascade from the list beside it.
+    #[cfg(not(target_os = "macos"))]
+    pub(crate) fn open_app_menu_root(&mut self, cx: &mut Context<Self>) {
+        let Some(menu) = cx.get_menus().unwrap_or_default().into_iter().next() else {
+            return;
+        };
+        self.overlays.context_menu = None;
+        self.app_menu = Some(AppMenuState {
+            menu_name: menu.name,
+            selected: None,
         });
         cx.notify();
     }
@@ -208,11 +225,7 @@ impl RepoWindow {
             ContextAction::ShowInFileManager(path) => self.show_in_file_manager(Some(path), cx),
             ContextAction::OpenWorkspaceAt(path) => self.open_workspace_at(path, cx),
             ContextAction::SetRepositoryPinned { path, pinned } => {
-                crate::app::repositories::set_pinned_keep_listed(
-                    cx,
-                    std::path::Path::new(path.as_ref()),
-                    pinned,
-                );
+                repositories::set_pinned_keep_listed(cx, Path::new(path.as_ref()), pinned);
             }
             ContextAction::ForgetWorkspace { name, path } => {
                 self.forget_workspace(name.to_string(), path.map(|path| path.to_string()), cx)
@@ -238,6 +251,8 @@ impl RepoWindow {
             ContextAction::DeleteReviewNote(note_id) => {
                 self.delete_review_note(note_id.to_string(), cx)
             }
+            ContextAction::Tab(command) => self.run_tab_command(command, cx),
+            ContextAction::Run(run) => cx.defer(run),
         }
         cx.notify();
     }
@@ -252,13 +267,7 @@ impl RepoWindow {
     }
 
     fn open_workspace_at(&mut self, path: SharedString, cx: &mut Context<Self>) {
-        let path = std::path::PathBuf::from(path.as_ref());
-        cx.spawn(async move |_, cx| {
-            cx.update(|cx| {
-                crate::repo::window::open_repo_window(path, cx);
-            });
-        })
-        .detach();
+        crate::repo::window::open_repo_window(path.as_ref().into(), cx);
     }
 
     fn track_bookmark(&mut self, name: String, remote: String, cx: &mut Context<Self>) {

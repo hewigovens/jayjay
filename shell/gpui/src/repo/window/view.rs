@@ -10,7 +10,7 @@ use std::sync::{Arc, Weak};
 
 use gpui::{
     App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, Pixels, ScrollHandle,
-    ScrollStrategy, SharedString, Subscription, UniformListScrollHandle, Window, point,
+    ScrollStrategy, SharedString, Subscription, UniformListScrollHandle, WeakEntity, Window, point,
 };
 
 use jayjay_core::DiffHunk;
@@ -24,6 +24,7 @@ use crate::diff::{
     DiffSelection, DiffWrapCache, FileTreeCache, GutterLineSelection, MarkdownImageCache,
     MarkdownImageCacheSlot,
 };
+use crate::repo::tabs::RepoTabs;
 use crate::repo::view_model::{ActionSucceeded, BackgroundSnapshotFailed, RepoViewModel};
 #[cfg(not(target_os = "macos"))]
 use crate::repo::window::app_menu::{AppMenuState, MenuTitleBounds};
@@ -50,6 +51,9 @@ pub struct RepoWindow {
     pub(crate) revset: RevsetEditorState,
     pub(crate) bisect: BisectControls,
     pub(crate) vm: Entity<RepoViewModel>,
+    /// The tabbed window showing this view; a view that is its window's root has none.
+    pub(crate) tabs: Option<WeakEntity<RepoTabs>>,
+    pub(super) focus_when_left: Option<gpui::WeakFocusHandle>,
     pub(crate) focus_handle: FocusHandle,
     pub(crate) changes_focus: FocusHandle,
     pub(crate) active_pane: ActivePane,
@@ -78,6 +82,8 @@ pub struct RepoWindow {
     pub(crate) app_menu: Option<AppMenuState>,
     #[cfg(not(target_os = "macos"))]
     pub(crate) app_menu_titles: MenuTitleBounds,
+    #[cfg(not(target_os = "macos"))]
+    pub(crate) app_menu_button_bounds: PanelBoundsSlot,
     pub(crate) commit_message: CommitMessageEditor,
     pub(crate) description: super::detail::DescriptionState,
     pub(crate) commit_box: CommitBoxState,
@@ -502,6 +508,8 @@ impl RepoWindow {
                 test_runner_open: false,
             },
             vm,
+            tabs: None,
+            focus_when_left: None,
             focus_handle: cx.focus_handle(),
             changes_focus: cx.focus_handle(),
             active_pane: if sidebar_hidden {
@@ -552,6 +560,8 @@ impl RepoWindow {
             app_menu: None,
             #[cfg(not(target_os = "macos"))]
             app_menu_titles: MenuTitleBounds::default(),
+            #[cfg(not(target_os = "macos"))]
+            app_menu_button_bounds: PanelBoundsSlot::default(),
             commit_message,
             description: super::detail::DescriptionState::default(),
             commit_box: CommitBoxState::default(),
@@ -586,7 +596,7 @@ impl RepoWindow {
         // `boot` only restores window layout; the repo is opened async from `RepoWindow::new`.
     }
 
-    /// Every repo window needs this after `open_window`: theme tracking and initial focus.
+    /// For a view mounted as its window's root; a tab leaves theme tracking and focus to its host.
     pub fn attach_to_window(&self, window: &mut Window, cx: &mut Context<Self>) {
         crate::app::theme::observe_window_appearance(window, cx);
         window.focus(&self.focus_handle, cx);
@@ -596,12 +606,8 @@ impl RepoWindow {
         })
         .detach();
         cx.observe_window_activation(window, |view, window, cx| {
-            if !window.is_window_active() {
-                return;
-            }
-            view.activated_at = unix_millis_now();
-            if !view.sync_activity.is_fetching() {
-                view.vm.update(cx, |vm, cx| vm.check_remote_updates(cx));
+            if window.is_window_active() {
+                view.note_activated(cx);
             }
         })
         .detach();

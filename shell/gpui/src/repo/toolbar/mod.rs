@@ -2,7 +2,7 @@ mod buttons;
 
 use gpui::{
     AnyElement, Context, Div, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement, SharedString, Stateful, Styled, div, px, rgb,
+    ParentElement, SharedString, Stateful, Styled, div, prelude::FluentBuilder as _, px, rgb,
 };
 
 use crate::app::theme::{Theme, theme, ui_size};
@@ -35,15 +35,25 @@ pub(crate) struct ToolButton {
 
 pub(crate) struct ToolbarRepo {
     pub(crate) path: SharedString,
-    pub(crate) name: SharedString,
-    /// Shown after the repository name only when the repo has more than one workspace.
+    /// Absent under a tab strip, whose tab already names the repository.
+    pub(crate) name: Option<SharedString>,
+    /// Shown beside a repository name only when the repo has more than one workspace.
     pub(crate) workspace: Option<SharedString>,
 }
 
 pub(crate) const TOOLBAR_TRAILING_INSET: f32 = 12.;
 const TOOLBAR_GAP: f32 = 6.;
-pub(crate) fn leading_toggle_room(t: &Theme) -> f32 {
-    TOOLBAR_LEADING_INSET + t.scaled_font_size(TOOLBAR_BUTTON_WIDTH + TOOLBAR_GAP)
+/// The traffic lights sit in the tab strip when there is one, so the toolbar under it starts at the window's edge.
+pub(crate) fn leading_inset(tabbed: bool) -> f32 {
+    if tabbed {
+        TOOLBAR_TRAILING_INSET
+    } else {
+        TOOLBAR_LEADING_INSET
+    }
+}
+
+pub(crate) fn leading_toggle_room(tabbed: bool, t: &Theme) -> f32 {
+    leading_inset(tabbed) + t.scaled_font_size(TOOLBAR_BUTTON_WIDTH + TOOLBAR_GAP)
 }
 
 pub(crate) fn trailing_toggle_room(t: &Theme) -> f32 {
@@ -91,12 +101,13 @@ fn strip(id: &'static str, cx: &mut Context<RepoWindow>) -> Stateful<Div> {
 pub(crate) fn sidebar_strip(
     activity: ToolbarActivity,
     focused: Option<FocusStop>,
+    tabbed: bool,
     cx: &mut Context<RepoWindow>,
 ) -> AnyElement {
     let t = theme(cx).clone();
     strip("toolbar-sidebar-strip", cx)
         .w_full()
-        .pl(px(leading_toggle_room(&t)))
+        .pl(px(leading_toggle_room(tabbed, &t)))
         .bg(rgb(t.sidebar_bg))
         .child(buttons::sync_cluster(activity, focused, &t, cx))
         .into_any_element()
@@ -153,24 +164,29 @@ fn repository_title(
     cx: &mut Context<RepoWindow>,
 ) -> Div {
     let show_caret = repo.workspace.is_none();
+    let named = repo.name.is_some();
     div()
         .flex()
         .flex_none()
         .items_center()
         .text_size(ui_size(15.))
-        .child(title_button(
-            RepoSwitcherScope::Repository,
-            repo.name,
-            show_caret,
-            bounds,
-            t,
-            cx,
-        ))
+        .children(repo.name.map(|name| {
+            title_button(
+                RepoSwitcherScope::Repository,
+                name,
+                show_caret,
+                bounds,
+                t,
+                cx,
+            )
+        }))
         .children(repo.workspace.map(|workspace| {
             div()
                 .flex()
                 .items_center()
-                .child(div().px(ui_size(2.)).text_color(rgb(t.fg_faint)).child("/"))
+                .when(named, |title| {
+                    title.child(div().px(ui_size(2.)).text_color(rgb(t.fg_faint)).child("/"))
+                })
                 .child(title_button(
                     RepoSwitcherScope::Workspace,
                     workspace,
@@ -220,7 +236,7 @@ fn title_button(
                 cx.listener(move |view, _: &MouseDownEvent, window, cx| {
                     cx.stop_propagation();
                     view.focus_handle.focus(window, cx);
-                    view.open_repo_switcher(scope, window.window_handle(), cx);
+                    view.open_repo_switcher(scope, cx);
                 }),
             )
             .child(picker_opener_bounds(bounds.slot(scope).clone()))

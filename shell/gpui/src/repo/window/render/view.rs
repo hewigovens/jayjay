@@ -27,10 +27,11 @@ use super::overlays::{error_overlay, pr_import_overlay, text_modal_overlay, toas
 use super::repo_init::{repo_init_error_pane, repo_loading_pane};
 use crate::app::config;
 use crate::app::theme::{Theme, ui_size};
-use crate::platform::{TOOLBAR_HEIGHT, TOOLBAR_LEADING_INSET};
+use crate::platform::TOOLBAR_HEIGHT;
 use crate::repo::toolbar::{
-    TOOLBAR_TRAILING_INSET, ToolbarActivity, ToolbarRepo, leading_toggle_room, operation_log_strip,
-    operation_log_toggle, sidebar_strip, sidebar_toggle_button, title_inset, trailing_toggle_room,
+    TOOLBAR_TRAILING_INSET, ToolbarActivity, ToolbarRepo, leading_inset, leading_toggle_room,
+    operation_log_strip, operation_log_toggle, sidebar_strip, sidebar_toggle_button, title_inset,
+    trailing_toggle_room,
 };
 #[cfg(not(target_os = "macos"))]
 use crate::repo::window::app_menu::render_app_menu;
@@ -77,10 +78,15 @@ impl Render for RepoWindow {
         #[cfg(not(target_os = "macos"))]
         let app_menu_overlay = self.app_menu.as_ref().map(|state| {
             let window_state = self.window_menu_state(cx);
+            let menu_button = self
+                .shows_tab_strip(cx)
+                .then(|| self.app_menu_button_bounds.get())
+                .flatten();
             render_app_menu(
                 state,
                 &window_state,
                 &self.app_menu_titles,
+                menu_button,
                 &t,
                 &cx.entity(),
                 cx,
@@ -100,25 +106,25 @@ impl Render for RepoWindow {
         let mut root = self.render_root(&t, window, cx);
 
         if let Some(message) = init_error {
-            root = root.child(repo_init_error_pane(
-                toolbar_repo.path,
-                message,
-                initializing_repo,
-                &t,
-                cx,
-            ));
-            if let Some(menu) = app_menu_overlay {
-                root = root.child(menu);
-            }
-            return root.into_any_element();
+            return root
+                .child(repo_init_error_pane(
+                    toolbar_repo.path,
+                    message,
+                    initializing_repo,
+                    &t,
+                    cx,
+                ))
+                .children(context_menu_overlay)
+                .children(app_menu_overlay)
+                .into_any_element();
         }
 
         if opening_repo {
-            root = root.child(repo_loading_pane(&t));
-            if let Some(menu) = app_menu_overlay {
-                root = root.child(menu);
-            }
-            return root.into_any_element();
+            return root
+                .child(repo_loading_pane(&t))
+                .children(context_menu_overlay)
+                .children(app_menu_overlay)
+                .into_any_element();
         }
 
         let mut body = self.repo_columns(window, cx, &t, file_column_width, toolbar_repo, activity);
@@ -142,13 +148,10 @@ impl Render for RepoWindow {
             root = root.child(status_bar(self, &t, cx));
         }
 
-        if let Some(menu) = context_menu_overlay {
-            root = root.child(menu);
-        }
-        if let Some(menu) = app_menu_overlay {
-            root = root.child(menu);
-        }
-        root = root.children(pickers.into_iter().flatten());
+        root = root
+            .children(context_menu_overlay)
+            .children(app_menu_overlay)
+            .children(pickers.into_iter().flatten());
         root = self.editor_overlays(window, cx, &t, root);
         if let Some(message) = runtime_error {
             root = root.child(error_overlay(message, &t, cx));
@@ -330,6 +333,7 @@ impl RepoWindow {
     ) -> Div {
         let viewport_width = self.layout.viewport_width;
         let sidebar_full = self.layout.sidebar_pane_width(viewport_width) + RESIZE_HANDLE_WIDTH;
+        let tabbed = self.shows_tab_strip(cx);
         let sidebar_slide = self.column_slide(
             "sidebar",
             self.layout.sidebar_slide,
@@ -356,7 +360,7 @@ impl RepoWindow {
                 .overflow_hidden()
                 .h_full()
                 .child(under_strip(
-                    sidebar_strip(activity, self.focused_control, cx),
+                    sidebar_strip(activity, self.focused_control, tabbed, cx),
                     sidebar(self, t, pane_width, cx),
                     pane_width,
                 ))
@@ -365,7 +369,7 @@ impl RepoWindow {
         }
 
         let content = self.detail_columns(window, cx, t, file_column_width);
-        let leading_room = leading_toggle_room(t);
+        let leading_room = leading_toggle_room(tabbed, t);
         let title_inset = title_inset(t);
         let trailing_room = trailing_toggle_room(t);
         let trailing_inset = t.scaled_font_size(TOOLBAR_TRAILING_INSET);
@@ -418,7 +422,7 @@ impl RepoWindow {
                 .child(operation_log_slide.width(column, move |shown| operation_log_full * shown));
         }
         body =
-            body.child(toolbar_corner().left(px(TOOLBAR_LEADING_INSET)).child(
+            body.child(toolbar_corner().left(px(leading_inset(tabbed))).child(
                 sidebar_toggle_button(self.layout.sidebar_hidden, self.focused_control, t, cx),
             ))
             .child(
@@ -539,12 +543,16 @@ impl RepoWindow {
 
     fn toolbar_state(&self, cx: &App) -> (ToolbarRepo, ToolbarActivity) {
         let vm = self.vm.read(cx);
+        let tabbed = self.shows_tab_strip(cx);
+        let workspace = if tabbed {
+            vm.current_workspace_name()
+        } else {
+            vm.current_workspace_label()
+        };
         let toolbar_repo = ToolbarRepo {
             path: vm.repo_path.clone(),
-            name: vm.repository_name(),
-            workspace: vm
-                .current_workspace_label()
-                .map(|name| name.to_owned().into()),
+            name: (!tabbed || workspace.is_none()).then(|| vm.repository_name()),
+            workspace: workspace.map(|name| name.to_owned().into()),
         };
         let is_fetching = self.sync_activity.is_fetching();
         let has_remote_updates = config::current(cx).features.check_remote_updates

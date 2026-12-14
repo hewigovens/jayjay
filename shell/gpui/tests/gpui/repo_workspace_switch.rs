@@ -288,7 +288,7 @@ fn child_window_count(cx: &VisualTestContext) -> usize {
     cx.cx
         .windows()
         .iter()
-        .filter(|window| window.downcast::<RepoWindow>().is_none())
+        .filter(|window| !crate::harness::is_repo_window(window))
         .count()
 }
 

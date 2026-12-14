@@ -23,6 +23,7 @@ pub(crate) enum SettingsItem {
     ConfirmWorkspaceDelete,
     ConfirmDragRebase,
     CheckRemoteUpdates,
+    RepoTabs,
     Editor,
     Terminal,
     AiCommitMessage,
@@ -35,7 +36,7 @@ pub(crate) enum SettingsItem {
 }
 
 impl SettingsItem {
-    pub(super) const ALL: [Self; 28] = [
+    pub(super) const ALL: [Self; 29] = [
         Self::Language,
         Self::Theme,
         Self::InterfaceFont,
@@ -55,6 +56,7 @@ impl SettingsItem {
         Self::ConfirmWorkspaceDelete,
         Self::ConfirmDragRebase,
         Self::CheckRemoteUpdates,
+        Self::RepoTabs,
         Self::Editor,
         Self::Terminal,
         Self::AiCommitMessage,
@@ -84,7 +86,8 @@ impl SettingsItem {
             Self::ConfirmAbandon
             | Self::ConfirmWorkspaceDelete
             | Self::ConfirmDragRebase
-            | Self::CheckRemoteUpdates => SettingsSection::Workflow,
+            | Self::CheckRemoteUpdates
+            | Self::RepoTabs => SettingsSection::Workflow,
             Self::Editor
             | Self::Terminal
             | Self::AiCommitMessage
@@ -118,6 +121,7 @@ impl SettingsItem {
             Self::ConfirmWorkspaceDelete => settings::confirm_workspace_delete(),
             Self::ConfirmDragRebase => settings::confirm_drag_rebase(),
             Self::CheckRemoteUpdates => settings::check_remote_updates(),
+            Self::RepoTabs => settings::repo_tabs(),
             Self::Editor => settings::editor(),
             Self::Terminal => settings::terminal(),
             Self::AiCommitMessage => settings::ai_commit_message(),

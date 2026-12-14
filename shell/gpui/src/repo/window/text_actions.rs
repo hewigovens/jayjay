@@ -6,7 +6,7 @@ use crate::repo::view_model::RepoViewModel;
 use crate::ui::overlay::{PromptSize, TextPrompt};
 
 impl RepoWindow {
-    pub(super) fn open_repository_alias(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn open_repository_alias(&mut self, cx: &mut Context<Self>) {
         let vm = self.vm.read(cx);
         let prompt = TextPrompt::single_line(
             jayjay_i18n::repo::edit_alias(),
@@ -34,18 +34,13 @@ impl RepoWindow {
         let save = cx.background_spawn(async move { repo.set_repository_alias(&text) });
         cx.spawn(async move |this, cx| match save.await {
             Ok(alias) => cx.update(|cx| {
-                for handle in cx
-                    .windows()
-                    .into_iter()
-                    .filter_map(|handle| handle.downcast::<RepoWindow>())
-                {
-                    let _ = handle.update(cx, |view, _, cx| {
-                        view.vm.update(cx, |vm, cx| {
-                            if vm.repo_root_path == root {
-                                vm.repository_alias.clone_from(&alias);
-                                cx.notify();
-                            }
-                        });
+                for view in super::repo_views(cx) {
+                    let vm = view.read(cx).vm.clone();
+                    vm.update(cx, |vm, cx| {
+                        if vm.repo_root_path == root {
+                            vm.repository_alias.clone_from(&alias);
+                            cx.notify();
+                        }
                     });
                 }
             }),

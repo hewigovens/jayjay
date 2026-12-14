@@ -155,3 +155,9 @@ menu-move-files-into-change =
        *[other] 將 { $count } 個檔案移至變更…
     }
 menu-open-in-new-tab = 在新分頁中開啟
+menu-move-tab-to-new-window = 移到新視窗
+menu-close-other-tabs = 關閉其他分頁
+menu-close-tab = 關閉分頁
+menu-more-tabs = 另外 { $count } 個
+menu-application-menu = 應用程式選單
+menu-new-tab = 新增分頁

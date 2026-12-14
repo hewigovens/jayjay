@@ -80,8 +80,15 @@ pub struct RepoViewModel {
 impl RepoViewModel {
     pub(crate) fn current_workspace_label(&self) -> Option<&str> {
         (self.graph.workspaces.len() > 1)
-            .then(|| self.graph.workspaces.iter().find(|ws| ws.is_current))
+            .then(|| self.current_workspace_name())
             .flatten()
+    }
+
+    pub(crate) fn current_workspace_name(&self) -> Option<&str> {
+        self.graph
+            .workspaces
+            .iter()
+            .find(|ws| ws.is_current)
             .map(|ws| ws.name.as_str())
     }
 

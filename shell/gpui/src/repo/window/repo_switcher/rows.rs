@@ -7,7 +7,6 @@ use std::path::Path;
 use jayjay_core::WorkspaceInfo;
 use jayjay_core::repositories::normalize_repository_path;
 
-use super::model::RepoSwitcherAction;
 use super::sections::{RowContent, SwitcherRow};
 use crate::app::repositories;
 use crate::app::theme::{FONT_ID, Theme, ui_size};
@@ -31,13 +30,10 @@ pub(super) fn switcher_row(
             MouseButton::Left,
             move |event: &MouseDownEvent, _, cx| {
                 cx.stop_propagation();
-                let action = match action.clone() {
-                    RepoSwitcherAction::SwitchWorkspace(path) if event.modifiers.alt => {
-                        RepoSwitcherAction::Open(path)
-                    }
-                    action => action,
-                };
-                view.update(cx, |view, cx| view.dispatch_repo_switcher(action, cx));
+                let (action, alternate) = (action.clone(), event.modifiers.alt);
+                view.update(cx, |view, cx| {
+                    view.dispatch_repo_switcher(action, alternate, cx)
+                });
             },
         );
     }
@@ -247,7 +243,7 @@ fn workspace_context_items(
         items.push(repository_pin_item(path, cx));
         items.push(ContextMenuItem::separator());
     }
-    items.extend(workspace_menu_items(workspace));
+    items.extend(workspace_menu_items(workspace, cx));
     if !workspace.is_current {
         items.push(ContextMenuItem::new(
             jayjay_i18n::repo::forget(),

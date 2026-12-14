@@ -1,7 +1,7 @@
 use crate::harness::{install_test_globals, opened_window, settle, settle_visual};
 use gpui::{TestAppContext, VisualTestContext};
 use jayjay_gpui::app::config;
-use jayjay_gpui::repo::{RepoWindow, open_repo_window};
+use jayjay_gpui::repo::open_repo_window;
 use jayjay_gpui::windows::open_repository::OpenRepositoryPathView;
 use jj_test::LinearFixture;
 
@@ -24,7 +24,7 @@ fn typed_path_fallback_opens_a_repository(cx: &mut TestAppContext) {
             .cx
             .windows()
             .iter()
-            .filter(|window| window.downcast::<RepoWindow>().is_some())
+            .filter(|window| crate::harness::is_repo_window(window))
             .count(),
         1
     );

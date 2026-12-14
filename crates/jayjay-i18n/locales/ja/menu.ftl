@@ -191,3 +191,9 @@ menu-move-files-into-change =
        *[other] { $count } 個のファイルを別の変更へ移動…
     }
 menu-open-in-new-tab = 新規タブで開く
+menu-move-tab-to-new-window = 新規ウインドウに移動
+menu-close-other-tabs = ほかのタブを閉じる
+menu-close-tab = タブを閉じる
+menu-more-tabs = ほか { $count } 件
+menu-application-menu = アプリケーションメニュー
+menu-new-tab = 新規タブ

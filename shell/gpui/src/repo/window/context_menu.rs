@@ -14,6 +14,7 @@ use jayjay_core::compare::{BookmarkDiffRequest, CompareState};
 
 use crate::app::fonts::ui_text_width;
 use crate::app::theme::{Theme, ui_size};
+use crate::repo::tabs::TabCommand;
 use crate::repo::window::{
     AbandonSelectedLinesRequest, AddNoteRequest, ChangeAction, ConflictResolution, FileBatchAction,
     RepoWindow,
@@ -108,6 +109,8 @@ pub enum ContextAction {
     ResolveReviewNote(SharedString),
     DeleteReviewNote(SharedString),
     ResolveConflict(ConflictResolution),
+    Tab(TabCommand),
+    Run(fn(&mut App)),
 }
 
 #[derive(Clone)]

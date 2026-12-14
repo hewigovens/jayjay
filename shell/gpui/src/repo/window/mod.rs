@@ -1,6 +1,8 @@
 mod actions;
 #[cfg(not(target_os = "macos"))]
 pub(crate) mod app_menu;
+#[cfg(not(target_os = "macos"))]
+pub(crate) mod app_menu_button;
 mod app_menu_keyboard;
 mod bisect;
 mod bisect_row_styles;
@@ -74,6 +76,7 @@ mod stacked_pr_snapshot;
 mod stacked_pr_submit;
 mod status_bar;
 mod sync;
+mod tab;
 mod tag_menu;
 mod text_actions;
 mod view;
@@ -95,8 +98,8 @@ pub(crate) use history_row::HistoryRow;
 pub use keyboard_focus::FocusStop;
 pub use open::open_repo_window;
 pub(crate) use open::{
-    remember_frontmost_repo_window_bounds, remember_window_bounds, repo_window_paths,
-    reveal_in_repo_window,
+    is_repo_window, remember_frontmost_repo_window_bounds, remember_window_bounds, repo_views,
+    repo_window_paths, reveal_in_repo_window, window_title,
 };
 pub(crate) use operation_log::operation_log_title;
 pub use review::install_from_path as install_review_store_from_path;

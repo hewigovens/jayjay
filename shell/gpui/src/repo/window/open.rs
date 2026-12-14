@@ -1,15 +1,11 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use gpui::{
-    AnyWindowHandle, App, Context, Entity, Global, Point, Task, TitlebarOptions, Window,
-    WindowHandle, WindowOptions, px,
-};
+use gpui::{AnyWindowHandle, App, Context, Entity, EntityId, Global, Window};
 use jayjay_core::repositories::normalize_repository_path;
 
-use crate::app::config::{self, AppConfigStore};
-use crate::app::open_window_task;
-use crate::app::repositories::{StoreHandle, repository_name};
+use crate::app::config;
+use crate::repo::tabs::{OpenRepoTabs, RepoTabs, TabCommand};
 use crate::repo::view_model::RepoViewModel;
 use crate::windows::repo_list::RepoListWindow;
 
@@ -23,6 +19,7 @@ struct OpeningRepoWindows(HashMap<PathBuf, Vec<OnOpen>>);
 
 impl Global for OpeningRepoWindows {}
 
+/// Opens the repository as a tab of the frontmost repository window, or in a window of its own when tabs are off.
 pub fn open_repo_window(path: PathBuf, cx: &mut App) {
     open_repo_window_then(path, |_, _| {}, cx);
 }
@@ -32,23 +29,37 @@ pub(super) fn open_repo_window_then(
     on_open: impl FnOnce(&mut RepoWindow, &mut Context<RepoWindow>) + 'static,
     cx: &mut App,
 ) {
-    let path = jayjay_core::enclosing_workspace_root(&path)
-        .unwrap_or_else(|| normalize_repository_path(&path));
-    if let Some(handle) = activate_normalized_repo_window(&path, cx) {
+    let path = normalized_root(&path);
+    // A menu item or shortcut asks from inside its window's update, where that window can take no tab.
+    cx.defer(move |cx| open_normalized(path, Box::new(on_open), cx));
+}
+
+fn normalized_root(path: &Path) -> PathBuf {
+    jayjay_core::enclosing_workspace_root(path).unwrap_or_else(|| normalize_repository_path(path))
+}
+
+fn open_normalized(path: PathBuf, on_open: OnOpen, cx: &mut App) {
+    if let Some(view) = activate_normalized_repo_window(&path, cx) {
         RepoListWindow::close(cx);
-        let _ = handle.update(cx, |view, _, cx| on_open(view, cx));
+        view.update(cx, |view, cx| on_open(view, cx));
         return;
     }
-    let waiting = cx
-        .default_global::<OpeningRepoWindows>()
+    let opening = &mut cx.default_global::<OpeningRepoWindows>().0;
+    if let Some(waiting) = opening.get_mut(&path) {
+        waiting.push(on_open);
+        return;
+    }
+    if config::current(cx).layout.repo_tabs
+        && let Some(view) = open_tab(&path, cx)
+    {
+        RepoListWindow::close(cx);
+        view.update(cx, |view, cx| on_open(view, cx));
+        return;
+    }
+    cx.global_mut::<OpeningRepoWindows>()
         .0
-        .entry(path.clone())
-        .or_default();
-    waiting.push(Box::new(on_open));
-    if waiting.len() > 1 {
-        return;
-    }
-    let open = RepoWindow::open(path.clone(), cx);
+        .insert(path.clone(), vec![on_open]);
+    let open = RepoTabs::open(path.clone(), cx);
     cx.spawn(async move |cx| {
         let opened = open.await;
         cx.update(|cx| {
@@ -60,10 +71,12 @@ pub(super) fn open_repo_window_then(
             match opened {
                 Ok(handle) => {
                     RepoListWindow::close(cx);
-                    let _ = handle.update(cx, |view, _, cx| {
-                        for on_open in waiting {
-                            on_open(view, cx);
-                        }
+                    let _ = handle.update(cx, |tabs, _, cx| {
+                        tabs.active_tab().update(cx, |view, cx| {
+                            for on_open in waiting {
+                                on_open(view, cx);
+                            }
+                        });
                     });
                 }
                 Err(error) => log::error!("failed to open repo window: {error}"),
@@ -73,42 +86,33 @@ pub(super) fn open_repo_window_then(
     .detach();
 }
 
-impl RepoWindow {
-    pub(crate) fn open(path: PathBuf, cx: &mut App) -> Task<gpui::Result<WindowHandle<Self>>> {
-        let bounds = config::current(cx).window.window_bounds(cx);
-        open_window_task(
-            WindowOptions {
-                window_bounds: Some(bounds),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(window_title(&repository_name(&path.to_string_lossy())).into()),
-                    appears_transparent: true,
-                    traffic_light_position: Some(Point {
-                        x: px(crate::platform::REPO_TRAFFIC_LIGHTS.0),
-                        y: px(crate::platform::REPO_TRAFFIC_LIGHTS.1),
-                    }),
-                }),
-                ..crate::app::window_options()
-            },
-            move |_, cx| {
-                cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
-                    .detach();
-                cx.observe_global::<StoreHandle>(|_, cx| cx.notify())
-                    .detach();
-                let mut view = Self::new(path, cx);
-                view.boot(cx);
-                view
-            },
-            |view, window, cx| {
-                view.attach_to_window(window, cx);
-                window.on_window_should_close(cx, |window, cx| {
-                    remember_window_bounds(window, cx);
-                    RepoListWindow::open_if_last_repo_window(cx);
-                    true
-                });
-            },
-            cx,
-        )
-    }
+fn open_tab(path: &Path, cx: &mut App) -> Option<Entity<RepoWindow>> {
+    let host = frontmost_tabs(cx)?;
+    let window = host.read(cx).window();
+    window
+        .update(cx, |_, window, cx| {
+            window.activate_window();
+            host.update(cx, |tabs, cx| tabs.add(path.to_path_buf(), window, cx))
+        })
+        .ok()
+}
+
+fn frontmost_tabs(cx: &App) -> Option<Entity<RepoTabs>> {
+    let hosts = OpenRepoTabs::all(cx);
+    let active = cx.active_window();
+    hosts
+        .iter()
+        .find(|host| Some(host.read(cx).window()) == active)
+        .cloned()
+        .or_else(|| {
+            hosts
+                .into_iter()
+                .max_by_key(|host| host.read(cx).active_tab().read(cx).activated_at)
+        })
+}
+
+pub(crate) fn is_repo_window(handle: &AnyWindowHandle) -> bool {
+    handle.downcast::<RepoTabs>().is_some() || handle.downcast::<RepoWindow>().is_some()
 }
 
 pub(crate) fn remember_window_bounds(window: &Window, cx: &mut App) {
@@ -120,18 +124,14 @@ pub(crate) fn remember_window_bounds(window: &Window, cx: &mut App) {
 pub(crate) fn remember_frontmost_repo_window_bounds(cx: &mut App) {
     let repo_window = cx
         .active_window()
-        .and_then(|handle| handle.downcast::<RepoWindow>())
-        .or_else(|| {
-            cx.windows()
-                .into_iter()
-                .find_map(|handle| handle.downcast::<RepoWindow>())
-        });
+        .filter(is_repo_window)
+        .or_else(|| cx.windows().into_iter().find(is_repo_window));
     if let Some(handle) = repo_window {
         let _ = handle.update(cx, |_, window, cx| remember_window_bounds(window, cx));
     }
 }
 
-pub(super) fn window_title(name: &str) -> String {
+pub(crate) fn window_title(name: &str) -> String {
     if name.is_empty() {
         "JayJay".to_owned()
     } else {
@@ -139,17 +139,67 @@ pub(super) fn window_title(name: &str) -> String {
     }
 }
 
-pub(super) fn focus_repo_window(view: &Entity<RepoWindow>, cx: &mut App) {
-    let window = cx
+/// Every open repository view: each tab of each repository window.
+pub(crate) fn repo_views(cx: &App) -> Vec<Entity<RepoWindow>> {
+    let tabbed = OpenRepoTabs::all(cx)
+        .into_iter()
+        .flat_map(|host| host.read(cx).tabs().to_vec());
+    let single = cx
         .windows()
         .into_iter()
-        .filter_map(|handle| handle.downcast::<RepoWindow>())
-        .find(|handle| handle.entity(cx).is_ok_and(|root| &root == view));
+        .filter_map(|handle| window_root(handle, cx));
+    tabbed.chain(single).collect()
+}
+
+/// A view that is its window's root, as tests mount it; `None` while that window is updating, when its root cannot be read.
+fn window_root(handle: AnyWindowHandle, cx: &App) -> Option<Entity<RepoWindow>> {
+    let handle = handle.downcast::<RepoWindow>()?;
+    handle.read(cx).ok()?;
+    handle.entity(cx).ok()
+}
+
+/// Runs `update` in the view's window, with its tab host when the view is a tab.
+fn update_window_of(
+    view: &Entity<RepoWindow>,
+    cx: &mut App,
+    update: impl FnOnce(Option<Entity<RepoTabs>>, &mut Window, &mut App),
+) {
+    let host = view.read(cx).tab_host();
+    let window = match &host {
+        Some(host) => Some(host.read(cx).window()),
+        None => cx
+            .windows()
+            .into_iter()
+            .find(|handle| window_root(*handle, cx).as_ref() == Some(view)),
+    };
     if let Some(window) = window {
-        let _ = window.update(cx, |view, window, cx| {
-            window.focus(&view.focus_handle, cx);
-        });
+        let _ = window.update(cx, |_, window, cx| update(host, window, cx));
     }
+}
+
+/// Brings the view's window forward and, in a tabbed window, its tab.
+fn show_view(view: &Entity<RepoWindow>, cx: &mut App) {
+    update_window_of(view, cx, |host, window, cx| {
+        window.activate_window();
+        match host {
+            Some(host) => host.update(cx, |tabs, cx| {
+                tabs.run(TabCommand::Activate(view.entity_id()), window, cx);
+            }),
+            None => {
+                let focus = view.read(cx).focus_handle.clone();
+                window.focus(&focus, cx);
+            }
+        }
+    });
+}
+
+pub(super) fn focus_repo_window(view: &Entity<RepoWindow>, cx: &mut App) {
+    update_window_of(view, cx, |host, window, cx| {
+        if host.is_none_or(|host| host.read(cx).active_tab() == view) {
+            let focus = view.read(cx).focus_handle.clone();
+            window.focus(&focus, cx);
+        }
+    });
 }
 
 pub(crate) fn activate_repo_window(path: &Path, cx: &mut App) -> bool {
@@ -174,37 +224,35 @@ pub(crate) fn reveal_in_repo_window(
     );
 }
 
-pub(super) fn repo_windows_at(normalized: &Path, cx: &App) -> Vec<WindowHandle<RepoWindow>> {
-    cx.windows()
+pub(super) fn repo_views_at(normalized: &Path, cx: &App) -> Vec<Entity<RepoWindow>> {
+    repo_views(cx)
         .into_iter()
-        .filter_map(|handle| {
-            let handle = handle.downcast::<RepoWindow>()?;
-            let view = handle.read(cx).ok()?;
-            let open_path = PathBuf::from(view.vm.read(cx).repo_path.as_ref());
-            (normalize_repository_path(&open_path) == normalized).then_some(handle)
-        })
+        .filter(|view| normalize_repository_path(&view.read(cx).repo_path(cx)) == normalized)
         .collect()
 }
 
-fn activate_normalized_repo_window(
-    normalized: &Path,
-    cx: &mut App,
-) -> Option<WindowHandle<RepoWindow>> {
-    let handle = repo_windows_at(normalized, cx).into_iter().next()?;
-    let _ = handle.update(cx, |view, window, cx| {
-        if view.vm.read(cx).repo.is_some() {
-            config::update(cx, |config| config.record_opened_repo(normalized));
-        }
-        window.activate_window();
-        window.focus(&view.focus_handle, cx);
-    });
-    Some(handle)
+fn activate_normalized_repo_window(normalized: &Path, cx: &mut App) -> Option<Entity<RepoWindow>> {
+    let view = repo_views_at(normalized, cx).into_iter().next()?;
+    if view.read(cx).vm.read(cx).repo.is_some() {
+        config::update(cx, |config| config.record_opened_repo(normalized));
+    }
+    show_view(&view, cx);
+    Some(view)
 }
 
+/// For a workspace that is gone: closes its views and takes it out of every window's reopen history.
 pub(crate) fn close_repo_window_at(path: &Path, cx: &mut App) {
     let normalized = normalize_repository_path(path);
-    for handle in repo_windows_at(&normalized, cx) {
-        let _ = handle.update(cx, |_, window, _| window.remove_window());
+    for view in repo_views_at(&normalized, cx) {
+        update_window_of(&view, cx, |host, window, cx| match host {
+            Some(host) => host.update(cx, |tabs, cx| {
+                tabs.discard(view.entity_id(), window, cx);
+            }),
+            None => window.remove_window(),
+        });
+    }
+    for host in OpenRepoTabs::all(cx) {
+        host.update(cx, |tabs, _| tabs.forget_closed(&normalized));
     }
 }
 
@@ -214,13 +262,13 @@ pub(super) struct OpenRepoRow {
 }
 
 pub(super) fn open_repo_rows(
-    current_window: AnyWindowHandle,
-    current: &RepoViewModel,
+    current: EntityId,
+    current_vm: &RepoViewModel,
     cx: &App,
 ) -> Vec<OpenRepoRow> {
     let mut seen = HashSet::new();
-    std::iter::once(current)
-        .chain(repo_window_models(Some(current_window), cx))
+    std::iter::once(current_vm)
+        .chain(repo_view_models(Some(current), cx))
         .filter(|vm| seen.insert(vm.repo_path.clone()))
         .map(|vm| OpenRepoRow {
             path: vm.repo_path.to_string(),
@@ -229,22 +277,16 @@ pub(super) fn open_repo_rows(
         .collect()
 }
 
-pub(crate) fn repo_window_paths(except: Option<AnyWindowHandle>, cx: &App) -> Vec<String> {
-    repo_window_models(except, cx)
+pub(crate) fn repo_window_paths(cx: &App) -> Vec<String> {
+    repo_view_models(None, cx)
         .map(|vm| vm.repo_path.to_string())
         .collect()
 }
 
-/// Skip the window being updated: reading its own view from inside that update would fail.
-fn repo_window_models(
-    except: Option<AnyWindowHandle>,
-    cx: &App,
-) -> impl Iterator<Item = &RepoViewModel> {
-    cx.windows()
+/// Skip the view being updated: reading it from inside its own update would fail.
+fn repo_view_models(except: Option<EntityId>, cx: &App) -> impl Iterator<Item = &RepoViewModel> {
+    repo_views(cx)
         .into_iter()
-        .filter(move |handle| Some(*handle) != except)
-        .filter_map(move |handle| {
-            let view = handle.downcast::<RepoWindow>()?.read(cx).ok()?;
-            Some(view.vm.read(cx))
-        })
+        .filter(move |view| Some(view.entity_id()) != except)
+        .map(move |view| view.read(cx).vm.read(cx))
 }

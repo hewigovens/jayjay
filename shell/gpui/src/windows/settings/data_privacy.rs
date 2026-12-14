@@ -257,7 +257,7 @@ impl SettingsView {
     ) {
         // Open windows can belong to repositories that dropped off the recent list.
         let mut paths = config::current(cx).recent_repos.clone();
-        paths.extend(crate::repo::window::repo_window_paths(None, cx));
+        paths.extend(crate::repo::window::repo_window_paths(cx));
         cx.spawn(async move |this, cx| {
             let prune = cx
                 .background_spawn(async move { ReviewPrune::for_repositories(&paths) })

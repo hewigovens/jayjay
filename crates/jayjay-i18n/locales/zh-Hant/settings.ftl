@@ -220,5 +220,7 @@ settings-flock-about-icon = 「關於」圖示
 settings-flock-about-detail = 選擇顯示在「關於」中的小鳥。
 settings-flock-gift-detail = 獲得一枚紀念羽毛，還有幾隻會出現在「關於」中的新小鳥。
 settings-repository-windows = 儲存庫視窗
+settings-repo-tabs = 在分頁中開啟儲存庫和工作區
+settings-repo-tabs-detail = 關閉後，每個儲存庫或工作區會在各自的視窗中開啟。
 settings-workspace-tabs = 在分頁中開啟同一儲存庫的工作區
 settings-workspace-tabs-detail = 關閉後，每個工作區會在各自的視窗中開啟。不同的儲存庫一律使用各自的視窗。

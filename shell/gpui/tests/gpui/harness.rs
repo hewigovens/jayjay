@@ -13,8 +13,8 @@ use jayjay_gpui::app::actions::ZoomIn;
 use jayjay_gpui::app::config::{AppConfig, AppConfigStore};
 use jayjay_gpui::app::rating_prompt::{RatingPromptState, RatingPromptStore};
 use jayjay_gpui::app::theme::Theme;
-use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::repo::view_model::RepoViewModel;
+use jayjay_gpui::repo::{RepoTabs, RepoWindow};
 use jj_test::{LinearFixture, run_git, run_jj_in};
 
 /// Windows open asynchronously, so the newest one exists only after the app has parked.
@@ -406,20 +406,40 @@ pub(crate) fn other_repo_window(
     view: &Entity<RepoWindow>,
     cx: &VisualTestContext,
 ) -> Entity<RepoWindow> {
-    cx.cx
-        .windows()
+    repo_views(&cx.cx)
         .into_iter()
-        .filter_map(|window| window.downcast::<RepoWindow>())
-        .filter_map(|window| window.entity(&cx.cx).ok())
         .find(|entity| entity != view)
         .expect("second repo window")
+}
+
+pub(crate) fn is_repo_window(window: &AnyWindowHandle) -> bool {
+    window.downcast::<RepoTabs>().is_some() || window.downcast::<RepoWindow>().is_some()
+}
+
+/// Every repository view: the tabs of each tabbed window, and each view that is its window's root.
+pub(crate) fn repo_views(cx: &TestAppContext) -> Vec<Entity<RepoWindow>> {
+    cx.windows()
+        .into_iter()
+        .flat_map(|window| {
+            if let Some(tabs) = window.downcast::<RepoTabs>() {
+                tabs.read_with(cx, |tabs, _| tabs.tabs().to_vec())
+                    .unwrap_or_default()
+            } else {
+                window
+                    .downcast::<RepoWindow>()
+                    .and_then(|window| window.entity(cx).ok())
+                    .into_iter()
+                    .collect()
+            }
+        })
+        .collect()
 }
 
 pub(crate) fn repo_window_count(cx: &VisualTestContext) -> usize {
     cx.cx
         .windows()
         .iter()
-        .filter(|window| window.downcast::<RepoWindow>().is_some())
+        .filter(|window| is_repo_window(window))
         .count()
 }
 

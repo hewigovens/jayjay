@@ -4,11 +4,25 @@ use gpui::{Context, Entity};
 use jayjay_core::repositories::normalize_repository_path;
 
 use super::RepoWindow;
-use super::open::{activate_repo_window, focus_repo_window};
+use super::open::{activate_repo_window, focus_repo_window, open_repo_window};
 use super::workspace_drafts::WorkspaceDrafts;
 use crate::repo::view_model::RepoViewModel;
 
 impl RepoWindow {
+    /// With tabs on a picked workspace opens in its own tab and `alternate` switches in place; with tabs off it is the other way round.
+    pub(crate) fn pick_workspace(
+        &mut self,
+        path: PathBuf,
+        alternate: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if alternate != crate::app::config::current(cx).layout.repo_tabs {
+            open_repo_window(path, cx);
+        } else {
+            self.switch_workspace(path, cx);
+        }
+    }
+
     pub fn switch_workspace(&mut self, path: PathBuf, cx: &mut Context<Self>) {
         let target = normalize_repository_path(&path);
         self.switching = None;
@@ -55,6 +69,7 @@ impl RepoWindow {
         self.cancel_pending_commit_message_generation();
         let mut fresh = Self::for_vm(vm, cx);
         fresh.boot(cx);
+        fresh.tabs = self.tabs.clone();
         fresh.focus_handle = self.focus_handle.clone();
         fresh.changes_focus = self.changes_focus.clone();
         fresh.commit_ai = std::mem::take(&mut self.commit_ai);

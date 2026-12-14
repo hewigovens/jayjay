@@ -1,4 +1,7 @@
 use super::entry::ShortcutEntry;
+use crate::app::actions::{
+    Dismiss, NextRepoTab, PreviousRepoTab, ReopenClosedRepoTab, repo_tab_digit_keys,
+};
 use crate::app::theme::{Theme, ui_size};
 use gpui::{
     AnyElement, App, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, div, rgb,
@@ -119,7 +122,32 @@ const SECTIONS: &[ShortcutSection] = &[
                 title: jayjay_i18n::shortcuts::move_lines_to_change,
                 gesture: jayjay_i18n::shortcuts::drag_diff_edit_to_change,
             },
-            ShortcutEntry::Dismiss,
+            ShortcutEntry::Action {
+                title: jayjay_i18n::shortcuts::cancel_drag,
+                action: || Box::new(Dismiss),
+            },
+        ],
+    },
+    ShortcutSection {
+        id: "tabs",
+        title: jayjay_i18n::shortcuts::tabs,
+        entries: &[
+            ShortcutEntry::Action {
+                title: jayjay_i18n::shortcuts::next_tab,
+                action: || Box::new(NextRepoTab),
+            },
+            ShortcutEntry::Action {
+                title: jayjay_i18n::shortcuts::previous_tab,
+                action: || Box::new(PreviousRepoTab),
+            },
+            ShortcutEntry::Hint {
+                title: jayjay_i18n::shortcuts::go_to_tab,
+                gesture: repo_tab_digit_keys,
+            },
+            ShortcutEntry::Action {
+                title: jayjay_i18n::shortcuts::reopen_closed_tab,
+                action: || Box::new(ReopenClosedRepoTab),
+            },
         ],
     },
 ];

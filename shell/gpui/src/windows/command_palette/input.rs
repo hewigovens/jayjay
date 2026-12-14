@@ -20,7 +20,7 @@ impl CommandPalette {
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe_global::<AppConfigStore>(|palette: &mut Self, cx| {
-            palette.candidates = rows::search_candidates(&palette.dynamic_rows);
+            palette.reload_rows(cx);
             cx.notify();
         })
         .detach();
@@ -55,10 +55,7 @@ impl CommandPalette {
         {
             let _ = handle.update(cx, |view, window, cx| {
                 view.repo_path = repo_path;
-                view.dynamic_rows = Self::repo_rows(view.repo_window.as_ref(), cx);
-                view.candidates = rows::search_candidates(&view.dynamic_rows);
-                view.selected = 0;
-                view.list_scroll.scroll_to_item(0);
+                view.reload_rows(cx);
                 window.activate_window();
                 window.focus(&view.focus_handle, cx);
                 cx.notify();
@@ -84,6 +81,13 @@ impl CommandPalette {
         );
     }
 
+    fn reload_rows(&mut self, cx: &App) {
+        self.dynamic_rows = Self::repo_rows(self.repo_window.as_ref(), cx);
+        self.candidates = rows::search_candidates(&self.dynamic_rows);
+        self.selected = 0;
+        self.list_scroll.scroll_to_item(0);
+    }
+
     fn repo_rows(repo_window: Option<&Entity<RepoWindow>>, cx: &App) -> Vec<DynamicRow> {
         repo_window
             .map(|window| {
@@ -94,6 +98,7 @@ impl CommandPalette {
                     vm.selected_change(),
                     &window.sync_activity,
                     &vm.default_revset.revset,
+                    crate::app::config::current(cx).layout.repo_tabs,
                 )
             })
             .unwrap_or_default()

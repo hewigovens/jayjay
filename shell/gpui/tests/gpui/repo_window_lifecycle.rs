@@ -229,14 +229,14 @@ fn open_repo(fixture: &LinearFixture, cx: &mut TestAppContext) -> AnyWindowHandl
     cx.run_until_parked();
     cx.windows()
         .into_iter()
-        .find(|handle| handle.downcast::<RepoWindow>().is_some())
+        .find(crate::harness::is_repo_window)
         .expect("repo window")
 }
 
 fn repo_window_count(cx: &TestAppContext) -> usize {
     cx.windows()
         .iter()
-        .filter(|handle| handle.downcast::<RepoWindow>().is_some())
+        .filter(|handle| crate::harness::is_repo_window(handle))
         .count()
 }
 

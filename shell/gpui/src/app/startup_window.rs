@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use gpui::App;
 
 use super::config;
-use crate::repo::RepoWindow;
+use crate::repo::RepoTabs;
 use crate::windows::onboarding::OnboardingView;
 use crate::windows::repo_list::RepoListWindow;
 
@@ -34,10 +34,8 @@ pub fn open_startup_window(path: Option<PathBuf>, cx: &mut App) {
     if !config::current(cx).onboarding.completed {
         OnboardingView::open_window(
             move |cx| {
-                let repo_opened_meanwhile = cx
-                    .windows()
-                    .iter()
-                    .any(|handle| handle.downcast::<RepoWindow>().is_some());
+                let repo_opened_meanwhile =
+                    cx.windows().iter().any(crate::repo::window::is_repo_window);
                 if !repo_opened_meanwhile {
                     open_startup_window(path, cx);
                 }
@@ -51,7 +49,7 @@ pub fn open_startup_window(path: Option<PathBuf>, cx: &mut App) {
         cx.activate(true);
         return;
     };
-    let open = RepoWindow::open(path, cx);
+    let open = RepoTabs::open(path, cx);
     cx.spawn(async move |cx| {
         if let Err(error) = open.await {
             log::error!("failed to open window: {error}");

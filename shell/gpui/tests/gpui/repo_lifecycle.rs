@@ -7,8 +7,8 @@ use gpui::{AppContext, Entity, Modifiers, TestAppContext, VisualTestContext};
 use jayjay_gpui::app::actions::ToggleStatusBar;
 use jayjay_gpui::app::config;
 use jayjay_gpui::app::startup_window::open_startup_window;
-use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::repo::view_model::{PendingRefresh, RepoViewModel};
+use jayjay_gpui::repo::{RepoTabs, RepoWindow};
 use jj_test::{LinearFixture, run_jj_in};
 
 #[gpui::test]
@@ -78,8 +78,8 @@ fn startup_onboarding_delays_repo_open_until_finished(cx: &mut TestAppContext) {
     );
     let mut visual = VisualTestContext::from_window(repo.into(), &onboarding.cx);
     settle_visual(&mut visual);
-    repo.read_with(&visual.cx, |view, cx| {
-        let vm = view.view_model().read(cx);
+    repo.read_with(&visual.cx, |tabs, cx| {
+        let vm = tabs.active_tab().read(cx).view_model().read(cx);
         assert!(vm.repo.is_some(), "repo should open after onboarding");
         assert!(vm.error.is_none(), "open errored: {:?}", vm.error);
     })
@@ -90,10 +90,10 @@ fn startup_onboarding_delays_repo_open_until_finished(cx: &mut TestAppContext) {
     assert!(completed);
 }
 
-fn repo_window(cx: &TestAppContext) -> Option<gpui::WindowHandle<RepoWindow>> {
+fn repo_window(cx: &TestAppContext) -> Option<gpui::WindowHandle<RepoTabs>> {
     cx.windows()
         .into_iter()
-        .find_map(|handle| handle.downcast::<RepoWindow>())
+        .find_map(|handle| handle.downcast::<RepoTabs>())
 }
 
 fn go_to_ready_page(cx: &mut VisualTestContext) {
@@ -663,7 +663,7 @@ fn pathless_first_launch_finishes_onboarding_in_repo_list(cx: &mut TestAppContex
         assert!(
             cx.windows()
                 .iter()
-                .all(|handle| handle.downcast::<RepoWindow>().is_none())
+                .all(|handle| !crate::harness::is_repo_window(handle))
         );
     });
 }

@@ -993,7 +993,7 @@ fn forgetting_a_workspace_closes_its_window(cx: &mut TestAppContext) {
             .cx
             .windows()
             .iter()
-            .filter(|window| window.downcast::<RepoWindow>().is_some())
+            .filter(|window| crate::harness::is_repo_window(window))
             .count()
     };
     assert_eq!(repo_windows(repo_cx), 2);

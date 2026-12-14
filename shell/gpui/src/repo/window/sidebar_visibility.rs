@@ -6,6 +6,15 @@ use super::{ActivePane, FocusStop, LayoutState, RepoWindow};
 
 pub(crate) const COLUMN_SLIDE: Duration = Duration::from_millis(250);
 
+impl LayoutState {
+    pub(super) fn settle_slides(&mut self) {
+        self.sidebar_slide = 0;
+        self.sidebar_closing = false;
+        self.operation_log_slide = 0;
+        self.operation_log_closing = false;
+    }
+}
+
 impl RepoWindow {
     pub fn toggle_sidebar(&mut self, cx: &mut Context<Self>) {
         let hidden = !self.layout.sidebar_hidden;
