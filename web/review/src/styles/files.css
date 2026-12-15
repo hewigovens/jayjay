@@ -112,11 +112,15 @@
 :where(.jayjay-review) :is(.jj-folder-row, .jj-file-row) + .jj-folder-row::before {
   left: calc(var(--jj-row-indent) + 14px);
 }
-:where(.jayjay-review) .jj-file-row:is(.jj-selected, :hover)::before,
-:where(.jayjay-review) .jj-file-row:is(.jj-selected, :hover) + ::before {
+:where(.jayjay-review)
+  .jj-file-row:is(.jj-selected, :hover, :has(> .jj-file-select:focus-visible))::before,
+:where(.jayjay-review)
+  .jj-file-row:is(.jj-selected, :hover, :has(> .jj-file-select:focus-visible))
+  + ::before {
   display: none;
 }
-:where(.jayjay-review) .jj-file-row:not(.jj-selected):hover {
+:where(.jayjay-review)
+  .jj-file-row:not(.jj-selected):is(:hover, :has(> .jj-file-select:focus-visible)) {
   background: color-mix(in srgb, var(--jj-ink) 5%, transparent);
 }
 :where(.jayjay-review) .jj-file-row.jj-selected {
@@ -138,6 +142,9 @@
 :where(.jayjay-review) .jj-file-select:hover {
   background: transparent;
   color: inherit;
+}
+:where(.jayjay-review) .jj-file-select:focus-visible {
+  outline: none;
 }
 :where(.jayjay-review) .jj-file-text {
   display: grid;
