@@ -11,7 +11,7 @@ repository = "https://github.com/hewigovens/jayjay"
 
 [workspace.dependencies]
 async-trait = "0.1"
-hotpath = { version = "0.33.1", default-features = false }
+hotpath = { version = "0.34.0", default-features = false }
 jj-lib = { version = "0.48.0", default-features = false }
 gix = { version = "0.90.0", default-features = false }
 gix-url = "0.40.1"
@@ -22,7 +22,7 @@ security-framework = "3"
 windows-native-keyring-store = "1"
 zbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust"] }
 base64 = "0.23"
-resvg = "0.46"
+resvg = "0.49"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
 ureq = "3"
 flate2 = "1"
