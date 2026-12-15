@@ -12,7 +12,10 @@ extension RepoWindowManager {
         return await registrationWaiters.wait(for: key, timeout: timeout)
     }
 
-    func open(_ link: RepositoryLink) {
+    /// Any web page can open a link, so one naming a new SSH location asks before JayJay connects and installs its helper there.
+    func open(_ link: RepositoryLink, confirmRemote: (_ location: String) -> Bool = RemoteLinkAlert.confirm) {
+        let location = normalizedRepositoryPath(path: link.path.standardizedRepositoryLocation)
+        if location.isSSHLocation, !settings.recentRepos.contains(location), !confirmRemote(location) { return }
         guard let root = openRepo(link.path), link.navigates else { return }
         Task {
             guard let model = await waitForRegistration(at: root, timeout: .seconds(30)) else { return }
