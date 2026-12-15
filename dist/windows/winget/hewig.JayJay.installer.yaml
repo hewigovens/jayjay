@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 PackageIdentifier: hewig.JayJay
 PackageVersion: "${VERSION}"
 InstallerType: zip
@@ -21,4 +21,4 @@ Installers:
   InstallerUrl: "${URL_ARM64}"
   InstallerSha256: ${SHA256_ARM64}
 ManifestType: installer
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
