@@ -119,3 +119,38 @@ struct CheckRunList {
     #[serde(default)]
     next_page_token: String,
 }
+
+#[cfg(test)]
+mod tests {
+    use jayjay_network::{MockFetch, Response};
+
+    use super::*;
+    use crate::repo::forge_auth::{ForgeToken, TokenSource};
+
+    #[test]
+    fn encodes_dot_segments_in_repo_and_check_runs_urls() {
+        let fetch = MockFetch::new(|request| {
+            assert!(
+                request
+                    .url
+                    .ends_with("/repos/%2E%2E/%2E/commits/%2E%2E/check-runs?pageSize=100"),
+                "{}",
+                request.url
+            );
+            Response::ok(200, r#"{"checkRuns":[]}"#)
+        });
+        let api = Api::new(
+            fetch,
+            Some(ForgeToken {
+                secret: "token".into(),
+                source: TokenSource::Stored,
+            }),
+            &HostedRepo {
+                host: RepoHost::Cursor,
+                owner: "..".into(),
+                repo: ".".into(),
+            },
+        );
+        api.check_runs("..").expect("check runs request");
+    }
+}

@@ -1,4 +1,5 @@
 use gix_url::Scheme;
+use jayjay_network::encode_path_segment;
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 
 const GITHUB_HOST: &str = "github.com";
@@ -59,7 +60,7 @@ impl HostedRepo {
                 format!(
                     "https://{}/{}/pull/new/{}",
                     self.host.name(),
-                    self.slug(),
+                    self.encoded_slug(),
                     encode_pull_request_ref(bookmark)
                 )
             }
@@ -72,7 +73,7 @@ impl HostedRepo {
                 format!(
                     "https://{}/{}/compare/{}...{}",
                     self.host.name(),
-                    self.slug(),
+                    self.encoded_slug(),
                     encode_pull_request_ref(base),
                     encode_pull_request_ref(bookmark)
                 )
@@ -83,7 +84,7 @@ impl HostedRepo {
                 let mut url = format!(
                     "https://{}/{}/-/merge_requests/new?merge_request[source_branch]={}",
                     self.host.name(),
-                    self.slug(),
+                    self.encoded_slug(),
                     encode_pull_request_ref(bookmark)
                 );
                 if !base.is_empty() {
@@ -99,8 +100,10 @@ impl HostedRepo {
 
     pub(crate) fn web_url(&self) -> String {
         match self.host {
-            RepoHost::Cursor => format!("https://{CURSOR_WEB_HOST}/codebase/{}", self.slug()),
-            _ => format!("https://{}/{}/{}", self.host.name(), self.owner, self.repo),
+            RepoHost::Cursor => {
+                format!("https://{CURSOR_WEB_HOST}/codebase/{}", self.encoded_slug())
+            }
+            _ => format!("https://{}/{}", self.host.name(), self.encoded_slug()),
         }
     }
 
@@ -121,6 +124,19 @@ impl HostedRepo {
 
     pub(crate) fn slug(&self) -> String {
         format!("{}/{}", self.owner, self.repo)
+    }
+
+    fn encoded_slug(&self) -> String {
+        let owner = match self.host {
+            RepoHost::GitLab => self
+                .owner
+                .split('/')
+                .map(encode_path_segment)
+                .collect::<Vec<_>>()
+                .join("/"),
+            _ => encode_path_segment(&self.owner),
+        };
+        format!("{owner}/{}", encode_path_segment(&self.repo))
     }
 }
 
@@ -179,12 +195,21 @@ fn parse_cursor_owner_repo(path: &str) -> Option<(String, String)> {
     parse_owner_repo(path.strip_prefix("git/").unwrap_or(path))
 }
 
+fn is_valid_segment(segment: &str) -> bool {
+    !segment.is_empty()
+        && segment != "."
+        && segment != ".."
+        && segment
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
+}
+
 pub(crate) fn parse_owner_repo(path: &str) -> Option<(String, String)> {
     let mut parts = path.trim_matches('/').split('/').filter(|s| !s.is_empty());
     let owner = parts.next()?;
     let repo = parts.next()?;
     let repo = repo.strip_suffix(".git").unwrap_or(repo);
-    if owner.is_empty() || repo.is_empty() || parts.next().is_some() {
+    if !is_valid_segment(owner) || !is_valid_segment(repo) || parts.next().is_some() {
         return None;
     }
     Some((owner.to_owned(), repo.to_owned()))
@@ -201,7 +226,10 @@ pub(crate) fn parse_namespace_repo(path: &str) -> Option<(String, String)> {
         .collect();
     let repo = parts.pop()?;
     let repo = repo.strip_suffix(".git").unwrap_or(repo);
-    if parts.is_empty() || repo.is_empty() {
+    if parts.is_empty()
+        || !parts.iter().all(|segment| is_valid_segment(segment))
+        || !is_valid_segment(repo)
+    {
         return None;
     }
     Some((parts.join("/"), repo.to_owned()))
@@ -369,10 +397,53 @@ mod tests {
             "https://cursor.com/codebase/acme/checkout",
             "https://github.com/lonely",
             "https://github.com/hewigovens/jayjay/extra",
+            "https://github.com/../example.git",
+            "https://github.com/./example.git",
+            "https://github.com/owner/..",
+            "https://codeberg.org/../example.git",
+            "https://origin.cursor.com/../example.git",
+            "https://gitlab.com/group/../project.git",
+            "https://github.com/owner/repo?q=1#frag",
+            "https://github.com/owner/repo%20name.git",
             "/Users/hewig/workspace/h/jayjay",
             "",
         ] {
-            assert_eq!(HostedRepo::parse(raw), None);
+            assert_eq!(HostedRepo::parse(raw), None, "{raw}");
         }
+    }
+
+    #[test]
+    fn preserves_valid_dotted_repo_names_and_encodes_untrusted_segments_in_urls() {
+        let dotted = HostedRepo::parse("https://github.com/vercel/next.js.git").unwrap();
+        assert_eq!(dotted.slug(), "vercel/next.js");
+        assert_eq!(dotted.web_url(), "https://github.com/vercel/next.js");
+
+        let untrusted_github = HostedRepo {
+            host: RepoHost::GitHub,
+            owner: "..".into(),
+            repo: "repo?q=1#frag".into(),
+        };
+        assert_eq!(
+            untrusted_github.web_url(),
+            "https://github.com/%2E%2E/repo%3Fq%3D1%23frag"
+        );
+        assert_eq!(
+            untrusted_github.pull_request_open_url("feat", "main"),
+            "https://github.com/%2E%2E/repo%3Fq%3D1%23frag/pull/new/feat"
+        );
+
+        let untrusted_gitlab = HostedRepo {
+            host: RepoHost::GitLab,
+            owner: "group/..".into(),
+            repo: ".".into(),
+        };
+        assert_eq!(
+            untrusted_gitlab.web_url(),
+            "https://gitlab.com/group/%2E%2E/%2E"
+        );
+        assert_eq!(
+            untrusted_gitlab.pull_request_open_url("feat", ""),
+            "https://gitlab.com/group/%2E%2E/%2E/-/merge_requests/new?merge_request[source_branch]=feat"
+        );
     }
 }

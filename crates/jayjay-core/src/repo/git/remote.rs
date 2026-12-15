@@ -8,7 +8,7 @@ use jj_lib::repo::Repo as _;
 
 use crate::repo::Repo;
 use crate::repo::environment;
-use crate::repo::hosted_repo::HostedRepo;
+use crate::repo::hosted_repo::{HostedRepo, RepoHost};
 use crate::repo::support::unique_name;
 use crate::types::*;
 
@@ -196,15 +196,24 @@ pub(crate) fn git_remote_to_web_url(raw: &str) -> Option<String> {
         return None;
     }
     let host = url.host()?;
+    if RepoHost::from_name(host).is_some() {
+        return HostedRepo::parse(raw).map(|remote| remote.web_url());
+    }
     let path = std::str::from_utf8(url.path.as_ref())
         .ok()?
         .trim_matches('/');
     let path = path.strip_suffix(".git").unwrap_or(path);
-    if path.is_empty() {
+    if path.is_empty()
+        || path.split('/').any(|segment| {
+            segment.is_empty()
+                || segment == "."
+                || segment == ".."
+                || segment.bytes().any(|b| {
+                    b.is_ascii_control() || b.is_ascii_whitespace() || matches!(b, b'?' | b'#')
+                })
+        })
+    {
         return None;
-    }
-    if let Some(remote) = HostedRepo::parse(raw) {
-        return Some(remote.web_url());
     }
     // gix-url strips the brackets from IPv6 SSH hosts; a web URL needs them.
     let host = if host.contains(':') && !host.starts_with('[') {
@@ -339,5 +348,21 @@ mod tests {
         }
         assert_eq!(git_remote_to_web_url("not-a-remote"), None);
         assert_eq!(git_remote_to_web_url(""), None);
+        assert_eq!(
+            git_remote_to_web_url("https://github.com/../example.git"),
+            None
+        );
+        assert_eq!(
+            git_remote_to_web_url("https://github.com/owner/repo?q=1#frag"),
+            None
+        );
+        assert_eq!(
+            git_remote_to_web_url("https://forge.example/team/../repo.git"),
+            None
+        );
+        assert_eq!(
+            git_remote_to_web_url("https://forge.example/team/repo?q=1#frag"),
+            None
+        );
     }
 }

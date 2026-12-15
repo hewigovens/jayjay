@@ -102,7 +102,15 @@ fn open_url_for_lookup(lookup: PrLookup, compose_url: impl FnOnce() -> String) -
 
 #[cfg(test)]
 mod tests {
+    use std::process::Command;
+
+    use jj_lib::config::StackedConfig;
+    use jj_lib::ref_name::WorkspaceName;
+    use jj_lib::settings::UserSettings;
+    use jj_lib::workspace::Workspace;
+
     use super::*;
+    use crate::repo::support::block_on;
     use crate::types::{ChecksStatus, PrState};
 
     fn pr() -> PrInfo {
@@ -131,5 +139,69 @@ mod tests {
     fn unknown_falls_back_to_compose() {
         let url = open_url_for_lookup(PrLookup::Unknown, || "COMPOSE".into());
         assert_eq!(url, "COMPOSE");
+    }
+
+    #[test]
+    fn crafted_origin_remotes_are_rejected_for_forge_and_web_urls() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let settings = UserSettings::from_config_and_home_dir(StackedConfig::with_defaults(), None)
+            .expect("settings");
+        block_on(Workspace::init_colocated_git(
+            &settings,
+            tmp.path(),
+            WorkspaceName::DEFAULT,
+            gix::hash::Kind::Sha1,
+        ))
+        .expect("init colocated git");
+
+        let git = |args: &[&str]| {
+            let status = Command::new("git")
+                .current_dir(tmp.path())
+                .args(args)
+                .status()
+                .expect("run git");
+            assert!(status.success(), "git {args:?} failed");
+        };
+
+        git(&[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/../example.git",
+        ]);
+        let repo = Repo::open(tmp.path()).expect("open repo");
+        assert_eq!(
+            repo.git_remote_url().expect("remote url"),
+            "https://github.com/../example.git"
+        );
+        assert_eq!(repo.pr_host_name(), None);
+        assert_eq!(repo.remote_web_url(), None);
+
+        git(&[
+            "remote",
+            "set-url",
+            "origin",
+            "https://github.com/owner/repo?q=1#frag",
+        ]);
+        let repo = Repo::open(tmp.path()).expect("open repo");
+        assert_eq!(
+            repo.git_remote_url().expect("remote url"),
+            "https://github.com/owner/repo?q=1#frag"
+        );
+        assert_eq!(repo.pr_host_name(), None);
+        assert_eq!(repo.remote_web_url(), None);
+
+        git(&[
+            "remote",
+            "set-url",
+            "origin",
+            "https://github.com/vercel/next.js.git",
+        ]);
+        let repo = Repo::open(tmp.path()).expect("open repo");
+        assert_eq!(repo.pr_host_name().as_deref(), Some("GitHub"));
+        assert_eq!(
+            repo.remote_web_url().as_deref(),
+            Some("https://github.com/vercel/next.js")
+        );
     }
 }

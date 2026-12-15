@@ -96,3 +96,31 @@ impl<F: Fetch> Api<F> {
             .map_err(|_| ApiError::unexpected(&response, RepoHost::Codeberg))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use jayjay_network::{MockFetch, Response};
+
+    use super::*;
+
+    #[test]
+    fn encodes_dot_segments_in_repo_and_commit_status_urls() {
+        let fetch = MockFetch::new(|request| {
+            assert_eq!(
+                request.url,
+                "https://codeberg.org/api/v1/repos/%2E%2E/%2E/commits/%2E%2E/status"
+            );
+            Response::ok(200, r#"{"state":"success","statuses":[]}"#)
+        });
+        let api = Api::new(
+            fetch,
+            &HostedRepo {
+                host: RepoHost::Codeberg,
+                owner: "..".into(),
+                repo: ".".into(),
+            },
+            None,
+        );
+        api.commit_status("..").expect("status request");
+    }
+}

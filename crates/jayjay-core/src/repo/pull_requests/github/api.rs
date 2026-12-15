@@ -158,4 +158,19 @@ mod tests {
             assert!(!error.to_string().contains("second reason"));
         }
     }
+
+    #[test]
+    fn repository_path_encodes_dot_segments() {
+        let fetch = MockFetch::new(|_| Response::ok(200, "{}"));
+        let api = Api::new(
+            fetch,
+            None,
+            &HostedRepo {
+                host: RepoHost::GitHub,
+                owner: "..".into(),
+                repo: ".".into(),
+            },
+        );
+        assert_eq!(api.repository_path(), "repos/%2E%2E/%2E");
+    }
 }
