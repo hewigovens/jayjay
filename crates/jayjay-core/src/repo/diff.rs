@@ -146,7 +146,12 @@ impl Repo {
         } else {
             HashSet::new()
         };
-        let info = self.commit_to_change_info(&repo, &commit, None, Some(&divergent_change_ids));
+        let info = self.commit_to_change_info(
+            &repo,
+            &commit,
+            &self.immutability(&repo),
+            Some(&divergent_change_ids),
+        );
         Ok((self.parent_tree_pair(repo, &commit)?, info))
     }
 
@@ -161,7 +166,8 @@ impl Repo {
         let repo = self.get_repo();
         let from_commit = self.resolve_commit(&repo, from_rev)?;
         let to_commit = self.resolve_commit(&repo, to_rev)?;
-        let mut info = self.commit_to_change_info(&repo, &to_commit, None, None);
+        let mut info =
+            self.commit_to_change_info(&repo, &to_commit, &self.immutability(&repo), None);
         // A divergent target must expose its commit id (not its ambiguous change id) as the selection revision, or later per-file content loads resolve the change id and fail.
         if self
             .is_change_id_divergent(&repo, &info.change_id)

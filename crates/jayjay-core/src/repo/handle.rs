@@ -14,7 +14,6 @@ use super::cache::RepoCache;
 use super::command_process::RunningJjProcesses;
 use super::git::RemoteCheck;
 use super::git::lfs::LfsCache;
-use super::log;
 use super::resolve::{AliasMaps, CommitEmptiness, CommitRefNames};
 use super::support::{
     block_on_result, canonicalize, load_repo_at_head, load_workspace, load_workspace_internal,
@@ -30,7 +29,6 @@ pub struct Repo {
     pub(super) workspace_name: jj_lib::ref_name::WorkspaceNameBuf,
     repo: RwLock<Arc<ReadonlyRepo>>,
     pub(super) running_jj_processes: RunningJjProcesses,
-    pub(super) immutable_ids_cache: RepoCache<log::ImmutableIds>,
     pub(super) alias_maps_cache: RepoCache<AliasMaps>,
     pub(super) commit_tags_cache: RepoCache<CommitRefNames>,
     pub(super) commit_bookmarks_cache: RepoCache<CommitRefNames>,
@@ -92,7 +90,6 @@ impl Repo {
             workspace_name: workspace.workspace_name().to_owned(),
             repo: RwLock::new(repo),
             running_jj_processes: RunningJjProcesses::default(),
-            immutable_ids_cache: RepoCache::default(),
             alias_maps_cache: RepoCache::default(),
             commit_tags_cache: RepoCache::default(),
             commit_bookmarks_cache: RepoCache::default(),

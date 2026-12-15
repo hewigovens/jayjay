@@ -7,7 +7,7 @@ use jj_lib::object_id::ObjectId;
 use jj_lib::repo::ReadonlyRepo;
 
 use super::super::Repo;
-use super::super::log::ImmutableIds;
+use super::super::immutability::Immutability;
 use super::super::support::{short_change_id, short_commit_id};
 use super::CommitRefNames;
 use super::co_authors::{co_authors, commit_author};
@@ -19,11 +19,10 @@ impl Repo {
         &self,
         repo: &Arc<ReadonlyRepo>,
         commit: &JjCommit,
-        immutable_ids: Option<&ImmutableIds>,
+        immutability: &Immutability<'_>,
         divergent_change_ids: Option<&HashSet<String>>,
     ) -> ChangeInfo {
         let change_id = short_change_id(&**repo, commit);
-        let commit_id = commit.id().hex();
         let bookmarks = self.commit_bookmarks(repo).names(commit.id());
         let tags = self
             .commit_tags_cache
@@ -40,29 +39,11 @@ impl Repo {
             .collect();
         let has_conflict = commit.has_conflict();
         let is_empty = self.commit_emptiness.is_empty(repo, commit);
-        // Keep display loading resilient to an invalid immutable() revset; mutation paths still enforce immutability.
-        let (is_immutable, has_immutable_child) = match immutable_ids {
-            Some(ids) => (
-                ids.commits.contains(&commit_id),
-                ids.parents.contains(&commit_id),
-            ),
-            None => {
-                let is_immutable = self.is_commit_immutable(repo, commit).unwrap_or(false);
-                let has_immutable_child =
-                    is_immutable && self.has_immutable_child(repo, commit).unwrap_or(false);
-                (is_immutable, has_immutable_child)
-            }
-        };
-        let has_immutable_parent =
-            commit
-                .parent_ids()
-                .first()
-                .is_some_and(|parent| match immutable_ids {
-                    Some(ids) => ids.commits.contains(&parent.hex()),
-                    None => self.commit(repo, parent).is_ok_and(|parent| {
-                        self.is_commit_immutable(repo, &parent).unwrap_or(false)
-                    }),
-                });
+        let is_immutable = immutability.is_immutable(commit.id());
+        let has_immutable_parent = commit
+            .parent_ids()
+            .first()
+            .is_some_and(|parent| immutability.is_immutable(parent));
         let has_children = !repo.view().heads().contains(commit.id());
         let discardable_working_copy = is_working_copy
             && is_empty
@@ -77,7 +58,7 @@ impl Repo {
         let new_change = NewChangeEligibility {
             on_top: !discardable_working_copy,
             before: !is_immutable,
-            after: has_children && !has_immutable_child,
+            after: has_children && !immutability.has_immutable_child(commit.id()),
         };
         let is_divergent = divergent_change_ids
             .map(|ids| ids.contains(&change_id.id))

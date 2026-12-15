@@ -16,11 +16,6 @@ use super::Repo;
 use super::support::{block_on, on_worker_stack};
 use crate::types::*;
 
-pub(crate) struct ImmutableIds {
-    pub(crate) commits: HashSet<String>,
-    pub(crate) parents: HashSet<String>,
-}
-
 impl Repo {
     pub fn log(&self, revset_str: &str) -> JayResult<Vec<ChangeInfo>> {
         let repo = self.get_repo();
@@ -44,7 +39,7 @@ impl Repo {
         revset: Box<dyn jj_lib::revset::Revset + 'a>,
     ) -> JayResult<Vec<ChangeInfo>> {
         on_worker_stack(|| {
-            let immutable_ids = self.immutable_ids(repo);
+            let immutability = self.immutability(repo);
             let mut changes = Vec::new();
             let mut stream = revset.stream();
             while let Some(result) = block_on(stream.next()) {
@@ -58,12 +53,7 @@ impl Repo {
                             message: format!("get commit: {e}"),
                         })?;
                 if self.should_include_in_log(repo, &commit) {
-                    changes.push(self.commit_to_change_info(
-                        repo,
-                        &commit,
-                        Some(immutable_ids.as_ref()),
-                        None,
-                    ));
+                    changes.push(self.commit_to_change_info(repo, &commit, &immutability, None));
                 }
             }
             Self::mark_divergent(&mut changes);
@@ -81,7 +71,7 @@ impl Repo {
         let repo = self.get_repo();
         let started = std::time::Instant::now();
         on_worker_stack(|| {
-            let immutable_ids = self.immutable_ids(&repo);
+            let immutability = self.immutability(&repo);
             let revset_result = self.evaluate_revset(&repo, revset_str)?;
 
             let mut entries = Vec::new();
@@ -119,12 +109,7 @@ impl Repo {
                     })
                     .collect();
                 entries.push(GraphEntry {
-                    change: self.commit_to_change_info(
-                        &repo,
-                        &commit,
-                        Some(immutable_ids.as_ref()),
-                        None,
-                    ),
+                    change: self.commit_to_change_info(&repo, &commit, &immutability, None),
                     edges,
                 });
             }
@@ -163,7 +148,9 @@ impl Repo {
         repo: &Arc<ReadonlyRepo>,
         commit: &Commit,
     ) -> JayResult<bool> {
-        self.revset_contains(repo, "immutable()", commit)
+        let revset = self.evaluate_revset(repo, "immutable()")?;
+        block_on(revset.containing_fn()(commit.id()))
+            .map_err(|e| JayError::internal(format!("immutable() check: {e}")))
     }
 
     /// Immutability in the view `tx` is building, which is where a bookmark move or a restore can make a commit immutable before the operation lands.
@@ -175,34 +162,6 @@ impl Repo {
         let revset = self.evaluate_revset_in(tx.repo(), tx.base_repo(), "immutable()")?;
         block_on(revset.containing_fn()(commit.id()))
             .map_err(|e| JayError::internal(format!("immutable() check: {e}")))
-    }
-
-    pub(crate) fn has_immutable_child(
-        &self,
-        repo: &Arc<ReadonlyRepo>,
-        commit: &Commit,
-    ) -> JayResult<bool> {
-        self.revset_contains(repo, "parents(immutable())", commit)
-    }
-
-    fn revset_contains(
-        &self,
-        repo: &Arc<ReadonlyRepo>,
-        revset_str: &str,
-        commit: &Commit,
-    ) -> JayResult<bool> {
-        let revset = self.evaluate_revset(repo, revset_str)?;
-        block_on(revset.containing_fn()(commit.id())).map_err(|e| JayError::Internal {
-            message: format!("{revset_str} check: {e}"),
-        })
-    }
-
-    #[cfg_attr(feature = "hotpath", hotpath::measure(impl_type = "Repo"))]
-    fn immutable_ids(&self, repo: &Arc<ReadonlyRepo>) -> Arc<ImmutableIds> {
-        self.immutable_ids_cache.get_or_init(repo, || ImmutableIds {
-            commits: self.revset_commit_ids(repo, "immutable()"),
-            parents: self.revset_commit_ids(repo, "parents(immutable())"),
-        })
     }
 
     /// Evaluate `revset_str` once and return its commit ID hex strings; an invalid revset yields an empty set so display loading stays resilient.
