@@ -15,7 +15,7 @@ extension MergeEditorView {
                     showsBase.toggle()
                 } label: {
                     Label(
-                        showsBase ? Localized.Merge.backToLeftRight : Localized.Merge.showBase,
+                        showsBase ? Localized.Merge.showSides : Localized.Merge.showBase,
                         systemImage: showsBase ? "arrow.uturn.backward" : "eye"
                     )
                     .jayjayFont(11)
@@ -44,25 +44,31 @@ extension MergeEditorView {
     }
 
     private func sourcePane(_ source: MergeHunkSource, content: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let name = session.sideName(source)
+        return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(source.label)
+                Text(name)
                     .jayjayFont(12, weight: .semibold)
-                if let label = session.sideLabel(source) {
-                    Text(label)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                    .help(name)
+                if let detail = session.sideDetail(source) {
+                    Text(detail)
                         .jayjayFont(11, design: .monospaced)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                        .truncationMode(.tail)
-                        .help(label)
+                        .help(detail)
                 }
                 Spacer()
-                Button(Localized.Merge.useSource(source: source.label)) {
+                Button(Localized.Merge.useSource(source: name)) {
                     session.useWholeSource(source, undoManager: undoManager)
                 }
                 .buttonStyle(.plain)
                 .jayjayFont(11, weight: .medium)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .layoutPriority(1)
+                .help(Localized.Merge.useSource(source: name))
                 .disabled(!session.canUseSources)
                 .accessibilityIdentifier(AID.ExternalTool.useSource(source.slug))
             }
@@ -81,6 +87,7 @@ extension MergeEditorView {
                 mergeScroll: scroll,
                 mergePane: source.pane
             )
+            .accessibilityLabel(name)
         }
     }
 

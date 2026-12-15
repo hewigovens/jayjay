@@ -10,7 +10,7 @@ use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons::{glyph, icon};
 use crate::ui::merge_editor::{merge_base_toggle, merge_source_panel, merge_source_row};
 use crate::ui::overlay::overlay_layer;
-use crate::ui::primitives::button;
+use crate::ui::primitives::{HelpTag, button};
 
 use super::RepoWindow;
 use super::hunks::conflict_result_section;
@@ -148,36 +148,30 @@ fn sources_section(
     cx: &mut Context<RepoWindow>,
 ) -> AnyElement {
     let sources = if view.conflict_editor.show_base {
-        vec![(
-            MergeHunkSource::Base,
-            jayjay_i18n::repo::base(),
-            source_views[1].clone(),
-        )]
+        vec![(MergeHunkSource::Base, source_views[1].clone())]
     } else {
         vec![
-            (
-                MergeHunkSource::Left,
-                jayjay_i18n::repo::left(),
-                source_views[0].clone(),
-            ),
-            (
-                MergeHunkSource::Right,
-                jayjay_i18n::repo::right(),
-                source_views[2].clone(),
-            ),
+            (MergeHunkSource::Left, source_views[0].clone()),
+            (MergeHunkSource::Right, source_views[2].clone()),
         ]
     };
     let panels = sources
         .into_iter()
         .enumerate()
-        .map(|(index, (source, label, content))| {
+        .map(|(index, (source, content))| {
             let selector = format!("conflict-editor-use-{source:?}").to_lowercase();
+            let label = data.side_title(source);
+            let use_side = jayjay_i18n::repo::use_side(&data.side_name(source));
             let mut action = button(
                 SharedString::from(selector.clone()),
-                jayjay_i18n::repo::use_side(&label),
+                use_side.clone(),
                 t,
                 false,
             )
+            .min_w_0()
+            .truncate()
+            .aria_label(use_side)
+            .help(label.clone())
             .debug_selector(move || selector.clone());
             if data.is_text {
                 action = action.on_click(cx.listener(move |view, _, _, cx| {

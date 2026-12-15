@@ -23,7 +23,7 @@ final class ConflictEditorSession: Identifiable, MergeEditingSession {
 
     /// Stored because the editor reads it several times per render and a marker scan walks the whole result.
     private(set) var unresolvedCount = 0
-    var picks: [UInt32: MergeHunkSource] = [:]
+    var picks: [UInt32: MergeHunkChoice] = [:]
     var highlights: MergeEditorHighlights?
     var isLoading = true
     var isSaving = false
@@ -47,15 +47,15 @@ final class ConflictEditorSession: Identifiable, MergeEditingSession {
     }
 
     var left: String {
-        data?.left ?? ""
+        data?.left.content ?? ""
     }
 
     var base: String {
-        data?.base ?? ""
+        data?.base.content ?? ""
     }
 
     var right: String {
-        data?.right ?? ""
+        data?.right.content ?? ""
     }
 
     var isText: Bool {
@@ -82,9 +82,9 @@ final class ConflictEditorSession: Identifiable, MergeEditingSession {
                 let data = try target.load()
                 let highlights = MergeEditorHighlights(
                     path: data.path,
-                    left: data.left,
-                    base: data.base,
-                    right: data.right,
+                    left: data.left.content,
+                    base: data.base.content,
+                    right: data.right.content,
                     result: data.result,
                     hunks: data.hunks
                 )
@@ -100,20 +100,31 @@ final class ConflictEditorSession: Identifiable, MergeEditingSession {
     }
 
     func sideLabel(_ source: MergeHunkSource) -> String? {
-        switch source {
-            case .left: data?.leftLabel
-            case .base: data?.baseLabel
-            case .right: data?.rightLabel
-        }
+        data?.side(source).label
+    }
+
+    func sideDetail(_ source: MergeHunkSource) -> String? {
+        data?.side(source).detail
+    }
+
+    var agentPrompt: String? {
+        guard let data, data.isText else { return nil }
+        return conflictAgentPrompt(data: data, workspace: target.repo.path())
     }
 
     func useSource(_ source: MergeHunkSource) {
         guard let data, data.isText else { return }
-        switch source {
-            case .left: result = data.left
-            case .base: result = data.base
-            case .right: result = data.right
-        }
+        result = data.side(source).content
         selectedSource = source
+    }
+}
+
+private extension ConflictEditorData {
+    func side(_ source: MergeHunkSource) -> ConflictSide {
+        switch source {
+            case .left: left
+            case .base: base
+            case .right: right
+        }
     }
 }

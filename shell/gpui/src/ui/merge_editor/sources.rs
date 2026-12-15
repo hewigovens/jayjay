@@ -14,10 +14,7 @@ pub(crate) fn merge_base_toggle(
     t: &Theme,
 ) -> Stateful<Div> {
     let (icon_glyph, label) = if shows_base {
-        (
-            glyph::ARROW_UTURN_BACK,
-            jayjay_i18n::merge::back_to_left_right(),
-        )
+        (glyph::ARROW_UTURN_BACK, jayjay_i18n::merge::show_sides())
     } else {
         (glyph::EYE, jayjay_i18n::merge::show_base())
     };
@@ -73,6 +70,8 @@ pub(crate) fn merge_source_panel(
                         .flex_1()
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .text_size(ui_size(12.))
+                        .min_w_0()
+                        .truncate()
                         .child(label.into()),
                 )
                 .child(action),

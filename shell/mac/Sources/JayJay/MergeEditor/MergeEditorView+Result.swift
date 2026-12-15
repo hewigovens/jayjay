@@ -10,9 +10,14 @@ extension MergeEditorView {
                     .jayjayFont(12, weight: .semibold)
                 if hasHunkView {
                     resultModePicker
+                    if let prompt = session.agentPrompt {
+                        CopyIconButton(value: prompt, help: Localized.Merge.copyPrompt, label: Localized.Merge.copyPrompt)
+                    }
                 }
                 Spacer()
                 Text(resultHint)
+                    .lineLimit(1)
+                    .help(resultHint)
                     .jayjayFont(11)
                     .foregroundStyle(.secondary)
             }
@@ -26,7 +31,7 @@ extension MergeEditorView {
                     picks: session.picks,
                     selectedHunk: $selectedHunk,
                     scroll: scroll,
-                    sideHelp: session.sideHelp,
+                    sideName: session.sideName,
                     onUseSource: useHunkSource
                 )
             } else {
@@ -62,7 +67,7 @@ extension MergeEditorView {
 
     private var resultHint: String {
         if let selectedSource = session.selectedSource {
-            return Localized.Merge.usingSource(source: selectedSource.label)
+            return Localized.Merge.usingSource(source: session.sideName(selectedSource))
         }
         if session.isText {
             return Localized.Merge.editFreelyRemainingMarkersAreSaved
@@ -92,7 +97,7 @@ extension MergeEditorView {
         }
     }
 
-    func useSelectedHunk(_ source: MergeHunkSource) {
+    func useSelectedHunk(_ source: MergeHunkChoice) {
         ensureHunkSelection()
         guard let selectedHunk,
               let hunk = session.highlights?.hunks.first(where: { $0.id == selectedHunk })?.hunk
@@ -100,7 +105,7 @@ extension MergeEditorView {
         useHunkSource(hunk, source)
     }
 
-    func useHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkSource) {
+    func useHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkChoice) {
         guard session.useHunkSource(hunk, source, undoManager: undoManager) else { return }
         let remaining = unresolvedHunks
         selectedHunk = remaining.first(where: { $0.id > hunk.index })?.id

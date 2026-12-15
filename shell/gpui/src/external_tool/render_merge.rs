@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, px, rgb,
 };
-use jayjay_core::MergeHunkSource;
+use jayjay_core::{MergeHunkChoice, MergeHunkSource};
 
 use crate::app::actions::{MergeNextHunk, MergePreviousHunk, MergeUseLeftHunk, MergeUseRightHunk};
 use crate::app::key_caps::KeyCaps;
@@ -146,37 +146,39 @@ impl ExternalToolWindow {
             return div().into_any_element();
         };
         let result_text = result.read(cx).text();
-        let cards =
-            session
-                .hunks
-                .iter()
-                .zip(&session.hunk_diffs)
-                .enumerate()
-                .map(|(index, (hunk, unified))| {
-                    let unresolved = hunk.is_unresolved(&result_text);
-                    let actions = merge_hunk_action_links("external", index, unresolved, t, cx)
-                        .map(|(source, mut action)| {
-                            if unresolved {
-                                action =
-                                    action.on_click(cx.listener(move |view, _, window, cx| {
-                                        // The card selects on click; without this the parent would undo the advance.
-                                        cx.stop_propagation();
-                                        view.use_merge_hunk(index, source, window, cx);
-                                    }));
-                            }
-                            action.into_any_element()
-                        });
-                    merge_hunk_card(hunk, unified, unresolved, actions, t).on_click(cx.listener(
-                        move |view, _, window, cx| view.select_merge_hunk(index, window, cx),
-                    ))
-                })
-                .collect::<Vec<_>>();
+        let cards = session
+            .hunks
+            .iter()
+            .zip(&session.hunk_diffs)
+            .enumerate()
+            .map(|(index, (hunk, unified))| {
+                let unresolved = hunk.is_unresolved(&result_text);
+                let actions = merge_hunk_action_links(
+                    None, "external", index, hunk, unresolved, t, cx,
+                )
+                .map(|(source, mut action)| {
+                    if unresolved {
+                        action = action.on_click(cx.listener(move |view, _, window, cx| {
+                            // The card selects on click; without this the parent would undo the advance.
+                            cx.stop_propagation();
+                            view.use_merge_hunk(index, source, window, cx);
+                        }));
+                    }
+                    action.into_any_element()
+                });
+                merge_hunk_card(None, hunk, unified, unresolved, actions, t).on_click(
+                    cx.listener(move |view, _, window, cx| {
+                        view.select_merge_hunk(index, window, cx)
+                    }),
+                )
+            })
+            .collect::<Vec<_>>();
         self.merge_hunk_list("external-hunks-scroll", cards, cx)
             .on_action(cx.listener(|view, _: &MergeUseLeftHunk, window, cx| {
-                view.use_selected_merge_hunk(MergeHunkSource::Left, window, cx);
+                view.use_selected_merge_hunk(MergeHunkChoice::Left, window, cx);
             }))
             .on_action(cx.listener(|view, _: &MergeUseRightHunk, window, cx| {
-                view.use_selected_merge_hunk(MergeHunkSource::Right, window, cx);
+                view.use_selected_merge_hunk(MergeHunkChoice::Right, window, cx);
             }))
             .on_action(cx.listener(|view, _: &MergePreviousHunk, window, cx| {
                 view.move_merge_hunk(-1, window, cx);

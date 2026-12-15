@@ -1,3 +1,5 @@
+merge-accept-both = Accept Both
+merge-side-order = { $first } then { $second }
 merge-accept-base = Accept Base
 merge-use-base-for-this-conflict = Use Base for this conflict
 merge-accept-left = Accept Left
@@ -5,7 +7,6 @@ merge-use-left-for-this-conflict = Use Left for this conflict
 merge-accept-right = Accept Right
 merge-use-right-for-this-conflict = Use Right for this conflict
 merge-unresolved = Unresolved
-merge-back-to-left-right = Back to Left & Right
 merge-show-base = Show Base
 merge-edit-freely-or-replace-the-result = Edit freely or replace the result from a source
 merge-choose-left-base-or-right-for = Choose Left, Base, or Right for this non-text conflict
@@ -54,3 +55,13 @@ merge-changed-files =
        *[other] { $count } changed files
     }
 merge-selected-changed-lines = { NUMBER($selected) } of { NUMBER($total) } changed lines
+merge-common-ancestor = Common ancestor
+merge-rebased = Change being rebased
+merge-destination = Rebase destination
+merge-reverted = Reverted revision
+merge-original = Original revision
+merge-show-sides = Show both sides
+merge-copy-prompt = Copy Prompt for Agent
+merge-revert-destination = Revert destination
+merge-revert-parents = Parents of reverted revision
+merge-squashed = Change being squashed

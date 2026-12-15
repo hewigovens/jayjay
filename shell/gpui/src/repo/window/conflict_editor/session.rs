@@ -90,9 +90,9 @@ impl RepoWindow {
         cx.spawn(async move |this, cx| match task.await {
             Ok(data) => {
                 let path = data.path.clone();
-                let left = data.left.clone();
-                let base = data.base.clone();
-                let right = data.right.clone();
+                let left = data.left.content.clone();
+                let base = data.base.content.clone();
+                let right = data.right.content.clone();
                 let result = data.result.clone();
                 let hunks = data.hunks.clone();
                 let prepared = cx
@@ -117,7 +117,7 @@ impl RepoWindow {
                     let sources = [
                         cx.new(|cx| {
                             TextArea::prepared_diff_highlighted_code_block(
-                                data.left.clone(),
+                                data.left.content.clone(),
                                 data.path.clone(),
                                 prepared.left,
                                 cx,
@@ -127,7 +127,7 @@ impl RepoWindow {
                         }),
                         cx.new(|cx| {
                             TextArea::prepared_highlighted_code_block(
-                                data.base.clone(),
+                                data.base.content.clone(),
                                 data.path.clone(),
                                 prepared.base,
                                 cx,
@@ -137,7 +137,7 @@ impl RepoWindow {
                         }),
                         cx.new(|cx| {
                             TextArea::prepared_diff_highlighted_code_block(
-                                data.right.clone(),
+                                data.right.content.clone(),
                                 data.path.clone(),
                                 prepared.right,
                                 cx,

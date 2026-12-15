@@ -161,6 +161,7 @@ hotpath-callgrind = ["hotpath", "hotpath/hotpath-callgrind"]
 
 [dependencies]
 jayjay-i18n = { version = "0.1.0", path = "../jayjay-i18n" }
+jayjay-primitives = { version = "0.1.0", path = "../jayjay-primitives" }
 hotpath = { workspace = true, optional = true }
 hex = { workspace = true }
 sha2 = { workspace = true }

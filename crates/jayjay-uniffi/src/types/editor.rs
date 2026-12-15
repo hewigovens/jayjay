@@ -1,6 +1,7 @@
 use jayjay_core as core;
 use jayjay_core::{
-    ConflictEditorData, FileEditorData, MergeEditorHunk, MergeHunkPick, MergeHunkSource, MergePane,
+    ConflictEditorData, ConflictSide, FileEditorData, MergeEditorHunk, MergeHunkChoice,
+    MergeHunkPick, MergeHunkSource, MergePane,
 };
 
 #[uniffi::remote(Record)]
@@ -9,17 +10,31 @@ pub struct ConflictEditorData {
     pub is_working_copy: bool,
     pub change_id: String,
     pub conflict_id: String,
-    pub left: String,
-    pub base: String,
-    pub right: String,
-    pub left_label: Option<String>,
-    pub base_label: Option<String>,
-    pub right_label: Option<String>,
+    pub left: core::ConflictSide,
+    pub base: core::ConflictSide,
+    pub right: core::ConflictSide,
     pub result: String,
     pub marker_length: u32,
     pub side_count: u32,
     pub is_text: bool,
     pub hunks: Vec<core::MergeEditorHunk>,
+}
+
+#[uniffi::remote(Record)]
+pub struct ConflictSide {
+    pub content: String,
+    pub label: Option<String>,
+    pub detail: Option<String>,
+    pub description: String,
+}
+
+#[uniffi::remote(Enum)]
+pub enum MergeHunkChoice {
+    Left,
+    Base,
+    Right,
+    LeftThenRight,
+    RightThenLeft,
 }
 
 #[uniffi::remote(Enum)]
@@ -32,7 +47,7 @@ pub enum MergeHunkSource {
 #[uniffi::remote(Record)]
 pub struct MergeHunkPick {
     pub index: u32,
-    pub source: MergeHunkSource,
+    pub source: MergeHunkChoice,
 }
 
 #[uniffi::remote(Record)]

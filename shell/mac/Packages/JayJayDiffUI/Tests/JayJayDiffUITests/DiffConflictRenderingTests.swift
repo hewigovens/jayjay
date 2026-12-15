@@ -36,10 +36,7 @@ final class DiffConflictRenderingTests: XCTestCase {
         ]
 
         let displayLines = diffDisplayLines(lines: lines)
-        XCTAssertEqual(displayLines.count, 3)
-        XCTAssertEqual(displayLines[0].rawText, "Conflict 1 of 1 · ◆ Side #1")
-        XCTAssertEqual(displayLines[1].rawText, "base")
-        XCTAssertEqual(displayLines[2].rawText, "◆ │ ours")
+        XCTAssertEqual(displayLines.map(\.rawText), ["Conflict 1 of 1", "base", "Side #1", "ours"])
         XCTAssertEqual(wrapDiffLines(lines: displayLines, cols: 80, movedLabelCols: 0).count, displayLines.count)
         XCTAssertEqual(buildSideBySideRows(lines: lines).count, displayLines.count)
     }

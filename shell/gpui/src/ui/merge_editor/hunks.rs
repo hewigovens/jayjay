@@ -3,7 +3,7 @@ use gpui::{
     SharedString, Stateful, StatefulInteractiveElement, Styled, div, px, rgb,
 };
 use jayjay_core::diff::{DiffLine, DiffSpanStyle, FileDiff};
-use jayjay_core::{MergeEditorHunk, MergeHunkSource};
+use jayjay_core::{ConflictEditorData, MergeEditorHunk, MergeHunkChoice, MergeHunkSource};
 
 use crate::app::actions::{MergeUseLeftHunk, MergeUseRightHunk};
 use crate::app::fonts::CodeText as _;
@@ -36,6 +36,8 @@ fn merge_hunk_action_link(
         .rounded_sm()
         .text_size(ui_size(10.))
         .text_color(rgb(t.diff_text_dim))
+        .min_w_0()
+        .truncate()
         .child(label);
     if enabled {
         action = action
@@ -48,46 +50,82 @@ fn merge_hunk_action_link(
     action
 }
 
+fn merge_side_name(data: Option<&ConflictEditorData>, source: MergeHunkSource) -> String {
+    data.map_or_else(|| source.label(), |data| data.side_name(source))
+}
+
 pub(crate) fn merge_hunk_action_links(
+    data: Option<&ConflictEditorData>,
     id_prefix: &'static str,
     index: usize,
+    hunk: &MergeEditorHunk,
     enabled: bool,
     t: &Theme,
     cx: &App,
-) -> [(MergeHunkSource, Stateful<Div>); 3] {
+) -> impl Iterator<Item = (MergeHunkChoice, Stateful<Div>)> + use<> {
     let shortcut = |action: &dyn gpui::Action| format!("  {}", KeyCaps::label(action, cx));
-    [
+    let action = |choice, label: String, help: String| {
         (
+            choice,
+            merge_hunk_action_link(
+                format!("{id_prefix}-hunk-{index}-{choice:?}"),
+                label,
+                help,
+                enabled,
+                t,
+            ),
+        )
+    };
+    let singles = [
+        (
+            MergeHunkChoice::Base,
             MergeHunkSource::Base,
             jayjay_i18n::merge::accept_base(),
             String::new(),
             jayjay_i18n::merge::use_base_for_this_conflict(),
         ),
         (
+            MergeHunkChoice::Left,
             MergeHunkSource::Left,
             jayjay_i18n::merge::accept_left(),
             shortcut(&MergeUseLeftHunk),
             jayjay_i18n::merge::use_left_for_this_conflict(),
         ),
         (
+            MergeHunkChoice::Right,
             MergeHunkSource::Right,
             jayjay_i18n::merge::accept_right(),
             shortcut(&MergeUseRightHunk),
             jayjay_i18n::merge::use_right_for_this_conflict(),
         ),
     ]
-    .map(|(source, label, shortcut, help)| {
-        (
-            source,
-            merge_hunk_action_link(
-                format!("{id_prefix}-hunk-{index}-{source:?}"),
-                format!("{label}{shortcut}"),
-                help,
-                enabled,
-                t,
-            ),
-        )
-    })
+    .map(|(choice, source, label, shortcut, help)| {
+        let (label, help) = if let Some(data) = data {
+            let title = jayjay_i18n::merge::use_source(&data.side_name(source));
+            (title.clone(), title)
+        } else {
+            (label, help)
+        };
+        action(choice, format!("{label}{shortcut}"), help)
+    });
+    let both = (!hunk.left.is_empty() && !hunk.right.is_empty()).then(|| {
+        let [left, right] = [MergeHunkSource::Left, MergeHunkSource::Right]
+            .map(|source| merge_side_name(data, source));
+        [
+            (MergeHunkChoice::LeftThenRight, "− → +", &left, &right),
+            (MergeHunkChoice::RightThenLeft, "+ → −", &right, &left),
+        ]
+        .map(|(choice, order, first, second)| {
+            let label = jayjay_i18n::merge::accept_both();
+            let help = jayjay_i18n::merge::side_order(first, second);
+            action(
+                choice,
+                format!("{label} {order}"),
+                format!("{label} · {help}"),
+            )
+        })
+    });
+    singles.into_iter().chain(both.into_iter().flatten())
 }
 
 pub(crate) fn merge_hunk_list_container(
@@ -113,6 +151,7 @@ pub(crate) fn merge_hunk_list_container(
 }
 
 pub(crate) fn merge_hunk_card(
+    data: Option<&ConflictEditorData>,
     hunk: &MergeEditorHunk,
     unified: &FileDiff,
     unresolved: bool,
@@ -167,7 +206,8 @@ pub(crate) fn merge_hunk_card(
                 .flex()
                 .items_center()
                 .gap(ui_size(6.))
-                .h(px(t.scaled_control_height(30., 10.)))
+                .flex_wrap()
+                .py(ui_size(5.))
                 .px(ui_size(8.))
                 .border_t_1()
                 .border_b_1()
@@ -179,10 +219,18 @@ pub(crate) fn merge_hunk_card(
                         .flex()
                         .items_center()
                         .gap(ui_size(8.))
+                        .min_w_0()
+                        .truncate()
                         .code_text(10., t)
                         .text_color(rgb(t.fg_faint))
-                        .child(format!("− {}", jayjay_i18n::repo::left()))
-                        .child(format!("+ {}", jayjay_i18n::repo::right())),
+                        .child(format!(
+                            "− {}",
+                            merge_side_name(data, MergeHunkSource::Left)
+                        ))
+                        .child(format!(
+                            "+ {}",
+                            merge_side_name(data, MergeHunkSource::Right)
+                        )),
                 ),
         )
         .child(

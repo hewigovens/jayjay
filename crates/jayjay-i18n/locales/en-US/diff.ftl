@@ -30,6 +30,7 @@ diff-large-diff-folded = Large diff ({ NUMBER($count) } lines)
 diff-show-diff = Show Diff
 diff-close-file-filter = Close file filter
 diff-conflicted = Conflicted
+diff-conflict-position = Conflict { NUMBER($number) } of { NUMBER($total) }
 diff-loading-files-ellipsis = Loading files…
 diff-added = Added
 diff-removed = Removed

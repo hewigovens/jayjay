@@ -25,6 +25,7 @@ use self::content::{
 };
 
 mod content;
+mod labels;
 
 impl Repo {
     /// List conflicted files for a revision.
@@ -140,17 +141,17 @@ impl Repo {
             Vec::new()
         };
 
+        let side = |content, label, base| {
+            labels::side(&repo, display_conflict_term(content, total_bytes), label, base)
+        };
         Ok(ConflictEditorData {
             path: path.to_owned(),
             is_working_copy,
             change_id: encode_reverse_hex(commit.change_id().as_bytes()),
             conflict_id: conflict_fingerprint(&file.unsimplified_ids),
-            left: display_conflict_term(file.contents.get_add(0), total_bytes),
-            base: display_conflict_term(file.contents.get_remove(0), total_bytes),
-            right: display_conflict_term(file.contents.get_add(1), total_bytes),
-            left_label: file.labels.get_add(0).map(str::to_owned),
-            base_label: file.labels.get_remove(0).map(str::to_owned),
-            right_label: file.labels.get_add(1).map(str::to_owned),
+            left: side(file.contents.get_add(0), file.labels.get_add(0), false),
+            base: side(file.contents.get_remove(0), file.labels.get_remove(0), true),
+            right: side(file.contents.get_add(1), file.labels.get_add(1), false),
             result,
             marker_length: marker_length as u32,
             side_count: file.contents.num_sides() as u32,

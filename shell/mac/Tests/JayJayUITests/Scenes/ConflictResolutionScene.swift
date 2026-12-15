@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 final class ConflictResolutionScene: SceneBase {
@@ -35,10 +36,17 @@ final class ConflictResolutionScene: SceneBase {
         XCTAssertFalse(useBase.exists, "Base should stay hidden until requested")
         XCTAssertTrue(useLeft.exists, "Left source should be visible by default")
         XCTAssertTrue(useRight.exists, "Right source should be visible by default")
+        XCTAssertTrue(useLeft.label.contains("Rebase destination"), useLeft.label)
+        XCTAssertTrue(useRight.label.contains("Change being rebased"), useRight.label)
+        NSPasteboard.general.clearContents()
+        app.buttons["Copy Prompt for Agent"].click()
+        capture(app.windows.firstMatch, name: "merge-long-side-name")
+        XCTAssertTrue(NSPasteboard.general.string(forType: .string)?.contains("conflict.swift") == true)
         let baseVisibility = app.buttons[AID.ExternalTool.baseVisibility]
         XCTAssertTrue(baseVisibility.waitForExistence(timeout: 5), "Show Base action did not appear")
         baseVisibility.click()
         XCTAssertTrue(useBase.waitForExistence(timeout: 5), "Base source did not appear")
+        XCTAssertTrue(useBase.label.contains("Common ancestor"), useBase.label)
         XCTAssertFalse(useLeft.exists, "Base mode should replace the Left source")
         XCTAssertFalse(useRight.exists, "Base mode should replace the Right source")
         baseVisibility.click()
@@ -58,7 +66,16 @@ final class ConflictResolutionScene: SceneBase {
         let hunkMode = app.element(AID.Conflict.editorHunks)
         hunkMode.click()
         XCTAssertTrue(result.waitForNonExistence(timeout: 5), "Raw editor did not switch back to hunks")
-        let useRightHunk = app.buttons[AID.Conflict.hunkUse(0, "right")]
+        let both = app.element(AID.Conflict.hunkUse(0, "both"))
+        clickCenter(both, timeout: 5, message: "Expected both-side ordering menu")
+        let featureFirst = app.menuItems.matching(
+            NSPredicate(format: "title BEGINSWITH %@ AND title CONTAINS %@", "Change being rebased", "Rebase destination")
+        ).firstMatch
+        XCTAssertTrue(featureFirst.waitForExistence(timeout: 5))
+        featureFirst.click()
+        capture(app.windows.firstMatch, name: "merge-ordered-both")
+
+        let useRightHunk = app.buttons[AID.Conflict.hunkUse(1, "right")]
         XCTAssertTrue(useRightHunk.waitForExistence(timeout: 5), "Per-hunk Accept Right action did not appear")
         useRightHunk.click()
 
@@ -66,5 +83,9 @@ final class ConflictResolutionScene: SceneBase {
         XCTAssertTrue(save.isEnabled, "Hunk resolution should be saveable")
         save.click()
         XCTAssertTrue(modal.waitForNonExistence(timeout: 10), "Editor did not close after saving")
+        let fileURL = try XCTUnwrap(fixtureURL).appendingPathComponent("conflict.swift")
+        let saved = try String(contentsOf: fileURL, encoding: .utf8)
+        XCTAssertTrue(saved.contains("static let title = \"feature build\"\n    static let title = \"main build\""), saved)
+        XCTAssertTrue(saved.contains("let prefix = \"feature hello\""), saved)
     }
 }

@@ -4921,6 +4921,7 @@ dependencies = [
  "hex",
  "hotpath",
  "jayjay-i18n",
+ "jayjay-primitives",
  "sha2",
  "similar",
  "tree-sitter",

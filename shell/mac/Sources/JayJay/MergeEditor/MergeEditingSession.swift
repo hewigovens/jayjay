@@ -17,7 +17,8 @@ protocol MergeEditingSession: AnyObject, Observable {
     var isLoading: Bool { get }
     var isSaving: Bool { get }
     var selectedSource: MergeHunkSource? { get set }
-    var picks: [UInt32: MergeHunkSource] { get set }
+    var agentPrompt: String? { get }
+    var picks: [UInt32: MergeHunkChoice] { get set }
     var loadError: String? { get }
     var actionError: String? { get set }
     var unresolvedCount: Int { get }
@@ -25,15 +26,20 @@ protocol MergeEditingSession: AnyObject, Observable {
 
     func useSource(_ source: MergeHunkSource)
     func sideLabel(_ source: MergeHunkSource) -> String?
+    func sideDetail(_ source: MergeHunkSource) -> String?
 }
 
 struct MergeEditState: Equatable {
     var result: String
-    var picks: [UInt32: MergeHunkSource]
+    var picks: [UInt32: MergeHunkChoice]
     var selectedSource: MergeHunkSource?
 }
 
 extension MergeEditingSession {
+    var agentPrompt: String? { nil }
+
+    func sideDetail(_: MergeHunkSource) -> String? { nil }
+
     var hasEdits: Bool {
         selectedSource != nil || highlights.map { result != $0.resultText } ?? false
     }
@@ -77,7 +83,7 @@ extension MergeEditingSession {
         }
     }
 
-    func useHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkSource, undoManager: UndoManager?) -> Bool {
+    func useHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkChoice, undoManager: UndoManager?) -> Bool {
         guard let highlights, canUseHunkSource(hunk, source) else { return false }
         do {
             let updated = try mergeResultPickHunk(
@@ -101,15 +107,14 @@ extension MergeEditingSession {
     }
 
     /// A resolved hunk can only switch sides while its pick is still what produced the result.
-    func canUseHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkSource) -> Bool {
+    func canUseHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkChoice) -> Bool {
         if mergeHunkIsUnresolved(result: result, hunk: hunk) {
             return true
         }
         return picks[hunk.index].map { $0 != source } ?? false
     }
 
-    func sideHelp(_ source: MergeHunkSource) -> String {
-        guard let label = sideLabel(source) else { return source.useHelp }
-        return "\(source.useHelp)\n\(label)"
+    func sideName(_ source: MergeHunkSource) -> String {
+        sideLabel(source) ?? source.label
     }
 }

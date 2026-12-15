@@ -4,7 +4,7 @@ use jj_lib::config::{ConfigLayer, ConfigSource, StackedConfig};
 use jj_lib::settings::UserSettings;
 use jj_test::{current_op_id, init_jj_repo, run_jj_in};
 
-use crate::{MergeEditorHunkExt, MergeHunkSource, Repo};
+use crate::{ConflictEditorData, MergeEditorHunkExt, MergeHunkChoice, Repo};
 
 fn conflict_fixture() -> (tempfile::TempDir, Repo) {
     let temp_dir = init_jj_repo();
@@ -37,9 +37,9 @@ fn loads_and_applies_an_embedded_conflict_edit() {
     );
     let editor = repo.conflict_editor("@", "hello.txt").expect("load editor");
 
-    assert_eq!(editor.base, "hello from jayjay\n");
-    assert!(editor.left == "left\n" || editor.left == "right\n");
-    assert!(editor.right == "left\n" || editor.right == "right\n");
+    assert_eq!(editor.base.content, "hello from jayjay\n");
+    assert!(editor.left.content == "left\n" || editor.left.content == "right\n");
+    assert!(editor.right.content == "left\n" || editor.right.content == "right\n");
     assert_eq!(editor.side_count, 2);
     assert!(editor.is_text);
     assert!(
@@ -67,17 +67,72 @@ fn labels_each_side_with_the_change_jj_recorded_for_it() {
     let (_temp_dir, repo) = conflict_fixture();
     let editor = repo.conflict_editor("@", "hello.txt").expect("load editor");
 
-    for (content, label) in [
-        (&editor.left, &editor.left_label),
-        (&editor.right, &editor.right_label),
-    ] {
-        let label = label.as_deref().expect("side label");
-        assert!(
-            label.contains(&format!("\"{}\"", content.trim_end())),
-            "{label}"
-        );
+    assert_eq!(editor.left.label.as_deref(), Some("left"));
+    assert_eq!(editor.left.detail, None);
+    assert_eq!(editor.left.description.trim(), "left");
+    assert!(editor.right.label.unwrap().ends_with("\"right\""));
+    assert_eq!(editor.base.label.as_deref(), Some("Common ancestor"));
+    assert!(editor.base.detail.is_some());
+}
+
+#[test]
+fn agent_prompt_points_at_the_conflict_and_says_how_to_reach_it() {
+    let (_temp_dir, repo) = conflict_fixture();
+    let editor = repo.conflict_editor("@", "hello.txt").expect("load editor");
+
+    let prompt = editor.agent_prompt("/work/repo");
+    assert!(prompt.contains("`hello.txt`") && prompt.contains("`/work/repo`"));
+    assert!(prompt.contains(&editor.change_id) && prompt.contains("- left: left\n"));
+    assert!(!prompt.contains("jj new"));
+
+    let ancestor = ConflictEditorData {
+        is_working_copy: false,
+        ..editor
+    };
+    assert!(ancestor.agent_prompt("/work/repo").contains("jj new"));
+}
+
+#[test]
+fn caps_a_long_change_title_in_a_side_name() {
+    let temp = init_jj_repo();
+    let path = temp.path().join("repo");
+    let title = "a change title far longer than any control that names its side";
+    for description in ["left", title] {
+        run_jj_in(&path, &["new", "root()+", "-m", description]);
+        fs::write(path.join("hello.txt"), format!("{description}\n")).unwrap();
     }
-    assert!(editor.base_label.is_some());
+    run_jj_in(&path, &["new", "subject(left)", "@"]);
+    let data = Repo::open(&path)
+        .unwrap()
+        .conflict_editor("@", "hello.txt")
+        .unwrap();
+    let name = data.right.label.unwrap();
+    assert!(
+        name.ends_with("a change title far longer than any contr…\""),
+        "{name}"
+    );
+    assert!(data.right.description.contains(title));
+}
+
+#[test]
+fn revert_names_the_revision_being_undone_in_the_base_slot() {
+    let temp = init_jj_repo();
+    let path = temp.path().join("repo");
+    for name in ["feature", "later"] {
+        run_jj_in(&path, &["new", "-m", name]);
+        fs::write(path.join("hello.txt"), format!("{name}\n")).unwrap();
+    }
+    run_jj_in(&path, &["revert", "-r", "@-", "-o", "@"]);
+    let repo = Repo::open(&path).unwrap();
+    let data = repo.conflict_editor("@+", "hello.txt").unwrap();
+    assert_eq!(data.left.label.as_deref(), Some("Revert destination"));
+    assert_eq!(data.base.label.as_deref(), Some("Reverted revision"));
+    assert_eq!(
+        data.right.label.as_deref(),
+        Some("Parents of reverted revision")
+    );
+    assert!(data.left.detail.unwrap().ends_with("\"later\""));
+    assert!(data.base.detail.unwrap().ends_with("\"feature\""));
 }
 
 #[test]
@@ -156,7 +211,7 @@ fn applies_one_hunk_source_without_editing_marker_prefixes() {
     let hunk = editor.hunks.first().expect("conflict hunk");
 
     let result = hunk
-        .use_source(&editor.result, MergeHunkSource::Right)
+        .use_source(&editor.result, MergeHunkChoice::Right)
         .expect("use right hunk");
     repo.apply_conflict_editor("@", &editor, &result)
         .expect("apply hunk resolution");

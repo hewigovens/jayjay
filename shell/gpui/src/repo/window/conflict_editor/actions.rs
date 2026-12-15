@@ -1,5 +1,5 @@
 use gpui::{App, Context, Entity, Window};
-use jayjay_core::{MergeEditorHunkExt, MergeHunkSource, MergePane};
+use jayjay_core::{MergeEditorHunkExt, MergeHunkChoice, MergeHunkSource, MergePane};
 
 use crate::ui::merge_nav::next_unresolved_hunk_index;
 use crate::ui::merge_scroll::{MergeSync, MergeSynchronized};
@@ -53,11 +53,7 @@ impl RepoWindow {
         if !data.is_text {
             return;
         }
-        let content = match source {
-            MergeHunkSource::Left => data.left.clone(),
-            MergeHunkSource::Base => data.base.clone(),
-            MergeHunkSource::Right => data.right.clone(),
-        };
+        let content = data.side(source).content.clone();
         if let Some(result) = self.conflict_editor.result.as_ref() {
             result.update(cx, |result, cx| {
                 result.set_text_keeping_scroll(content.clone(), cx)
@@ -99,7 +95,7 @@ impl RepoWindow {
 
     pub(crate) fn use_selected_conflict_hunk(
         &mut self,
-        source: MergeHunkSource,
+        source: MergeHunkChoice,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -109,7 +105,7 @@ impl RepoWindow {
     pub(crate) fn use_conflict_hunk(
         &mut self,
         index: usize,
-        source: MergeHunkSource,
+        source: MergeHunkChoice,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {

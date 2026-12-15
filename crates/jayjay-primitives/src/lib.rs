@@ -1,3 +1,4 @@
+mod abbreviate;
 mod app_dirs;
 pub mod avatar;
 mod bisect;
@@ -33,6 +34,7 @@ mod tool_config;
 mod update_channel;
 mod workspace_dir;
 
+pub use abbreviate::*;
 pub use app_dirs::*;
 pub use bisect::*;
 pub use bookmark::*;

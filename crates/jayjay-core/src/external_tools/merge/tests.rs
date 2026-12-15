@@ -38,7 +38,7 @@ fn resolves_external_conflicts_one_hunk_at_a_time() {
 
     assert_eq!(merge.hunks.len(), 2);
     let result = merge.hunks[0]
-        .use_source(&merge.result, crate::MergeHunkSource::Left)
+        .use_source(&merge.result, crate::MergeHunkChoice::Left)
         .expect("resolve first hunk");
 
     assert_eq!(conflict_marker_count(&result, 7), 1);
