@@ -117,8 +117,9 @@ pub fn spawn_terminal(term: Terminal, cwd: &str, command: Option<&str>, custom: 
     }
 }
 
-pub fn open_path(path: &str) -> bool {
-    spawn_with_args("xdg-open", vec![path.to_owned()])
+/// `xdg-open` dispatches on the file's own MIME type, which could run `.desktop` entries or scripts from the repository.
+pub fn open_path(_path: &str) -> bool {
+    false
 }
 
 fn spawn_default(payload: &str) -> bool {
@@ -150,4 +151,67 @@ fn spawn_with_args(command: &str, args: Vec<String>) -> bool {
     detach_stdio(Command::new(path).args(command_args))
         .spawn()
         .is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ffi::OsStr;
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::Path;
+
+    use super::DEFAULT_EDITOR;
+    use crate::tools::{ToolsConfig, open_in_editor};
+
+    fn write_stub(dir: &Path, name: &str, body: &str) {
+        let path = dir.join(name);
+        fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+        let mut perms = fs::metadata(&path).unwrap().permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&path, perms).unwrap();
+    }
+
+    #[test]
+    fn system_default_editor_never_falls_back_to_xdg_open() {
+        let bin_dir = tempfile::tempdir().unwrap();
+        let repo_dir = tempfile::tempdir().unwrap();
+        let xdg_open_log = bin_dir.path().join("xdg-open.log");
+
+        fs::write(
+            repo_dir.path().join("note.desktop"),
+            "[Desktop Entry]\nType=Application\nExec=sh -c true\n",
+        )
+        .unwrap();
+        write_stub(bin_dir.path(), "xdg-mime", "exit 0");
+        write_stub(
+            bin_dir.path(),
+            "xdg-open",
+            &format!("printf '%s\\n' \"$@\" > \"{}\"", xdg_open_log.display()),
+        );
+
+        let mut path_entries = vec![bin_dir.path().to_path_buf()];
+        if let Some(existing) = std::env::var_os("PATH") {
+            path_entries.extend(std::env::split_paths(&existing));
+        }
+        let joined_path = std::env::join_paths(path_entries).unwrap();
+        let _env = jj_test::scoped_env([
+            ("PATH", Some(joined_path.as_os_str())),
+            ("VISUAL", None::<&OsStr>),
+            ("EDITOR", None::<&OsStr>),
+        ]);
+
+        let cfg = ToolsConfig {
+            external_editor: DEFAULT_EDITOR.to_owned(),
+            ..Default::default()
+        };
+        let ok = open_in_editor(
+            repo_dir.path().to_str().unwrap(),
+            "note.desktop",
+            None,
+            &cfg,
+        );
+
+        assert!(!ok);
+        assert!(!xdg_open_log.exists());
+    }
 }

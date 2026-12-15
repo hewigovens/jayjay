@@ -203,8 +203,7 @@ impl RepoWindow {
             ContextAction::TrackBookmark { name, remote } => self.track_bookmark(name, remote, cx),
             ContextAction::RevealChange(change_id) => self.reveal_change_id(change_id.as_ref(), cx),
             ContextAction::OpenInEditor { path, line } => {
-                let repo_path = self.vm.read(cx).repo_path.to_string();
-                crate::app::tools::open_in_editor(&repo_path, path.as_ref(), line, cx);
+                self.open_path_in_editor(path.as_ref(), line, cx);
             }
             ContextAction::ShowInFileManager(path) => self.show_in_file_manager(Some(path), cx),
             ContextAction::OpenWorkspaceAt(path) => self.open_workspace_at(path, cx),

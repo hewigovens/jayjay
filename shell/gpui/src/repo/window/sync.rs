@@ -224,8 +224,17 @@ impl RepoWindow {
     }
 
     pub(crate) fn open_repo_in_editor(&mut self, cx: &mut Context<Self>) {
+        self.open_path_in_editor(".", None, cx);
+    }
+
+    pub(super) fn open_path_in_editor(
+        &mut self,
+        path: &str,
+        line: Option<u32>,
+        cx: &mut Context<Self>,
+    ) {
         let repo_path = self.vm.read(cx).repo_path.to_string();
-        if !crate::app::tools::open_in_editor(&repo_path, ".", None, cx) {
+        if !crate::app::tools::open_in_editor(&repo_path, path, line, cx) {
             self.show_error(jayjay_i18n::repo::editor_could_not_be_opened(), cx);
         }
     }
