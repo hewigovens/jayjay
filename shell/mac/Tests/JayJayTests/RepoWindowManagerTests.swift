@@ -515,4 +515,53 @@ final class RepoWindowManagerTests: XCTestCase {
         XCTAssertEqual(opened, expected)
         XCTAssertEqual(LaunchArguments.repoPath(from: ["JayJay", "--repo", subdirectory.path]), expected[0])
     }
+
+    func testOpenLinkRejectsNonWorkspaceLocalPathsWithoutRecordingOrOpening() throws {
+        var opened: [String] = []
+        let manager = try makeManager(openedPaths: { opened.append($0) })
+        let plain = try makeTemporaryDirectory(named: "deep-link-plain")
+        let missing = plain.appending(path: "missing")
+
+        for candidate in [plain.path, missing.path] {
+            let link = try XCTUnwrap(RepositoryLink(url: openLinkURL(path: candidate, revset: "all()")))
+            manager.open(link)
+        }
+
+        XCTAssertTrue(opened.isEmpty)
+        XCTAssertTrue(manager.settings.recentRepos.isEmpty)
+        XCTAssertNil(manager.settings.lastOpenedRepo)
+    }
+
+    func testOpenLinkOpensLocalWorkspaceSubdirectoryAndNavigates() async throws {
+        var opened: [String] = []
+        let manager = try makeManager(openedPaths: { opened.append($0) })
+        let (repo, openedRepo) = try makeRepository(named: "deep-link-workspace")
+        let subdirectory = repo.appending(path: "src/nested")
+        try FileManager.default.createDirectory(at: subdirectory, withIntermediateDirectories: true)
+        let model = try makeViewModel(at: repo, repo: openedRepo)
+        XCTAssertTrue(manager.register(model))
+
+        let link = try XCTUnwrap(RepositoryLink(url: openLinkURL(path: subdirectory.path, revset: "all()")))
+        manager.open(link)
+
+        let expectedRoot = normalizedRepositoryPath(path: repo.path)
+        XCTAssertEqual(opened, [expectedRoot])
+        XCTAssertEqual(manager.settings.recentRepos, [expectedRoot])
+        for _ in 0 ..< 100 where model.revset != "all()" {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(model.revset, "all()")
+    }
+
+    private func openLinkURL(path: String, revset: String? = nil) throws -> URL {
+        var components = URLComponents()
+        components.scheme = URLScheme.scheme
+        components.host = URLScheme.hostOpen
+        var items = [URLQueryItem(name: "path", value: path)]
+        if let revset {
+            items.append(URLQueryItem(name: "revset", value: revset))
+        }
+        components.queryItems = items
+        return try XCTUnwrap(components.url)
+    }
 }

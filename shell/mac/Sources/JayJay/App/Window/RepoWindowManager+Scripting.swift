@@ -13,7 +13,11 @@ extension RepoWindowManager {
     }
 
     func open(_ link: RepositoryLink) {
-        guard let root = openRepo(link.path), link.navigates else { return }
+        guard let localPath = link.standardizedLocalPath,
+              let workspaceRoot = enclosingWorkspaceRoot(path: localPath),
+              let root = openRepo(workspaceRoot),
+              link.navigates
+        else { return }
         Task {
             guard let model = await waitForRegistration(at: root, timeout: .seconds(30)) else { return }
             await model.waitForFirstLoad()
