@@ -1,0 +1,713 @@
+// Copyright 2026 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package jj_server.backend;
+
+import "op_store.proto";
+
+// Content-addressed object storage service backing `jj_lib::backend::Backend`
+// and `jj-vfs`.
+//
+// Ordering & Idempotency Contract:
+// - All object writes (`WriteFile`, `WriteFileStream`, `WriteFiles`,
+//   `WriteSymlink`, `WriteTree`, `WriteCommit`, `BatchWrite`) are idempotent
+//   content-addressed writes. In
+//   Milestone 1, canonical identifiers are 20-byte Git SHA-1 digests;
+//   identifier fields are variable-length `bytes` (`BYTES(64)` in storage) so
+//   JJ Server can evolve toward native prolly-tree directory digests and
+//   Bonsai-style tree deltas with derived external VCS hashes
+//   (`Commit.external_ids`).
+// - Clients MUST write referenced child blobs and symlinks before calling
+//   `WriteTree`, and MUST write referenced trees and non-root parent commits
+//   before `WriteCommit`. `BatchWrite` stages files, symlinks, trees, and
+//   commits together, persists them bottom-up in dependency order, and
+//   optionally publishes a `View`, `Operation`, and additive `OpHeads`
+//   transition after every staged object is durably stored.
+//
+// Status Codes:
+// - `UNAUTHENTICATED`: Server requires authentication (static Bearer token,
+//   OIDC JWT, or Kubernetes `TokenReview`) and request metadata lacks a valid
+//   `authorization: Bearer <token>` credential.
+// - `PERMISSION_DENIED`: Authenticated caller is not permitted to invoke the
+//   method (for example a `worker-for-actor` credential calling a mutating
+//   RPC, or an OIDC actor targeting a disallowed `repo_id` when actor suffix
+//   enforcement is enabled).
+// - `ALREADY_EXISTS`: `RegisterRepository` specifies a `repo_id` that is
+//   already registered under a different `project_id`.
+// - `NOT_FOUND`: `project_id` is unregistered, or the requested object digest
+//   does not exist.
+// - `FAILED_PRECONDITION`: A `WriteTree` or `WriteCommit` references missing
+//   dependencies, `RegisterRepository` targets a `repo_id` whose multi-batch
+//   `DeleteRepository` is still draining (retry `DeleteRepository` to finish
+//   draining before re-registering), `ResolveChangePrefix` specifies a
+//   `repo_id` bound to a different `project_id`, or `DeleteRepository`
+//   supplies a `project_id` that does not match the repository's registered
+//   `project_id`.
+// - `INVALID_ARGUMENT`: Malformed identifier, canonical repository `path`, or
+//   digest length, hash mismatch, duplicate or invalid tree entry name,
+//   unsupported `File.copy_id`, invalid symlink target, missing payload,
+//   unscoped `ResolveChangePrefix` (neither `repo_id` nor `visible_head_ids`
+//   set), invalid `Commit.external_ids` key/value format, or invalid cursor.
+// - `OUT_OF_RANGE`: `ReadFile` byte `offset > stored file length` (`offset ==
+//   stored file length` returns an empty stream, including `offset == 0` for
+//   empty files), or a gRPC message (such as unary `WriteFile`, including
+//   protobuf framing overhead) exceeds the server's configured
+//   `--grpc-max-message-bytes` limit (default 64 MiB).
+// - `RESOURCE_EXHAUSTED`: `WriteFile` or `WriteFileStream` upload exceeds the
+//   per-file blob cap (up to 512 MiB, or a lower backend limit), or
+//   `WriteFiles` / `BatchWrite` inline file and symlink payload bytes exceed
+//   the server's batch payload cap (16 MiB) or a file exceeds the configured
+//   store blob size limit.
+// - `DATA_LOSS`: Stored symlink bytes are not valid UTF-8 or contain NUL bytes.
+// - `DEADLINE_EXCEEDED`: Request exceeded the client's `grpc-timeout` or the
+//   server's default RPC deadline. On mutating RPCs, the outcome is unknown
+//   (the write may still have committed); check state or safely retry
+//   idempotent RPCs (`RegisterProject`, `RegisterRepository`,
+//   `DeleteRepository`, and content-addressed object writes).
+// - `UNAVAILABLE`: Transient storage, authentication backend (OIDC discovery/
+//   JWKS or Kubernetes `TokenReview`), or backend unavailability (including
+//   `DeleteRepository` exceeding its per-call batch cap under sustained
+//   concurrent writes); callers may safely retry idempotent RPCs.
+// - `UNIMPLEMENTED`: Requested option or repository `HashAlgorithm` is not yet
+//   enabled on this server.
+service BackendService {
+  // Registers or ensures a shared `project_id` namespace that owns immutable
+  // commits, directory trees, symlinks, and blob reachability across sibling
+  // repositories.
+  rpc RegisterProject(RegisterProjectRequest) returns (RegisterProjectResponse);
+
+  // Allocates or registers a `repo_id` (isolated operation log and view state)
+  // bound to `project_id` (defaults to `repo_id` when `project_id` is empty).
+  // Fails with `FAILED_PRECONDITION` if a previous multi-batch
+  // `DeleteRepository` on `repo_id` is still draining; retry `DeleteRepository`
+  // to finish draining before re-registering.
+  rpc RegisterRepository(RegisterRepositoryRequest)
+      returns (RegisterRepositoryResponse);
+
+  // Deletes a registered `repo_id` and all repository-scoped state (`Views`,
+  // `Operations`, `OpHeads`, and `Workspaces`) while preserving shared project
+  // objects (`Commits`, `Trees`, `Symlinks`, `Blobs`, and `ProjectBlobs`) for
+  // sibling repositories.
+  //
+  // Idempotency & Isolation Contract:
+  // - Idempotent: returns `existed = false` when `repo_id` is already absent
+  //   (or when a concurrent caller completes draining and replaces `repo_id`
+  //   after batch 0 already tombstoned the original repository).
+  // - When `project_id` is supplied and does not match the registered
+  //   `project_id` of `repo_id` on batch 0, fails with `FAILED_PRECONDITION`
+  //   without deleting the repository.
+  // - Executes in a single serializable transaction whenever repository-scoped
+  //   child rows fit within backend mutation limits. Repositories exceeding the
+  //   single-transaction mutation cap (5,000 child rows on Cloud Spanner, which
+  //   active repositories reach after a few thousand jj commands since each
+  //   command writes an operation and view) fall back to draining child rows in
+  //   bounded serializable batches while atomically tombstoning the repository
+  //   (`OpHeads = []`) on batch 0 and every subsequent drain batch before
+  //   deleting the repository row and remaining children together, returning
+  //   `UNAVAILABLE` for idempotent retry if the per-call batch cap interrupts
+  //   convergence.
+  // - Tombstone isolation during multi-batch drain: once batch 0 commits
+  //   `OpHeads = []`, all live read, operation, and workspace RPCs treat the
+  //   draining repository as not found (`NOT_FOUND`, never exposing partial
+  //   child rows), `RegisterRepository` returns `FAILED_PRECONDITION` until a
+  //   retried `DeleteRepository` finishes draining and removes the repository
+  //   row, and subsequent drain batches abort cleanly with `existed = false` if
+  //   another caller finishes draining and re-registers `repo_id` (under the
+  //   same or a different `project_id`), so recreated repositories are never
+  //   deleted.
+  rpc DeleteRepository(DeleteRepositoryRequest)
+      returns (DeleteRepositoryResponse);
+
+  // Reads a commit header by `commit_id`, synthesizing the virtual all-zero
+  // `ROOT_COMMIT_ID` when no physical root commit row is stored.
+  rpc ReadCommit(ReadCommitRequest) returns (ReadCommitResponse);
+
+  // Persists a commit and returns its canonical `commit_id` (verifying digest
+  // parity if supplied). Idempotent: re-writing identical commit content
+  // returns the same `commit_id`.
+  rpc WriteCommit(WriteCommitRequest) returns (WriteCommitResponse);
+
+  // Lists `commit_id` digests stored in `project_id`. Supports both full-scan
+  // key-order cursor pagination (`page_token`) and incremental watermark sync
+  // (`since_token`). On a multi-page full scan (`since_token` empty), the
+  // server snapshots `sync_token` at the start of page 1 and carries it across
+  // `next_page_token` so concurrent inserts behind the `commit_id` cursor are
+  // never missed by subsequent `since_token` calls. On an incremental scan
+  // (`since_token` non-empty), pages advance in watermark order and
+  // `sync_token` tracks the high-water mark of the returned commits (or stays
+  // at `since_token` when no new commits exist). Incremental `since_token`
+  // delivery is at-least-once: backends such as PostgreSQL anchor watermarks to
+  // MVCC `pg_snapshot_xmin()`, so concurrent or long-running transactions can
+  // cause commits already seen in a prior poll to be re-emitted and callers
+  // must tolerate and deduplicate repeated `commit_id`s.
+  rpc ListCommits(ListCommitsRequest) returns (ListCommitsResponse);
+
+  // Resolves a hex `commit_id` prefix within `project_id` via primary-key range
+  // scan. The virtual all-zero `ROOT_COMMIT_ID` participates in prefix matching
+  // even when no physical root commit row is stored.
+  rpc ResolveCommitPrefix(ResolveCommitPrefixRequest)
+      returns (ResolveCommitPrefixResponse);
+
+  // Resolves a `change_id` prefix (accepting either `z-k` reverse-hex or
+  // `0-9a-f` hex) scoped to commits reachable from `visible_head_ids` or
+  // `repo_id`'s current views (matching `jj_lib::index::Index` semantics).
+  // Callers must set `repo_id` or `visible_head_ids`; unscoped project-wide
+  // calls are rejected with `INVALID_ARGUMENT` (and mismatched `repo_id` /
+  // `project_id` bindings return `FAILED_PRECONDITION`). Returned `commit_ids`
+  // are bounded by `max_results` (clamped to a server maximum), and traversal
+  // is bounded by the server ancestry walk cap (`MAX_ANCESTRY_WALK_COMMITS`),
+  // setting `truncated = true` when either cap is reached.
+  rpc ResolveChangePrefix(ResolveChangePrefixRequest)
+      returns (ResolveChangePrefixResponse);
+
+  // Reads directory entries for `tree_id` in UTF-8 `RepoPathComponent` byte
+  // order (`page_size = 0` returns all entries up to the server maximum;
+  // `page_size > 0` returns cursor-paginated slices). Empty trees succeed
+  // without I/O.
+  rpc ReadTree(ReadTreeRequest) returns (ReadTreeResponse);
+
+  // Persists directory entries, rejecting duplicate or invalid entry names and
+  // hashing in canonical Git tree sort order while storing entries sorted by
+  // UTF-8 `name` with `File.size_bytes` populated from stored file lengths.
+  rpc WriteTree(WriteTreeRequest) returns (WriteTreeResponse);
+
+  // Streams file bytes in 64 KiB chunks. Supports optional `offset` and
+  // `max_bytes` for partial hydration.
+  rpc ReadFile(ReadFileRequest) returns (stream ReadFileResponse);
+
+  // Persists a small file in a single unary call and returns its canonical Git
+  // blob `file_id` (20 bytes for SHA-1). Subject to both the server's
+  // configured gRPC message size limit (`--grpc-max-message-bytes`, default
+  // 64 MiB, returning `OUT_OF_RANGE` including protobuf framing overhead) and
+  // the per-file blob cap (up to 512 MiB or a lower backend limit, returning
+  // `RESOURCE_EXHAUSTED` above it). Idempotent; prefer `WriteFileStream` for
+  // large files.
+  rpc WriteFile(WriteFileRequest) returns (WriteFileResponse);
+
+  // Streams file uploads in chunks (up to the per-file blob cap of 512 MiB or a
+  // lower backend limit, returning `RESOURCE_EXHAUSTED` above it) and returns
+  // the canonical Git blob `file_id` (20 bytes for SHA-1). When the first chunk
+  // supplies `total_size`, the server hashes `"blob <total_size>\0"` in a
+  // single streaming pass and rejects truncated or overlong streams; when
+  // `expected_file_id` is supplied, the server verifies digest parity before
+  // publishing. Idempotent across concurrent uploads.
+  rpc WriteFileStream(stream WriteFileChunk) returns (WriteFileResponse);
+
+  // Reads the UTF-8 target path of a symlink by its canonical Git blob
+  // `symlink_id` (20 bytes for SHA-1).
+  rpc ReadSymlink(ReadSymlinkRequest) returns (ReadSymlinkResponse);
+
+  // Persists a symlink target string and returns its canonical Git blob
+  // `symlink_id` (20 bytes for SHA-1). Idempotent.
+  rpc WriteSymlink(WriteSymlinkRequest) returns (WriteSymlinkResponse);
+
+  // Persists multiple small files in a single unary call and returns their
+  // canonical Git blob `file_id` digests in 1:1 positional order. Validates
+  // all paths, digests, and batch limits (at most 1,000 files and 16 MiB of
+  // combined file bytes) before writing, deduplicates identical blobs within
+  // the request, and fails closed with `INVALID_ARGUMENT` (malformed input or
+  // count limit) or `RESOURCE_EXHAUSTED` (byte limit). Idempotent; prefer
+  // `WriteFileStream` for large files.
+  rpc WriteFiles(WriteFilesRequest) returns (WriteFilesResponse);
+
+  // Persists a batch of files, symlinks, trees, and commits in bottom-up
+  // dependency order and optionally executes an atomic `PublishOperation`
+  // (`View` + `Operation` + additive `OpHeads` transition) once every staged
+  // object is durably stored.
+  //
+  // Ordering, Limits & Failure Contract:
+  // - Validates auth, repository-to-project binding (when `publish` is set),
+  //   quarantine kill-switch state, all paths, digests, tree/commit DAG
+  //   acyclicity, and batch limits (at most 2,000 total objects and 16 MiB of
+  //   combined inline file and symlink payload bytes) before mutating storage.
+  // - Deduplicates identical objects within the request and persists stages in
+  //   strict write-before-publish order: files and symlinks -> trees bottom-up
+  //   -> commits parent-before-child -> optional atomic `PublishOperation`.
+  // - Mid-batch storage errors abort before `publish` runs; already-persisted
+  //   immutable content-addressed objects remain harmlessly unreachable and
+  //   retrying the request is idempotent.
+  rpc BatchWrite(BatchWriteRequest) returns (BatchWriteResponse);
+}
+
+enum HashAlgorithm {
+  HASH_ALGORITHM_UNSPECIFIED = 0;
+  HASH_ALGORITHM_SHA1 = 1;
+  HASH_ALGORITHM_SHA256 = 2;
+}
+
+enum ObjectPrefixStatus {
+  OBJECT_PREFIX_STATUS_UNSPECIFIED = 0;
+  OBJECT_PREFIX_NO_MATCH = 1;
+  OBJECT_PREFIX_SINGLE_MATCH = 2;
+  OBJECT_PREFIX_AMBIGUOUS_MATCH = 3;
+}
+
+message RegisterProjectRequest {
+  // Optional explicit project ID; if omitted, the server allocates a new
+  // UUIDv4.
+  optional string project_id = 1;
+  // Optional human-readable project alias.
+  optional string name = 2;
+}
+
+message RegisterProjectResponse {
+  string project_id = 1;
+}
+
+message RegisterRepositoryRequest {
+  // Shared project ID owning commits, trees, symlinks, and blobs. Defaults to
+  // `repo_id` when empty so standalone repositories remain isolated.
+  string project_id = 1;
+  // Optional explicit repository ID; if omitted (`None`), the server allocates
+  // a new UUIDv4 (except when actor repository suffix enforcement is enabled
+  // for an OIDC actor caller, which requires an explicit `repo_id` and returns
+  // `INVALID_ARGUMENT` when omitted). Setting `Some("")` or whitespace-only
+  // returns `INVALID_ARGUMENT`.
+  optional string repo_id = 2;
+  // Optional human-readable repository alias.
+  optional string name = 3;
+  // Object hash algorithm for the repository (defaults to
+  // `HASH_ALGORITHM_SHA1`).
+  HashAlgorithm hash_algorithm = 4;
+}
+
+message RegisterRepositoryResponse {
+  string repo_id = 1;
+  string project_id = 2;
+}
+
+message DeleteRepositoryRequest {
+  string repo_id = 1;
+  // Optional guard: when set, the server verifies `repo_id` is registered under
+  // this `project_id` before deleting it, returning `FAILED_PRECONDITION` on
+  // mismatch (`Some("")` or invalid identifier returns `INVALID_ARGUMENT`).
+  optional string project_id = 2;
+}
+
+message DeleteRepositoryResponse {
+  // True if `repo_id` existed and was deleted; false if it was already absent.
+  bool existed = 1;
+}
+
+message Timestamp {
+  int64 millis_since_epoch = 1;
+  int32 tz_offset = 2;
+}
+
+message Signature {
+  string name = 1;
+  string email = 2;
+  Timestamp timestamp = 3;
+}
+
+// Detached cryptographic signature (`gpgsig`) over a commit. `data` is the
+// canonical unsigned Git commit payload (without `gpgsig`) bound together with
+// `sig` into `Commit.commit_id`; servers and clients MUST derive or verify
+// `data` against canonical commit bytes rather than trusting unverified wire
+// payloads.
+message SecureSig {
+  bytes data = 1;
+  bytes sig = 2;
+}
+
+// Represents a jj commit object. `root_tree_id` stores `Merge<TreeId>` terms
+// (1 element for resolved commits; odd length >= 3 for algebraic conflicts).
+message Commit {
+  bytes commit_id = 1;
+  bytes change_id = 2;
+  repeated bytes parent_commit_ids = 3;
+  repeated bytes root_tree_id = 4;
+  string description = 5;
+  Signature author = 6;
+  Signature committer = 7;
+  repeated bytes predecessors = 8;
+  // Parallel to `root_tree_id` for labeled conflicts, or empty when unlabeled.
+  // Entries must not contain newlines; all-empty lists canonicalize to empty.
+  repeated string conflict_labels = 9;
+  optional SecureSig secure_sig = 10;
+  // Optional raw Git commit payload preserved on `import-git` so `export-git`
+  // reproduces non-standard Git headers, encodings, and signatures bit-for-bit.
+  // When non-empty, its canonical Git commit digest MUST equal `commit_id` and
+  // its headers MUST match the structured `Commit` fields.
+  bytes raw_git_commit = 11;
+  // Optional external VCS commit identifiers (for example `git-sha1`,
+  // `git-sha256`, or `perforce-cl`) attached at import time or derived after
+  // the fact when canonical JJ Server IDs diverge from flat Git Merkle
+  // hashes. Excluded from `commit_id` hashing. Keys are lowercase ASCII
+  // `[a-z0-9._-]` (1 to 64 bytes, excluding `.` and `..`, at most 16 entries
+  // per commit) and values are 1 to 64 bytes (20 bytes for `git-sha1`, 32
+  // bytes for `git-sha256`). Servers enforce key and digest format validation,
+  // while secondary-index cross-commit uniqueness across
+  // `(project_id, key, external_id)` is planned for post-M1. The keys
+  // `actor-sub` and `actor-uid` are server-managed provenance fields (UTF-8,
+  // 1..=256 bytes, no ASCII control characters) stamped from verified OIDC or
+  // Kubernetes `TokenReview` identities on `WriteCommit` and stripped or
+  // overwritten regardless of client input. Because commits are immutable
+  // content-addressed inserts, `actor-sub` and `actor-uid` record the first
+  // uploader (when authenticated via OIDC or Kubernetes `TokenReview`; later
+  // duplicate uploads of identical commit bytes keep the existing stored copy,
+  // and static-token or unauthenticated first uploads omit attribution).
+  map<string, bytes> external_ids = 12;
+}
+
+message ReadCommitRequest {
+  string project_id = 1;
+  bytes commit_id = 2;
+}
+
+message ReadCommitResponse {
+  Commit commit = 1;
+}
+
+message WriteCommitRequest {
+  string project_id = 1;
+  Commit commit = 2;
+}
+
+message WriteCommitResponse {
+  bytes commit_id = 1;
+}
+
+message ListCommitsRequest {
+  string project_id = 1;
+  // Exclusive cursor from a prior `ListCommitsResponse.next_page_token`. When
+  // combined with `since_token`, continues paginating incremental results after
+  // `since_token` starting strictly after `page_token`.
+  bytes page_token = 2;
+  // Maximum number of commit IDs to return (`0` uses the server default of
+  // 5,000; servers clamp large values to a configured maximum).
+  uint32 page_size = 3;
+  // Optional opaque watermark token from a prior
+  // `ListCommitsResponse.sync_token`; when set, returns commits inserted into
+  // `project_id` at or after that watermark with at-least-once delivery
+  // semantics (callers must tolerate and deduplicate commits already seen in a
+  // prior poll, for example under PostgreSQL MVCC `pg_snapshot_xmin()`
+  // watermarks when concurrent writes overlap).
+  bytes since_token = 4;
+}
+
+message ListCommitsResponse {
+  repeated bytes commit_ids = 1;
+  // Non-empty when additional pages remain in the current scan.
+  bytes next_page_token = 2;
+  // Opaque watermark token to pass as `since_token` on subsequent incremental
+  // sync calls once `next_page_token` reaches empty (empty when watermark
+  // tracking is not enabled). On a full scan (`since_token` empty), snapshotted
+  // at page 1 and carried across pages; on an incremental scan (`since_token`
+  // non-empty), advances to the high-water mark of the returned commits (or
+  // remains at `since_token` when empty). Incremental delivery across polls is
+  // at-least-once (for example under PostgreSQL MVCC `pg_snapshot_xmin()`), so
+  // callers must tolerate duplicate `commit_id`s already seen in a prior poll.
+  bytes sync_token = 3;
+}
+
+message ResolveCommitPrefixRequest {
+  string project_id = 1;
+  // Even- or odd-length hexadecimal `commit_id` prefix (`0-9a-f`).
+  string hex_prefix = 2;
+}
+
+message ResolveCommitPrefixResponse {
+  ObjectPrefixStatus status = 1;
+  bytes matched_commit_id = 2;
+}
+
+message ResolveChangePrefixRequest {
+  string project_id = 1;
+  // Even- or odd-length `change_id` prefix in either jj `z-k` reverse-hex or
+  // `0-9a-f` hex.
+  string prefix = 2;
+  // Repository scope; at least one of `repo_id` or `visible_head_ids` must be
+  // provided (unscoped project-wide calls are rejected with
+  // `INVALID_ARGUMENT`). When set without `visible_head_ids`, restricts
+  // candidate commits to those reachable from `repo_id`'s current active views
+  // (`View.head_ids` and `View.wc_commit_ids`); when set alongside
+  // `visible_head_ids`, validates that `repo_id` belongs to `project_id`
+  // (`FAILED_PRECONDITION` on mismatch).
+  optional string repo_id = 3;
+  // Explicit visible head `commit_id`s overriding `repo_id`'s current views
+  // (for `--at-op` historical views). At least one of `repo_id` or
+  // `visible_head_ids` must be provided (`INVALID_ARGUMENT` otherwise).
+  repeated bytes visible_head_ids = 4;
+  // Maximum `commit_ids` entries to return on `OBJECT_PREFIX_SINGLE_MATCH`
+  // (`0` uses the server default cap; servers always clamp to a configured
+  // maximum and set `truncated = true` when additional commits exist).
+  uint32 max_results = 5;
+}
+
+message ResolveChangePrefixResponse {
+  ObjectPrefixStatus status = 1;
+  bytes matched_change_id = 2;
+  repeated bytes commit_ids = 3;
+  // True when `commit_ids` was capped at `max_results` (or the server's
+  // configured maximum) or when the traversal hit the server ancestry walk cap
+  // (`MAX_ANCESTRY_WALK_COMMITS`).
+  bool truncated = 4;
+}
+
+message File {
+  bytes id = 1;
+  bool executable = 2;
+  bytes copy_id = 3;
+  // Optional uncompressed byte length populated from stored file sizes so
+  // virtual filesystems (`jj-vfs`) can answer `getattr()` / `stat()` from
+  // `ReadTree` without extra file RPCs. Ignored when computing canonical Git
+  // tree digests.
+  optional uint64 size_bytes = 4;
+}
+
+message TreeValue {
+  oneof value {
+    File file = 1;
+    bytes symlink_id = 2;
+    bytes tree_id = 3;
+    bytes conflict_id = 4;
+    // Git submodule (`0o160000` gitlink) target commit digest (20 bytes for
+    // SHA-1).
+    bytes git_submodule_id = 5;
+  }
+}
+
+message TreeEntry {
+  string name = 1;
+  TreeValue value = 2;
+}
+
+message ReadTreeRequest {
+  string project_id = 1;
+  bytes tree_id = 2;
+  // Optional canonical repository-relative directory path (empty for root or
+  // when omitted) passed as advisory context such as path-aware routing or
+  // observability. Does not affect canonical content-addressed `tree_id`
+  // digests or deduplication, so callers may omit `path` or read a tree with a
+  // different canonical `path` than the one supplied on write. Must not exceed
+  // 4,096 bytes or contain NUL bytes (`\0`), leading or trailing `/`, empty
+  // segments (`//`), or `.` / `..` segments.
+  string path = 3;
+  // Optional page size for wide directories (`0` returns all entries in one
+  // response up to the server ceiling; positive values are clamped to the
+  // server's maximum page size).
+  uint32 page_size = 4;
+  // Exclusive lower-bound entry `name` cursor from a prior
+  // `ReadTreeResponse.next_page_token`.
+  string page_token = 5;
+}
+
+message ReadTreeResponse {
+  bytes tree_id = 1;
+  repeated TreeEntry entries = 2;
+  // Non-empty when additional directory entries remain after this page.
+  string next_page_token = 3;
+}
+
+message WriteTreeRequest {
+  string project_id = 1;
+  // Optional canonical repository-relative directory path (empty for root or
+  // when omitted) passed as advisory context such as path-aware routing or
+  // observability. Does not affect canonical content-addressed `tree_id`
+  // digests or deduplication, so callers may omit `path` or read a tree with a
+  // different canonical `path` than the one supplied on write. Must not exceed
+  // 4,096 bytes or contain NUL bytes (`\0`), leading or trailing `/`, empty
+  // segments (`//`), or `.` / `..` segments.
+  string path = 2;
+  repeated TreeEntry entries = 3;
+}
+
+message WriteTreeResponse {
+  bytes tree_id = 1;
+}
+
+message ReadFileRequest {
+  string project_id = 1;
+  bytes file_id = 2;
+  // Byte offset to start reading from (`0` reads from the beginning of the
+  // blob).
+  uint64 offset = 3;
+  // Maximum number of bytes to stream (`0` streams until EOF).
+  uint64 max_bytes = 4;
+  // Optional canonical repository-relative file path (for example
+  // `src/main.rs`) passed as advisory context such as path-aware routing or
+  // observability; empty when omitted. Does not affect canonical
+  // content-addressed `file_id` digests or deduplication, so callers may omit
+  // `path` or read a file with a different canonical `path` than the one
+  // supplied on write. Must not exceed 4,096 bytes or contain NUL bytes
+  // (`\0`), leading or trailing `/`, empty segments (`//`), or `.` / `..`
+  // segments.
+  string path = 5;
+}
+
+message ReadFileResponse {
+  bytes chunk = 1;
+}
+
+message WriteFileRequest {
+  string project_id = 1;
+  bytes content = 2;
+  // Optional canonical repository-relative file path (for example
+  // `src/main.rs`) passed as advisory context such as path-aware routing or
+  // observability; empty when omitted. Does not affect canonical
+  // content-addressed `file_id` digests or deduplication, so callers may omit
+  // `path` or read a file with a different canonical `path` than the one
+  // supplied on write. Must not exceed 4,096 bytes or contain NUL bytes
+  // (`\0`), leading or trailing `/`, empty segments (`//`), or `.` / `..`
+  // segments.
+  string path = 3;
+}
+
+// Client-streaming frame for `WriteFileStream`. `project_id` MUST be populated
+// on the first frame (and, if repeated on subsequent frames, MUST match the
+// first frame's `project_id`). `path` MAY be populated on the first frame (and,
+// if non-empty on subsequent frames, MUST match the first frame's `path`,
+// returning `INVALID_ARGUMENT` on mismatch including when the first frame
+// omitted `path`). `total_size` and `expected_file_id` MAY be set only on the
+// first frame (`INVALID_ARGUMENT` on subsequent frames). An empty file MUST be
+// sent as a single frame with `project_id` and an empty `chunk`; subsequent
+// frames MUST carry a non-empty `chunk` (`INVALID_ARGUMENT` otherwise), and a
+// zero-frame stream returns `INVALID_ARGUMENT`.
+message WriteFileChunk {
+  string project_id = 1;
+  bytes chunk = 2;
+  // Optional total byte length of the file (first frame only). Enables
+  // single-pass `"blob <total_size>\0"` SHA-1 hashing and fails closed with
+  // `INVALID_ARGUMENT` if the stream ends with fewer or more bytes.
+  optional uint64 total_size = 3;
+  // Optional caller-computed canonical `file_id` digest (first frame only).
+  // Verified against the server-computed `file_id` at EOF (`INVALID_ARGUMENT`
+  // on wrong byte length or digest mismatch).
+  optional bytes expected_file_id = 4;
+  // Optional canonical repository-relative file path (for example
+  // `src/main.rs`) passed as advisory context such as path-aware routing or
+  // observability; empty when omitted. Does not affect canonical
+  // content-addressed `file_id` digests or deduplication, so callers may omit
+  // `path` or read a file with a different canonical `path` than the one
+  // supplied on write. Carried on the first frame alongside `project_id`;
+  // optional on subsequent frames, and if non-empty on a subsequent frame MUST
+  // match the first frame's `path`. Must not exceed 4,096 bytes or contain NUL
+  // bytes (`\0`), leading or trailing `/`, empty segments (`//`), or `.` / `..`
+  // segments.
+  string path = 5;
+}
+
+message WriteFileResponse {
+  bytes file_id = 1;
+}
+
+message ReadSymlinkRequest {
+  string project_id = 1;
+  bytes symlink_id = 2;
+  // Optional canonical repository-relative symlink path (for example
+  // `docs/latest`) passed as advisory context such as path-aware routing or
+  // observability; empty when omitted. Does not affect canonical
+  // content-addressed `symlink_id` digests or deduplication, so callers may
+  // omit `path` or read a symlink with a different canonical `path` than the
+  // one supplied on write. Must not exceed 4,096 bytes or contain NUL bytes
+  // (`\0`), leading or trailing `/`, empty segments (`//`), or `.` / `..`
+  // segments.
+  string path = 3;
+}
+
+message ReadSymlinkResponse {
+  string target = 1;
+}
+
+message WriteSymlinkRequest {
+  string project_id = 1;
+  string target = 2;
+  // Optional canonical repository-relative symlink path (for example
+  // `docs/latest`) passed as advisory context such as path-aware routing or
+  // observability; empty when omitted. Does not affect canonical
+  // content-addressed `symlink_id` digests or deduplication, so callers may
+  // omit `path` or read a symlink with a different canonical `path` than the
+  // one supplied on write. Must not exceed 4,096 bytes or contain NUL bytes
+  // (`\0`), leading or trailing `/`, empty segments (`//`), or `.` / `..`
+  // segments.
+  string path = 3;
+}
+
+message WriteSymlinkResponse {
+  bytes symlink_id = 1;
+}
+
+message WriteFileItem {
+  bytes content = 1;
+  // Optional canonical repository-relative file path (advisory context).
+  string path = 2;
+  // Optional caller-computed canonical `file_id` digest; verified server-side
+  // (`INVALID_ARGUMENT` on wrong byte length or digest mismatch).
+  optional bytes expected_file_id = 3;
+}
+
+message WriteFilesRequest {
+  string project_id = 1;
+  repeated WriteFileItem files = 2;
+}
+
+message WriteFilesResponse {
+  // Canonical 20-byte `file_id` digests in 1:1 positional order with `files`.
+  repeated bytes file_ids = 1;
+}
+
+message BatchSymlinkItem {
+  string target = 1;
+  // Optional canonical repository-relative symlink path (advisory context).
+  string path = 2;
+  // Optional caller-computed canonical `symlink_id` digest; verified
+  // server-side (`INVALID_ARGUMENT` on wrong byte length or digest mismatch).
+  optional bytes expected_symlink_id = 3;
+}
+
+message BatchTreeItem {
+  // Optional canonical repository-relative directory path (advisory context).
+  string path = 1;
+  repeated TreeEntry entries = 2;
+  // Optional caller-computed canonical `tree_id` digest; verified server-side
+  // (`INVALID_ARGUMENT` on wrong byte length or digest mismatch).
+  optional bytes expected_tree_id = 3;
+}
+
+message BatchCommitItem {
+  Commit commit = 1;
+}
+
+message BatchPublishOperation {
+  string repo_id = 1;
+  jj_server.op_store.View view = 2;
+  jj_server.op_store.Operation operation = 3;
+  repeated bytes old_op_head_ids = 4;
+}
+
+message BatchWriteRequest {
+  string project_id = 1;
+  repeated WriteFileItem files = 2;
+  repeated BatchSymlinkItem symlinks = 3;
+  repeated BatchTreeItem trees = 4;
+  repeated BatchCommitItem commits = 5;
+  // Optional atomic operation publish executed after every staged file,
+  // symlink, tree, and commit is durably persisted. `publish.repo_id` must
+  // belong to `project_id` (`FAILED_PRECONDITION` on mismatch).
+  optional BatchPublishOperation publish = 6;
+}
+
+message BatchWriteResponse {
+  // Canonical 20-byte digests matching `BatchWriteRequest.files`, `symlinks`,
+  // `trees`, and `commits` in 1:1 positional order.
+  repeated bytes file_ids = 1;
+  repeated bytes symlink_ids = 2;
+  repeated bytes tree_ids = 3;
+  repeated bytes commit_ids = 4;
+  // Populated when `BatchWriteRequest.publish` was set.
+  optional jj_server.op_store.PublishOperationResponse publish = 5;
+}

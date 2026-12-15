@@ -10,9 +10,8 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use jj_local_working_copy::protos::local_working_copy::Checkout;
-use jj_server_common::MAX_GRPC_MESSAGE_BYTES;
-use jj_server_common::backend::backend_service_client::BackendServiceClient;
-use jj_server_common::v1::{QueryRequest, QueryResponse, workspaces_client::WorkspacesClient};
+use jj_server_proto::backend::backend_service_client::BackendServiceClient;
+use jj_server_proto::v1::{QueryRequest, QueryResponse, workspaces_client::WorkspacesClient};
 use prost::Message as _;
 use serde::Deserialize;
 use tokio::runtime::Runtime;
@@ -24,6 +23,7 @@ use url::Url;
 use crate::{GraphEntry, JayError, JayResult};
 
 const RPC_TIMEOUT: Duration = Duration::from_secs(30);
+const MAX_GRPC_MESSAGE_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(Deserialize)]
 struct ServerConfig {

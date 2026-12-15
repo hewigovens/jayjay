@@ -32,8 +32,8 @@ DISTRICTS = [
     ("Web Diff", "web/diff", -5, 7, 4, 1, 42),
     ("CLI", "crates/jayjay-cli", 79, 4, 3, 1, 96),
 ]
-# Test support that stays off the map.
-UNMAPPED = ("crates/jj-test/", "web/review-host/")
+# Test support and generated protocol code that stay off the map.
+UNMAPPED = ("crates/jj-test/", "crates/jj-server-proto/", "web/review-host/")
 
 
 def snapshot():
