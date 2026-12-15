@@ -1,15 +1,15 @@
 use std::collections::HashMap;
 
 use jayjay_primitives::{NoteEntry, NoteSide, ReviewDiffProvider, ReviewFileDiff, ReviewHunk};
-use jj_diff::{DiffLine, DiffSide, build_diff_display_lines, compute_file_diff};
+use jj_diff::{DiffLine, DiffSide, build_diff_display_lines, compute_file_diff_plain};
 
-/// Replays the GUI's exact diff pipeline so a note anchored in the app resolves to the same change group in the CLI.
+/// Replays the GUI's diff rows, without the highlighting anchors never read, so a note anchored in the app resolves to the same change group in the CLI.
 pub(crate) fn render_display_lines(
     path: &str,
     file_diff: &ReviewFileDiff,
     ignore_whitespace: bool,
 ) -> Vec<DiffLine> {
-    let diff = compute_file_diff(
+    let diff = compute_file_diff_plain(
         path,
         file_diff.old_content.as_deref().unwrap_or(""),
         file_diff.new_content.as_deref().unwrap_or(""),
@@ -131,11 +131,11 @@ mod tests {
 
     #[test]
     fn anchor_group_matches_canonical_change_groups() {
-        // Every anchor must resolve to the group index the GUI computes via jj_diff::change_groups.
-        let old = "a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl\nm\nn\no\np\n";
-        let new = "a\nX\nc\nd\ne\nf\ng\nh\nY\nj\nk\nl\nm\nn\no\nZ\n";
-        let lines = render_display_lines("a.txt", &file_diff(old, new), false);
-        let groups = jj_diff::change_groups(&lines);
+        // Every anchor must resolve to the group index the GUI computes from its highlighted rows.
+        let old = "let a = 1;\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl\nm\nn\no\nlet p = 2; \n";
+        let new = "let a = 3;\nX\nc\nd\ne\nf\ng\nh\nY\nj\nk\nl\nm\nn\no\nlet p = 2;\n";
+        let rendered = jj_diff::compute_file_diff("a.rs", old, new, false);
+        let groups = jj_diff::change_groups(&build_diff_display_lines(&rendered.lines));
         assert!(groups.len() > 1, "test needs multiple change groups");
 
         for group in groups {

@@ -37,7 +37,10 @@ pub(crate) fn hex_sha256(bytes: &[u8]) -> String {
 }
 
 pub use change_groups::{anchor_side_and_number, change_group_for_anchor, change_groups};
-pub use compute::{compute_file_diff, compute_file_diff_full, compute_file_diff_full_plain};
+pub use compute::{
+    compute_file_diff, compute_file_diff_full, compute_file_diff_full_plain,
+    compute_file_diff_plain,
+};
 pub use conflicts::{ConflictSideLabel, build_diff_display_lines, conflict_display_text};
 pub use context::collapse_context_with_mapping;
 pub use expand::ExpandableDiff;
