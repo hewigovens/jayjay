@@ -1,0 +1,322 @@
+// Copyright 2026 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package jj_server.op_store;
+
+// Operation log, repository view, and operation-head coordination service
+// backing `jj_lib::op_store::OpStore` and
+// `jj_lib::op_heads_store::OpHeadsStore`.
+//
+// Ordering & Isolation Contract:
+// - Clients MUST persist `WriteView` before `WriteOperation`, and
+//   `WriteOperation` before publishing `new_op_head_id` via `UpdateOpHeads`.
+// - `WriteView` and `WriteOperation` are deterministic, idempotent
+//   content-addressed writes.
+// - `UpdateOpHeads` and `PublishOperation` execute under serializable
+//   isolation, removing `old_op_head_ids` and adding the new operation head
+//   while retaining concurrent sibling heads. Both are additive and lock-free:
+//   stale or `ROOT_OPERATION_ID` entries in `old_op_head_ids` do not fail with
+//   `ABORTED`, so newly initialized or concurrent workspaces converge via
+//   `ReconcileOpHeads`.
+//
+// Status Codes:
+// - `UNAUTHENTICATED`: Server requires authentication (static Bearer token,
+//   OIDC JWT, or Kubernetes `TokenReview`) and request metadata lacks a valid
+//   `authorization: Bearer <token>` credential.
+// - `PERMISSION_DENIED`: Authenticated caller is not permitted to invoke the
+//   method (for example a `worker-for-actor` credential calling a mutating
+//   RPC, or an OIDC actor targeting a disallowed `repo_id` when actor suffix
+//   enforcement is enabled).
+// - `NOT_FOUND`: `repo_id` is unregistered, or requested `view_id` /
+//   `operation_id` is absent.
+// - `FAILED_PRECONDITION`: `WriteView`, `WriteOperation`, or `PublishOperation`
+//   references an unpersisted non-root `commit_id`, `WriteOperation` or
+//   `PublishOperation` references an unpersisted `view_id` or parent
+//   `operation_id`, `UpdateOpHeads` references an unpersisted `new_op_head_id`,
+//   `repo_id` was concurrently deleted and re-bound to a different `project_id`
+//   during the write or reconciliation attempt, or `repo_id` is quarantined
+//   via the per-repository reconciliation kill switch (rejecting
+//   `ReconcileOpHeads`, `UpdateOpHeads`, and `PublishOperation`; overrides
+//   match by `repo_id`, so deleting and recreating a repository with the same
+//   `repo_id` inherits the override until the mode changes or the server
+//   restarts).
+// - `INVALID_ARGUMENT`: Malformed identifier, digest length, or hex prefix;
+//   empty `view.head_ids`, absent `RefTarget` (except tracked remote
+//   bookmarks), or malformed bookmark key; parentless non-root `Operation`,
+//   duplicate/mixed root parents, or inconsistent/duplicate
+//   `commit_predecessors`; mismatched `operation.view_id`; `ROOT_OPERATION_ID`
+//   supplied as `UpdateOpHeads.new_op_head_id`; or missing message payload.
+// - `ABORTED`: `ReconcileOpHeads` exhausted internal compare-and-swap retries
+//   against concurrent operation-head updates (`UpdateOpHeads` and
+//   `PublishOperation` are additive and lock-free and do not return `ABORTED`).
+// - `DEADLINE_EXCEEDED`: Request exceeded the client's `grpc-timeout` or the
+//   server's default RPC deadline. On mutating or CAS RPCs (`WriteView`,
+//   `WriteOperation`, `UpdateOpHeads`, `PublishOperation`,
+//   `ReconcileOpHeads`), the outcome is unknown (a commit may still have
+//   completed); check state (for example via `GetOpHeads`) or safely retry
+//   idempotent RPCs.
+// - `UNAVAILABLE`: Transient storage or authentication backend (OIDC
+//   discovery/JWKS or Kubernetes `TokenReview`) unavailability; callers may
+//   safely retry idempotent RPCs.
+service OpStoreService {
+  // Reads an operation node by 16-byte `operation_id`. Synthesizes the all-zero
+  // root operation.
+  rpc ReadOperation(ReadOperationRequest) returns (ReadOperationResponse);
+
+  // Persists an operation node and returns its deterministic 16-byte
+  // `operation_id`. Idempotent.
+  rpc WriteOperation(WriteOperationRequest) returns (WriteOperationResponse);
+
+  // Resolves a hexadecimal `OperationId` prefix to zero, one, or multiple
+  // (ambiguous) matches.
+  rpc ResolveOperationPrefix(ResolveOperationPrefixRequest)
+      returns (ResolveOperationPrefixResponse);
+
+  // Reads a repository `View` snapshot by 16-byte `view_id`. Synthesizes the
+  // all-zero root view.
+  rpc ReadView(ReadViewRequest) returns (ReadViewResponse);
+
+  // Persists a `View` snapshot using key-sorted canonical hashing and returns
+  // its 16-byte `view_id`.
+  rpc WriteView(WriteViewRequest) returns (WriteViewResponse);
+
+  // Returns the active operation head IDs for `repo_id` (defaults to
+  // `[ROOT_OPERATION_ID]` on init).
+  rpc GetOpHeads(GetOpHeadsRequest) returns (GetOpHeadsResponse);
+
+  // Atomically advances operation heads from `old_op_head_ids` to
+  // `new_op_head_id`, preserving concurrent sibling heads for 3-way
+  // reconciliation. Rejects virtual `ROOT_OPERATION_ID` as `new_op_head_id`
+  // (`INVALID_ARGUMENT`). Additive and lock-free: stale or `ROOT_OPERATION_ID`
+  // entries in `old_op_head_ids` do not fail with `ABORTED`, so newly
+  // initialized or concurrent workspaces converge via `ReconcileOpHeads`.
+  // When the per-repository kill switch places `repo_id` in quarantine mode,
+  // fails closed with non-retryable `FAILED_PRECONDITION` before mutating
+  // storage (bypass mode continues to allow `UpdateOpHeads` so CLI reads and
+  // off-server recovery stay available).
+  rpc UpdateOpHeads(UpdateOpHeadsRequest) returns (UpdateOpHeadsResponse);
+
+  // Reconciles divergent operation heads on the server using `jj_lib`'s 3-way
+  // view and tree merge algebra. When reconciliation succeeds (or `repo_id`
+  // already has a single head), returns `client_resolution_required = false`,
+  // `op_head` set to the 16-byte resolved `OperationId`, and
+  // `current_op_head_ids = [op_head]`. When cross-branch commit rewrites or
+  // abandonments require client-side `DefaultIndexStore` descendant rebasing,
+  // or when the per-repository kill switch places `repo_id` in bypass mode on
+  // divergent heads, returns `client_resolution_required = true`, an empty
+  // `op_head`, and the active unreconciled `current_op_head_ids` in a single
+  // round-trip without mutating repository state. When the per-repository kill
+  // switch places `repo_id` in quarantine mode, fails closed immediately with
+  // non-retryable `FAILED_PRECONDITION` before reading or mutating repository
+  // state; together with `UpdateOpHeads` and `PublishOperation` quarantine
+  // rejections, this intentionally causes a full `jj` client outage for that
+  // repository (including read commands such as `jj log` and `jj st`, while
+  // raw `GetOpHeads` remains unaffected for operator inspection). Operators
+  // should use bypass mode when CLI reads or recovery must stay available.
+  // Static kill-switch overrides match by `repo_id`, so a deleted and
+  // recreated repository with the same `repo_id` inherits the override until
+  // server restart.
+  rpc ReconcileOpHeads(ReconcileOpHeadsRequest)
+      returns (ReconcileOpHeadsResponse);
+
+  // Persists a `View`, its referencing `Operation`, and an additive, lock-free
+  // `UpdateOpHeads` transition in a single roundtrip. `operation.view_id` may
+  // be left empty (the server fills it from `hash_view(view)`) or set to
+  // `hash_view(view)` (returning `INVALID_ARGUMENT` on mismatch). Like
+  // `UpdateOpHeads`, stale or `ROOT_OPERATION_ID` entries in `old_op_head_ids`
+  // do not fail with `ABORTED`; concurrent writers converge via
+  // `ReconcileOpHeads`. Idempotent on retry: if `operation_id` was already
+  // published (stored and transactionally published into the operation heads /
+  // reachable history, not merely persisted via `WriteOperation` before a
+  // crash), the server returns `current_op_head_ids` without re-adding
+  // `operation_id` as a divergent head. When the per-repository kill switch
+  // places `repo_id` in quarantine mode, fails closed with non-retryable
+  // `FAILED_PRECONDITION` before mutating storage (bypass mode continues to
+  // allow `PublishOperation` so CLI reads and off-server recovery stay
+  // available).
+  rpc PublishOperation(PublishOperationRequest)
+      returns (PublishOperationResponse);
+}
+
+message ReadOperationRequest {
+  string repo_id = 1;
+  bytes operation_id = 2;
+}
+
+message ReadOperationResponse {
+  Operation operation = 1;
+}
+
+message WriteOperationRequest {
+  string repo_id = 1;
+  Operation operation = 2;
+}
+
+message WriteOperationResponse {
+  bytes operation_id = 1;
+}
+
+enum PrefixResolutionStatus {
+  PREFIX_RESOLUTION_STATUS_UNSPECIFIED = 0;
+  PREFIX_RESOLUTION_NO_MATCH = 1;
+  PREFIX_RESOLUTION_SINGLE_MATCH = 2;
+  PREFIX_RESOLUTION_AMBIGUOUS_MATCH = 3;
+}
+
+message ResolveOperationPrefixRequest {
+  string repo_id = 1;
+  // Lowercase hexadecimal prefix string (0 to 32 hex characters).
+  string hex_prefix = 2;
+}
+
+message ResolveOperationPrefixResponse {
+  PrefixResolutionStatus status = 1;
+  // Populated when `status == PREFIX_RESOLUTION_SINGLE_MATCH`.
+  bytes matched_operation_id = 2;
+}
+
+message ReadViewRequest {
+  string repo_id = 1;
+  bytes view_id = 2;
+}
+
+message ReadViewResponse {
+  bytes view_id = 1;
+  View view = 2;
+}
+
+message WriteViewRequest {
+  string repo_id = 1;
+  View view = 2;
+}
+
+message WriteViewResponse {
+  bytes view_id = 1;
+}
+
+message GetOpHeadsRequest {
+  string repo_id = 1;
+}
+
+message GetOpHeadsResponse {
+  repeated bytes op_head_ids = 1;
+}
+
+message UpdateOpHeadsRequest {
+  string repo_id = 1;
+  repeated bytes old_op_head_ids = 2;
+  bytes new_op_head_id = 3;
+}
+
+message UpdateOpHeadsResponse {
+  repeated bytes current_op_head_ids = 1;
+}
+
+message ReconcileOpHeadsRequest {
+  string repo_id = 1;
+}
+
+message ReconcileOpHeadsResponse {
+  // Resolved 16-byte `OperationId` when `client_resolution_required == false`
+  // (empty when `client_resolution_required == true`).
+  bytes op_head = 1;
+  // True when cross-branch commit rewrites or abandonments require client-side
+  // descendant rebasing against `current_op_head_ids`, or when the
+  // per-repository reconciliation kill switch is in bypass mode on divergent
+  // heads.
+  bool client_resolution_required = 2;
+  // Active 16-byte operation head IDs after the call (`[op_head]` when
+  // `client_resolution_required == false`, or the unreconciled heads when
+  // `client_resolution_required == true`).
+  repeated bytes current_op_head_ids = 3;
+}
+
+message PublishOperationRequest {
+  string repo_id = 1;
+  View view = 2;
+  Operation operation = 3;
+  repeated bytes old_op_head_ids = 4;
+}
+
+message PublishOperationResponse {
+  bytes view_id = 1;
+  bytes operation_id = 2;
+  repeated bytes current_op_head_ids = 3;
+}
+
+// Operation metadata. `attributes` map keys are sorted server-side before
+// hashing.
+message OperationMetadata {
+  int64 start_time_millis = 1;
+  int64 end_time_millis = 2;
+  string description = 3;
+  bool is_snapshot = 4;
+  optional string workspace_name = 5;
+  string hostname = 6;
+  string username = 7;
+  map<string, string> attributes = 8;
+}
+
+message CommitPredecessors {
+  bytes commit_id = 1;
+  repeated bytes predecessor_ids = 2;
+}
+
+message Operation {
+  bytes view_id = 1;
+  repeated bytes parents = 2;
+  OperationMetadata metadata = 3;
+  repeated CommitPredecessors commit_predecessors = 4;
+  bool commit_predecessors_set = 5;
+}
+
+message RefTargetTerm {
+  bytes commit_id = 1;
+}
+
+message RefTarget {
+  repeated RefTargetTerm removes = 1;
+  repeated RefTargetTerm adds = 2;
+}
+
+message RemoteRef {
+  RefTarget target = 1;
+  bool is_tracked = 2;
+}
+
+// Repository state snapshot. Map fields are hashed in deterministic key-sorted
+// order by the server.
+//
+// Milestone 1 scope: local/remote tags (`local_tags`, `remote_views[*].tags`)
+// and Git refs/HEADs (`git_refs`, `git_heads`) are deferred post-M1 and have
+// no wire fields here. `view_to_proto` fails closed with an explicit error on
+// non-empty tags or Git refs rather than silently dropping them (and
+// `view_from_proto` decodes absent wire fields as empty while failing closed on
+// malformed keys or targets). This guard only covers paths going through
+// `jj_lib::op_store::View` conversions; callers that construct `View` protos
+// directly (such as `git_bridge`) bypass it and must handle unsupported refs
+// explicitly.
+message View {
+  repeated bytes head_ids = 1;
+  map<string, bytes> wc_commit_ids = 2;
+  map<string, RefTarget> local_bookmarks = 3;
+  // Keyed as `"<bookmark>@<remote>"` with non-empty bookmark and remote names.
+  // Decoders split on the last `'@'` (`rsplit_once('@')`) and reject malformed
+  // keys lacking `'@'` or with empty bookmark/remote halves, so bookmark names
+  // may contain `'@'` while empty or `'@'`-containing remote names are rejected
+  // on encode (`view_to_proto`) to prevent misparsing.
+  map<string, RemoteRef> remote_bookmarks = 4;
+}

@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use jj_server_common::backend::{
+use jj_server_proto::backend::{
     ReadFileRequest, ReadSymlinkRequest, ReadTreeRequest, tree_value::Value,
 };
 

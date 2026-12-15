@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use futures::TryStreamExt as _;
-use jj_server_common::op_store::{
+use jj_server_proto::op_store::{
     self as op,
     op_store_service_server::{OpStoreService, OpStoreServiceServer},
 };
@@ -104,8 +104,8 @@ fn large_views_share_one_connection_across_reads() {
     let accepted = connections.clone();
     workspace.runtime.spawn(async move {
         let listener = TcpListener::from_std(listener).unwrap();
-        let incoming = TcpIncoming::from_listener(listener, true, None)
-            .unwrap()
+        let incoming = TcpIncoming::from(listener)
+            .with_nodelay(Some(true))
             .inspect_ok(move |_| {
                 accepted.fetch_add(1, Ordering::Relaxed);
             });

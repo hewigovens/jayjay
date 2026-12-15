@@ -2,13 +2,12 @@ use std::collections::{HashMap, HashSet};
 
 use futures::{StreamExt as _, TryStreamExt as _, stream};
 use jj_lib::hex_util::encode_reverse_hex;
-use jj_server_common::MAX_GRPC_MESSAGE_BYTES;
-use jj_server_common::backend::{Commit, ReadCommitRequest};
-use jj_server_common::op_store::{
+use jj_server_proto::backend::{Commit, ReadCommitRequest};
+use jj_server_proto::op_store::{
     ReadOperationRequest, ReadViewRequest, View, op_store_service_client::OpStoreServiceClient,
 };
 
-use super::ServerWorkspace;
+use super::{MAX_GRPC_MESSAGE_BYTES, ServerWorkspace};
 use crate::{
     ChangeInfo, CommitAuthor, EdgeType, GraphEdge, GraphEntry, JayError, JayResult,
     NewChangeEligibility, ShortId,

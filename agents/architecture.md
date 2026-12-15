@@ -16,6 +16,7 @@ Load this file before changing crate ownership, module boundaries, or cross-shel
 | `jayjay-uniffi` | UniFFI bindings for the SwiftUI shell and portable/WASM consumers; no business logic |
 | `jayjay-cli` | `jayjay` binary: thin app launcher; app-owned CLI commands are forwarded to the bundled macOS executable, falling back to the GPUI binary (the only option on Linux/Windows) |
 | `jj-test` | Shared jj repo fixtures for integration and component tests |
+| `jj-server-proto` | JJ Server gRPC contracts generated from the protocol files vendored in `proto/` (see its README to resync) |
 | `shell/gpui` | Cross-platform GPUI shell; links the Rust crates directly (no UniFFI); writes shared headless CLI outcomes before any window init |
 | `shell/mac` | SwiftUI shell + the `JayJayDiffUI` Swift package (AppKit diff renderer) and `JayJayReviewUI` (SwiftUI review over a server backend, iOS and macOS) |
 | `web/review` | Reusable React review UI, typed async backend contract, optional worker/IndexedDB adapter, and thin WASM bindings to `jj-diff`, `jayjay-review`, and the shared file-tree builder |
@@ -39,7 +40,7 @@ The `jj-server` Cargo feature is opt-in in `jayjay-core`, `jayjay-uniffi`, and `
 
 With the feature enabled, open a workspace with the `jj_server` commit backend through the read-only variant of `repository::Repo`. Both shells use their normal repository graph, file list, and diff renderer. History uses `Workspaces.Query` with empty `inline_changes`, then reads the operation's view and immutable commit objects. File selection compares trees and fetches blobs by object ID. Keep mutations outside the server dispatch allowlist and skip working-copy snapshots and filesystem watchers in both shells.
 
-The pinned `jj-server-common` dependency supplies the protocol. Authenticated browsing uses the upstream `JJ_SERVER_CLIENT_AUTH_TOKEN` only when `JAYJAY_JJ_SERVER_URL` matches the workspace endpoint. Use HTTPS, or a numeric loopback address for a local fixture.
+`jj-server-proto` supplies the protocol from its vendored `.proto` files. Authenticated browsing uses the upstream `JJ_SERVER_CLIENT_AUTH_TOKEN` only when `JAYJAY_JJ_SERVER_URL` matches the workspace endpoint. Use HTTPS, or a numeric loopback address for a local fixture.
 
 For the live reader tests, create a disposable server repository with `greeting.txt` containing `Read-only browser fixture`, describe it as `Greet the reader`, bookmark that change as `greeting`, then create a child and open a second workspace named on disk `two`. Set `JAYJAY_TEST_SERVER_WORKSPACE` to its path and run `cargo test -p jayjay-core --features jj-server --test integration browse_server_without_snapshotting -- --ignored`. The GPUI scene uses the same path with `cargo test -p jayjay-gpui --features jj-server --test gpui browse_server_in_repository_window -- --ignored`. Build the SwiftUI test bundle with `JAYJAY_FFI_FEATURES=jj-server`. The scene uses the same fixture under `JAYJAY_FIXTURE_ROOT` with `JAYJAY_TEST_SERVER_SCENE=1` in the test runner environment.
 
