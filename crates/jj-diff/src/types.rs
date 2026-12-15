@@ -153,7 +153,6 @@ pub struct ConflictBlockSection {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConflictBlock {
-    pub title: String,
     pub line_start: u32,
     pub line_end: u32,
     pub sections: Vec<ConflictBlockSection>,

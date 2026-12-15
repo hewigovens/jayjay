@@ -3,11 +3,9 @@ use jj_lib::git::REMOTE_NAME_FOR_LOCAL_GIT_REPO;
 use jj_lib::object_id::{HexPrefix, PrefixResolution};
 use jj_lib::repo::{ReadonlyRepo, Repo as _};
 
+use crate::ConflictSide;
+use crate::diff::ConflictSideLabel;
 use crate::repo::support::block_on;
-use crate::{Abbreviate, ConflictSide};
-
-/// Keeps a long change title from widening every control that names the side.
-const SUBJECT_LIMIT: usize = 40;
 
 pub(super) fn side(
     repo: &ReadonlyRepo,
@@ -24,25 +22,10 @@ pub(super) fn side(
             description: String::new(),
         };
     };
-    let (identity, role) = [
-        (" (rebased revision)", merge::rebased as fn() -> String),
-        (" (rebase destination)", merge::destination),
-        (" (reverted revision)", merge::reverted),
-        (" (parents of reverted revision)", merge::revert_parents),
-        (" (revert destination)", merge::revert_destination),
-        (" (squashed revision)", merge::squashed),
-        (" (parents of squashed revision)", merge::common_ancestor),
-        (" (original parents)", merge::common_ancestor),
-        (" (new parents)", merge::destination),
-        (" (original revision)", merge::original),
-        (" (parents of rebased revision)", merge::common_ancestor),
-    ]
-    .into_iter()
-    .find_map(|(suffix, name)| label.strip_suffix(suffix).map(|id| (id, Some(name()))))
-    .unwrap_or((label, fallback));
-    let (identity, description) = commit_name(repo, identity, base)
-        .unwrap_or_else(|| (identity.abbreviated(SUBJECT_LIMIT), identity.to_owned()));
-    let (label, detail) = match role {
+    let side = ConflictSideLabel::parse(label);
+    let (identity, description) =
+        commit_name(repo, &side, base).unwrap_or_else(|| (side.title(), side.identity.to_owned()));
+    let (label, detail) = match side.role.or(fallback) {
         Some(role) => (role, Some(identity)),
         None => (identity, None),
     };
@@ -54,17 +37,19 @@ pub(super) fn side(
     }
 }
 
-fn commit_name(repo: &ReadonlyRepo, identity: &str, base: bool) -> Option<(String, String)> {
-    let mut words = identity.split_whitespace();
-    let change = words.next()?;
-    let prefix = HexPrefix::try_from_hex(words.next()?)?;
+fn commit_name(
+    repo: &ReadonlyRepo,
+    side: &ConflictSideLabel<'_>,
+    base: bool,
+) -> Option<(String, String)> {
+    let prefix = HexPrefix::try_from_hex(side.identity.split_whitespace().nth(1)?)?;
     let PrefixResolution::SingleMatch(id) =
         block_on(repo.index().resolve_commit_id_prefix(&prefix)).ok()?
     else {
         return None;
     };
     let commit = repo.store().get_commit(&id).ok()?;
-    if commit.conflict_label() != identity {
+    if commit.conflict_label() != side.identity {
         return None;
     }
     let view = repo.view();
@@ -83,15 +68,6 @@ fn commit_name(repo: &ReadonlyRepo, identity: &str, base: bool) -> Option<(Strin
                     .map(|(name, _)| name.as_str().to_owned())
             })
     };
-    let name = bookmark.unwrap_or_else(|| match identity.split_once(" \"") {
-        Some((_, subject)) => format!(
-            "{change} \"{}\"",
-            subject
-                .strip_suffix('"')
-                .unwrap_or(subject)
-                .abbreviated(SUBJECT_LIMIT)
-        ),
-        None => change.to_owned(),
-    });
+    let name = bookmark.unwrap_or_else(|| side.title());
     Some((name, commit.description().to_owned()))
 }

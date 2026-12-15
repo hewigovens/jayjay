@@ -1,22 +1,13 @@
-mod summary;
+mod side_label;
 
-use summary::conflict_summary;
+use jayjay_i18n::{diff, merge};
+pub use side_label::ConflictSideLabel;
 
 use crate::syntax::SyntaxToken;
 use crate::types::{
     ConflictBlock, ConflictBlockSection, ConflictLineKind, DiffDisplayItem, DiffLine, DiffSpan,
     DiffSpanStyle,
 };
-
-const BASE_MARKER: &str = "◇";
-const DESTINATION_MARKER: &str = "→";
-const REBASED_MARKER: &str = "←";
-const SIDE_MARKER: &str = "◆";
-
-const BASE_CONTENT_PREFIX: &str = "◇ │ ";
-const DESTINATION_CONTENT_PREFIX: &str = "→ │ ";
-const REBASED_CONTENT_PREFIX: &str = "← │ ";
-const SIDE_CONTENT_PREFIX: &str = "◆ │ ";
 
 pub fn annotate_conflict_lines(lines: &mut [DiffLine]) {
     let mut open_start: Option<usize> = None;
@@ -120,12 +111,12 @@ pub fn build_diff_display_lines(lines: &[DiffLine]) -> Vec<DiffLine> {
                 }
             }
             DiffDisplayItem::ConflictBlock { block } => {
-                display_lines.push(conflict_summary_line(lines, &block));
                 for section in &block.sections {
-                    display_lines.extend(
-                        lines[section.content_start as usize..section.line_end as usize]
-                            .iter()
-                            .map(|line| conflict_content_line(line, &section.label)),
+                    if section.kind != ConflictLineKind::End {
+                        display_lines.push(conflict_label_line(section));
+                    }
+                    display_lines.extend_from_slice(
+                        &lines[section.content_start as usize..section.line_end as usize],
                     );
                 }
             }
@@ -134,41 +125,22 @@ pub fn build_diff_display_lines(lines: &[DiffLine]) -> Vec<DiffLine> {
     display_lines
 }
 
-fn conflict_content_line(line: &DiffLine, section_label: &str) -> DiffLine {
-    let Some(prefix) = conflict_content_prefix(line, section_label) else {
-        return line.clone();
-    };
-    let mut line = line.clone();
-    line.spans.insert(
-        0,
-        DiffSpan {
-            text: prefix.to_owned(),
+/// Carries no line number, so review notes never anchor to text that depends on the display language.
+fn conflict_label_line(section: &ConflictBlockSection) -> DiffLine {
+    DiffLine {
+        old_line_no: None,
+        new_line_no: None,
+        style: DiffSpanStyle::Context,
+        spans: vec![DiffSpan {
+            text: section.label.clone(),
             style: DiffSpanStyle::Unchanged,
             token: SyntaxToken::Plain,
             tooltip: None,
-        },
-    );
-    line
-}
-
-fn conflict_content_prefix(line: &DiffLine, section_label: &str) -> Option<&'static str> {
-    if section_label == "Base" || section_label.starts_with("Base:") {
-        Some(BASE_CONTENT_PREFIX)
-    } else if section_label == "Destination" || section_label.starts_with("Destination:") {
-        match line.conflict_kind {
-            ConflictLineKind::Removed => Some(BASE_CONTENT_PREFIX),
-            ConflictLineKind::Added => Some(DESTINATION_CONTENT_PREFIX),
-            _ => Some(DESTINATION_CONTENT_PREFIX),
-        }
-    } else if section_label == "Rebased" || section_label.starts_with("Rebased:") {
-        Some(REBASED_CONTENT_PREFIX)
-    } else if section_label == "Side"
-        || section_label.starts_with("Side ")
-        || section_label.starts_with("Side:")
-    {
-        Some(SIDE_CONTENT_PREFIX)
-    } else {
-        None
+        }],
+        conflict_kind: section.kind,
+        no_eof_newline: false,
+        context_region: None,
+        moved: None,
     }
 }
 
@@ -207,32 +179,11 @@ fn conflict_block(lines: &[DiffLine], start: usize) -> ConflictBlock {
         marker = next_marker;
     }
 
-    let title = sections
-        .first()
-        .map(|section| section.label.clone())
-        .unwrap_or_else(|| "Conflict".to_owned());
     ConflictBlock {
-        title,
         line_start: start as u32,
         line_end: end as u32,
         sections,
     }
-}
-
-fn conflict_summary_line(lines: &[DiffLine], block: &ConflictBlock) -> DiffLine {
-    let mut line = lines[block.line_start as usize].clone();
-    line.old_line_no = None;
-    line.new_line_no = None;
-    line.style = DiffSpanStyle::Context;
-    line.conflict_kind = ConflictLineKind::Start;
-    line.no_eof_newline = false;
-    line.spans = vec![DiffSpan {
-        text: conflict_summary(block),
-        style: DiffSpanStyle::Unchanged,
-        token: SyntaxToken::Plain,
-        tooltip: None,
-    }];
-    line
 }
 
 fn is_raw_conflict_start(lines: &[DiffLine], index: usize) -> bool {
@@ -284,35 +235,38 @@ fn marker_payload(raw: &str) -> Option<&str> {
 
 fn normalize_label(label: &str) -> String {
     let label = label.trim();
-    if let Some(rest) = label.strip_prefix("diff from:") {
-        return source_label("Base", rest);
+    if let Some(base) = label.strip_prefix("diff from:") {
+        return format!("- {}", side_text(base.trim(), true));
     }
-    if let Some(rest) = label.strip_prefix("to:") {
-        return source_label("Destination", rest);
+    if let Some(side) = label.strip_prefix("to:") {
+        return format!("+ {}", side_text(side.trim(), false));
     }
     if let Some(conflict) = label.strip_suffix(" ends") {
         return format!("End {}", capitalize_label(conflict));
     }
-    if label.contains("(rebased revision)") {
-        return source_label("Rebased", label);
-    }
-    if let Some(description) = quoted_description(label) {
-        return format!("Side: {description}");
-    }
-    capitalize_label(label)
+    conflict_position(label).unwrap_or_else(|| side_text(label, false))
 }
 
-fn source_label(prefix: &str, raw: &str) -> String {
-    quoted_description(raw)
-        .map(|description| format!("{prefix}: {description}"))
-        .unwrap_or_else(|| prefix.to_owned())
+fn conflict_position(label: &str) -> Option<String> {
+    let (number, total) = label.strip_prefix("conflict ")?.split_once(" of ")?;
+    Some(diff::conflict_position(
+        number.parse::<u32>().ok()?,
+        total.parse::<u32>().ok()?,
+    ))
 }
 
-fn quoted_description(raw: &str) -> Option<&str> {
-    let start = raw.find('"')? + 1;
-    let end = raw[start..].find('"')?;
-    let description = raw[start..start + end].trim();
-    (!description.is_empty()).then_some(description)
+fn side_text(label: &str, base: bool) -> String {
+    let side = ConflictSideLabel::parse(label);
+    let is_change = side.change_id().is_some();
+    let title = side.title();
+    match side
+        .role
+        .or_else(|| (base && is_change).then(merge::common_ancestor))
+    {
+        Some(role) => format!("{role} · {title}"),
+        None if is_change => title,
+        None => capitalize_label(&title),
+    }
 }
 
 fn capitalize_label(label: &str) -> String {

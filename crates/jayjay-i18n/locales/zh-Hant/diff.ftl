@@ -30,6 +30,7 @@ diff-large-diff-folded = 差異較大（{ NUMBER($count) } 行）
 diff-show-diff = 顯示差異
 diff-close-file-filter = 關閉檔案篩選
 diff-conflicted = 有衝突
+diff-conflict-position = 衝突 { NUMBER($number) } / { NUMBER($total) }
 diff-loading-files-ellipsis = 正在載入檔案…
 diff-added = 新增
 diff-removed = 移除

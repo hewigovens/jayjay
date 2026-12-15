@@ -30,6 +30,7 @@ diff-large-diff-folded = 大きな差分（{ NUMBER($count) } 行）
 diff-show-diff = 差分を表示
 diff-close-file-filter = ファイル フィルターを閉じる
 diff-conflicted = 競合
+diff-conflict-position = 競合 { NUMBER($number) } / { NUMBER($total) }
 diff-loading-files-ellipsis = ファイルを読み込み中…
 diff-added = 追加
 diff-removed = 削除
