@@ -61,6 +61,8 @@ Each JJ workspace gets its own Cargo `target/` by default. Preserve that isolati
 
 Rust builds are cached by mbx when the machine has it ([setup](../CONTRIBUTING.md#setup)): `mbx setup` installs a `cargo` shim whose directory must precede `~/.cargo/bin` on `PATH`; no `rustc-wrapper` is configured. Keep running plain `cargo` so the shim applies. mbx shares compiled work across checkouts and reflinks it into each isolated target, so restored outputs share physical storage with the cache until either copy changes. Without mbx, plain `cargo` builds uncached and the isolation rules here still apply.
 
+Local Debug `xcodebuild` runs share a compilation cache at `~/Library/Caches/jayjay-xcode-cas` while each workspace keeps its own `build/DerivedData`. A prefix map makes the cached output independent of the workspace path, so debug info and test failures name sources as `/^root/…`: break by file name in `lldb`, or run `settings set target.source-map /^root <workspace>` first. Deleting the cache directory is safe; the next build refills it.
+
 Keep each workspace's default target when builds run concurrently. Let mbx manage incremental artifacts; do not force a shared target or override incremental settings.
 
 Compiler caches do not replace workspace cleanup. When removing a completed sibling directory, remove its `target/` with it so old per-workspace artifacts do not accumulate. If a sandbox cannot run the mbx shim, run the toolchain's cargo directly for that command rather than changing the developer's global Cargo or cache configuration.

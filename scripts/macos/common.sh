@@ -14,6 +14,16 @@ swift_out="$project/Sources/JayJayCore"
 xcode() {
   local scheme="$1" configuration="$2"
   shift 2
+  # Release keeps real source paths for crash reports, and CI starts with an empty cache.
+  if [[ "$configuration" == Debug && -z "${CI:-}" ]]; then
+    set -- \
+      COMPILATION_CACHE_ENABLE_CACHING=YES \
+      COMPILATION_CACHE_CAS_PATH="$HOME/Library/Caches/jayjay-xcode-cas" \
+      COMPILATION_CACHE_LIMIT_SIZE=5G \
+      {SWIFT,CLANG}_ENABLE_PREFIX_MAPPING=YES \
+      {SWIFT,CLANG}_OTHER_PREFIX_MAPPINGS="$root=/^root" \
+      "$@"
+  fi
   xcodebuild \
     -project "$project/JayJay.xcodeproj" \
     -scheme "$scheme" \
