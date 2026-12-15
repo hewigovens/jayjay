@@ -16,7 +16,7 @@ Refresh it during the [release documentation pass](release.md), or when explicit
 | Multi-file diffs | SwiftUI can stack a selection of files. GPUI stacks the visible file list when **Show all files’ diffs in one list** is enabled. |
 | Desktop integration | SwiftUI provides macOS Dock icons and menus, AppleScript automation, Rex integration, and the Coding Agents skill-install toggle and MCP setup menu. GPUI follows Linux and Windows desktop conventions; these macOS integrations are not parity gaps. |
 | Tools and shortcuts | Linux uses desktop openers and system editor/terminal preferences; Windows uses Windows shell integration. Shortcuts use platform modifiers and native text-editing conventions. The Linux CLI installer links into `~/.local/bin`. |
-| Distribution | macOS uses the signed app and Sparkle updater. Linux ships AppImage and Debian packages. Windows ships Store packages and x64/ARM64 portable ZIPs; portable ZIPs have no automatic updater. |
+| Distribution | macOS uses the signed app and Sparkle updater. Linux ships AppImage and Debian packages. Windows ships Store packages and x64/ARM64 portable ZIPs, which WinGet also installs; portable ZIPs have no automatic updater. |
 
 ## Remaining Gaps
 

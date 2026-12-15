@@ -64,7 +64,7 @@
       { "@type": "Question", "name": "JayJay はオープンソースですか？", "acceptedAnswer": { "@type": "Answer", "text": "無料で、ソースコードも公開しています（source-available）。macOS アプリのライセンスは BSL 1.1 で、使用、フォーク、改変、再配布は自由です。許可が必要なのは有料のアプリストアでの配布のみです。2030-03-23 に Apache-2.0 へ移行します。Rust クレートはすでに Apache-2.0 です。" } },
       { "@type": "Question", "name": "Linux へのインストール方法は？", "acceptedAnswer": { "@type": "Answer", "text": "curl -fsSL https://jayjay.hewig.dev/install.sh | bash を実行します。このスクリプトは、チェックサムを検証したうえで、apt ベースのシステムには最新の Debian パッケージを、それ以外の x86_64 / aarch64 環境には AppImage をインストールします。アップグレードするにはもう一度実行してください。Arch Linux では AUR の jayjay-appimage をインストールします（例：yay -S jayjay-appimage）。--beta を付けると、安定版より新しいベータ版があるときにそれをインストールします。その後 jayjay /path/to/repo を実行するか、ウィンドウからリポジトリを開いてください。対応内容はガイド（英語）に記載しています。" } },
       { "@type": "Question", "name": "Arch Linux へのインストール方法は？", "acceptedAnswer": { "@type": "Answer", "text": "x86_64 または aarch64 向けに AUR の jayjay-appimage をインストールします（例：yay -S jayjay-appimage）。独自の pacman リポジトリは廃止されました。AUR 経由でアップグレードする前に、/etc/pacman.conf から [jayjay] セクション全体を削除してください。AppImage のベータ版を試すには、インストール済みのパッケージを先に削除してから、Linux インストーラを --beta 付きで実行します。手順はガイド（英語）に記載しています。" } },
-      { "@type": "Question", "name": "Windows や Linux でも使えますか？", "acceptedAnswer": { "@type": "Answer", "text": "Linux と Windows は GPUI シェルを使い、macOS と Rust コアを共有しています。Linux 版は x86_64 と aarch64 向けに AppImage、Debian/Ubuntu パッケージ、AUR パッケージとして提供しています。詳しくはガイド（英語）をご覧ください。Windows 対応はベータ版です。x64 と arm64 では、winget source add --name jayjay --arg https://pkgs.hewig.dev/winget --type Microsoft.Rest --explicit で JayJay の WinGet ソースを追加してから winget install hewig.JayJay --source jayjay を実行します。アップグレードは winget upgrade hewig.JayJay --source jayjay です。Windows x64 版は Microsoft Store でも入手でき、ポータブル ZIP は GitHub Releases にあります。Windows 10 バージョン 1903 以降または Windows 11 が必要で、jj は別途インストールが必要です（winget install jj-vcs.jj）。Store 版の更新は Store が管理します。ポータブル ZIP に自動更新機能はありません。" } },
+      { "@type": "Question", "name": "Windows や Linux でも使えますか？", "acceptedAnswer": { "@type": "Answer", "text": "Linux と Windows は GPUI シェルを使い、macOS と Rust コアを共有しています。Linux 版は x86_64 と aarch64 向けに AppImage、Debian/Ubuntu パッケージ、AUR パッケージとして提供しています。詳しくはガイド（英語）をご覧ください。Windows 対応はベータ版です。x64 と arm64 では、winget install hewig.JayJay で JayJay と jj をまとめてインストールでき、winget upgrade hewig.JayJay でアップグレードできます。Windows x64 版は Microsoft Store でも入手でき、ポータブル ZIP は GitHub Releases にあります。Windows 10 バージョン 1903 以降または Windows 11 が必要です。Store 版と ZIP 版では jj を別途インストールしてください（winget install jj-vcs.jj）。Store 版の更新は Store が管理します。ポータブル ZIP に自動更新機能はありません。" } },
       { "@type": "Question", "name": "SSH で別のマシンのリポジトリを開けますか？", "acceptedAnswer": { "@type": "Answer", "text": "はい、macOS、Linux、Windows（ベータ版）で使えます。File > Open Remote Repository… を選び、SSH 設定にあるホストを選んでリポジトリのフォルダを開きます。接続先は macOS、Linux、Windows に対応しています。初回接続時に小さなヘルパーをホストへインストールします。ホストには鍵またはエージェントで認証できる必要があります。レビューメモは手元のマシンに残ります。詳しくはガイド（英語）をご覧ください。" } }
     ]
   }
@@ -415,11 +415,9 @@
         <div class="card" role="tabpanel" id="install-windows" aria-labelledby="os-windows">
           <h3>Windows</h3>
           <p class="req">Windows 10 1903 以降 · x64 &amp; arm64 · ベータ版</p>
-          <pre><span class="c"># 最初に一度だけ、管理者として開いた PowerShell で JayJay のソースを追加</span>
-<span class="p">&gt; </span>winget source add --name jayjay --arg https://pkgs.hewig.dev/winget --type Microsoft.Rest --explicit
-<span class="c"># JayJay と jj をインストール</span>
-<span class="p">&gt; </span>winget install hewig.JayJay --source jayjay; winget install jj-vcs.jj</pre>
-          <p class="after">アップグレードは <code>winget upgrade hewig.JayJay --source jayjay</code> で行います。<a class="link" href="https://apps.microsoft.com/detail/9pjrq1hg25vb">Microsoft Store</a>（x64）から入手することも、<a class="link" href="https://github.com/hewigovens/jayjay/releases">ポータブル ZIP</a> をダウンロードすることもできます。</p>
+          <pre><span class="c"># JayJay と jj をインストール</span>
+<span class="p">&gt; </span>winget install hewig.JayJay</pre>
+          <p class="after"><code>jayjay-gpui</code> で起動し、<code>winget upgrade hewig.JayJay</code> でアップグレードします。<a class="link" href="https://apps.microsoft.com/detail/9pjrq1hg25vb">Microsoft Store</a>（x64）から入手することも、<a class="link" href="https://github.com/hewigovens/jayjay/releases">ポータブル ZIP</a> をダウンロードすることもできます。</p>
         </div>
       </div>
       <p class="guide-link">JayJay のソースコードは公開しています。<a href="https://github.com/hewigovens/jayjay">GitHub でコードを見る</a></p>
@@ -486,7 +484,7 @@
         </details>
         <details>
           <summary>Windows や Linux でも使えますか？</summary>
-          <p>Linux と Windows は GPUI シェルを使い、macOS と Rust コアを共有しています。Linux 版は x86_64 と aarch64 向けに AppImage、Debian/Ubuntu パッケージ、AUR パッケージとして提供しています。詳しくは<a hreflang="en" href="../guide.html#gpui">ガイド</a>（英語）をご覧ください。Windows 対応はベータ版です。x64 と arm64 では、<code>winget source add --name jayjay --arg https://pkgs.hewig.dev/winget --type Microsoft.Rest --explicit</code> で JayJay の WinGet ソースを追加してから <code>winget install hewig.JayJay --source jayjay</code> を実行します。アップグレードは <code>winget upgrade hewig.JayJay --source jayjay</code> です。Windows x64 版は <a href="https://apps.microsoft.com/detail/9pjrq1hg25vb">Microsoft Store</a> でも入手でき、ポータブル ZIP は <a href="https://github.com/hewigovens/jayjay/releases">GitHub Releases</a> にあります。Windows 10 バージョン 1903 以降または Windows 11 が必要で、<code>jj</code> は別途インストールが必要です（<code>winget install jj-vcs.jj</code>）。Store 版の更新は Store が管理します。ポータブル ZIP に自動更新機能はありません。</p>
+          <p>Linux と Windows は GPUI シェルを使い、macOS と Rust コアを共有しています。Linux 版は x86_64 と aarch64 向けに AppImage、Debian/Ubuntu パッケージ、AUR パッケージとして提供しています。詳しくは<a hreflang="en" href="../guide.html#gpui">ガイド</a>（英語）をご覧ください。Windows 対応はベータ版です。x64 と arm64 では、<code>winget install hewig.JayJay</code> で JayJay と jj をまとめてインストールでき、<code>winget upgrade hewig.JayJay</code> でアップグレードできます。Windows x64 版は <a href="https://apps.microsoft.com/detail/9pjrq1hg25vb">Microsoft Store</a> でも入手でき、ポータブル ZIP は <a href="https://github.com/hewigovens/jayjay/releases">GitHub Releases</a> にあります。Windows 10 バージョン 1903 以降または Windows 11 が必要です。Store 版と ZIP 版では <code>jj</code> を別途インストールしてください（<code>winget install jj-vcs.jj</code>）。Store 版の更新は Store が管理します。ポータブル ZIP に自動更新機能はありません。</p>
         </details>
         <details>
           <summary>SSH で別のマシンのリポジトリを開けますか？</summary>

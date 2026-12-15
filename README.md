@@ -18,7 +18,7 @@
 
 - **macOS:** native SwiftUI app.
 - **Linux:** GPUI app. Its macOS build is for development.
-- **Windows:** GPUI beta, available from the Microsoft Store or as a portable ZIP.
+- **Windows:** GPUI beta, available from WinGet, the Microsoft Store, or as a portable ZIP.
 - **Web:** [JayJay Diff](https://diff.hewig.dev) for public GitHub pull requests and comparisons, built with the reusable React review UI.
 - **Rust libraries:** diffing, review state, repository operations, and app bindings.
 
@@ -79,7 +79,13 @@ Or download the AppImage from [GitHub Releases](https://github.com/hewigovens/ja
 
 #### Windows
 
-Install JayJay from the [Microsoft Store](https://apps.microsoft.com/detail/9pjrq1hg25vb) and launch it from the Start menu. To try beta builds, download the Windows x64 portable ZIP from [GitHub Releases](https://github.com/hewigovens/jayjay/releases), extract it, and run `jayjay-gpui.exe`; the portable ZIP has no automatic updater. Requires Windows 10 version 1903 or later, or Windows 11, with `jj` installed separately on PATH. Windows support is in beta.
+Install JayJay and `jj` with WinGet, then open it with `jayjay-gpui`:
+
+```powershell
+winget install hewig.JayJay
+```
+
+Upgrade with `winget upgrade hewig.JayJay`. Or install the x64 build from the [Microsoft Store](https://apps.microsoft.com/detail/9pjrq1hg25vb) and launch it from the Start menu. To try beta builds, download the Windows x64 portable ZIP from [GitHub Releases](https://github.com/hewigovens/jayjay/releases), extract it, and run `jayjay-gpui.exe`; the portable ZIP has no automatic updater. Requires Windows 10 version 1903 or later, or Windows 11. The Store and ZIP versions need `jj` installed separately on PATH. Windows support is in beta.
 
 ### Agent skill
 
