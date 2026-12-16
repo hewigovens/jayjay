@@ -2,41 +2,70 @@ use std::sync::Arc;
 
 use gpui::{
     AnyElement, AppContext, ClickEvent, Context, InteractiveElement, IntoElement, ParentElement,
-    SharedString, StatefulInteractiveElement, Styled, Window, div, px, rgb, uniform_list,
+    SharedString, StatefulInteractiveElement, Styled, Window, div, rgb, uniform_list,
 };
 use jayjay_core::diff::compute_file_diff;
 use jayjay_core::{DiffHunk, DiffProjectionMode, projection};
 
 use super::EvologView;
-use super::layout::EvologPane;
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, ui_size};
 use crate::diff::{hunk_is_image, image_diff_view, read_only_diff};
 use crate::ui::icons::{glyph, icon};
 use crate::ui::loading::loading_status;
 use crate::ui::primitives::{no_scrollbar_gutter, placeholder, placeholder_err};
-use crate::ui::resize_handle::resize_handle;
+use gpui::prelude::FluentBuilder;
 
 impl EvologView {
     pub fn selected_diff_path(&self) -> Option<&str> {
         self.current_hunk.as_ref().map(|hunk| hunk.path.as_str())
     }
 
+    pub(crate) fn follow_file(&mut self, path: Option<String>, cx: &mut Context<Self>) {
+        self.preferred_path = path;
+        if !self.comparing() {
+            return;
+        }
+        if let Some(index) = self.files.as_ref().and_then(|files| {
+            files
+                .iter()
+                .position(|file| Some(&file.path) == self.preferred_path.as_ref())
+        }) {
+            self.files_expanded = false;
+            self.load_file(index, cx);
+        } else {
+            self.selection = Default::default();
+            self.load_interdiff(cx);
+        }
+        cx.notify();
+    }
+
     pub(super) fn load_interdiff(&mut self, cx: &mut Context<Self>) {
-        self.selection_generation = self.selection_generation.wrapping_add(1);
-        let generation = self.selection_generation;
-        self.file_generation = self.file_generation.wrapping_add(1);
+        self.clear_files();
+        self.refresh_interdiff(cx);
+    }
+
+    fn clear_files(&mut self) {
+        self.files_expanded = false;
         self.files = None;
         self.selected_file_ix = None;
         self.current_hunk = None;
         self.current_diff = None;
+    }
+
+    pub(super) fn refresh_interdiff(&mut self, cx: &mut Context<Self>) {
+        self.selection_generation = self.selection_generation.wrapping_add(1);
+        let generation = self.selection_generation;
+        self.file_generation = self.file_generation.wrapping_add(1);
         self.diff_error = None;
         self.diff_loading = false;
         let Some((from, to)) = self.selected_endpoints() else {
+            self.clear_files();
             return;
         };
         if from == to {
-            self.files = Some(Arc::new(Vec::new()));
+            self.clear_files();
+            self.files = Some(Arc::default());
             return;
         }
         self.diff_loading = true;
@@ -52,12 +81,20 @@ impl EvologView {
                 view.diff_loading = false;
                 match result {
                     Ok(detail) => {
-                        let files = Arc::new(detail.diff);
-                        view.files = Some(files.clone());
-                        if !files.is_empty() {
-                            view.selected_file_ix = Some(0);
-                            view.load_file(0, cx);
+                        let shown = view
+                            .selected_file()
+                            .map(|file| file.path.clone())
+                            .or_else(|| view.preferred_path.clone());
+                        let index = detail
+                            .diff
+                            .iter()
+                            .position(|file| Some(&file.path) == shown.as_ref())
+                            .unwrap_or(0);
+                        if detail.diff.is_empty() {
+                            view.clear_files();
                         }
+                        view.files = Some(Arc::new(detail.diff));
+                        view.load_file(index, cx);
                     }
                     Err(error) => view.diff_error = Some(crate::app::error_text(error)),
                 }
@@ -65,6 +102,10 @@ impl EvologView {
             });
         })
         .detach();
+    }
+
+    fn selected_file(&self) -> Option<&DiffHunk> {
+        self.files.as_deref()?.get(self.selected_file_ix?)
     }
 
     fn load_file(&mut self, index: usize, cx: &mut Context<Self>) {
@@ -84,10 +125,13 @@ impl EvologView {
             return;
         };
         self.selected_file_ix = Some(index);
-        self.current_hunk = None;
-        self.current_diff = None;
+        if self.selected_diff_path() != Some(path.as_str()) {
+            self.current_hunk = None;
+            self.current_diff = None;
+        }
         self.diff_error = None;
         self.diff_loading = true;
+        cx.notify();
         self.file_generation = self.file_generation.wrapping_add(1);
         let generation = self.file_generation;
         let repo = self.repo.clone();
@@ -127,57 +171,57 @@ impl EvologView {
     }
 }
 
-pub(super) fn comparison(
-    view: &EvologView,
-    theme: &Theme,
-    file_list_width: f32,
-    window: &mut Window,
-    cx: &mut Context<EvologView>,
-) -> AnyElement {
-    let Some((from, to)) = view.selected_endpoints() else {
-        return placeholder(jayjay_i18n::evolog::select_a_version_to_compare_it(), theme);
-    };
-    let file_count = view.files.as_deref().map(Vec::len);
-    let content = if let Some(error) = view.diff_error.as_ref() {
-        placeholder_err(error, theme)
-    } else if view.diff_loading && view.files.is_none() {
-        loading_status(jayjay_i18n::diff::loading_diff_ellipsis(), theme)
-    } else if let Some(files) = view.files.clone() {
-        if files.is_empty() {
-            placeholder(
-                jayjay_i18n::evolog::no_changes_between_the_selected_versions(),
-                theme,
-            )
+impl EvologView {
+    pub(crate) fn inspector_diff(
+        &self,
+        theme: &Theme,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let (from, to) = self.selected_endpoints()?;
+        let file_count = self.files.as_deref().map(Vec::len);
+        let content = if let Some(error) = self.diff_error.as_ref() {
+            placeholder_err(error, theme)
+        } else if self.diff_loading && self.files.is_none() {
+            loading_status(jayjay_i18n::diff::loading_diff_ellipsis(), theme)
+        } else if let Some(files) = self.files.clone() {
+            if files.is_empty() {
+                placeholder(
+                    jayjay_i18n::evolog::no_changes_between_the_selected_versions(),
+                    theme,
+                )
+            } else {
+                comparison_content(self, files, theme, window, cx)
+            }
         } else {
-            comparison_content(view, files, theme, file_list_width, window, cx)
-        }
-    } else {
-        placeholder(jayjay_i18n::evolog::select_a_version_to_compare_it(), theme)
-    };
+            placeholder(jayjay_i18n::evolog::select_a_version_to_compare_it(), theme)
+        };
 
-    div()
-        .flex()
-        .flex_col()
-        .flex_1()
-        .min_w_0()
-        .min_h_0()
-        .child(comparison_header(
-            &from,
-            &to,
-            file_count,
-            view.can_reverse_comparison(),
-            theme,
-            cx,
-        ))
-        .child(content)
-        .into_any_element()
+        Some(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .min_h_0()
+                .child(comparison_header(
+                    &from,
+                    &to,
+                    file_count,
+                    self.can_reverse_comparison(),
+                    theme,
+                    cx,
+                ))
+                .child(content)
+                .into_any_element(),
+        )
+    }
 }
 
 fn comparison_content(
     view: &EvologView,
     files: Arc<Vec<DiffHunk>>,
     theme: &Theme,
-    file_list_width: f32,
     window: &mut Window,
     cx: &mut Context<EvologView>,
 ) -> AnyElement {
@@ -211,6 +255,7 @@ fn comparison_content(
                         .hover(move |style| style.bg(rgb(row_theme.row_alt_bg)))
                         .cursor_pointer()
                         .on_click(cx.listener(move |view, _: &ClickEvent, _, cx| {
+                            view.files_expanded = false;
                             view.load_file(ix, cx);
                         }))
                         .child(path)
@@ -232,26 +277,31 @@ fn comparison_content(
     } else {
         placeholder(jayjay_i18n::diff::select_a_file(), theme)
     };
+    let path = view
+        .selected_file()
+        .map(|file| file.path.clone())
+        .unwrap_or_default();
     div()
         .flex()
-        .flex_row()
+        .flex_col()
         .flex_1()
         .min_h_0()
+        .min_w_0()
         .child(
             div()
-                .w(px(file_list_width))
-                .h_full()
-                .debug_selector(|| "evolog-file-list".to_owned())
-                .child(no_scrollbar_gutter(file_list).h_full()),
+                .px(ui_size(14.))
+                .py(ui_size(4.))
+                .text_size(ui_size(12.))
+                .truncate()
+                .child(path),
         )
-        .child(resize_handle(
-            "evolog-file-list-resize-handle",
-            theme,
-            |view, x, viewport_width, cx| {
-                view.start_pane_drag(EvologPane::FileList, x, viewport_width, cx);
-            },
-            cx,
-        ))
+        .children(view.files_expanded.then(|| {
+            div()
+                .h(ui_size(26. * files.len().min(5) as f32))
+                .flex_none()
+                .debug_selector(|| "evolog-file-list".to_owned())
+                .child(no_scrollbar_gutter(file_list).h_full())
+        }))
         .child(diff)
         .into_any_element()
 }
@@ -269,6 +319,7 @@ fn comparison_header(
         .debug_selector(|| "evolog-compare-banner".to_owned())
         .flex()
         .flex_row()
+        .flex_wrap()
         .items_center()
         .gap(ui_size(8.))
         .px(ui_size(14.))
@@ -293,9 +344,19 @@ fn comparison_header(
         let label = jayjay_i18n::repo::files_changed_count(file_count);
         header = header.child(
             div()
+                .id("evolog-compare-files")
+                .debug_selector(|| "evolog-compare-files".to_owned())
                 .text_size(ui_size(11.))
                 .text_color(rgb(theme.fg_dim))
-                .child(label),
+                .child(label)
+                .when(file_count > 1, |s| {
+                    s.cursor_pointer()
+                        .child(" ▾")
+                        .on_click(cx.listener(|view, _, _, cx| {
+                            view.files_expanded = !view.files_expanded;
+                            cx.notify();
+                        }))
+                }),
         );
     }
 

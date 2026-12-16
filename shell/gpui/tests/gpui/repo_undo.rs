@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::harness::*;
 use gpui::{Entity, TestAppContext, VisualContext, VisualTestContext};
-use jayjay_gpui::app::actions::{RedoOperation, UndoOperation};
+use jayjay_gpui::app::actions::{RedoOperation, RestoreSelectedOperation, UndoOperation};
 use jayjay_gpui::app::rating_prompt::{RatingPromptState, RatingPromptStore};
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::repo::window::ChangeAction;
@@ -162,6 +162,14 @@ fn undo_toast_undoes_its_rewrite_and_nothing_after_the_repo_moved_on(cx: &mut Te
         assert_eq!(working_copy.description.trim(), "moved on");
     });
     assert!(cx.debug_bounds("operation-log-pane").is_some());
+
+    cx.update(|window, cx| window.dispatch_action(Box::new(RestoreSelectedOperation), cx));
+    settle_visual(cx);
+    assert_eq!(
+        hello_copies(&view, cx),
+        1,
+        "the log opens on the operation before the declined one"
+    );
 }
 
 #[gpui::test]

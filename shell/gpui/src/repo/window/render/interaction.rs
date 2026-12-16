@@ -37,6 +37,8 @@ impl RepoWindow {
             self.close_revset_editor(cx);
         } else if self.diff_edit_active() {
             self.exit_diff_edit(cx);
+        } else if self.evolution_visible() {
+            self.return_to_operations(self.operation_log.is_focused(window, cx), cx);
         } else if let Some(selected) = {
             let vm = self.vm.read(cx);
             vm.multi_selection_primary_index()

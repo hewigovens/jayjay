@@ -41,7 +41,7 @@ repo (operation log, bookmarks, remotes)
 Three parts of the model are easy to get wrong:
 
 - **Bookmarks are labels, not places.** You are on a change, not on a branch. A bookmark sits next to the change it labels, with its sync state; it does not frame the window.
-- **There are two time axes.** The operation log is repo time and belongs at window level. The evolog is change time and belongs inside the change.
+- **There are two time axes.** The operation log is repo time and belongs at window level. The evolog is change time and follows the selected change. Both list their entries in the history inspector, the trailing pane, as the Operations and Evolution tabs.
 - **The working copy is a change.** `@` has the same anatomy as any other change: description, metadata, files. Where it behaves differently, the difference is a stated exception with a reason.
 
 - **One level per region.** Scope narrows left to right and top to bottom: window chrome (toolbar, title, menus) is repo and workspace scope, the sidebar is history, the detail pane is one change with its files and their hunks.
@@ -49,7 +49,7 @@ Three parts of the model are easy to get wrong:
 - **An action sits with what it acts on.** The toolbar holds frequent repo-scope actions. App-level destinations such as Settings and Show in Finder live in the menus and the palette. A file-scope action sits on the file; a choice that applies to the whole change is one control on the change, not one per file.
 - **Viewing is the default; a workflow is a mode.** Outside the working copy, review marks appear only while the change is in review mode ([Review State](review-state.md)). The working copy is the exception because its marks also pick files to split or commit, and it keeps a description box in the sidebar while it has no description or an unsaved draft: describing and committing `@` is the most frequent action. Once `@` is described the box gives its room back to the change list, and Edit in the change header opens the same actions in a sheet.
 - **Identity is compact, detail is on demand.** IDs show at jj's short length with the unique prefix emphasized, and keep a visible copy control. The change header spans the file list and the diff, since both belong to the change, and stays compact by default because descriptions run long; nothing in it pushes the files or the diff down.
-- **An alternate view replaces content at its own level.** Evolog and annotate swap in for the diff inside the change; they do not stack beside it or open a second window.
+- **An alternate view replaces content at its own level.** Annotate and a comparison of two evolog versions swap in for the diff inside the change; they do not stack beside it or open a second window. The version list stays in the history inspector, and a new snapshot keeps the open comparison.
 - **Views of a wider scope sit beside the content.** History that belongs to the repo, such as the operation log, opens next to the change it would affect rather than over it, as a trailing pane inside the window, toggled from the trailing end of the toolbar; the toggle sits above the pane while it is open.
 - **A row's actions live in its context menu,** opened by right click or ⌃Return on the selected row, never by a double click; restoring an operation is one.
 - **Every toolbar button and context-menu item also exists in the menu bar,** with its shortcut shown there, and in the command palette. A toolbar button is a convenience, never the only route, which is what lets a rarely used one leave the toolbar.

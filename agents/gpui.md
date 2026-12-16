@@ -34,7 +34,8 @@ shell/gpui/src/
 │                  (uniform-list + free-form ScrollHandle variants), clipped_rows (equal-height
 │                  rows culled by the enclosing clip, for row lists inside an outer scroll)
 └── windows/       secondary GPUI windows: settings/, bookmark_manager, command_palette/,
-                   evolog, file_history — each opened via a static `open(...)`
+                   file_history — each opened via a static `open(...)`; evolog/ is the exception, a
+                   view the history inspector (repo/window/operation_log/inspector.rs) hosts
 ```
 
 ## Conventions

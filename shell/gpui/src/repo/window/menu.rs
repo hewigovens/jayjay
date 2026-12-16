@@ -6,7 +6,6 @@ use crate::ui::app_menu::AppMenuState;
 use crate::ui::context_menu::{ContextAction, ContextMenuItem, ContextMenuState, MenuLevel};
 use crate::ui::icons::glyph;
 use crate::ui::primitives::MenuHost;
-use crate::windows::evolog::EvologView;
 use crate::windows::file_history::FileHistoryView;
 use gpui::SharedString;
 use gpui::{App, ClipboardItem, Context, Pixels, Point};
@@ -179,12 +178,7 @@ impl RepoWindow {
                     .update(cx, |vm, cx| vm.update_stale_workspace(cx))
                     .detach();
             }
-            ContextAction::OpenEvologFor(rev) => {
-                let Some(repo) = self.vm.read(cx).repo.clone() else {
-                    return;
-                };
-                self.open_evolog_for(repo, rev, cx);
-            }
+            ContextAction::OpenEvologFor(rev) => self.show_evolution(&rev, cx),
             ContextAction::OpenFileHistoryFor(path) => {
                 let Some(repo) = self.vm.read(cx).repo.clone() else {
                     return;
@@ -301,29 +295,6 @@ impl RepoWindow {
         cx.spawn(async move |_, cx| {
             cx.update(|cx| {
                 FileHistoryView::open(repo, path_string, parent, vm, cx);
-            });
-        })
-        .detach();
-    }
-
-    fn open_evolog_for(
-        &self,
-        repo: std::sync::Arc<jayjay_core::Repo>,
-        rev: SharedString,
-        cx: &mut Context<Self>,
-    ) {
-        let vm = self.vm.read(cx);
-        let target = vm
-            .graph
-            .changes
-            .iter()
-            .find(|change| change.selection_revision() == rev.as_ref())
-            .cloned();
-        let rev_string = rev.to_string();
-        let repo_vm = self.vm.clone();
-        cx.spawn(async move |_, cx| {
-            cx.update(|cx| {
-                EvologView::open(repo, rev_string, repo_vm, target, cx);
             });
         })
         .detach();

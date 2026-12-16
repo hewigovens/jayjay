@@ -34,6 +34,7 @@ mod file_select;
 mod file_visibility;
 mod find;
 mod gutter_menu;
+mod history_row;
 mod keyboard_focus;
 mod menu;
 mod move_picker;
@@ -87,6 +88,7 @@ pub use file_actions_batch::FileBatchAction;
 pub(crate) use file_editor::FileEditorState;
 pub(crate) use file_editor::hunk_supports_file_editor;
 pub(crate) use file_visibility::{HiddenGitFiles, UnlistedFiles};
+pub(crate) use history_row::HistoryRow;
 pub use keyboard_focus::FocusStop;
 pub use open::open_repo_window;
 pub(crate) use open::{

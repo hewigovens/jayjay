@@ -370,6 +370,7 @@ repo-workspace-label = 工作區 { $name }
 repo-commit-named = 提交：{ $id }
 repo-commit-label = 提交 { $id }
 repo-evolution-prefix = 演進：
+repo-evolution = 演進
 repo-restore-version-into = 將此版本恢復到 { $rev }
 repo-split-checked-files = 將 { $count } 個已勾選的檔案分割到新變更
 repo-split-files-title = 將 { $count } 個檔案分割到新變更

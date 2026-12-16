@@ -192,6 +192,9 @@ impl RepoWindow {
     }
 
     pub(crate) fn can_enter_diff_edit(&self, cx: &Context<Self>) -> bool {
+        if self.comparing_versions(cx) {
+            return false;
+        }
         self.vm
             .read(cx)
             .selected_change_for_file_ops()

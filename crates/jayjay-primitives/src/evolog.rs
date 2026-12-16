@@ -33,6 +33,7 @@ impl EvologEntry {
     }
 }
 
+/// `expanded_runs` may name any entry of a run, because a new version moves where the run starts.
 pub fn evolog_rows(
     entries: &[EvologEntry],
     hide_snapshots: bool,
@@ -53,14 +54,14 @@ pub fn evolog_rows(
         while index < entries.len() && entries[index].is_snapshot() {
             index += 1;
         }
-        let count = index - start;
-        if count == 1 || expanded_runs.contains(&(start as u32)) {
+        let run = EvologRow {
+            start: start as u32,
+            count: (index - start) as u32,
+        };
+        if expanded_runs.iter().any(|&entry| run.contains(entry)) {
             rows.extend((start..index).map(EvologRow::entry));
         } else {
-            rows.push(EvologRow {
-                start: start as u32,
-                count: count as u32,
-            });
+            rows.push(run);
         }
     }
     rows
@@ -109,6 +110,7 @@ mod tests {
         );
         assert_eq!(evolog_rows(&history, false, &[]).len(), 14);
         assert_eq!(evolog_rows(&history, true, &[1]).len(), 14);
+        assert_eq!(evolog_rows(&history, true, &[7]).len(), 14);
         assert_eq!(
             evolog_rows(&entries(&[snapshot, snapshot, snapshot]), true, &[]),
             vec![run(0, 1), run(1, 2)]

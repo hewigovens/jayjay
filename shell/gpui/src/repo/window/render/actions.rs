@@ -93,7 +93,7 @@ impl RepoWindow {
                 if view.handle_find_key(ev, cx) {
                     return;
                 }
-                if view.operation_log.is_focused(window) {
+                if view.operation_log.is_focused(window, cx) {
                     return;
                 }
                 if view.handle_context_menu_opener(ev, window, cx) {

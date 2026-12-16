@@ -102,10 +102,12 @@ pub(crate) fn sidebar_strip(
         .into_any_element()
 }
 
-pub(crate) fn operation_log_strip(cx: &mut Context<RepoWindow>) -> AnyElement {
+pub(crate) fn operation_log_strip(tabs: AnyElement, cx: &mut Context<RepoWindow>) -> AnyElement {
     let t = theme(cx).clone();
     strip("toolbar-operation-log-strip", cx)
         .w_full()
+        .pr(px(trailing_toggle_room(&t)))
+        .child(tabs)
         .bg(rgb(t.sidebar_bg))
         .into_any_element()
 }

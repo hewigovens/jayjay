@@ -410,7 +410,7 @@ impl RepoWindow {
                 .h_full()
                 .child(resize_handle(DragTarget::OperationLog, t, cx))
                 .child(under_strip(
-                    operation_log_strip(cx),
+                    operation_log_strip(self.inspector_tabs(width - trailing_room, t, cx), cx),
                     operation_log_pane(self, width, t, cx),
                     width,
                 ));
@@ -462,7 +462,10 @@ impl RepoWindow {
                     .flex()
                     .flex_1()
                     .min_w_0()
-                    .child(detail_pane(self, t, window, cx)),
+                    .child(
+                        self.history_preview(window, t, cx)
+                            .unwrap_or_else(|| detail_pane(self, t, window, cx)),
+                    ),
             );
             div()
                 .flex()

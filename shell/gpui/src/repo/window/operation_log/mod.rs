@@ -1,3 +1,4 @@
+mod inspector;
 mod pane;
 mod rows;
 

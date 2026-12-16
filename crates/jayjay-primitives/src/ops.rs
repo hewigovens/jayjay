@@ -31,12 +31,10 @@ impl RecentOperations {
         }
     }
 
-    /// The only listed parent of `undoing`, or of the current operation without one.
-    pub fn restore_target(&self, undoing: Option<&str>) -> Option<&str> {
+    /// The only listed parent of `undoing`.
+    pub fn restore_target(&self, undoing: &str) -> Option<&str> {
         let entries = self.entries();
-        let entry = entries
-            .iter()
-            .find(|entry| undoing.map_or(entry.is_current, |id| entry.id.as_str() == id))?;
+        let entry = entries.iter().find(|entry| entry.id.as_str() == undoing)?;
         let [parent] = entry.parent_ids.as_slice() else {
             return None;
         };
@@ -130,12 +128,11 @@ mod tests {
             entry("a", &["root"], false),
             entry("m", &["a", "b"], false),
         ]);
-        assert_eq!(operations.restore_target(None), Some("b"));
-        assert_eq!(operations.restore_target(Some("b")), Some("a"));
-        assert_eq!(operations.restore_target(Some("a")), None);
-        assert_eq!(operations.restore_target(Some("m")), None);
+        assert_eq!(operations.restore_target("b"), Some("a"));
+        assert_eq!(operations.restore_target("a"), None);
+        assert_eq!(operations.restore_target("m"), None);
         assert_eq!(
-            RecentOperations::Failed("x".into()).restore_target(None),
+            RecentOperations::Failed("x".into()).restore_target("b"),
             None
         );
     }

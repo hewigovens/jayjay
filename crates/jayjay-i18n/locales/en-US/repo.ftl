@@ -383,6 +383,7 @@ repo-workspace-label = Workspace { $name }
 repo-commit-named = Commit: { $id }
 repo-commit-label = Commit { $id }
 repo-evolution-prefix = Evolution:
+repo-evolution = Evolution
 repo-restore-version-into = Restore this version into { $rev }
 repo-split-checked-files =
     { $count ->

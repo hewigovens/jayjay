@@ -1,16 +1,22 @@
+use std::sync::Arc;
+
 use gpui::{Context, Modifiers};
-use jayjay_core::{EvologRow, evolog_rows};
+use jayjay_core::{EvologEntry, EvologRow, evolog_rows};
 
 use super::EvologView;
 use crate::ui::selection::click_from_modifiers;
 
 impl EvologView {
     pub(super) fn displayed_rows(&self) -> Vec<EvologRow> {
-        let expanded: Vec<_> = self.expanded_runs.iter().copied().collect();
-        self.entries
-            .as_deref()
-            .map(|entries| evolog_rows(entries, self.hide_snapshots, &expanded))
-            .unwrap_or_default()
+        let Some(entries) = self.entries.as_deref() else {
+            return Vec::new();
+        };
+        let expanded: Vec<_> = (0u32..)
+            .zip(entries)
+            .filter(|(_, entry)| self.expanded_versions.contains(&entry.commit_id.id))
+            .map(|(index, _)| index)
+            .collect();
+        evolog_rows(entries, self.hide_snapshots, &expanded)
     }
 
     pub(super) fn set_hide_snapshots(&mut self, hide: bool, cx: &mut Context<Self>) {
@@ -20,13 +26,14 @@ impl EvologView {
         let previous_endpoints = self.selected_endpoints();
         self.hide_snapshots = hide;
         if hide {
-            self.expanded_runs.clear();
+            self.expanded_versions.clear();
             let rows = self.displayed_rows();
+            let entries = self.entries.as_deref().map_or(&[][..], Vec::as_slice);
             self.selection.retarget(|id| {
-                let index = id.parse().ok()?;
+                let index = entries.iter().position(|entry| entry.commit_id.id == id)?;
                 rows.iter()
-                    .find(|row| row.contains(index))
-                    .map(|row| row.start.to_string())
+                    .find(|row| row.contains(index as u32))
+                    .map(|row| entries[row.start as usize].commit_id.id.clone())
             });
         }
         if previous_endpoints != self.selected_endpoints() {
@@ -37,33 +44,49 @@ impl EvologView {
 
     pub fn select_version(&mut self, index: usize, modifiers: Modifiers, cx: &mut Context<Self>) {
         let rows = self.displayed_rows();
-        let Some(row) = rows.iter().find(|row| row.start as usize == index).copied() else {
+        let Some((entries, row)) = self
+            .entries
+            .as_deref()
+            .zip(rows.iter().find(|row| row.start as usize == index))
+        else {
             return;
         };
-        let order: Vec<_> = rows.iter().map(|row| row.start.to_string()).collect();
-        self.selection.apply_pair(
-            click_from_modifiers(&modifiers, cx),
-            index.to_string(),
-            &order,
-        );
-        self.comparison_reversed = false;
+        let version = |row: &EvologRow| entries[row.start as usize].commit_id.id.clone();
+        let order: Vec<_> = rows.iter().map(version).collect();
+        let selected = version(row);
         if row.is_collapsed_run() {
-            self.expanded_runs.insert(row.start);
+            self.expanded_versions.insert(selected.clone());
         }
+        self.selection
+            .apply_pair(click_from_modifiers(&modifiers, cx), selected, &order);
+        self.comparison_reversed = false;
         self.load_interdiff(cx);
         cx.notify();
     }
 
     pub fn selected_version_indices(&self) -> Vec<usize> {
-        let Some(entries) = self.entries.as_deref() else {
-            return Vec::new();
-        };
-        let order: Vec<_> = (0..entries.len()).map(|index| index.to_string()).collect();
-        self.selection
-            .ordered(&order)
-            .iter()
-            .filter_map(|id| id.parse().ok())
+        self.entries
+            .as_deref()
+            .into_iter()
+            .flatten()
+            .enumerate()
+            .filter(|(_, entry)| self.selection.contains(&entry.commit_id.id))
+            .map(|(index, _)| index)
             .collect()
+    }
+
+    /// A new version keeps the open comparison, so its diff stays on screen until the updated one arrives.
+    pub(super) fn show_entries(&mut self, entries: Vec<EvologEntry>, cx: &mut Context<Self>) {
+        let previous_endpoints = self.selected_endpoints();
+        // The newest snapshot joins the collapsed run below it once a newer version exists.
+        self.expanded_versions
+            .extend(self.selection.selected.iter().cloned());
+        self.selection
+            .retain(|id| entries.iter().any(|entry| entry.commit_id.id == id));
+        self.entries = Some(Arc::new(entries));
+        if previous_endpoints != self.selected_endpoints() {
+            self.refresh_interdiff(cx);
+        }
     }
 
     pub fn selected_endpoints(&self) -> Option<(String, String)> {

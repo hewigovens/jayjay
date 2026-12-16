@@ -8,7 +8,6 @@ use gpui::{
 use crate::app::theme::{Theme, theme, ui_size};
 use crate::repo::window::RepoWindow;
 use crate::windows::bookmark_manager::BookmarkManagerView;
-use crate::windows::evolog::EvologView;
 use crate::windows::overview::OverviewView;
 
 /// About an AppKit help tag's delay; gpui's half second fires while the pointer is still travelling.
@@ -52,7 +51,11 @@ fn menu_open(window: &Window, cx: &App) -> bool {
             .is_some_and(|root| root.read(cx).menu_open())
     }
     open::<RepoWindow>(window, cx)
-        || open::<EvologView>(window, cx)
+        || window
+            .root::<RepoWindow>()
+            .flatten()
+            .and_then(|root| root.read(cx).evolution())
+            .is_some_and(|view| view.read(cx).menu_open())
         || open::<BookmarkManagerView>(window, cx)
         || open::<OverviewView>(window, cx)
 }

@@ -1,11 +1,13 @@
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, App, Context, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
-    ParentElement, Point, ScrollStrategy, Styled, UniformListScrollHandle, Window, div, px, rgb,
+    AnyElement, App, Context, FocusHandle, Focusable, InteractiveElement, IntoElement,
+    KeyDownEvent, ParentElement, Point, ScrollStrategy, Styled, UniformListScrollHandle, Window,
+    div, px, rgb,
 };
 use jayjay_core::RecentOperations;
 
+use super::inspector::Inspector;
 use super::rows::operation_list;
 use crate::app::theme::Theme;
 use crate::repo::window::{PanelBoundsSlot, RepoWindow};
@@ -15,12 +17,13 @@ use crate::ui::loading::loading_status;
 use crate::ui::primitives::placeholder;
 
 pub(crate) struct OperationLogPane {
+    pub(super) inspector: Inspector,
     pub(super) selected: Option<String>,
     /// An operation Undo was asked to undo after the repo moved past it; its parent is preselected instead.
     undoing: Option<String>,
     pub(super) seen: Option<Arc<RecentOperations>>,
     pub(super) focus: FocusHandle,
-    focus_pending: bool,
+    pub(super) focus_pending: bool,
     pub(super) scroll: UniformListScrollHandle,
     pub(super) selected_bounds: PanelBoundsSlot,
 }
@@ -28,6 +31,7 @@ pub(crate) struct OperationLogPane {
 impl OperationLogPane {
     pub(crate) fn new(cx: &mut App) -> Self {
         Self {
+            inspector: Inspector::default(),
             selected: None,
             undoing: None,
             seen: None,
@@ -38,15 +42,17 @@ impl OperationLogPane {
         }
     }
 
-    pub(crate) fn is_focused(&self, window: &Window) -> bool {
-        self.focus.is_focused(window)
+    /// Covers the Evolution list too, which keeps its own focus inside the pane.
+    pub(crate) fn is_focused(&self, window: &Window, cx: &App) -> bool {
+        self.focus.contains_focused(window, cx)
     }
 
     fn select_restore_target(&mut self) {
         self.selected = self
             .seen
             .as_ref()
-            .and_then(|operations| operations.restore_target(self.undoing.as_deref()))
+            .zip(self.undoing.as_deref())
+            .and_then(|(operations, undoing)| operations.restore_target(undoing))
             .map(str::to_owned);
     }
 }
@@ -61,7 +67,7 @@ impl RepoWindow {
         }
     }
 
-    fn show_operation_log(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn show_operation_log(&mut self, cx: &mut Context<Self>) {
         crate::app::config::update(cx, |c| c.layout.show_operation_log = true);
         self.apply_operation_log_shown(true, cx);
         self.operation_log.focus_pending = true;
@@ -84,6 +90,7 @@ impl RepoWindow {
         operation_id: String,
         cx: &mut Context<Self>,
     ) {
+        self.operation_log.inspector = Inspector::default();
         self.operation_log.undoing = Some(operation_id);
         self.operation_log.select_restore_target();
         if !self.layout.operation_log_visible() {
@@ -100,6 +107,7 @@ impl RepoWindow {
         self.layout.operation_log_slide += 1;
         self.layout.operation_log_closing = !shown;
         if !shown {
+            self.operation_log.inspector = Inspector::default();
             self.finish_closing_slide(
                 |layout| {
                     (
@@ -110,19 +118,20 @@ impl RepoWindow {
                 cx,
             );
             self.operation_log.undoing = None;
-            self.operation_log.select_restore_target();
+            self.operation_log.selected = None;
         }
         cx.notify();
     }
 
-    /// A refresh keeps the selected operation while the pane shows it; a hidden pane follows the restore target.
+    /// A refresh can only keep or clear the selected operation.
     pub(crate) fn sync_operation_log(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.sync_inspector(cx);
         let operations = self.vm.read(cx).operations.clone();
         let pane = &mut self.operation_log;
         if pane.seen.as_ref().map(Arc::as_ptr) != operations.as_ref().map(Arc::as_ptr) {
             let first_load = pane.seen.is_none();
             pane.seen = operations;
-            if first_load || !self.layout.operation_log_shown {
+            if first_load {
                 pane.select_restore_target();
             } else {
                 pane.selected = pane.selected.take().filter(|id| {
@@ -139,7 +148,13 @@ impl RepoWindow {
         if pane.focus_pending {
             pane.focus_pending = false;
             if visible {
-                window.focus(&pane.focus, cx);
+                let focus = pane
+                    .inspector
+                    .evolution
+                    .as_ref()
+                    .map(|child| child.read(cx).focus_handle(cx))
+                    .unwrap_or_else(|| pane.focus.clone());
+                window.focus(&focus, cx);
             }
         } else if !visible && pane.focus.is_focused(window) {
             window.focus(&self.focus_handle, cx);
@@ -162,10 +177,11 @@ impl RepoWindow {
     }
 
     pub(crate) fn selected_restorable_operation(&self, cx: &App) -> Option<String> {
-        self.operation_log
-            .selected
-            .clone()
-            .filter(|id| self.layout.operation_log_visible() && self.restorable_operation(id, cx))
+        self.operation_log.selected.clone().filter(|id| {
+            !self.operation_log.inspector.active
+                && self.layout.operation_log_visible()
+                && self.restorable_operation(id, cx)
+        })
     }
 
     pub(crate) fn restore_operation(&mut self, operation_id: String, cx: &mut Context<Self>) {
@@ -273,20 +289,26 @@ pub(crate) fn operation_log_pane(
     cx: &mut Context<RepoWindow>,
 ) -> AnyElement {
     let pane = &view.operation_log;
-    let body = match pane.seen.as_deref() {
-        None => loading_status(jayjay_i18n::oplog::loading_operations_ellipsis(), t),
-        Some(RecentOperations::Failed(message)) => placeholder(message.clone(), t),
-        Some(RecentOperations::Entries(entries)) if entries.is_empty() => {
-            placeholder(jayjay_i18n::repo::no_operations_found(), t)
-        }
-        Some(RecentOperations::Entries(_)) => operation_list(view, t.clone(), cx),
-    };
+    let body = pane
+        .inspector
+        .content(view.diff_edit_active(), t)
+        .unwrap_or_else(|| match pane.seen.as_deref() {
+            None => loading_status(jayjay_i18n::oplog::loading_operations_ellipsis(), t),
+            Some(RecentOperations::Failed(message)) => placeholder(message.clone(), t),
+            Some(RecentOperations::Entries(entries)) if entries.is_empty() => {
+                placeholder(jayjay_i18n::repo::no_operations_found(), t)
+            }
+            Some(RecentOperations::Entries(_)) => operation_list(view, width, t.clone(), cx),
+        });
     div()
         .id("operation-log-pane")
         .debug_selector(|| "operation-log-pane".to_owned())
         .track_focus(&pane.focus)
         .on_key_down(cx.listener(|view, event: &KeyDownEvent, _, cx| {
-            if view.overlays.context_menu.is_none() && view.handle_operation_log_key(event, cx) {
+            if !view.operation_log.inspector.active
+                && view.overlays.context_menu.is_none()
+                && view.handle_operation_log_key(event, cx)
+            {
                 cx.stop_propagation();
             }
         }))

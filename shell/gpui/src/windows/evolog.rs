@@ -4,48 +4,38 @@ use std::sync::Arc;
 use gpui::{
     AnyElement, App, AppContext, ClickEvent, Context, Entity, FocusHandle, Focusable,
     InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels, Point,
-    Render, SharedString, StatefulInteractiveElement, Styled, WeakEntity, Window, div, px, rgb,
-    size, uniform_list,
+    Render, SharedString, StatefulInteractiveElement, Styled, WeakEntity, Window, div, rgb,
+    uniform_list,
 };
 use jayjay_core::dag::OrderedSelection;
 use jayjay_core::diff::FileDiff;
-use jayjay_core::{ChangeInfo, DiffHunk, EvologEntry, EvologRow, Repo, ShortId};
+use jayjay_core::{ChangeInfo, DiffHunk, EvologEntry, EvologRow, Repo};
 
-use crate::app::actions::{CloseWindow, Dismiss};
-use crate::app::config::AppConfigStore;
-use crate::app::fonts::CodeText as _;
+use crate::app::actions::Dismiss;
 use crate::app::theme::{Theme, ui_size};
-use crate::app::{centered_window_options, open_window};
 use crate::repo::view_model::RepoViewModel;
-use crate::repo::window::{compact_id, format_when, id_cell};
-use crate::ui::icons::{self, glyph};
+use crate::repo::window::HistoryRow;
 use crate::ui::loading::loading_status;
-use crate::ui::pane_drag::TrackPaneDrag;
 use crate::ui::primitives::{
     MenuHost, checkbox_row, no_scrollbar_gutter, placeholder, placeholder_err,
 };
-use crate::ui::resize_handle::resize_handle;
 
 mod context_menu;
 mod diff;
-mod layout;
 mod selection;
 
 use context_menu::{EvologContextMenuState, render_context_menu};
-use layout::{EvologLayout, EvologPane};
 
 pub struct EvologView {
     repo: Arc<Repo>,
-    rev: String,
-    change_id: ShortId,
     repo_vm: WeakEntity<RepoViewModel>,
-    target: Option<ChangeInfo>,
+    target: ChangeInfo,
     entries: Option<Arc<Vec<EvologEntry>>>,
     error: Option<SharedString>,
     loading: bool,
     restoring: bool,
-    hide_snapshots: bool,
-    expanded_runs: HashSet<u32>,
+    pub(crate) hide_snapshots: bool,
+    expanded_versions: HashSet<String>,
     selection: OrderedSelection,
     comparison_reversed: bool,
     files: Option<Arc<Vec<DiffHunk>>>,
@@ -54,83 +44,82 @@ pub struct EvologView {
     current_diff: Option<Arc<FileDiff>>,
     diff_error: Option<SharedString>,
     diff_loading: bool,
+    load_generation: u64,
     selection_generation: u64,
     file_generation: u64,
     context_menu: Option<EvologContextMenuState>,
-    layout: EvologLayout,
+    pub(crate) preferred_path: Option<String>,
+    files_expanded: bool,
     focus_handle: FocusHandle,
 }
 
 impl EvologView {
-    pub(crate) fn open(
+    pub(crate) fn target(&self) -> &ChangeInfo {
+        &self.target
+    }
+
+    pub(crate) fn comparing(&self) -> bool {
+        !self.selection.is_empty()
+    }
+
+    pub(crate) fn new(
         repo: Arc<Repo>,
-        rev: String,
-        repo_vm: Entity<RepoViewModel>,
-        target: Option<ChangeInfo>,
-        cx: &mut App,
-    ) {
-        let change_id = target.as_ref().map_or_else(
-            || ShortId::new(rev.clone(), 0),
-            |target| target.change_id.clone(),
-        );
-        let title = compact_id(&change_id);
-        open_window(
-            centered_window_options(
-                jayjay_i18n::evolog::window_title(&title),
-                size(px(1040.), px(640.)),
-                cx,
-            ),
-            move |window, cx| {
-                cx.observe_release_in(&repo_vm, window, |_, _, window, _| window.remove_window())
-                    .detach();
-                cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
-                    .detach();
-                let mut view = Self {
-                    repo,
-                    rev,
-                    change_id,
-                    repo_vm: repo_vm.downgrade(),
-                    target,
-                    entries: None,
-                    error: None,
-                    loading: true,
-                    restoring: false,
-                    hide_snapshots: true,
-                    expanded_runs: HashSet::new(),
-                    selection: OrderedSelection::default(),
-                    comparison_reversed: false,
-                    files: None,
-                    selected_file_ix: None,
-                    current_hunk: None,
-                    current_diff: None,
-                    diff_error: None,
-                    diff_loading: false,
-                    selection_generation: 0,
-                    file_generation: 0,
-                    context_menu: None,
-                    layout: EvologLayout::from_config(cx),
-                    focus_handle: cx.focus_handle(),
-                };
-                view.load(cx);
-                view
-            },
-            |view, window, cx| {
-                let f = view.focus_handle(cx);
-                window.focus(&f, cx);
-            },
-            cx,
-        );
+        vm: Entity<RepoViewModel>,
+        target: ChangeInfo,
+        preferred_path: Option<String>,
+        hide_snapshots: bool,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let mut view = Self {
+            repo,
+            repo_vm: vm.downgrade(),
+            target,
+            preferred_path,
+            files_expanded: false,
+            entries: None,
+            error: None,
+            loading: true,
+            restoring: false,
+            hide_snapshots,
+            expanded_versions: HashSet::new(),
+            selection: OrderedSelection::default(),
+            comparison_reversed: false,
+            files: None,
+            selected_file_ix: None,
+            current_hunk: None,
+            current_diff: None,
+            diff_error: None,
+            diff_loading: false,
+            load_generation: 0,
+            selection_generation: 0,
+            file_generation: 0,
+            context_menu: None,
+            focus_handle: cx.focus_handle(),
+        };
+        view.load(cx);
+        view
+    }
+
+    pub(crate) fn follow_rewrite(&mut self, target: ChangeInfo, cx: &mut Context<Self>) {
+        self.target = target;
+        self.load(cx);
     }
 
     fn load(&mut self, cx: &mut Context<Self>) {
+        self.load_generation = self.load_generation.wrapping_add(1);
+        let generation = self.load_generation;
         let repo = self.repo.clone();
-        let rev = self.rev.clone();
+        let rev = self.target.selection_revision().to_owned();
         cx.spawn(async move |this, cx| {
             let result = cx.background_spawn(async move { repo.evolog(&rev) }).await;
             let _ = this.update(cx, move |view, cx| {
+                if view.load_generation != generation {
+                    return;
+                }
                 view.loading = false;
+                view.error = None;
                 match result {
-                    Ok(entries) => view.entries = Some(Arc::new(entries)),
+                    Ok(entries) => view.show_entries(entries, cx),
                     Err(e) => view.error = Some(crate::app::error_text(e)),
                 }
                 cx.notify();
@@ -148,11 +137,8 @@ impl EvologView {
         self.context_menu = Some(EvologContextMenuState {
             anchor,
             commit_id,
-            into_rev: self.rev.clone(),
-            is_immutable: self
-                .target
-                .as_ref()
-                .is_some_and(|target| target.is_immutable),
+            into_rev: self.target.selection_revision().to_owned(),
+            is_immutable: self.target.is_immutable,
         });
         cx.notify();
     }
@@ -167,7 +153,7 @@ impl EvologView {
         if self.restoring {
             return;
         }
-        let rev = self.rev.clone();
+        let rev = self.target.selection_revision().to_owned();
         let Ok(task) = self
             .repo_vm
             .update(cx, |vm, cx| vm.restore_version(rev, commit_id, cx))
@@ -180,10 +166,10 @@ impl EvologView {
             let _ = this.update(cx, move |view, cx| {
                 view.restoring = false;
                 if result.is_ok() {
-                    // The restore prepends a version, which shifts the index-based selection.
-                    view.selection = OrderedSelection::default();
+                    // The restored version now matches the latest one, so its comparison has nothing left to show.
+                    view.selection.clear();
                     view.load_interdiff(cx);
-                    view.load(cx);
+                    cx.notify();
                 }
             });
         })
@@ -200,8 +186,6 @@ impl Focusable for EvologView {
 impl Render for EvologView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = crate::app::theme::theme_for_window(window, cx).clone();
-        let (entry_list_width, file_list_width) =
-            self.layout.fitted(f32::from(window.viewport_size().width));
         let context_menu = self
             .context_menu
             .as_ref()
@@ -215,15 +199,7 @@ impl Render for EvologView {
             if entries.is_empty() {
                 placeholder(jayjay_i18n::evolog::no_history(), &t)
             } else {
-                evolog_body(
-                    self,
-                    entries,
-                    t.clone(),
-                    entry_list_width,
-                    file_list_width,
-                    window,
-                    cx,
-                )
+                evolog_body(self, entries, t.clone(), cx)
             }
         } else {
             placeholder(jayjay_i18n::evolog::unable_to_load_history(), &t)
@@ -233,25 +209,25 @@ impl Render for EvologView {
             .font_family(crate::app::fonts::interface())
             .track_focus(&self.focus_handle)
             .key_context("EvologView")
-            .on_action(cx.listener(|_, _: &CloseWindow, window, _cx| {
-                window.remove_window();
+            .on_action(cx.listener(|view, _: &Dismiss, _, cx| {
+                if view.context_menu.is_some() {
+                    view.close_context_menu(cx);
+                } else {
+                    cx.propagate();
+                }
             }))
-            .on_action(cx.listener(|_, _: &Dismiss, window, _cx| {
-                window.remove_window();
-            }))
-            .track_pane_drag(
-                self.layout.drag.is_some(),
-                EvologView::drag_pane_to,
-                EvologView::end_pane_drag,
-                cx,
-            )
             .relative()
             .flex()
             .flex_col()
             .size_full()
-            .bg(rgb(t.detail_bg))
+            .bg(rgb(t.sidebar_bg))
             .text_color(rgb(t.fg))
-            .child(header(&self.change_id, hide_snapshots, &t, cx))
+            .child(
+                div()
+                    .debug_selector(|| "evolog-header".to_owned())
+                    .p(ui_size(8.))
+                    .child(snapshot_toggle(hide_snapshots, &t, cx)),
+            )
             .child(body);
         if let Some(menu) = context_menu {
             root = root.child(menu);
@@ -260,69 +236,27 @@ impl Render for EvologView {
     }
 }
 
-fn header(
-    change_id: &ShortId,
-    hide_snapshots: bool,
-    t: &Theme,
-    cx: &mut Context<EvologView>,
-) -> AnyElement {
-    let shown = compact_id(change_id);
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(ui_size(8.))
-        .px(ui_size(16.))
-        .py(ui_size(10.))
-        .bg(rgb(t.header_bg))
-        .border_b_1()
-        .border_color(rgb(t.border))
-        .child(icons::icon(glyph::HISTORY, 14., t.fg_dim))
-        .child(
-            div()
-                .debug_selector(|| "evolog-title".to_owned())
-                .flex()
-                .flex_row()
-                .code_text(13., t)
-                .font_weight(gpui::FontWeight::SEMIBOLD)
-                .text_color(rgb(t.fg))
-                .child(format!("{} ", jayjay_i18n::repo::evolution_prefix()))
-                .child(id_cell(
-                    &shown,
-                    change_id.short_len,
-                    t.change_id_prefix,
-                    13.,
-                    t,
-                )),
-        )
-        .child(div().flex_1())
-        .child(
-            checkbox_row(
-                "evolog-hide-snapshots",
-                jayjay_i18n::repo::hide_snapshots(),
-                hide_snapshots,
-                t,
-            )
-            .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
-                view.set_hide_snapshots(!view.hide_snapshots, cx);
-            })),
-        )
-        .into_any_element()
+fn snapshot_toggle(hide_snapshots: bool, t: &Theme, cx: &mut Context<EvologView>) -> AnyElement {
+    checkbox_row(
+        "evolog-hide-snapshots",
+        jayjay_i18n::repo::hide_snapshots(),
+        hide_snapshots,
+        t,
+    )
+    .on_click(cx.listener(|view, _: &ClickEvent, _, cx| {
+        view.set_hide_snapshots(!view.hide_snapshots, cx);
+    }))
+    .into_any_element()
 }
 
 fn evolog_body(
     view: &EvologView,
     entries: Arc<Vec<EvologEntry>>,
     theme: Theme,
-    entry_list_width: f32,
-    file_list_width: f32,
-    window: &mut Window,
     cx: &mut Context<EvologView>,
 ) -> AnyElement {
     let rows = Arc::new(view.displayed_rows());
     let count = rows.len();
-    let theme = Arc::new(theme);
-    let list_theme = theme.clone();
     let selection = view.selection.clone();
     let list = uniform_list(
         "evolog",
@@ -334,8 +268,8 @@ fn evolog_body(
                     evolog_row(
                         &entries,
                         row,
-                        selection.contains(&row.start.to_string()),
-                        &list_theme,
+                        selection.contains(&entries[row.start as usize].commit_id.id),
+                        &theme,
                         cx,
                     )
                 })
@@ -343,103 +277,24 @@ fn evolog_body(
         }),
     );
     div()
-        .flex()
-        .flex_row()
         .flex_1()
         .min_h_0()
-        .child(
-            div()
-                .w(px(entry_list_width))
-                .h_full()
-                .debug_selector(|| "evolog-entry-list".to_owned())
-                .child(no_scrollbar_gutter(list).h_full()),
-        )
-        .child(resize_handle(
-            "evolog-entry-list-resize-handle",
-            &theme,
-            |view, x, viewport_width, cx| {
-                view.start_pane_drag(EvologPane::EntryList, x, viewport_width, cx);
-            },
-            cx,
-        ))
-        .child(diff::comparison(view, &theme, file_list_width, window, cx))
+        .debug_selector(|| "evolog-entry-list".to_owned())
+        .child(no_scrollbar_gutter(list).h_full())
         .into_any_element()
 }
 
 fn evolog_row(
-    entries: &Arc<Vec<EvologEntry>>,
+    entries: &[EvologEntry],
     row: EvologRow,
     selected: bool,
     t: &Theme,
     cx: &mut Context<EvologView>,
 ) -> AnyElement {
     let entry = &entries[row.start as usize];
-    let collapsed = row.is_collapsed_run();
-    let operation: SharedString = if collapsed {
-        jayjay_i18n::evolog::snapshot_count(row.count).into()
-    } else {
-        entry.operation.clone().into()
-    };
-
-    let short_commit = compact_id(&entry.commit_id);
-    let when = format_when(entry.timestamp_millis);
-    let description = if entry.description.trim().is_empty() {
-        jayjay_i18n::repo::no_description_placeholder()
-    } else {
-        entry
-            .description
-            .lines()
-            .next()
-            .unwrap_or("")
-            .trim()
-            .to_owned()
-    };
-
     let commit_for_menu = entry.commit_id.id.clone();
-    let commit_selector = format!("commit-{commit_for_menu}");
-    let debug_commit_selector = commit_selector.clone();
-    let selector = if collapsed {
-        format!("evolog-snapshot-run-{}-{}", row.start, row.count)
-    } else {
-        format!("evolog-row-{}", entry.commit_id.id)
-    };
-    let label_selector = format!("{selector}-label");
-    let debug_selector = selector.clone();
-    let debug_label = label_selector.clone();
-
-    let operation_row = div()
-        .id(SharedString::from(label_selector))
-        .debug_selector(move || debug_label.clone())
-        .flex()
-        .flex_row()
-        .items_baseline()
-        .gap(ui_size(8.))
-        .w_full()
-        .child(
-            div()
-                .text_size(ui_size(12.))
-                .text_color(rgb(t.fg))
-                .child(operation),
-        )
-        .child(div().flex_1())
-        .child(
-            div()
-                .text_size(ui_size(10.))
-                .text_color(rgb(t.fg_faint))
-                .child(SharedString::from(when)),
-        );
-    div()
-        .id(SharedString::from(selector))
-        .debug_selector(move || debug_selector.clone())
-        .flex()
-        .flex_col()
-        .w_full()
-        .gap(ui_size(2.))
-        .px(ui_size(16.))
-        .py(ui_size(10.))
-        .border_b_1()
-        .border_color(rgb(t.row_border))
-        .bg(rgb(if selected { t.selected_bg } else { t.detail_bg }))
+    HistoryRow::version(entry, row)
+        .render(selected, None, t, cx)
         .on_mouse_down(
             MouseButton::Right,
             cx.listener(move |view, event: &MouseDownEvent, _, cx| {
@@ -447,28 +302,10 @@ fn evolog_row(
                 view.open_context_menu(event.position, commit_for_menu.clone(), cx);
             }),
         )
-        .on_click(cx.listener(move |view, event: &ClickEvent, _, cx| {
+        .on_click(cx.listener(move |view, event: &ClickEvent, window, cx| {
+            window.focus(&view.focus_handle, cx);
             view.select_version(row.start as usize, event.modifiers(), cx);
         }))
-        .child(operation_row)
-        .child(
-            div()
-                .text_size(ui_size(11.))
-                .text_color(rgb(t.fg_dim))
-                .child(SharedString::from(description)),
-        )
-        .child(
-            div()
-                .id(SharedString::from(commit_selector))
-                .debug_selector(move || debug_commit_selector.clone())
-                .child(id_cell(
-                    &short_commit,
-                    entry.commit_id.short_len,
-                    t.change_id_prefix,
-                    10.,
-                    t,
-                )),
-        )
         .into_any_element()
 }
 

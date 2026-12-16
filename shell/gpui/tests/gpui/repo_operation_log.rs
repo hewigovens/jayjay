@@ -66,12 +66,15 @@ fn the_selected_operation_restores_from_its_row_menu(cx: &mut TestAppContext) {
     };
     assert_eq!(working_copy_description(cx), "described elsewhere");
 
+    let restore = selector(format!("context-menu-{}", jayjay_i18n::repo::restore()));
     click(cx, "toolbar-operation-log");
     keys(cx, "ctrl-enter");
-    click(
-        cx,
-        selector(format!("context-menu-{}", jayjay_i18n::repo::restore())),
+    assert!(
+        cx.debug_bounds(restore).is_none(),
+        "the log opens with nothing selected"
     );
+    keys(cx, "down down ctrl-enter");
+    click(cx, restore);
 
     assert_ne!(working_copy_description(cx), "described elsewhere");
     assert_eq!(
@@ -157,6 +160,7 @@ fn a_second_restore_waits_for_the_first(cx: &mut TestAppContext) {
     });
     settle_visual(cx);
     click(cx, "toolbar-operation-log");
+    keys(cx, "down down");
 
     cx.update(|window, cx| {
         window.dispatch_action(Box::new(RestoreSelectedOperation), cx);
@@ -179,13 +183,15 @@ fn a_second_restore_waits_for_the_first(cx: &mut TestAppContext) {
 fn a_pane_without_room_restores_nothing(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     let (view, cx) = open_fixture(&fixture, cx);
-    cx.simulate_resize(size(px(900.), px(720.)));
     run_jj_in(&fixture.path, &["describe", "-m", "described elsewhere"]);
     view.update(cx, |view, cx| {
         view.view_model().update(cx, |vm, cx| vm.refresh(false, cx))
     });
     settle_visual(cx);
     click(cx, "toolbar-operation-log");
+    keys(cx, "down down");
+    cx.simulate_resize(size(px(900.), px(720.)));
+    settle_visual(cx);
     assert!(cx.debug_bounds("operation-log-pane").is_none());
 
     cx.update(|window, cx| window.dispatch_action(Box::new(RestoreSelectedOperation), cx));
@@ -326,4 +332,74 @@ fn showing_the_pane_without_room_keeps_it_wanted_and_says_why(cx: &mut TestAppCo
     settle_visual(cx);
     assert!(cx.debug_bounds("operation-log-pane").is_some());
     assert_eq!(label(cx), jayjay_i18n::menu::hide_operation_log());
+}
+
+#[gpui::test]
+fn narrow_log_keeps_a_current_marker_and_restores_the_badge(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let (_view, cx) = open_fixture(&fixture, cx);
+    cx.simulate_resize(size(px(1600.), px(900.)));
+    settle_visual(cx);
+    click(cx, "status-last-op");
+    drag_handle(cx, "operation-log-resize-handle", 125.);
+    assert_eq!(pane_width(cx, "operation-log-pane"), 220.);
+    assert!(cx.debug_bounds("operation-log-current-badge").is_none());
+    assert!(cx.debug_bounds("operation-log-current-marker").is_some());
+    drag_handle(cx, "operation-log-resize-handle", -180.);
+    assert!(cx.debug_bounds("operation-log-current-badge").is_some());
+    assert!(cx.debug_bounds("operation-log-current-marker").is_none());
+}
+
+#[gpui::test]
+fn history_tabs_compare_in_place_and_reopen_on_operations(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    run_jj_in(&fixture.path, &["describe", "-m", "first version"]);
+    run_jj_in(&fixture.path, &["describe", "-m", "second version"]);
+    let (view, cx) = open_focused(&fixture, cx);
+    cx.simulate_resize(size(px(1600.), px(900.)));
+    settle_visual(cx);
+    let rev = view.read_with(cx, |view, cx| {
+        view.view_model()
+            .read(cx)
+            .selected_change()
+            .unwrap()
+            .selection_revision()
+            .to_owned()
+    });
+    let versions = jayjay_core::Repo::open(&fixture.path)
+        .unwrap()
+        .evolog(&rev)
+        .unwrap();
+    click(cx, "status-last-op");
+    assert!(
+        cx.debug_bounds("operation-log-current-description")
+            .is_some()
+    );
+    click(cx, "inspector-evolution");
+    assert!(
+        cx.debug_bounds("operation-log-current-description")
+            .is_none()
+    );
+    click(
+        cx,
+        selector(format!("evolog-row-{}", versions[1].commit_id.id)),
+    );
+    assert!(cx.debug_bounds("evolog-compare-banner").is_some());
+    let files = cx.debug_bounds("file-column").unwrap();
+    let preview = cx.debug_bounds("evolog-compare-banner").unwrap();
+    let inspector = cx.debug_bounds("evolog-entry-list").unwrap();
+    assert!(files.right() <= preview.left() && preview.right() <= inspector.left());
+    keys(cx, "escape");
+    assert!(
+        cx.debug_bounds("operation-log-current-description")
+            .is_some()
+    );
+    click(cx, "inspector-evolution");
+    click(cx, "status-last-op");
+    click(cx, "status-last-op");
+    assert!(
+        cx.debug_bounds("operation-log-current-description")
+            .is_some()
+    );
+    assert_eq!(repo_window_count(cx), 1);
 }

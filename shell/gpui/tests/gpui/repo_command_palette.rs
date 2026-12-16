@@ -8,7 +8,6 @@ use jayjay_gpui::app::config::{self, AppearanceMode};
 use jayjay_gpui::app::links;
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::windows::command_palette::CommandPalette;
-use jayjay_gpui::windows::evolog::EvologView;
 use jj_test::{LinearFixture, run_jj_in};
 
 #[gpui::test]
@@ -430,19 +429,15 @@ fn command_palette_lists_help_topics_in_their_own_section_after_commands(cx: &mu
 }
 
 #[gpui::test]
-fn command_palette_show_evolution_opens_the_evolog_window(cx: &mut TestAppContext) {
+fn command_palette_show_evolution_opens_the_inspector(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     let (view, repo_cx) = open_fixture(&fixture, cx);
 
+    repo_cx.simulate_resize(gpui::size(gpui::px(1600.), gpui::px(900.)));
+    settle_visual(repo_cx);
     run_repo_palette(&view, repo_cx, "evolog", "command-palette-show-evolution");
 
-    assert!(
-        repo_cx
-            .cx
-            .windows()
-            .iter()
-            .any(|window| window.downcast::<EvologView>().is_some())
-    );
+    assert!(repo_cx.debug_bounds("evolog-entry-list").is_some());
 }
 
 #[gpui::test]

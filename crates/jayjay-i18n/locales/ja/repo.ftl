@@ -370,6 +370,7 @@ repo-workspace-label = ワークスペース { $name }
 repo-commit-named = コミット: { $id }
 repo-commit-label = コミット { $id }
 repo-evolution-prefix = 変遷:
+repo-evolution = 変遷
 repo-restore-version-into = このバージョンを { $rev } に復元
 repo-split-checked-files = チェックした { $count } 個のファイルを新しいチェンジに分割
 repo-split-files-title = { $count } 個のファイルを新しいチェンジに分割
