@@ -26,6 +26,22 @@ pub(super) fn diff_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                         t,
                     ),
                     toggle_field(
+                        glyph::LIST,
+                        SettingsItem::ShowAllFileDiffs.label(t),
+                        cfg.diff.show_all_file_diffs,
+                        |c| c.diff.show_all_file_diffs ^= true,
+                        "diff-show-all",
+                        t,
+                    ),
+                    toggle_field(
+                        glyph::BRACES,
+                        SettingsItem::SyntaxAwareDiff.label(t),
+                        cfg.diff.syntax_aware,
+                        |c| c.diff.syntax_aware ^= true,
+                        "diff-syntax-aware",
+                        t,
+                    ),
+                    toggle_field(
                         glyph::WHITESPACE,
                         SettingsItem::IgnoreWhitespace.label(t),
                         cfg.diff.ignore_whitespace,
@@ -39,14 +55,6 @@ pub(super) fn diff_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                         cfg.diff.tree_file_list,
                         |c| c.diff.tree_file_list ^= true,
                         "diff-tree",
-                        t,
-                    ),
-                    toggle_field(
-                        glyph::LIST,
-                        SettingsItem::ShowAllFileDiffs.label(t),
-                        cfg.diff.show_all_file_diffs,
-                        |c| c.diff.show_all_file_diffs ^= true,
-                        "diff-show-all",
                         t,
                     ),
                     toggle_field(

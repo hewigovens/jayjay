@@ -5,9 +5,7 @@ use jayjay_core::diff::{ConflictLineKind, DiffSpanStyle};
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::Theme;
 
-use super::line::{
-    CODE_INSET, GutterWidths, conflict_stripe_overlay, line_bg_color, line_text_color,
-};
+use super::line::{CODE_INSET, GutterWidths, code_colors, conflict_stripe_overlay, line_bg_color};
 use super::spans::span_element;
 
 pub fn sbs_row_is_separator(row: &SideBySideRow) -> bool {
@@ -82,8 +80,7 @@ fn side_gutter(
 }
 
 fn side_content(side: &RowSide, theme: &Theme, find_query: Option<&str>) -> Div {
-    let bg = line_bg_color(side.style, side.conflict_kind, theme);
-    let base_text_fg = line_text_color(side.style, side.conflict_kind, theme);
+    let (bg, base_text_fg) = code_colors(side.style, side.conflict_kind, side.reflowed, theme);
 
     let mut text_row = div()
         .flex()
@@ -97,6 +94,7 @@ fn side_content(side: &RowSide, theme: &Theme, find_query: Option<&str>) -> Div 
             span,
             base_text_fg,
             side.style,
+            side.reflowed,
             theme,
             find_query,
         ));

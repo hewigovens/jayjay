@@ -41,6 +41,7 @@ pub struct RepoViewModel {
     /// `None` until the first refresh lands.
     pub(crate) operations: Option<Arc<RecentOperations>>,
     pub(crate) committing: bool,
+    pub(crate) syntax_aware: bool,
     pub(crate) ignore_whitespace: bool,
     pub(crate) language: Option<String>,
     pub revset_filter: RevsetFilterState,

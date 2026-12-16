@@ -12,15 +12,21 @@ impl RepoViewModel {
     /// Loaded diffs carry localized separator text, so a language change reloads them too.
     pub(crate) fn sync_diff_settings(&mut self, cx: &mut Context<Self>) {
         let cfg = config::current(cx);
-        if self.ignore_whitespace == cfg.diff.ignore_whitespace && self.language == cfg.language {
+        let whitespace_changed = self.ignore_whitespace != cfg.diff.ignore_whitespace;
+        if !whitespace_changed
+            && self.syntax_aware == cfg.diff.syntax_aware
+            && self.language == cfg.language
+        {
             return;
         }
         self.ignore_whitespace = cfg.diff.ignore_whitespace;
+        self.syntax_aware = cfg.diff.syntax_aware;
         if self.language != cfg.language {
             self.language = cfg.language.clone();
             self.clear_diff_cache_state();
         }
-        if self.compare.is_none()
+        if whitespace_changed
+            && self.compare.is_none()
             && let Some(rev) = self.selected_revision()
         {
             self.stats.per_file = Arc::default();

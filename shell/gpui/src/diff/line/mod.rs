@@ -4,7 +4,7 @@ mod gutter;
 mod hunk_tag;
 mod note_row;
 
-pub use colors::{line_bg_color, line_text_color};
+pub use colors::{code_colors, line_bg_color};
 pub use content_row::{CODE_INSET, conflict_stripe_overlay, content_row, selection_overlay};
 pub use gutter::{
     GutterWidths, REVIEW_STRIPE_WIDTH, content_row_tint, gutter_column, interactive_gutter_row,
