@@ -14,7 +14,7 @@ use crate::app::actions::{CloseWindow, Dismiss};
 use crate::app::theme::{Theme, ui_size};
 use crate::app::{centered_window_options, find_window, open_window};
 use crate::ui::icons;
-use crate::ui::primitives::button;
+use crate::ui::primitives::{Enabled as _, button};
 use crate::ui::text_area::{Newline, TextArea, TextAreaUpdated};
 
 struct RunningClone {
@@ -342,8 +342,7 @@ impl Render for CloneRepositoryView {
                             &t,
                             false,
                         )
-                        .when(cloning, |choose| choose.opacity(0.5).cursor_default())
-                        .when(!cloning, |choose| {
+                        .enabled(!cloning, |choose| {
                             choose.on_click(cx.listener(|view, _, _, cx| view.choose_location(cx)))
                         }),
                     ),
@@ -376,8 +375,7 @@ impl Render for CloneRepositoryView {
                             &t,
                             true,
                         )
-                        .when(!can_clone, |submit| submit.opacity(0.5).cursor_default())
-                        .when(can_clone, |submit| {
+                        .enabled(can_clone, |submit| {
                             submit.on_click(
                                 cx.listener(|view, _, window, cx| {
                                     view.clone_repository(window, cx)

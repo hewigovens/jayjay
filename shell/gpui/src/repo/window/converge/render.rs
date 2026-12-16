@@ -17,7 +17,7 @@ use crate::repo::view_model::RepoViewModel;
 use crate::repo::window::{RepoModal, RepoWindow};
 use crate::ui::icons::glyph;
 use crate::ui::overlay::{overlay_actions, overlay_card, overlay_header, overlay_layer};
-use crate::ui::primitives::{button, icon_label};
+use crate::ui::primitives::{Enabled as _, button, icon_label};
 
 /// Scroll children before the first choice card: notices, versions, and the choices heading.
 pub(super) const FIRST_CARD_CHILD: usize = 3;
@@ -132,19 +132,15 @@ fn footer(sheet: &ConvergeSheet, t: &Theme, cx: &mut Context<RepoWindow>) -> Any
         (false, false) => (jayjay_i18n::converge::apply(), "converge-apply"),
     };
     let cancel = button("converge-cancel", jayjay_i18n::common::cancel(), t, false)
-        .debug_selector(|| "converge-cancel".to_owned());
-    let cancel = if applying {
-        cancel.opacity(0.45)
-    } else {
-        cancel.on_click(cx.listener(|view, _, _, cx| view.close_converge(cx)))
-    };
-    let apply =
-        button("converge-apply", label, t, true).debug_selector(move || selector.to_owned());
-    let apply = if sheet.can_apply() {
-        apply.on_click(cx.listener(|view, _, _, cx| view.apply_converge(cx)))
-    } else {
-        apply.opacity(0.45)
-    };
+        .debug_selector(|| "converge-cancel".to_owned())
+        .enabled(!applying, |cancel| {
+            cancel.on_click(cx.listener(|view, _, _, cx| view.close_converge(cx)))
+        });
+    let apply = button("converge-apply", label, t, true)
+        .debug_selector(move || selector.to_owned())
+        .enabled(sheet.can_apply(), |apply| {
+            apply.on_click(cx.listener(|view, _, _, cx| view.apply_converge(cx)))
+        });
     let hint = sheet.review.as_ref().and_then(ConvergeReview::hint);
     div()
         .flex()
@@ -223,7 +219,7 @@ pub(super) fn link(
 ) -> Stateful<Div> {
     let id = id.into();
     let selector = id.to_string();
-    let link = div()
+    div()
         .id(id)
         .debug_selector(move || selector.clone())
         .flex()
@@ -232,15 +228,13 @@ pub(super) fn link(
         .text_size(ui_size(11.))
         .font_weight(FontWeight::MEDIUM)
         .text_color(rgb(t.selected_accent))
-        .child(label.into());
-    if enabled {
-        link.cursor_pointer()
-            .hover(|style| style.underline())
-            .on_click(cx.listener(move |view, _, _, cx| {
-                cx.stop_propagation();
-                on_click(view, cx);
-            }))
-    } else {
-        link.opacity(0.45)
-    }
+        .child(label.into())
+        .enabled(enabled, |link| {
+            link.cursor_pointer()
+                .hover(|style| style.underline())
+                .on_click(cx.listener(move |view, _, _, cx| {
+                    cx.stop_propagation();
+                    on_click(view, cx);
+                }))
+        })
 }

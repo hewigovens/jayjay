@@ -12,7 +12,7 @@ use crate::app::fonts::CodeText as _;
 use crate::app::theme::ui_size;
 use crate::app::{centered_window_options, find_window, open_window};
 use crate::repo::RepoWindow;
-use crate::ui::primitives::button;
+use crate::ui::primitives::{Enabled as _, button};
 use crate::ui::text_area::{Newline, TextArea};
 
 type OnSaved = Box<dyn FnOnce(&UserIdentity, &mut App)>;
@@ -185,12 +185,10 @@ impl Render for IdentityDialog {
                 .child(input.clone())
         };
         let save = button("identity-save", common::save(), &t, true)
-            .debug_selector(|| "identity-save".to_owned());
-        let save = if !self.saving && self.identity(cx).is_some() {
-            save.on_click(cx.listener(|dialog, _, window, cx| dialog.save(window, cx)))
-        } else {
-            save.opacity(0.45)
-        };
+            .debug_selector(|| "identity-save".to_owned())
+            .enabled(!self.saving && self.identity(cx).is_some(), |save| {
+                save.on_click(cx.listener(|dialog, _, window, cx| dialog.save(window, cx)))
+            });
         div()
             .font_family(crate::app::fonts::interface())
             .key_context("IdentityDialog")

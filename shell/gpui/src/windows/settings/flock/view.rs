@@ -368,25 +368,6 @@ impl Render for FlockView {
     }
 }
 
-pub(super) fn button(
-    id: impl Into<SharedString>,
-    label: impl Into<SharedString>,
-    t: &Theme,
-    primary: bool,
-) -> Stateful<Div> {
-    let label = label.into();
-    crate::ui::primitives::button(id, label.clone(), t, primary).aria_label(label)
-}
-
-pub(super) fn small_button(
-    id: impl Into<SharedString>,
-    label: impl Into<SharedString>,
-    t: &Theme,
-) -> Stateful<Div> {
-    let label = label.into();
-    crate::ui::primitives::small_button(id, label.clone(), t).aria_label(label)
-}
-
 pub(super) fn link(
     id: impl Into<SharedString>,
     label: impl Into<SharedString>,

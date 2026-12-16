@@ -1,14 +1,14 @@
 use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, div, rgb, rgba,
+    StatefulInteractiveElement, Styled, div, rgb,
 };
 
 use crate::app::fonts::CodeText as _;
-use crate::app::theme::{Theme, ui_size, with_alpha};
+use crate::app::theme::{Theme, ui_size};
 use crate::repo::window::{PrImportState, RepoModal, RepoWindow};
 use crate::ui::icons::glyph;
 use crate::ui::overlay::{overlay_actions, overlay_card, overlay_header, overlay_layer};
-use crate::ui::primitives::button;
+use crate::ui::primitives::{Enabled as _, button, tinted_badge};
 
 pub(crate) fn pr_import_overlay(
     state: &PrImportState,
@@ -42,14 +42,14 @@ pub(crate) fn pr_import_overlay(
         );
     }
     let (primary_label, primary_selector) = pr_import_primary(state);
-    let primary = button("pr-import-primary", primary_label, t, true);
-    let primary = if state.can_submit(cx) {
-        primary
-            .debug_selector(|| primary_selector.to_owned())
-            .on_click(cx.listener(|view, _, _, cx| view.submit_pr_import(cx)))
-    } else {
-        primary.opacity(0.45)
-    };
+    let primary = button("pr-import-primary", primary_label, t, true).enabled(
+        state.can_submit(cx),
+        |primary| {
+            primary
+                .debug_selector(|| primary_selector.to_owned())
+                .on_click(cx.listener(|view, _, _, cx| view.submit_pr_import(cx)))
+        },
+    );
     overlay_layer()
         .child(
             card.child(overlay_actions(
@@ -245,14 +245,5 @@ fn pr_state_badge(state: jayjay_core::PrState, t: &Theme) -> gpui::Div {
         jayjay_core::PrState::Closed => (jayjay_i18n::repo::closed(), t.error_fg),
         jayjay_core::PrState::Merged => (jayjay_i18n::repo::merged(), t.note_accent),
     };
-    div()
-        .flex_none()
-        .px(ui_size(5.))
-        .py(ui_size(1.))
-        .rounded_full()
-        .bg(rgba(with_alpha(color, if t.is_dark { 0x2a } else { 0x22 })))
-        .text_size(ui_size(9.))
-        .font_weight(gpui::FontWeight::SEMIBOLD)
-        .text_color(rgb(color))
-        .child(label)
+    tinted_badge(label, color, t)
 }

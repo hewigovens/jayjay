@@ -5,8 +5,9 @@ use gpui::{
 
 use super::payload::DagDrag;
 use crate::app::theme::{FONT_META, FONT_TAG, Theme, ui_size};
+use crate::repo::window::ref_chips;
 use crate::ui::icons::glyph;
-use crate::ui::primitives::{capsule, icon_chip, icon_label};
+use crate::ui::primitives::icon_label;
 
 pub(crate) struct DagDragGhost {
     drag: DagDrag,
@@ -23,19 +24,12 @@ impl Render for DagDragGhost {
         let t = crate::app::theme::theme_for_window(window, cx);
         match &self.drag {
             DagDrag::WorkingCopy => drag_outline(
-                capsule("@", t.tag_wc_bg, t.tag_wc_fg, FONT_TAG).into_any_element(),
+                ref_chips::working_copy_chip(FONT_TAG, t).into_any_element(),
                 t.toggle_active_bg,
             ),
             DagDrag::Bookmark { name, .. } => drag_outline(
-                icon_chip(
-                    glyph::BOOKMARK,
-                    name.clone(),
-                    t.tag_bookmark_bg,
-                    t.tag_bookmark_fg,
-                    t.tag_bookmark_icon,
-                    FONT_TAG,
-                )
-                .into_any_element(),
+                ref_chips::bookmark_chip(name.clone().into(), false, true, FONT_TAG, t)
+                    .into_any_element(),
                 t.toggle_active_bg,
             ),
             DagDrag::Change { .. } => {

@@ -1,7 +1,7 @@
 use crate::app::actions::{CloseWindow, Dismiss};
 use crate::app::theme::{Theme, ui_size};
 use crate::app::{centered_window_options, open_window};
-use crate::ui::primitives::button;
+use crate::ui::primitives::{Enabled as _, button};
 use crate::ui::text_area::{Newline, TextArea};
 use gpui::prelude::FluentBuilder;
 use gpui::{
@@ -267,12 +267,11 @@ impl Render for OpenRemoteRepositoryView {
                             &t,
                             true,
                         )
-                        .when(self.busy || !connected, |item| item.opacity(0.5))
-                        .on_click(cx.listener(|view, _, window, cx| {
-                            if view.connected(cx) {
-                                view.submit(window, cx)
-                            }
-                        })),
+                        .enabled(!self.busy && connected, |submit| {
+                            submit.on_click(
+                                cx.listener(|view, _, window, cx| view.submit(window, cx)),
+                            )
+                        }),
                     ),
             )
     }

@@ -11,7 +11,9 @@ use crate::app::theme::{FONT_META, Theme, ui_size};
 use crate::ui::icons::glyph;
 use crate::ui::notice_bar::{notice_bar, notice_bar_header};
 use crate::ui::overlay::{overlay_card, overlay_header, overlay_layer};
-use crate::ui::primitives::{HelpTag, button, icon_button, inert_icon_button, small_button};
+use crate::ui::primitives::{
+    Enabled as _, HelpTag, button, icon_button, inert_icon_button, small_button,
+};
 use crate::ui::text_area::TextArea;
 
 pub(crate) struct BisectControls {
@@ -258,19 +260,17 @@ fn test_runner_button(
     t: &Theme,
     cx: &mut Context<RepoWindow>,
 ) -> AnyElement {
-    let mut button = small_button("bisect-run-test", jayjay_i18n::repo::run_test_ellipsis(), t)
-        .debug_selector(|| "bisect-run-test".to_owned());
-    if enabled {
-        button = button.on_click(cx.listener(|view, _, window, cx| {
-            view.bisect.test_runner_open = !view.bisect.test_runner_open;
-            if view.bisect.test_runner_open {
-                window.focus(&view.bisect.command.read(cx).focus_handle(cx), cx);
-            }
-            cx.notify();
-        }));
-    } else {
-        button = button.opacity(0.45);
-    }
+    let button = small_button("bisect-run-test", jayjay_i18n::repo::run_test_ellipsis(), t)
+        .debug_selector(|| "bisect-run-test".to_owned())
+        .enabled(enabled, |button| {
+            button.on_click(cx.listener(|view, _, window, cx| {
+                view.bisect.test_runner_open = !view.bisect.test_runner_open;
+                if view.bisect.test_runner_open {
+                    window.focus(&view.bisect.command.read(cx).focus_handle(cx), cx);
+                }
+                cx.notify();
+            }))
+        });
     let mut anchor = div().relative().child(button);
     if view.bisect.test_runner_open && enabled {
         anchor = anchor.child(
@@ -393,13 +393,12 @@ fn action_button(
     cx: &mut Context<RepoWindow>,
     on_click: impl Fn(&mut RepoWindow, &mut Context<RepoWindow>) + 'static,
 ) -> AnyElement {
-    let mut button = small_button(id, label, t).debug_selector(move || id.to_owned());
-    if enabled {
-        button = button.on_click(cx.listener(move |view, _, _, cx| on_click(view, cx)));
-    } else {
-        button = button.opacity(0.45);
-    }
-    button.into_any_element()
+    small_button(id, label, t)
+        .debug_selector(move || id.to_owned())
+        .enabled(enabled, |button| {
+            button.on_click(cx.listener(move |view, _, _, cx| on_click(view, cx)))
+        })
+        .into_any_element()
 }
 
 pub(super) fn bisect_sheet_overlay(

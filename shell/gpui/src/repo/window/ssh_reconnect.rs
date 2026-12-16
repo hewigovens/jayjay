@@ -8,7 +8,7 @@ use super::RepoWindow;
 use crate::app::theme::{FONT_META, Theme, ui_size};
 use crate::ui::icons::glyph;
 use crate::ui::notice_bar::{notice_bar, notice_bar_header};
-use crate::ui::primitives::small_button;
+use crate::ui::primitives::{Enabled as _, small_button};
 
 impl RepoWindow {
     pub(crate) fn reconnect_ssh(&mut self, cx: &mut Context<Self>) {
@@ -57,7 +57,7 @@ pub(super) fn ssh_reconnect_bar(
     let detail = repo
         .connection_error()
         .unwrap_or_else(jayjay_i18n::ssh::error_disconnected);
-    let mut button = small_button(
+    let button = small_button(
         "ssh-reconnect",
         if connecting {
             jayjay_i18n::ssh::reconnecting()
@@ -66,12 +66,10 @@ pub(super) fn ssh_reconnect_bar(
         },
         t,
     )
-    .debug_selector(|| "ssh-reconnect".to_owned());
-    button = if connecting {
-        button.opacity(0.45)
-    } else {
+    .debug_selector(|| "ssh-reconnect".to_owned())
+    .enabled(!connecting, |button| {
         button.on_click(cx.listener(|view, _, _, cx| view.reconnect_ssh(cx)))
-    };
+    });
     Some(
         notice_bar(t.error_bar_bg, t)
             .debug_selector(|| "ssh-reconnect-bar".to_owned())

@@ -10,7 +10,6 @@ use gpui::{
 };
 use jayjay_core::shortcuts::{EffectiveBindings, EffectiveEntry, ShortcutContext};
 use jayjay_i18n::{common, shortcuts};
-use std::rc::Rc;
 
 const CHORD_WIDTH: f32 = 112.;
 const RESET_WIDTH: f32 = 20.;
@@ -71,7 +70,7 @@ impl ShortcutSettings {
                 format!("{}: {primary}", command.title()),
                 t,
                 cx,
-                Rc::new(move |this, window, cx| this.record(command, window, cx)),
+                move |this, window, cx| this.record(command, window, cx),
             )
             .h_full()
             .rounded_md()

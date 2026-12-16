@@ -13,7 +13,7 @@ use crate::app::config::{self, AppConfig};
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons::glyph;
 use crate::ui::overlay::{confirmation_card, overlay_actions, overlay_layer};
-use crate::ui::primitives::{boolean_toggle_button, button};
+use crate::ui::primitives::{Enabled as _, boolean_toggle_button, button};
 
 pub(super) fn data_privacy_section(
     view: &SettingsView,
@@ -124,11 +124,10 @@ fn review_data_button(
     t: &Theme,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> AnyElement {
-    let button = button(id, label, t, false).debug_selector(move || id.to_owned());
-    if !enabled {
-        return button.opacity(0.45).cursor_default().into_any_element();
-    }
-    button.on_click(on_click).into_any_element()
+    button(id, label, t, false)
+        .debug_selector(move || id.to_owned())
+        .enabled(enabled, |button| button.on_click(on_click))
+        .into_any_element()
 }
 
 pub(super) enum ReviewDataPrompt {

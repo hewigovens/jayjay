@@ -2,9 +2,8 @@ use super::super::shared::search_field;
 use super::view::ShortcutSettings;
 use crate::app::config;
 use crate::app::theme::{Theme, ui_size};
-use gpui::{Context, Div, ParentElement, Stateful, Styled, Window, div, rgb};
+use gpui::{Context, Div, ParentElement, Stateful, Styled, div, rgb};
 use jayjay_i18n::shortcuts;
-use std::rc::Rc;
 
 const SEGMENT_WIDTH: f32 = 86.;
 
@@ -45,18 +44,10 @@ impl ShortcutSettings {
         } else {
             (t.toggle_inactive_bg, t.toggle_inactive_fg)
         };
-        Self::control(
-            id.into(),
-            label.clone(),
-            t,
-            cx,
-            Rc::new(
-                move |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
-                    this.modified_only = modified_only;
-                    cx.notify();
-                },
-            ),
-        )
+        Self::control(id.into(), label.clone(), t, cx, move |this, _, cx| {
+            this.modified_only = modified_only;
+            cx.notify();
+        })
         .w(ui_size(SEGMENT_WIDTH))
         .py(ui_size(3.))
         .flex()

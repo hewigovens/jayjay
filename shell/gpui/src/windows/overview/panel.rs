@@ -8,10 +8,11 @@ use super::OverviewView;
 use super::canvas::description_color;
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, ui_size};
+use crate::repo::window::ref_chips;
 use crate::repo::window::{compact_id, format_relative};
 use crate::ui::icons::glyph;
 use crate::ui::loading::loading_label;
-use crate::ui::primitives::{capsule, icon_button, small_button};
+use crate::ui::primitives::{icon_button, small_button};
 use crate::ui::text_area::{TextArea, Tint};
 
 pub(super) struct PanelText {
@@ -92,16 +93,9 @@ impl OverviewView {
                     change
                         .workspaces
                         .iter()
-                        .map(|name| capsule(format!("{name}@"), t.tag_wc_bg, t.tag_wc_fg, 9.)),
+                        .map(|name| ref_chips::workspace_chip(name, 9., t)),
                 )
-                .children(change.has_conflict.then(|| {
-                    capsule(
-                        jayjay_i18n::repo::conflict_badge(),
-                        t.tag_conflict_bg,
-                        t.tag_conflict_fg,
-                        9.,
-                    )
-                }))
+                .children(change.has_conflict.then(|| ref_chips::conflict_chip(9., t)))
                 .into_any_element()
         });
         let body = text.body.clone().map(|body| {

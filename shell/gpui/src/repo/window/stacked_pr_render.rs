@@ -5,7 +5,7 @@ use super::stacked_pr_results::{centered_message, error_body, results_body};
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons::{glyph, icon};
 use crate::ui::overlay::overlay_layer;
-use crate::ui::primitives::{button, icon_label};
+use crate::ui::primitives::{Enabled as _, button, icon_label};
 use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
@@ -104,13 +104,11 @@ fn subtitle_row(
     } else {
         jayjay_i18n::repo::generate_bookmarks()
     };
-    let mut generate = button("stacked-pr-ai-name", label, t, false)
+    let generate = button("stacked-pr-ai-name", label, t, false)
         .text_size(ui_size(11.))
-        .opacity(if busy { 0.45 } else { 1. });
-    if !busy {
-        generate =
-            generate.on_click(cx.listener(|view, _, _, cx| view.generate_stacked_pr_names(cx)));
-    }
+        .enabled(!busy, |generate| {
+            generate.on_click(cx.listener(|view, _, _, cx| view.generate_stacked_pr_names(cx)))
+        });
     div()
         .flex()
         .items_center()
@@ -145,25 +143,19 @@ fn action_row(
 ) -> AnyElement {
     let busy = submitting || state.ai_in_flight;
     let enabled = state.can_submit();
-    let submit = if enabled {
-        button("stacked-pr-submit", jayjay_i18n::repo::submit(), t, true)
-            .on_click(cx.listener(|view, _, _, cx| view.submit_stacked_pr(cx)))
-            .into_any_element()
-    } else {
-        button("stacked-pr-submit", jayjay_i18n::repo::submit(), t, false)
-            .opacity(0.45)
-            .into_any_element()
-    };
+    let submit = button("stacked-pr-submit", jayjay_i18n::repo::submit(), t, enabled)
+        .enabled(enabled, |submit| {
+            submit.on_click(cx.listener(|view, _, _, cx| view.submit_stacked_pr(cx)))
+        });
     div()
         .flex()
         .justify_center()
         .gap(ui_size(12.))
         .child(
             button("stacked-pr-cancel", jayjay_i18n::common::cancel(), t, false)
-                .when(!busy, |button| {
-                    button.on_click(cx.listener(|view, _, _, cx| view.close_stacked_pr(cx)))
-                })
-                .opacity(if busy { 0.45 } else { 1. }),
+                .enabled(!busy, |cancel| {
+                    cancel.on_click(cx.listener(|view, _, _, cx| view.close_stacked_pr(cx)))
+                }),
         )
         .child(submit)
         .into_any_element()

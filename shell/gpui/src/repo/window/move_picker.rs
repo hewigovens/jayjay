@@ -16,7 +16,6 @@ use super::{RepoModal, RepoWindow};
 use crate::app::theme::{FONT_BODY, FONT_ID, FONT_TAG, Theme, ui_size};
 use crate::ui::input::LineInput;
 use crate::ui::overlay::overlay_layer;
-use crate::ui::primitives::capsule;
 
 const MOVE_PICKER_WIDTH: f32 = 440.;
 const MOVE_PICKER_ROW_HEIGHT: f32 = 32.;
@@ -291,7 +290,7 @@ fn destination_row(
         t,
     ));
     if change.is_working_copy {
-        row = row.child(capsule("@", t.tag_wc_bg, t.tag_wc_fg, FONT_TAG));
+        row = row.child(ref_chips::working_copy_chip(FONT_TAG, t));
     }
     for name in &change.bookmarks {
         row = row.child(ref_chips::bookmark_chip(

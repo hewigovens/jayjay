@@ -1,5 +1,5 @@
 use crate::harness::{
-    install_test_globals, keys, open_focused, opened_window, selector, settle_visual,
+    install_test_globals, keys, open_focused, opened_window, press, selector, settle_visual,
 };
 use gpui::{Modifiers, TestAppContext, VisualTestContext};
 use jayjay_core::shortcuts::{Chord, KeyPlatform, ShortcutCommand};
@@ -289,7 +289,8 @@ fn keyboard_controls_unbind_and_reset(cx: &mut TestAppContext) {
             .debug_bounds("shortcut-edit-app.open_repository")
             .is_none()
     );
-    keys(&mut settings, "tab tab tab enter");
+    keys(&mut settings, "tab tab tab");
+    press(&mut settings, "enter");
     keys(&mut settings, "f8");
     assert_eq!(
         stored(&mut settings, "repo.refresh"),

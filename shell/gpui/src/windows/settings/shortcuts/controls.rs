@@ -1,13 +1,11 @@
 use super::view::ShortcutSettings;
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons;
+use crate::ui::primitives::Activate as _;
 use gpui::{
-    Context, Div, InteractiveElement, ParentElement, Role, SharedString, Stateful,
+    Context, Div, InteractiveElement, ParentElement, SharedString, Stateful,
     StatefulInteractiveElement, Styled, Window, div, rgb,
 };
-use std::rc::Rc;
-
-pub(super) type Action = dyn Fn(&mut ShortcutSettings, &mut Window, &mut Context<ShortcutSettings>);
 
 impl ShortcutSettings {
     pub(super) fn button(
@@ -17,7 +15,7 @@ impl ShortcutSettings {
         cx: &Context<Self>,
         action: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
-        Self::control(id.into(), label.clone(), t, cx, Rc::new(action))
+        Self::control(id.into(), label.clone(), t, cx, action)
             .px(ui_size(8.))
             .py(ui_size(5.))
             .text_size(ui_size(12.))
@@ -32,7 +30,7 @@ impl ShortcutSettings {
         cx: &Context<Self>,
         action: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
-        Self::control(id.into(), aria_label, t, cx, Rc::new(action))
+        Self::control(id.into(), aria_label, t, cx, action)
             .flex()
             .flex_none()
             .items_center()
@@ -47,16 +45,12 @@ impl ShortcutSettings {
         aria_label: String,
         t: &Theme,
         cx: &Context<Self>,
-        action: Rc<Action>,
+        action: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
         let selector = id.to_string();
-        let keyboard_action = action.clone();
         div()
             .id(id)
             .debug_selector(move || selector.clone())
-            .focusable()
-            .tab_stop(true)
-            .role(Role::Button)
             .aria_label(aria_label)
             .rounded_sm()
             .border_1()
@@ -64,16 +58,6 @@ impl ShortcutSettings {
             .cursor_pointer()
             .hover(|s| s.bg(rgb(t.selected_bg)))
             .focus(|s| s.border_color(rgb(t.selected_accent)))
-            .on_click(cx.listener(move |this, _, window, cx| action(this, window, cx)))
-            .on_key_down(
-                cx.listener(move |this, event: &gpui::KeyDownEvent, window, cx| {
-                    if matches!(event.keystroke.key.as_str(), "enter" | "space")
-                        && !event.keystroke.modifiers.modified()
-                    {
-                        keyboard_action(this, window, cx);
-                        cx.stop_propagation();
-                    }
-                }),
-            )
+            .on_activate(cx.listener(move |this, _, window, cx| action(this, window, cx)))
     }
 }

@@ -7,7 +7,7 @@ use crate::app::config;
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons::{self, glyph};
-use crate::ui::primitives::{boolean_toggle_button, icon_button};
+use crate::ui::primitives::{Enabled as _, boolean_toggle_button, icon_button};
 use crate::ui::text_area::TextArea;
 
 use super::SettingsView;
@@ -153,7 +153,7 @@ pub(super) fn stepper(
 ) -> AnyElement {
     let step_button = |suffix: &'static str, label: &'static str, sign: f32, enabled: bool| {
         let id = format!("setting-{id}-{suffix}");
-        let button = div()
+        div()
             .id(SharedString::from(id.clone()))
             .debug_selector(move || id.clone())
             .flex()
@@ -165,18 +165,15 @@ pub(super) fn stepper(
             .bg(rgb(t.toggle_inactive_bg))
             .text_size(ui_size(14.))
             .text_color(rgb(t.fg))
-            .child(label);
-        if enabled {
-            button
-                .cursor_pointer()
-                .hover(|style| style.bg(rgb(t.row_alt_bg)))
-                .on_click(move |_: &gpui::ClickEvent, _, cx| {
-                    config::update(cx, move |cfg| adjust(cfg, sign));
-                })
-                .into_any_element()
-        } else {
-            button.opacity(0.45).into_any_element()
-        }
+            .child(label)
+            .enabled(enabled, |button| {
+                button
+                    .cursor_pointer()
+                    .hover(|style| style.bg(rgb(t.row_alt_bg)))
+                    .on_click(move |_, _, cx| {
+                        config::update(cx, move |cfg| adjust(cfg, sign));
+                    })
+            })
     };
     div()
         .flex()

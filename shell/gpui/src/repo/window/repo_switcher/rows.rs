@@ -12,11 +12,11 @@ use super::sections::{RowContent, SwitcherRow};
 use crate::app::repositories;
 use crate::app::theme::{FONT_ID, Theme, ui_size};
 use crate::repo::window::picker::row;
+use crate::repo::window::ref_chips;
 use crate::repo::window::workspace_menu::workspace_menu_items;
 use crate::repo::window::{RepoWindow, compact_id, format_relative, id_cell};
 use crate::ui::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::{self, glyph};
-use crate::ui::primitives::capsule;
 
 pub(super) fn switcher_row(
     item: SwitcherRow,
@@ -159,14 +159,11 @@ fn workspace_row(workspace: WorkspaceInfo, t: &Theme) -> AnyElement {
                     FONT_ID,
                     t,
                 ))
-                .children(workspace.has_conflict.then(|| {
-                    capsule(
-                        jayjay_i18n::repo::conflict_badge(),
-                        t.tag_conflict_bg,
-                        t.tag_conflict_fg,
-                        9.,
-                    )
-                }))
+                .children(
+                    workspace
+                        .has_conflict
+                        .then(|| ref_chips::conflict_chip(9., t)),
+                )
                 .child(div().flex_1())
                 .child(
                     div()

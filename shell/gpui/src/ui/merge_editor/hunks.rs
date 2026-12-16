@@ -10,7 +10,7 @@ use crate::app::fonts::CodeText as _;
 use crate::app::key_caps::KeyCaps;
 use crate::app::theme::{Theme, ui_size};
 use crate::diff::line::{content_row, line_bg_color};
-use crate::ui::primitives::HelpTag;
+use crate::ui::primitives::{Enabled as _, HelpTag};
 
 fn merge_hunk_action_link(
     id: impl Into<SharedString>,
@@ -22,7 +22,7 @@ fn merge_hunk_action_link(
     let id = id.into();
     let selector = id.to_string();
     let label = label.into();
-    let mut action = div()
+    div()
         .id(id)
         .debug_selector(move || selector.clone())
         .focusable()
@@ -38,16 +38,13 @@ fn merge_hunk_action_link(
         .text_color(rgb(t.diff_text_dim))
         .min_w_0()
         .truncate()
-        .child(label);
-    if enabled {
-        action = action
-            .cursor_pointer()
-            .hover(|style| style.bg(rgb(t.row_alt_bg)).underline())
-            .help(help);
-    } else {
-        action = action.opacity(0.45);
-    }
-    action
+        .child(label)
+        .enabled(enabled, |action| {
+            action
+                .cursor_pointer()
+                .hover(|style| style.bg(rgb(t.row_alt_bg)).underline())
+                .help(help)
+        })
 }
 
 fn merge_side_name(data: Option<&ConflictEditorData>, source: MergeHunkSource) -> String {

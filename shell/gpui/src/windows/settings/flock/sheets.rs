@@ -4,6 +4,7 @@ use crate::app::theme::{Theme, ui_size};
 use crate::ui::button_group::action;
 use crate::ui::icons::{self, glyph};
 use crate::ui::overlay::{overlay_actions, overlay_card, overlay_layer};
+use crate::ui::primitives::{Enabled as _, button, small_button};
 use crate::ui::text_area::TextArea;
 use gpui::{
     AnyElement, App, ClipboardItem, Context, Div, Entity, Focusable, FontWeight,
@@ -13,7 +14,7 @@ use gpui::{
 use jayjay_core::theme::mix;
 use jayjay_i18n::{common, settings};
 
-use super::view::{FlockView, Sheet, button, dim, error, link, small_button, sponsor_link};
+use super::view::{FlockView, Sheet, dim, error, link, sponsor_link};
 
 impl FlockView {
     pub(crate) fn gift(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -90,12 +91,10 @@ impl FlockView {
 
     fn code_sheet(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
         let unlock = button("flock-redeem", settings::flock_code_unlock(), t, true)
-            .debug_selector(|| "flock-redeem".to_owned());
-        let unlock = if self.code_ready(cx) && !self.busy {
-            action(unlock, cx, |view, cx| view.redeem(cx))
-        } else {
-            unlock.opacity(0.45).cursor_default()
-        };
+            .debug_selector(|| "flock-redeem".to_owned())
+            .enabled(self.code_ready(cx) && !self.busy, |unlock| {
+                action(unlock, cx, |view, cx| view.redeem(cx))
+            });
         let mut card = sheet_card(settings::flock_code_title(), t)
             .on_key_down(cx.listener(|view, event: &KeyDownEvent, _, cx| {
                 if event.keystroke.key == "enter" {
@@ -176,14 +175,10 @@ impl FlockView {
                     },
                 )
             }
-            None => {
-                let verify = button("flock-verify-confirm", settings::flock_verify(), t, true);
-                if activation.busy {
-                    verify.opacity(0.45).cursor_default()
-                } else {
+            None => button("flock-verify-confirm", settings::flock_verify(), t, true)
+                .enabled(!activation.busy, |verify| {
                     action(verify, cx, |view, cx| view.verify(false, cx))
-                }
-            }
+                }),
         };
         card.child(overlay_actions(
             action(

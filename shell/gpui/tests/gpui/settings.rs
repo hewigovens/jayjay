@@ -1,5 +1,5 @@
 use crate::harness::{
-    install_test_globals, open_fixture, opened_window, select_file, settle_visual,
+    install_test_globals, open_fixture, opened_window, press, select_file, settle_visual,
 };
 use gpui::{
     Modifiers, ScrollDelta, ScrollEvent, TestAppContext, TouchPhase, VisualTestContext, point, px,
@@ -1052,8 +1052,12 @@ fn flock_members_pick_the_about_bird_until_they_forget(cx: &mut TestAppContext) 
     cx.update(|cx| jayjay_gpui::windows::settings::install_flock_store(cx, path));
     let mut settings_cx = open_flock(cx);
     assert!(settings_cx.debug_bounds("flock-gift").is_none());
-    settings_cx.simulate_keystrokes("tab tab tab tab space");
-    settle_visual(&mut settings_cx);
+    settings_cx.simulate_keystrokes("tab tab tab tab");
+    press(&mut settings_cx, "ctrl-enter");
+    settings_cx
+        .cx
+        .update(|cx| assert_ne!(current_config(cx).flock_icon, "fish-owl"));
+    press(&mut settings_cx, "space");
     settings_cx
         .cx
         .update(|cx| assert_eq!(current_config(cx).flock_icon, "fish-owl"));

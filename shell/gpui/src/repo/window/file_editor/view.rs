@@ -6,7 +6,7 @@ use gpui::{
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::overlay::overlay_layer;
-use crate::ui::primitives::button;
+use crate::ui::primitives::{Enabled as _, button};
 
 use super::super::RepoWindow;
 
@@ -25,7 +25,7 @@ pub(crate) fn file_editor_overlay(
         .map(|editor| editor.read(cx).text())
         .unwrap_or_default();
     let has_changes = content != data.content;
-    let mut save = button(
+    let save = button(
         "file-editor-save",
         if state.saving {
             jayjay_i18n::repo::saving_ellipsis()
@@ -35,12 +35,10 @@ pub(crate) fn file_editor_overlay(
         t,
         true,
     )
-    .debug_selector(|| "file-editor-save".to_owned());
-    if has_changes && !state.saving {
-        save = save.on_click(cx.listener(|view, _, _, cx| view.save_file_editor(cx)));
-    } else {
-        save = save.opacity(0.45);
-    }
+    .debug_selector(|| "file-editor-save".to_owned())
+    .enabled(has_changes && !state.saving, |save| {
+        save.on_click(cx.listener(|view, _, _, cx| view.save_file_editor(cx)))
+    });
 
     let panel = div()
         .key_context("FileEditor")

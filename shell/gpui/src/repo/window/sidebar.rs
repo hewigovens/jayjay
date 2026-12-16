@@ -16,7 +16,9 @@ use crate::app::fonts::CodeText as _;
 use crate::app::theme::{FONT_META, HEADER_HEIGHT, Theme, ui_size};
 use crate::ui::context_menu::ContextMenuItem;
 use crate::ui::icons::{glyph, icon};
-use crate::ui::primitives::{HelpTag, button, icon_button, icon_label, no_scrollbar_gutter};
+use crate::ui::primitives::{
+    Enabled as _, HelpTag, button, icon_button, icon_label, no_scrollbar_gutter,
+};
 
 pub(super) fn sidebar(
     view: &RepoWindow,
@@ -424,15 +426,11 @@ fn push_follow_up_banner(
     cx: &mut Context<RepoWindow>,
 ) -> Option<AnyElement> {
     let bookmark = view.feedback.pending_push_bookmark.clone()?;
-    let mut push = button("pending-push-confirm", jayjay_i18n::menu::push(), t, true)
-        .debug_selector(|| "pending-push-confirm".to_owned());
-    if view.sync_activity.is_pushing() {
-        push = push.opacity(0.45);
-    } else {
-        push = push.on_click(cx.listener(|view, _: &ClickEvent, _window, cx| {
-            view.confirm_pending_push(cx);
-        }));
-    }
+    let push = button("pending-push-confirm", jayjay_i18n::menu::push(), t, true)
+        .debug_selector(|| "pending-push-confirm".to_owned())
+        .enabled(!view.sync_activity.is_pushing(), |push| {
+            push.on_click(cx.listener(|view, _, _, cx| view.confirm_pending_push(cx)))
+        });
 
     Some(
         div()

@@ -36,6 +36,23 @@ pub(crate) fn bookmark_chip(
     }
 }
 
+pub(crate) fn working_copy_chip(font_size: f32, t: &Theme) -> Div {
+    capsule("@", t.tag_wc_bg, t.tag_wc_fg, font_size)
+}
+
+pub(crate) fn workspace_chip(name: &str, font_size: f32, t: &Theme) -> Div {
+    capsule(format!("{name}@"), t.tag_wc_bg, t.tag_wc_fg, font_size)
+}
+
+pub(crate) fn conflict_chip(font_size: f32, t: &Theme) -> Div {
+    capsule(
+        jayjay_i18n::repo::conflict_badge(),
+        t.tag_conflict_bg,
+        t.tag_conflict_fg,
+        font_size,
+    )
+}
+
 pub(crate) fn tag_chip(name: SharedString, font_size: f32, t: &Theme) -> Div {
     icon_chip(
         glyph::TAG,

@@ -1,12 +1,12 @@
 use gpui::{
-    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Role, SharedString,
+    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, px, rgb, rgba,
 };
 use jayjay_core::diff::{ContextExpansion, ContextRegion};
 
 use crate::app::theme::{Theme, ui_size, with_alpha};
 use crate::repo::window::RepoWindow;
-use crate::ui::primitives::button;
+use crate::ui::primitives::{Activate as _, button};
 
 pub(super) fn context_error_banner(
     message: SharedString,
@@ -96,9 +96,6 @@ fn context_button(
     div()
         .id(id)
         .debug_selector(move || debug_id.to_string())
-        .focusable()
-        .tab_stop(true)
-        .role(Role::Button)
         .aria_label(jayjay_i18n::diff::unmodified_lines_action(&label))
         .flex()
         .items_center()
@@ -116,17 +113,9 @@ fn context_button(
             let focus = with_alpha(theme.selected_accent, 0x26);
             move |style| style.bg(rgba(focus))
         })
-        .on_click(cx.listener(move |view, _, _, cx| {
+        .on_activate(cx.listener(move |view, _, _, cx| {
             cx.stop_propagation();
             view.expand_context(region_id, expansion, cx);
-        }))
-        .on_key_down(cx.listener(move |view, ev: &gpui::KeyDownEvent, _, cx| {
-            if matches!(ev.keystroke.key.as_str(), "enter" | "space")
-                && !ev.keystroke.modifiers.modified()
-            {
-                cx.stop_propagation();
-                view.expand_context(region_id, expansion, cx);
-            }
         }))
         .child(label)
 }

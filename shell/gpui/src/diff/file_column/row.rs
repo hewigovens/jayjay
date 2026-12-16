@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use gpui::{
     AnyElement, App, AppContext, ClickEvent, Div, InteractiveElement, IntoElement, ParentElement,
-    Rgba, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px, rgb, rgba,
+    Rgba, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px, rgb,
 };
 use jayjay_core::DiffHunk;
 use jayjay_core::theme::mix;
@@ -10,11 +10,11 @@ use jayjay_review::ReviewFileRollup;
 
 use super::view::FileDragSource;
 use crate::app::fonts::CodeText as _;
-use crate::app::theme::{Theme, ui_size, with_alpha};
+use crate::app::theme::{Theme, ui_size};
 use crate::diff::file_status;
 use crate::repo::window::dag_drag::{DagDrag, DagDragGhost};
 use crate::ui::icons::{self, glyph};
-use crate::ui::primitives::{CheckSquareState, HelpTag, check_square};
+use crate::ui::primitives::{CheckSquareState, HelpTag, check_square, tinted_badge};
 
 #[derive(Clone, Copy)]
 pub(super) struct FileRowState<'a> {
@@ -254,47 +254,21 @@ pub(super) fn finish_file_row(
         .child(status_indicator(state.hunk, state.has_conflict, t))
         .child(super::file_name_container(content));
     if state.note_count > 0 {
-        row = row.child(note_badge(state.note_count, t));
+        row = row.child(tinted_badge(
+            format!("\u{25cf}{}", state.note_count),
+            t.note_accent,
+            t,
+        ));
     }
     row.children(review_mark).into_any_element()
 }
 
 pub(super) fn agent_badge(path: &str, t: &Theme) -> AnyElement {
     let selector = format!("agent-reviewed-{path}");
-    div()
+    tinted_badge(jayjay_i18n::repo::agent(), t.fg_dim, t)
         .id(SharedString::from(selector.clone()))
-        .flex_none()
-        .px(ui_size(5.))
-        .py(ui_size(1.))
-        .rounded_full()
-        .bg(rgba(with_alpha(
-            t.fg_dim,
-            if t.is_dark { 0x2a } else { 0x1f },
-        )))
-        .text_size(ui_size(9.))
-        .font_weight(gpui::FontWeight::SEMIBOLD)
-        .text_color(rgb(t.fg_dim))
         .debug_selector(move || selector.clone())
         .help(jayjay_i18n::repo::includes_changes_marked_by_an_agent())
-        .child(SharedString::from(jayjay_i18n::repo::agent()))
-        .into_any_element()
-}
-
-/// Counts only notes with status == Current — callers must pre-filter before passing count.
-fn note_badge(count: usize, t: &Theme) -> AnyElement {
-    div()
-        .flex_none()
-        .px(ui_size(5.))
-        .py(ui_size(1.))
-        .rounded_full()
-        .bg(rgba(with_alpha(
-            t.note_accent,
-            if t.is_dark { 0x2a } else { 0x1f },
-        )))
-        .text_size(ui_size(9.))
-        .font_weight(gpui::FontWeight::SEMIBOLD)
-        .text_color(rgb(t.note_accent))
-        .child(SharedString::from(format!("\u{25cf}{count}")))
         .into_any_element()
 }
 

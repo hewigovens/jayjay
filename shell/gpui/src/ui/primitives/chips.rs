@@ -1,7 +1,7 @@
-use gpui::{Div, ParentElement, SharedString, Styled, div, rgb};
+use gpui::{Div, FontWeight, ParentElement, SharedString, Styled, div, rgb, rgba};
 
 use crate::app::fonts::CodeText as _;
-use crate::app::theme::{Theme, ui_size};
+use crate::app::theme::{Theme, ui_size, with_alpha};
 use crate::ui::icons;
 
 pub(crate) fn capsule(label: impl Into<SharedString>, bg: u32, fg: u32, font_size: f32) -> Div {
@@ -13,6 +13,20 @@ pub(crate) fn capsule(label: impl Into<SharedString>, bg: u32, fg: u32, font_siz
         .bg(rgb(bg))
         .text_color(rgb(fg))
         .text_size(ui_size(font_size))
+        .child(label.into())
+}
+
+/// A small count or state label on a translucent fill of its own `color`.
+pub(crate) fn tinted_badge(label: impl Into<SharedString>, color: u32, t: &Theme) -> Div {
+    div()
+        .flex_none()
+        .px(ui_size(5.))
+        .py(ui_size(1.))
+        .rounded_full()
+        .bg(rgba(with_alpha(color, if t.is_dark { 0x2a } else { 0x1f })))
+        .text_size(ui_size(9.))
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(rgb(color))
         .child(label.into())
 }
 

@@ -15,7 +15,8 @@ use crate::ui::icons::{self, glyph};
 use crate::ui::loading::loading_status;
 use crate::ui::pane_drag::TrackPaneDrag as _;
 use crate::ui::primitives::{
-    HelpTag, capsule, icon_button, no_scrollbar_gutter, placeholder, placeholder_err, small_button,
+    Enabled as _, HelpTag, capsule, icon_button, no_scrollbar_gutter, placeholder, placeholder_err,
+    small_button,
 };
 use crate::ui::resize_handle::resize_handle;
 
@@ -182,15 +183,13 @@ fn comparison_bar(
 }
 
 fn pin_button(view: &FileHistoryView, t: &Theme, cx: &mut Context<FileHistoryView>) -> AnyElement {
-    let mut button = small_button("file-history-pin", jayjay_i18n::repo::pin_as_base(), t)
+    small_button("file-history-pin", jayjay_i18n::repo::pin_as_base(), t)
         .debug_selector(|| "file-history-pin".to_owned())
-        .help(jayjay_i18n::repo::pin_the_selected_revision_as_the());
-    if view.comparison.target().is_some() {
-        button = button.on_click(cx.listener(|view, _: &ClickEvent, _, cx| view.pin_selected(cx)));
-    } else {
-        button = button.opacity(0.45);
-    }
-    button.into_any_element()
+        .help(jayjay_i18n::repo::pin_the_selected_revision_as_the())
+        .enabled(view.comparison.target().is_some(), |button| {
+            button.on_click(cx.listener(|view, _, _, cx| view.pin_selected(cx)))
+        })
+        .into_any_element()
 }
 
 fn endpoint_label(

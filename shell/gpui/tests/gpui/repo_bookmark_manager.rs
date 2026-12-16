@@ -411,7 +411,7 @@ fn bookmark_rows_align_with_a_short_first_bookmark_in_both_modes(cx: &mut TestAp
         manager.debug_bounds("bookmark-row-z/one").unwrap().top()
     );
     keys(&mut manager, "tab");
-    keys(&mut manager, "enter");
+    press(&mut manager, "enter");
     let group = manager.debug_bounds("bookmark-group-Local-z").unwrap();
     assert_eq!(
         manager.debug_bounds("bookmark-row-main").unwrap().bottom(),

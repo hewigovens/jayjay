@@ -1,9 +1,10 @@
 use crate::app::links::{REPOSITORY_URL, SPONSOR_URL};
 use crate::app::theme::{Theme, ui_size};
-use crate::ui::icons::{self, glyph};
+use crate::ui::icons::glyph;
+use crate::ui::primitives::{button_container, icon_label};
 use gpui::{
-    ClickEvent, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, div, rgb,
+    InteractiveElement, IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement,
+    Styled, div, rgb,
 };
 use jayjay_i18n::settings;
 
@@ -68,23 +69,11 @@ fn link_button(
     url: &'static str,
     t: &Theme,
 ) -> impl IntoElement {
-    div()
-        .id(SharedString::from(id))
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(ui_size(6.))
-        .px(ui_size(14.))
-        .py(ui_size(6.))
-        .rounded_md()
-        .bg(rgb(t.toggle_inactive_bg))
-        .text_size(ui_size(12.))
-        .text_color(rgb(t.toggle_inactive_fg))
-        .cursor_pointer()
-        .hover(|s| s.bg(rgb(t.row_alt_bg)))
-        .on_click(move |_: &ClickEvent, _, cx| {
+    button_container(id, t, false)
+        .role(Role::Button)
+        .aria_label(label.clone())
+        .on_click(move |_, _, cx| {
             crate::app::links::open_url(cx, url);
         })
-        .child(icons::icon(glyph_str, 12., t.toggle_inactive_fg))
-        .child(label)
+        .child(icon_label(glyph_str, label, 12., t.toggle_inactive_fg))
 }

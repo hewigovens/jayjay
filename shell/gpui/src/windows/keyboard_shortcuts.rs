@@ -8,7 +8,7 @@ use crate::app::config::{self, AppConfigStore};
 use crate::app::theme::{Theme, ui_size};
 use crate::app::{centered_window_options, find_window, open_window};
 use crate::ui::icons::{self, glyph};
-use crate::ui::primitives::divider_h;
+use crate::ui::primitives::{Activate as _, divider_h};
 use crate::windows::settings::{SettingsSection, SettingsView};
 use jayjay_core::shortcuts::{EffectiveBindings, KeyPlatform};
 
@@ -108,17 +108,7 @@ impl Render for KeyboardShortcutsView {
                     &t,
                     false,
                 )
-                .focusable()
-                .tab_stop(true)
-                .on_key_down(|event, _, cx| {
-                    if matches!(event.keystroke.key.as_str(), "enter" | "space")
-                        && !event.keystroke.modifiers.modified()
-                    {
-                        SettingsView::open_section(SettingsSection::KeyboardShortcuts, cx);
-                        cx.stop_propagation();
-                    }
-                })
-                .on_click(|_, _, cx| {
+                .on_activate(|_, _, cx| {
                     SettingsView::open_section(SettingsSection::KeyboardShortcuts, cx)
                 }),
             )

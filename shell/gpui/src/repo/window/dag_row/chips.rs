@@ -217,13 +217,7 @@ fn chip_element(
 ) -> AnyElement {
     match *chip {
         DagChip::WorkingCopy { stale } => working_copy_chip(row_ix, stale, t).into_any_element(),
-        DagChip::Conflict => capsule(
-            jayjay_i18n::repo::conflict_badge(),
-            t.tag_conflict_bg,
-            t.tag_conflict_fg,
-            FONT_TAG,
-        )
-        .into_any_element(),
+        DagChip::Conflict => ref_chips::conflict_chip(FONT_TAG, t).into_any_element(),
         DagChip::Divergent => capsule(
             jayjay_i18n::repo::divergent_badge(),
             t.tag_divergent_bg,
@@ -303,7 +297,7 @@ fn working_copy_chip(row_ix: usize, stale: bool, t: &Theme) -> impl IntoElement 
             DagDrag::WorkingCopy,
             move |drag: &DagDrag, _offset, _w, cx| cx.new(|_| DagDragGhost::new(drag.clone())),
         )
-        .child(capsule("@", t.tag_wc_bg, t.tag_wc_fg, FONT_TAG));
+        .child(ref_chips::working_copy_chip(FONT_TAG, t));
     let row = workspace_chip_row(chip);
     if !stale {
         return row;
@@ -329,12 +323,7 @@ fn workspace_chip(
     let chip = div()
         .id(("ws", row_ix * 16 + w_ix))
         .debug_selector(move || format!("dag-workspace-{debug_name}"))
-        .child(capsule(
-            format!("{name}@"),
-            t.tag_wc_bg,
-            t.tag_wc_fg,
-            FONT_TAG,
-        ))
+        .child(ref_chips::workspace_chip(&name, FONT_TAG, t))
         .on_mouse_down(MouseButton::Right, move |ev, w, cx| {
             cx.stop_propagation();
             on_right_click(&name, ev, w, cx);

@@ -4,9 +4,9 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use gpui::{
-    AnyWindowHandle, Entity, Focusable, Global, InputEvent, Modifiers, MouseButton, MouseDownEvent,
-    MouseUpEvent, Pixels, Point, ScrollDelta, ScrollEvent, TestAppContext, TouchPhase,
-    VisualTestContext, point, px,
+    AnyWindowHandle, Entity, Focusable, Global, InputEvent, KeyUpEvent, Keystroke, Modifiers,
+    MouseButton, MouseDownEvent, MouseUpEvent, Pixels, Point, ScrollDelta, ScrollEvent,
+    TestAppContext, TouchPhase, VisualTestContext, point, px,
 };
 use jayjay_core::ChangeInfo;
 use jayjay_gpui::app::actions::ZoomIn;
@@ -340,6 +340,15 @@ pub(crate) fn focus_view(view: &Entity<RepoWindow>, cx: &mut VisualTestContext) 
 
 pub(crate) fn keys(cx: &mut VisualTestContext, keystrokes: &str) {
     cx.simulate_keystrokes(keystrokes);
+    settle_visual(cx);
+}
+
+/// Presses and releases `key`; `keys` sends no release, so gpui never turns it into a click.
+pub(crate) fn press(cx: &mut VisualTestContext, key: &'static str) {
+    cx.simulate_keystrokes(key);
+    cx.simulate_event(KeyUpEvent {
+        keystroke: Keystroke::parse(key).unwrap(),
+    });
     settle_visual(cx);
 }
 

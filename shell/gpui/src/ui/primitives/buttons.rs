@@ -13,7 +13,11 @@ pub(crate) fn button(
     theme: &Theme,
     primary: bool,
 ) -> Stateful<Div> {
-    button_container(id, theme, primary).child(label.into())
+    let label = label.into();
+    button_container(id, theme, primary)
+        .role(Role::Button)
+        .aria_label(label.clone())
+        .child(label)
 }
 
 pub(crate) fn small_button(
@@ -21,11 +25,10 @@ pub(crate) fn small_button(
     label: impl Into<SharedString>,
     theme: &Theme,
 ) -> Stateful<Div> {
-    button_container(id, theme, false)
+    button(id, label, theme, false)
         .h(px(theme.scaled_control_height(22., 11.)))
         .px(ui_size(8.))
         .text_size(ui_size(11.))
-        .child(label.into())
 }
 
 pub(crate) fn button_container(
@@ -52,6 +55,38 @@ pub(crate) fn button_container(
         .cursor_pointer()
         .hover(|s| s.bg(rgb(theme.row_alt_bg)))
 }
+
+pub(crate) trait Enabled: Styled + Sized {
+    /// Attaches the control's handlers through `activate` when `enabled`, and dims it otherwise.
+    fn enabled(self, enabled: bool, activate: impl FnOnce(Self) -> Self) -> Self {
+        if enabled {
+            activate(self)
+        } else {
+            self.opacity(0.45).cursor_default()
+        }
+    }
+}
+
+impl<E: Styled> Enabled for E {}
+
+pub(crate) trait Activate: StatefulInteractiveElement + Sized {
+    /// Makes the element a tab stop that runs `handler` on click, Enter, and Space.
+    fn on_activate(self, handler: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
+        self.tab_index(0)
+            .role(Role::Button)
+            .on_click(handler)
+            // gpui turns the key release into a click, so the press only has to stay out of the parents' handlers.
+            .on_key_down(|event, _, cx| {
+                if matches!(event.keystroke.key.as_str(), "enter" | "space")
+                    && !event.keystroke.modifiers.modified()
+                {
+                    cx.stop_propagation();
+                }
+            })
+    }
+}
+
+impl<E: StatefulInteractiveElement> Activate for E {}
 
 /// `icon_button` without the pointer/hover chrome, for dimmed non-interactive states.
 pub(crate) fn inert_icon_button(

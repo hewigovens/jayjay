@@ -15,7 +15,6 @@ use crate::repo::window::ref_chips;
 use crate::repo::window::{
     DagNodeStyle, LinePattern, NodeFlags, id_cell, paint_node, stroke_line_pattern,
 };
-use crate::ui::primitives::capsule;
 
 static SPECIMEN: LazyLock<FontSpecimen> = LazyLock::new(FontSpecimen::default);
 
@@ -176,7 +175,7 @@ fn specimen_change_row(change: &SpecimenChange, ix: usize, count: usize, pt: &Th
             pt,
         ));
     if change.is_working_copy {
-        chips = chips.child(capsule("@", pt.tag_wc_bg, pt.tag_wc_fg, FONT_TAG));
+        chips = chips.child(ref_chips::working_copy_chip(FONT_TAG, pt));
     }
     if let Some(bookmark) = &change.bookmark {
         chips = chips.child(ref_chips::bookmark_chip(

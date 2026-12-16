@@ -10,7 +10,7 @@ use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons::{glyph, icon};
 use crate::ui::merge_editor::{merge_base_toggle, merge_source_panel, merge_source_row};
 use crate::ui::overlay::overlay_layer;
-use crate::ui::primitives::{HelpTag, button};
+use crate::ui::primitives::{Enabled as _, HelpTag, button};
 
 use super::RepoWindow;
 use super::hunks::conflict_result_section;
@@ -50,13 +50,11 @@ pub(crate) fn conflict_editor_overlay(
     } else {
         jayjay_i18n::repo::save_resolution()
     };
-    let mut save = button("conflict-editor-save", save_label, t, true)
-        .debug_selector(|| "conflict-editor-save".to_owned());
-    if data.is_text && !state.saving {
-        save = save.on_click(cx.listener(|view, _, _, cx| view.save_conflict_editor(cx)));
-    } else {
-        save = save.opacity(0.45);
-    }
+    let save = button("conflict-editor-save", save_label, t, true)
+        .debug_selector(|| "conflict-editor-save".to_owned())
+        .enabled(data.is_text && !state.saving, |save| {
+            save.on_click(cx.listener(|view, _, _, cx| view.save_conflict_editor(cx)))
+        });
 
     let panel = div()
         .key_context("ConflictEditor")
@@ -162,24 +160,16 @@ fn sources_section(
             let selector = format!("conflict-editor-use-{source:?}").to_lowercase();
             let label = data.side_title(source);
             let use_side = jayjay_i18n::repo::use_side(&data.side_name(source));
-            let mut action = button(
-                SharedString::from(selector.clone()),
-                use_side.clone(),
-                t,
-                false,
-            )
-            .min_w_0()
-            .truncate()
-            .aria_label(use_side)
-            .help(label.clone())
-            .debug_selector(move || selector.clone());
-            if data.is_text {
-                action = action.on_click(cx.listener(move |view, _, _, cx| {
-                    view.use_conflict_source(source, cx);
-                }));
-            } else {
-                action = action.opacity(0.45);
-            }
+            let action = button(selector.clone(), use_side, t, false)
+                .min_w_0()
+                .truncate()
+                .help(label.clone())
+                .debug_selector(move || selector.clone())
+                .enabled(data.is_text, |action| {
+                    action.on_click(cx.listener(move |view, _, _, cx| {
+                        view.use_conflict_source(source, cx);
+                    }))
+                });
             merge_source_panel(
                 index,
                 SharedString::from(format!("conflict-editor-source-scroll-{index}")),

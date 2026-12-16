@@ -209,16 +209,7 @@ fn status_message(message: &str, t: &Theme) -> AnyElement {
 }
 
 fn open_button(path: String, t: &Theme) -> AnyElement {
-    div()
-        .id(SharedString::from("jj-config-open"))
-        .px(ui_size(10.))
-        .py(ui_size(4.))
-        .rounded_md()
-        .bg(rgb(t.toggle_inactive_bg))
-        .text_size(ui_size(11.))
-        .text_color(rgb(t.toggle_inactive_fg))
-        .cursor_pointer()
-        .hover(|style| style.bg(rgb(t.row_alt_bg)))
+    button("jj-config-open", common::open(), t, false)
         .on_click(move |_: &ClickEvent, _, cx: &mut App| {
             let cwd = Path::new(&path)
                 .parent()
@@ -228,7 +219,6 @@ fn open_button(path: String, t: &Theme) -> AnyElement {
                 crate::app::links::open_url(cx, &format!("file://{path}"));
             }
         })
-        .child(common::open())
         .into_any_element()
 }
 

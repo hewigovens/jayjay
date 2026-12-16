@@ -9,7 +9,7 @@ use crate::app::theme::{Theme, ui_size};
 use crate::ui::commit_message_editor::CommitMessageEditor;
 use crate::ui::icons::glyph;
 use crate::ui::pane_drag::pane_max;
-use crate::ui::primitives::button;
+use crate::ui::primitives::{Enabled as _, button};
 use crate::ui::text_area::TextArea;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -339,12 +339,10 @@ impl TextPrompt {
             panel = panel.child(child);
         }
         let primary = button(style.primary_id, self.primary_label.clone(), t, true)
-            .debug_selector(|| style.primary_id.to_owned());
-        let primary = if style.primary_enabled {
-            primary.on_click(cx.listener(move |view, _, _, cx| on_submit(view, cx)))
-        } else {
-            primary.opacity(0.45)
-        };
+            .debug_selector(|| style.primary_id.to_owned())
+            .enabled(style.primary_enabled, |primary| {
+                primary.on_click(cx.listener(move |view, _, _, cx| on_submit(view, cx)))
+            });
         let actions = overlay_actions(
             button(style.cancel_id, jayjay_i18n::common::cancel(), t, false)
                 .debug_selector(|| style.cancel_id.to_owned())
