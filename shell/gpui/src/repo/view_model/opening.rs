@@ -176,6 +176,7 @@ impl RepoViewModel {
             restoring_operation: false,
             operations: None,
             committing: false,
+            syntax_aware: false,
             ignore_whitespace: false,
             language: None,
             can_load_more: default_revset_depth(&revset_filter.revset)
@@ -240,6 +241,7 @@ impl RepoViewModel {
             restoring_operation: false,
             operations: None,
             committing: false,
+            syntax_aware: false,
             ignore_whitespace: false,
             language: None,
             revset_filter: RevsetFilterState::new(&default_revset_preset().revset),

@@ -11,9 +11,10 @@ pub(crate) enum SettingsItem {
     LineSpacing,
     Ligatures,
     SideBySide,
+    ShowAllFileDiffs,
+    SyntaxAwareDiff,
     IgnoreWhitespace,
     TreeView,
-    ShowAllFileDiffs,
     HideReviewed,
     AutoExpand,
     HideLfs,
@@ -34,7 +35,7 @@ pub(crate) enum SettingsItem {
 }
 
 impl SettingsItem {
-    pub(super) const ALL: [Self; 27] = [
+    pub(super) const ALL: [Self; 28] = [
         Self::Language,
         Self::Theme,
         Self::InterfaceFont,
@@ -42,9 +43,10 @@ impl SettingsItem {
         Self::LineSpacing,
         Self::Ligatures,
         Self::SideBySide,
+        Self::ShowAllFileDiffs,
+        Self::SyntaxAwareDiff,
         Self::IgnoreWhitespace,
         Self::TreeView,
-        Self::ShowAllFileDiffs,
         Self::HideReviewed,
         Self::AutoExpand,
         Self::HideLfs,
@@ -71,9 +73,10 @@ impl SettingsItem {
                 SettingsSection::Fonts
             }
             Self::SideBySide
+            | Self::ShowAllFileDiffs
+            | Self::SyntaxAwareDiff
             | Self::IgnoreWhitespace
             | Self::TreeView
-            | Self::ShowAllFileDiffs
             | Self::HideReviewed
             | Self::AutoExpand
             | Self::HideLfs
@@ -103,9 +106,10 @@ impl SettingsItem {
             Self::LineSpacing => settings::line_spacing(),
             Self::Ligatures => settings::ligatures(),
             Self::SideBySide => settings::side_by_side(),
+            Self::ShowAllFileDiffs => settings::show_all_file_diffs(),
+            Self::SyntaxAwareDiff => settings::syntax_aware_diff(),
             Self::IgnoreWhitespace => settings::ignore_whitespace(),
             Self::TreeView => settings::tree_view(),
-            Self::ShowAllFileDiffs => settings::show_all_file_diffs(),
             Self::HideReviewed => settings::hide_reviewed(),
             Self::AutoExpand => settings::auto_expand(),
             Self::HideLfs => settings::hide_lfs(),

@@ -7,7 +7,7 @@ use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, with_alpha};
 
 use super::super::spans::span_element;
-use super::colors::{line_bg_color, line_text_color};
+use super::colors::code_colors;
 
 /// Keeps the first column clear of the 3px conflict stripe; column↔pixel math adds it back.
 pub const CODE_INSET: f32 = 6.;
@@ -22,8 +22,7 @@ pub fn content_row(
     if line.style == DiffSpanStyle::Separator {
         return separator_content(line, theme, selection_cols.is_some());
     }
-    let bg = line_bg_color(line.style, line.conflict_kind, theme);
-    let base_text_fg = line_text_color(line.style, line.conflict_kind, theme);
+    let (bg, base_text_fg) = code_colors(line.style, line.conflict_kind, line.reflowed, theme);
 
     if let Some(label) = conflict_label(line) {
         let mut row = div()
@@ -61,6 +60,7 @@ pub fn content_row(
             span,
             base_text_fg,
             line.style,
+            line.reflowed,
             theme,
             find_query,
         ));

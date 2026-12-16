@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use jayjay_core::diff::{FileDiff, compute_file_diff};
+use jayjay_core::diff::{FileDiff, compute_file_diff, compute_file_diff_syntax};
 use jayjay_core::{
     DiffHunk, DiffPreview, DiffProjection, DiffProjectionMode, JayResult, Repo,
     review_display_group_map_from_hunk, review_snapshot_from_hunk,
@@ -9,6 +9,12 @@ use jayjay_markdown::MarkdownDiffDocument;
 
 use super::super::{LoadedReviewSnapshot, SvgPreviewContent};
 use crate::diff::projection;
+
+#[derive(Clone, Copy)]
+pub(super) struct DiffOptions {
+    pub(super) ignore_whitespace: bool,
+    pub(super) syntax_aware: bool,
+}
 
 pub(super) struct ComputedDiff {
     pub(super) file_diff: FileDiff,
@@ -47,19 +53,19 @@ pub(super) fn compute_diff_blocking(
     hunk: &DiffHunk,
     compare_from_rev: Option<&str>,
     projection_mode: Option<DiffProjectionMode>,
-    ignore_whitespace: bool,
+    options: DiffOptions,
     reviewable: bool,
 ) -> JayResult<ComputedDiff> {
     let path = hunk.path.clone();
     if hunk.is_content_free_rename_or_copy() {
         return Ok(ComputedDiff {
-            file_diff: compute_file_diff(&path, "", "", ignore_whitespace),
+            file_diff: compute_file_diff(&path, "", "", options.ignore_whitespace),
             ..Default::default()
         });
     }
     if hunk.is_conflict_only_placeholder() {
         return Ok(ComputedDiff {
-            file_diff: compute_file_diff(&path, "", "", ignore_whitespace),
+            file_diff: compute_file_diff(&path, "", "", options.ignore_whitespace),
             ..Default::default()
         });
     }
@@ -114,14 +120,22 @@ pub(super) fn compute_diff_blocking(
         let snapshot = review_snapshot_from_hunk(&hydrated);
         (!snapshot.fingerprints.is_empty()).then(|| {
             Arc::new(LoadedReviewSnapshot {
-                display_groups: review_display_group_map_from_hunk(&hydrated, ignore_whitespace),
+                display_groups: review_display_group_map_from_hunk(
+                    &hydrated,
+                    options.ignore_whitespace,
+                ),
                 snapshot,
             })
         })
     } else {
         None
     };
-    let mut file_diff = compute_file_diff(diff_path, &old, &new, ignore_whitespace);
+    let compute = if options.syntax_aware {
+        compute_file_diff_syntax
+    } else {
+        compute_file_diff
+    };
+    let mut file_diff = compute(diff_path, &old, &new, options.ignore_whitespace);
     file_diff.detect_moves(&old, &new);
     Ok(ComputedDiff {
         file_diff,
@@ -142,17 +156,18 @@ pub(super) fn diff_cache_key(
     rev: &str,
     hunk: &DiffHunk,
     projection_mode: Option<DiffProjectionMode>,
-    ignore_whitespace: bool,
+    options: DiffOptions,
     language: Option<&str>,
 ) -> String {
     format!(
-        "{}\0{}\0{}\0{}\0{}\0{}\0{}",
+        "{}\0{}\0{}\0{}\0{}\0{}\0{}\0{}",
         compare_from_rev.unwrap_or(""),
         rev,
         hunk.path,
         hunk.review_identity,
         projection::cache_identity(hunk.projection.as_ref(), projection_mode),
-        ignore_whitespace,
+        options.ignore_whitespace,
+        options.syntax_aware,
         language.unwrap_or("")
     )
 }

@@ -1,10 +1,13 @@
 use gpui::{
     AnyElement, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, div, px, rgb,
+    rgba,
 };
 use jayjay_core::diff::{DiffSpan, DiffSpanStyle, TAB_SPACES};
 
-use crate::app::theme::Theme;
+use crate::app::theme::{Theme, with_alpha};
 use crate::ui::primitives::HelpTag;
+
+const REFLOWED_TEXT_ALPHA: u8 = 0x99;
 
 /// Render one DiffSpan, optionally splitting on a case-insensitive `query`
 /// match so we can highlight find results inline.
@@ -12,10 +15,13 @@ pub fn span_element(
     span: &DiffSpan,
     base_fg: u32,
     line_style: DiffSpanStyle,
+    reflowed: bool,
     theme: &Theme,
     find_query: Option<&str>,
 ) -> AnyElement {
     let color = theme.syntax.color(span.token).unwrap_or(base_fg);
+    let alpha = if reflowed { REFLOWED_TEXT_ALPHA } else { 0xff };
+    let color = rgba(with_alpha(color, alpha));
     let bg = word_bg(line_style, span.style, theme);
 
     // DirectWrite gives a tab no advance.
@@ -30,7 +36,7 @@ pub fn span_element(
         let mut el = div()
             .h(px(theme.code_line_height()))
             .line_height(px(theme.code_line_height()))
-            .text_color(rgb(color))
+            .text_color(color)
             .child(SharedString::from(parts.into_iter().next().unwrap().0));
         if let Some(word_bg) = bg {
             el = el.bg(rgb(word_bg));
@@ -46,9 +52,7 @@ pub fn span_element(
             row = row.bg(rgb(word_bg));
         }
         for (chunk, is_match) in parts {
-            let mut child = div()
-                .text_color(rgb(color))
-                .child(SharedString::from(chunk));
+            let mut child = div().text_color(color).child(SharedString::from(chunk));
             if is_match {
                 child = child
                     .bg(rgb(theme.find_match_bg))

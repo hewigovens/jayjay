@@ -12,12 +12,8 @@ fn conflict_header_rows_use_conflict_theme_and_clean_label() {
 
     assert_eq!(conflict_label(&line).as_deref(), Some("Conflict 1 of 1"));
     assert_eq!(
-        line_bg_color(line.style, line.conflict_kind, &theme),
-        theme.diff_conflict_header_bg
-    );
-    assert_eq!(
-        line_text_color(line.style, line.conflict_kind, &theme),
-        theme.diff_conflict_header_fg
+        code_colors(line.style, line.conflict_kind, line.reflowed, &theme),
+        (theme.diff_conflict_header_bg, theme.diff_conflict_header_fg)
     );
 }
 

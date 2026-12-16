@@ -5,7 +5,7 @@ use jayjay_core::diff::FileDiff;
 use jayjay_core::{DiffHunk, DiffPreview};
 
 use super::super::{DiffLoadState, LoadedDiff, RepoViewModel};
-use super::diff_compute::{ComputedDiff, compute_diff_blocking, diff_cache_key};
+use super::diff_compute::{ComputedDiff, DiffOptions, compute_diff_blocking, diff_cache_key};
 use crate::diff::{DetailMode, projection};
 
 impl RepoViewModel {
@@ -34,7 +34,7 @@ impl RepoViewModel {
             &rev,
             &hunk,
             projection_mode,
-            self.ignore_whitespace,
+            self.diff_options(),
             self.language.as_deref(),
         );
         if let Some(cached) = self.diff_cache.select(&cache_key) {
@@ -55,7 +55,7 @@ impl RepoViewModel {
             return;
         };
         let fallback_path = hunk.path.clone();
-        let ignore_whitespace = self.ignore_whitespace;
+        let options = self.diff_options();
         let reviewable = self.shows_review_controls();
         cx.notify();
 
@@ -68,7 +68,7 @@ impl RepoViewModel {
                     &hunk,
                     compare_from_rev.as_deref(),
                     projection_mode,
-                    ignore_whitespace,
+                    options,
                     reviewable,
                 )
             },
@@ -105,6 +105,13 @@ impl RepoViewModel {
                 cx.notify();
             },
         );
+    }
+
+    fn diff_options(&self) -> DiffOptions {
+        DiffOptions {
+            ignore_whitespace: self.ignore_whitespace,
+            syntax_aware: self.syntax_aware,
+        }
     }
 
     fn show_cached_diff(
@@ -185,7 +192,7 @@ impl RepoViewModel {
             return;
         };
         let generation = self.loading.change_gen;
-        let ignore_whitespace = self.ignore_whitespace;
+        let options = self.diff_options();
         let reviewable = self.shows_review_controls();
         for ix in indices {
             if self.diff_cache.preloads_in_flight.len() >= 4 {
@@ -196,14 +203,7 @@ impl RepoViewModel {
             }
             let hunk = &files[ix];
             let mode = projection::default_mode(hunk.projection.as_ref());
-            let key = diff_cache_key(
-                None,
-                &rev,
-                hunk,
-                mode,
-                ignore_whitespace,
-                self.language.as_deref(),
-            );
+            let key = diff_cache_key(None, &rev, hunk, mode, options, self.language.as_deref());
             if self.diff_cache.loaded.contains_key(&key)
                 || self.diff_cache.preloads_in_flight.contains_key(&key)
                 || self.diff_cache.load_failures.contains(&key)
@@ -219,15 +219,7 @@ impl RepoViewModel {
             let task = cx.spawn(async move |this, cx| {
                 let result = cx
                     .background_spawn(async move {
-                        compute_diff_blocking(
-                            &repo,
-                            &rev,
-                            &hunk,
-                            None,
-                            mode,
-                            ignore_whitespace,
-                            reviewable,
-                        )
+                        compute_diff_blocking(&repo, &rev, &hunk, None, mode, options, reviewable)
                     })
                     .await;
                 let _ = this.update(cx, |vm, cx| {
@@ -280,7 +272,7 @@ impl RepoViewModel {
             &rev,
             hunk,
             projection_mode,
-            self.ignore_whitespace,
+            self.diff_options(),
             self.language.as_deref(),
         );
         if let Some(loaded) = self.diff_cache.loaded.get(&key) {

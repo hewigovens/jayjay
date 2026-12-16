@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 pub struct DiffConfig {
     pub image_mode: String,
     pub side_by_side: bool,
+    pub syntax_aware: bool,
     pub(crate) ignore_whitespace: bool,
     pub hide_git_lfs: bool,
     #[serde(rename = "enable_git_submodule_support")]
@@ -24,6 +25,7 @@ impl Default for DiffConfig {
                 .id()
                 .into(),
             side_by_side: false,
+            syntax_aware: false,
             ignore_whitespace: false,
             hide_git_lfs: true,
             show_git_submodule_changes: false,
