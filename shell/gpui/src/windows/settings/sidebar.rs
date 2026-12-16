@@ -5,10 +5,10 @@ use gpui::{
 
 use super::SettingsView;
 use super::search::SettingsDestination;
-use super::shared::search_field;
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons;
 use crate::ui::resizable_pane::ResizablePane;
+use crate::ui::search_field::search_field;
 use crate::ui::text_area::{Down, Newline, Up};
 
 pub(crate) const SETTINGS_SIDEBAR_DEFAULT: f32 = 230.;

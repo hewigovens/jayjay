@@ -11,12 +11,10 @@ use jayjay_i18n::{common, settings};
 
 use super::SettingsView;
 use super::search::SettingsItem;
-use super::shared::{
-    DETAIL_FONT_SIZE, detail_row, feedback_copy_icon_button, form_group, form_section,
-    row_container,
-};
+use super::shared::feedback_copy_icon_button;
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, ui_size};
+use crate::ui::form::{DETAIL_FONT_SIZE, detail_row, form_group, form_row, form_section};
 use crate::ui::icons::glyph;
 use crate::ui::loading::loading_label;
 use crate::ui::primitives::button;
@@ -121,7 +119,7 @@ fn identity_row(
             common::set_up_ellipsis(),
         ),
     };
-    row_container()
+    form_row()
         .child(
             div()
                 .debug_selector(move || selector.clone())
@@ -149,7 +147,7 @@ fn config_path_row(
     t: &Theme,
     cx: &mut Context<SettingsView>,
 ) -> AnyElement {
-    row_container()
+    form_row()
         .debug_selector(|| "jj-config-path-row".to_owned())
         .py(ui_size(6.))
         .child(

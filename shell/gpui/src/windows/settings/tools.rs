@@ -1,16 +1,15 @@
 use crate::app::config::AppConfig;
-use crate::app::tools::{EDITOR_OPTIONS, TERMINAL_OPTIONS};
 use gpui::{
     AnyElement, AppContext, Context, Div, Entity, InteractiveElement, IntoElement, ParentElement,
     SharedString, Styled, div,
 };
 
 use super::SettingsView;
-use super::dropdown::dropdown_button;
+use super::dropdown_field::DropdownField;
 use super::search::SettingsItem;
-use super::shared::{detail_row, field_row, form_section};
 use crate::app::theme::{Theme, ui_size};
 use crate::platform::custom_terminal_label;
+use crate::ui::form::{detail_row, field_row, form_section};
 use crate::ui::icons::{self, glyph};
 use crate::ui::text_area::{TextArea, TextAreaUpdated};
 use jayjay_i18n::{common, settings};
@@ -49,12 +48,7 @@ pub(super) fn tool_sections(
     let mut rows = vec![field_row(
         glyph::BRACES,
         SettingsItem::Editor.label(t),
-        dropdown_button(
-            "editor",
-            dropdown_label(EDITOR_OPTIONS, &cfg.tools.external_editor),
-            t,
-            cx,
-        ),
+        DropdownField::Editor.button(cfg, t, cx),
         t,
     )];
     if cfg.tools.external_editor == "custom" {
@@ -71,12 +65,7 @@ pub(super) fn tool_sections(
     rows.push(field_row(
         glyph::TERMINAL,
         SettingsItem::Terminal.label(t),
-        dropdown_button(
-            "terminal",
-            dropdown_label(TERMINAL_OPTIONS, &cfg.tools.terminal),
-            t,
-            cx,
-        ),
+        DropdownField::Terminal.button(cfg, t, cx),
         t,
     ));
     if cfg.tools.terminal == "custom" {
@@ -109,14 +98,6 @@ fn command_input(id: &'static str, input: Entity<TextArea>) -> AnyElement {
         .min_w_0()
         .child(input)
         .into_any_element()
-}
-
-fn dropdown_label(options: &[(&str, &str)], current: &str) -> String {
-    options
-        .iter()
-        .find(|(id, _)| *id == current)
-        .map(|(_, label)| (*label).to_owned())
-        .unwrap_or_else(|| current.to_owned())
 }
 
 fn ai_tool_rows(ai_tools: Option<&AiToolStatuses>, t: &Theme) -> impl IntoElement {

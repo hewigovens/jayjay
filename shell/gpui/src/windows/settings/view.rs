@@ -12,12 +12,13 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Window, WindowOptions, div, px, rgb, size,
 };
 
-use super::dropdown::{OpenDropdown, dropdown_overlay};
+use super::dropdown_field::DropdownField;
 
 use super::font_catalog_state::FontCatalogState;
 use crate::app::config::{AppConfigStore, current as current_cfg};
 use crate::app::theme::{Theme, ui_size};
 use crate::app::{centered_window_options, find_window, open_window};
+use crate::ui::dropdown::DropdownMenu;
 use crate::ui::pane_drag::TrackPaneDrag;
 use crate::ui::resizable_pane::ResizablePane;
 use crate::ui::resize_handle::resize_handle;
@@ -34,7 +35,7 @@ pub struct SettingsView {
     pub(super) section: SettingsSection,
     focus_handle: FocusHandle,
     pub(super) scroll: ScrollHandle,
-    pub(super) open_dropdown: Option<OpenDropdown>,
+    pub(super) open_dropdown: Option<(DropdownField, DropdownMenu)>,
     pub(super) fonts: FontCatalogState,
     pub(super) jj_config: Option<config::JjConfigSnapshot>,
     pub(super) jj_config_loading: bool,
@@ -212,7 +213,7 @@ impl Render for SettingsView {
         let cfg = current_cfg(cx);
         let t = crate::app::theme::theme_for_window(window, cx).clone();
         let active = self.section;
-        let dropdown = self.open_dropdown.clone();
+        let dropdown = self.dropdown_menu(&cfg, &t, window, cx);
         let sidebar_width = self.sidebar.fitted(f32::from(window.viewport_size().width));
         let flock = self
             .flock
@@ -290,9 +291,7 @@ impl Render for SettingsView {
                 self.settings_page(window, cx, cfg, &t, active)
                     .children(gift),
             );
-        if let Some(d) = dropdown {
-            root = root.child(dropdown_overlay(d, &t, window, cx));
-        }
+        root = root.children(dropdown);
         if let Some(sheet) =
             flock.and_then(|flock| flock.update(cx, |flock, cx| flock.sheet(&t, window, cx)))
         {

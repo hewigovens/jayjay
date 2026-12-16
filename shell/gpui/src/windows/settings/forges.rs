@@ -7,9 +7,9 @@ use jayjay_i18n::{common, settings};
 
 use super::SettingsView;
 use super::search::SettingsItem;
-use super::shared::form_section;
 use super::tools::{ToolState, status_row};
 use crate::app::theme::{Theme, ui_size};
+use crate::ui::form::form_section;
 use crate::ui::icons::glyph;
 use crate::ui::primitives::button;
 

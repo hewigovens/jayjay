@@ -1,8 +1,10 @@
-use super::super::shared::search_field;
 use super::view::ShortcutSettings;
 use crate::app::config;
 use crate::app::theme::{Theme, ui_size};
-use gpui::{Context, Div, ParentElement, Stateful, Styled, div, rgb};
+use crate::ui::primitives::Activate as _;
+use crate::ui::search_field::search_field;
+use crate::ui::segmented::{segment, segmented};
+use gpui::{Context, Div, ParentElement, Stateful, Styled, div};
 use jayjay_i18n::shortcuts;
 
 const SEGMENT_WIDTH: f32 = 86.;
@@ -18,45 +20,21 @@ impl ShortcutSettings {
                     .flex_1()
                     .min_w_0(),
             )
-            .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .gap(ui_size(1.))
-                    .p(ui_size(2.))
-                    .rounded_md()
-                    .bg(rgb(t.toggle_inactive_bg))
-                    .child(self.segment("shortcuts-all", shortcuts::all(), false, t, cx))
-                    .child(self.segment("shortcuts-modified", shortcuts::modified(), true, t, cx)),
-            )
-    }
-
-    fn segment(
-        &self,
-        id: &'static str,
-        label: String,
-        modified_only: bool,
-        t: &Theme,
-        cx: &Context<Self>,
-    ) -> Stateful<Div> {
-        let (bg, fg) = if self.modified_only == modified_only {
-            (t.toggle_active_bg, t.toggle_active_fg)
-        } else {
-            (t.toggle_inactive_bg, t.toggle_inactive_fg)
-        };
-        Self::control(id.into(), label.clone(), t, cx, move |this, _, cx| {
-            this.modified_only = modified_only;
-            cx.notify();
-        })
-        .w(ui_size(SEGMENT_WIDTH))
-        .py(ui_size(3.))
-        .flex()
-        .justify_center()
-        .rounded_md()
-        .border_color(gpui::transparent_black())
-        .bg(rgb(bg))
-        .text_color(rgb(fg))
-        .child(label)
+            .child(segmented(
+                [
+                    ("shortcuts-all", shortcuts::all(), false),
+                    ("shortcuts-modified", shortcuts::modified(), true),
+                ]
+                .map(|(id, label, modified_only)| {
+                    segment(id, label, self.modified_only == modified_only, t)
+                        .w(ui_size(SEGMENT_WIDTH))
+                        .on_activate(cx.listener(move |this, _, _, cx| {
+                            this.modified_only = modified_only;
+                            cx.notify();
+                        }))
+                }),
+                t,
+            ))
     }
 
     pub(super) fn reset_all_button(t: &Theme, cx: &Context<Self>) -> Stateful<Div> {

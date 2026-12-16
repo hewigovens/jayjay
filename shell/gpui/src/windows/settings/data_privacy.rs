@@ -8,9 +8,9 @@ use jayjay_review::{ReviewStore, ReviewStoreSummary};
 
 use super::SettingsView;
 use super::search::SettingsItem;
-use super::shared::{field_row, form_section};
 use crate::app::config::{self, AppConfig};
 use crate::app::theme::{Theme, ui_size};
+use crate::ui::form::{field_row, form_section};
 use crate::ui::icons::glyph;
 use crate::ui::overlay::{confirmation_card, overlay_actions, overlay_layer};
 use crate::ui::primitives::{Enabled as _, boolean_toggle_button, button};

@@ -6,9 +6,9 @@ use gpui::{
 };
 
 use super::SettingsView;
-use super::shared::detail_row;
 use crate::app::cli_install::{self, CliInstallState, EntryStatus};
 use crate::app::theme::{Theme, ui_size};
+use crate::ui::form::detail_row;
 use crate::ui::icons::{self, glyph};
 use crate::ui::primitives::button;
 use jayjay_i18n::{common, settings};

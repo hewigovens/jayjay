@@ -88,8 +88,8 @@ impl SettingsView {
             let _ = this.update(cx, move |view, cx| {
                 view.fonts.loading = false;
                 view.fonts.catalog = Some(catalog);
-                if let Some((field_id, anchor)) = view.fonts.pending_dropdown.take() {
-                    view.open_dropdown(field_id, anchor, cx);
+                if let Some((field, anchor)) = view.fonts.pending_dropdown.take() {
+                    view.open_dropdown(field, anchor, cx);
                 }
             });
         })

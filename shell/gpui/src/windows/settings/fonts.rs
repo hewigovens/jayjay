@@ -4,13 +4,13 @@ use gpui::{
 };
 
 use super::SettingsView;
-use super::dropdown::dropdown_button;
+use super::dropdown_field::DropdownField;
 use super::font_preview::font_preview;
 use super::search::SettingsItem;
-use super::shared::{field_row, form_group, form_section, stepper};
 use crate::app::config::{self, AppConfig};
 use crate::app::fonts;
 use crate::app::theme::{Theme, ui_size};
+use crate::ui::form::{field_row, form_group, form_section, stepper};
 use crate::ui::icons::glyph;
 use crate::ui::primitives::{boolean_toggle_button, button};
 use jayjay_i18n::{common, settings};
@@ -48,24 +48,19 @@ pub(super) fn fonts_section(
                 field_row(
                     glyph::CASE_SENSITIVE,
                     settings::font_family(),
-                    dropdown_button(
-                        "interface-font-family",
-                        fonts::interface_preference_label(&cfg.interface_font_family),
-                        t,
-                        cx,
-                    ),
+                    DropdownField::InterfaceFont.button(cfg, t, cx),
                     t,
                 ),
                 field_row(
                     glyph::A_LARGE_SMALL,
                     settings::font_size(),
                     stepper(
-                        "interface-font-size",
+                        "setting-interface-font-size",
                         settings::font_points(cfg.interface_font_size().round()),
                         cfg.interface_font_size(),
                         AppConfig::MIN_FONT_SIZE..=AppConfig::MAX_FONT_SIZE,
-                        AppConfig::adjust_interface_font_size,
                         t,
+                        |sign, cx| config::update(cx, |cfg| cfg.adjust_interface_font_size(sign)),
                     ),
                     t,
                 ),
@@ -78,24 +73,19 @@ pub(super) fn fonts_section(
                 field_row(
                     glyph::CASE_SENSITIVE,
                     settings::font_family(),
-                    dropdown_button(
-                        "code-font-family",
-                        fonts::mono_preference_label(&cfg.code_font_family),
-                        t,
-                        cx,
-                    ),
+                    DropdownField::CodeFont.button(cfg, t, cx),
                     t,
                 ),
                 field_row(
                     glyph::A_LARGE_SMALL,
                     settings::font_size(),
                     stepper(
-                        "code-font-size",
+                        "setting-code-font-size",
                         settings::font_points(cfg.code_font_size().round()),
                         cfg.code_font_size(),
                         AppConfig::MIN_FONT_SIZE..=AppConfig::MAX_FONT_SIZE,
-                        AppConfig::adjust_code_font_size,
                         t,
+                        |sign, cx| config::update(cx, |cfg| cfg.adjust_code_font_size(sign)),
                     ),
                     t,
                 ),
@@ -103,12 +93,12 @@ pub(super) fn fonts_section(
                     glyph::ARROW_UP_DOWN,
                     SettingsItem::LineSpacing.label(t),
                     stepper(
-                        "code-line-spacing",
+                        "setting-code-line-spacing",
                         format!("{:.1}", cfg.code_line_spacing),
                         cfg.code_line_spacing,
                         AppConfig::MIN_LINE_SPACING..=AppConfig::MAX_LINE_SPACING,
-                        |cfg, sign| cfg.adjust_line_spacing(sign * 0.1),
                         t,
+                        |sign, cx| config::update(cx, |cfg| cfg.adjust_line_spacing(sign * 0.1)),
                     ),
                     t,
                 ),

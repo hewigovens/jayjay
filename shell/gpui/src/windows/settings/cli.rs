@@ -6,10 +6,11 @@ use super::SettingsView;
 use super::cli_diagnostics::CliDiagnostics;
 use super::cli_row;
 use super::search::SettingsItem;
-use super::shared::{detail_row, feedback_copy_icon_button, form_section};
+use super::shared::feedback_copy_icon_button;
 use super::tools::{AiToolStatuses, binary_row, detected_cli_row};
 use crate::app::cli_install;
 use crate::app::theme::{Theme, ui_size};
+use crate::ui::form::{detail_row, form_section};
 use crate::ui::icons::glyph;
 use jayjay_i18n::{common, settings};
 

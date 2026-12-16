@@ -3,8 +3,9 @@ use gpui::{AnyElement, IntoElement, ParentElement, Styled, div};
 use jayjay_i18n::settings;
 
 use super::search::SettingsItem;
-use super::shared::{form_section, toggle_field};
+use super::shared::toggle_field;
 use crate::app::theme::{Theme, ui_size};
+use crate::ui::form::form_section;
 use crate::ui::icons::glyph;
 
 pub(super) fn diff_section(cfg: &AppConfig, t: &Theme) -> AnyElement {

@@ -7,11 +7,12 @@ use gpui::{
 use super::SettingsView;
 use super::font_preview::theme_preview;
 use super::search::SettingsItem;
-use super::shared::{DETAIL_FONT_SIZE, ROW_FONT_SIZE, field_row, form_section};
 use crate::app::config::{self, AppConfig, AppearanceMode};
 use crate::app::theme::{Theme, ui_size};
+use crate::ui::form::{DETAIL_FONT_SIZE, ROW_FONT_SIZE, field_row, form_section};
 use crate::ui::icons::{self, glyph};
 use crate::ui::navigation::{ListNav, ListNavKeys, list_nav_from_key};
+use crate::ui::segmented::{segment, segmented};
 use jayjay_core::{ColorTheme, color_themes};
 use jayjay_i18n::settings;
 
@@ -87,61 +88,19 @@ fn theme_side_segmented(
     t: &Theme,
     cx: &mut Context<SettingsView>,
 ) -> AnyElement {
-    div()
-        .flex()
-        .flex_row()
-        .gap(ui_size(1.))
-        .p(ui_size(2.))
-        .rounded_md()
-        .bg(rgb(t.toggle_inactive_bg))
-        .child(theme_side_option(
-            false,
-            settings::appearance_light(),
-            !edited_dark,
-            "theme-side-light",
-            t,
-            cx,
+    let segments = [
+        (false, settings::appearance_light(), "theme-side-light"),
+        (true, settings::appearance_dark(), "theme-side-dark"),
+    ]
+    .map(|(is_dark, label, id)| {
+        segment(id, label, is_dark == edited_dark, t).on_click(cx.listener(
+            move |view, _, _, cx| {
+                view.edited_theme_dark = Some(is_dark);
+                cx.notify();
+            },
         ))
-        .child(theme_side_option(
-            true,
-            settings::appearance_dark(),
-            edited_dark,
-            "theme-side-dark",
-            t,
-            cx,
-        ))
-        .into_any_element()
-}
-
-fn theme_side_option(
-    is_dark: bool,
-    label: String,
-    active: bool,
-    id: &'static str,
-    t: &Theme,
-    cx: &mut Context<SettingsView>,
-) -> AnyElement {
-    let (bg, fg) = if active {
-        (t.toggle_active_bg, t.toggle_active_fg)
-    } else {
-        (t.toggle_inactive_bg, t.toggle_inactive_fg)
-    };
-    div()
-        .id(SharedString::from(id))
-        .debug_selector(move || id.to_owned())
-        .px(ui_size(10.))
-        .py(ui_size(3.))
-        .rounded_md()
-        .bg(rgb(bg))
-        .text_size(ui_size(ROW_FONT_SIZE))
-        .text_color(rgb(fg))
-        .cursor_pointer()
-        .on_click(cx.listener(move |view, _: &ClickEvent, _w, cx| {
-            view.edited_theme_dark = Some(is_dark);
-            cx.notify();
-        }))
-        .child(label)
-        .into_any_element()
+    });
+    segmented(segments, t).into_any_element()
 }
 
 fn theme_grid(
