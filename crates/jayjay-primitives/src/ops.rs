@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use super::change::ShortId;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -73,6 +75,14 @@ pub struct WorkspaceInfo {
 impl WorkspaceInfo {
     pub fn is_switch_target(&self) -> bool {
         !self.is_current && self.is_path_resolved
+    }
+
+    pub fn recency_key(&self) -> (Reverse<bool>, Reverse<i64>, String) {
+        (
+            Reverse(self.is_current),
+            Reverse(self.timestamp),
+            self.name.to_lowercase(),
+        )
     }
 }
 

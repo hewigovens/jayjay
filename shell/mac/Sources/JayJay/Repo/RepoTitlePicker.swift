@@ -131,17 +131,8 @@ struct RepoTitlePicker: View {
         }
     }
 
-    private var sortedWorkspaces: [WorkspaceInfo] {
-        workspaces.sorted {
-            if $0.isCurrent != $1.isCurrent {
-                return $0.isCurrent
-            }
-            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
-        }
-    }
-
     private var workspaceSection: PickerSection {
-        let rows = sortedWorkspaces.map { workspace in
+        let rows = workspaces.map { workspace in
             PickerRow(
                 id: "ws-\(workspace.name)",
                 searchText: "\(workspace.name) \(workspace.description) \(workspace.isPathResolved ? "" : "path unavailable")",

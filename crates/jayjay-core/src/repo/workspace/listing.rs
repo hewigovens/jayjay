@@ -63,6 +63,7 @@ impl Repo {
                 files_changed,
             });
         }
+        workspaces.sort_by_cached_key(WorkspaceInfo::recency_key);
         Ok(workspaces)
     }
 

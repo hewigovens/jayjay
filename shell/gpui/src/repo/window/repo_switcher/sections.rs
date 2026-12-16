@@ -74,15 +74,9 @@ fn workspace_section(
     state: &RepoSwitcherState,
     workspaces: &[WorkspaceInfo],
 ) -> Option<PickerSection<SwitcherRow>> {
-    let mut workspaces = workspaces.to_vec();
-    workspaces.sort_by(|left, right| {
-        right
-            .is_current
-            .cmp(&left.is_current)
-            .then_with(|| left.name.to_lowercase().cmp(&right.name.to_lowercase()))
-    });
     let rows = workspaces
-        .into_iter()
+        .iter()
+        .cloned()
         .map(|workspace| SwitcherRow {
             id: format!("repo-switcher-workspace-{}", workspace.name),
             search_text: format!(

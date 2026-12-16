@@ -188,6 +188,37 @@ fn workspace_list_sees_a_workspace_added_by_another_process() {
 }
 
 #[test]
+fn workspace_list_orders_current_first_then_by_last_update_and_name() {
+    let temp_dir = init_jj_repo();
+    let repo_path = temp_dir.path().join("repo");
+    for (name, year) in [
+        ("alpha", 2040),
+        ("Tied-b", 2041),
+        ("tied-a", 2041),
+        ("zeta", 2042),
+    ] {
+        run_jj_in(
+            &repo_path,
+            &[
+                "--config",
+                &format!("debug.commit-timestamp='{year}-01-01T00:00:00Z'"),
+                "workspace",
+                "add",
+                "--name",
+                name,
+                temp_dir.path().join(name).to_str().expect("utf8 dest"),
+            ],
+        );
+    }
+
+    let repo = Repo::open(&repo_path).expect("open repo");
+    assert_eq!(
+        workspace_names(&repo),
+        ["default", "zeta", "tied-a", "Tied-b", "alpha"]
+    );
+}
+
+#[test]
 fn workspace_list_reports_sibling_working_copy_status() {
     let temp_dir = init_jj_repo();
     let repo_path = temp_dir.path().join("repo");
