@@ -1,18 +1,27 @@
 import SwiftUI
 
-/// The Operation Log toggle followed by room as wide as the shown part of the pane, so the toggle sits at the pane's leading edge.
-struct OperationLogToolbarSlot<Toggle: View>: View {
+/// Reveal a fixed-width control with the pane so its labels never reflow mid-slide.
+struct OperationLogToolbarSlot<Tabs: View, Toggle: View>: View {
     let reveal: PaneReveal
     let room: ToolbarRoom
+    @ViewBuilder let tabs: () -> Tabs
     @ViewBuilder let toggle: () -> Toggle
 
     var body: some View {
-        let progress = room.seatsPaneToggle ? reveal.progress : 0
+        let progress = reveal.progress
+        let visibleWidth = max(0, room.operationLogWidth * progress - ToolbarRoom.paneToggleWidth)
         HStack(spacing: 0) {
+            if visibleWidth > 0 {
+                tabs()
+                    .frame(width: progress == 1 ? nil : room.operationLogWidth - ToolbarRoom.paneToggleWidth)
+                    .frame(minWidth: 0, idealWidth: visibleWidth, maxWidth: visibleWidth, alignment: .leading)
+                    .clipped()
+                    .opacity(progress)
+                    .allowsHitTesting(progress == 1)
+                    .accessibilityHidden(progress < 1)
+            }
             toggle()
-                // Matches the spacing of the system inspector's toolbar.
-                .padding(.leading, 5 + 7.5 * progress)
-            Color.clear.frame(width: max(0, room.operationLogWidth * progress - ToolbarRoom.paneToggleWidth), height: 1)
+                .padding(.leading, 5)
         }
     }
 }

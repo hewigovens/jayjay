@@ -196,6 +196,7 @@ final class RepoViewModel: ChangeActions, DAGActions, BookmarkActions, TagAction
     var gerritUpdateTitle: String?
     var fixUnavailableReason: String?
     var evolog: EvologState?
+    var evologTask: Task<Void, Never>?
     var isRestoringEvologVersion = false
 
     convenience init(path: String) throws {

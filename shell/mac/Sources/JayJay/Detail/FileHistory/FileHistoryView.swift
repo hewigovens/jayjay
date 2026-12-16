@@ -31,7 +31,7 @@ struct FileHistoryView: View {
             } else {
                 ResizableSplit(
                     width: $listWidth,
-                    range: PaneLayout.evologEntryListRange(detailWidth:),
+                    range: PaneLayout.fileHistoryListRange(detailWidth:),
                     onEnded: { _ in },
                     dividerIdentifier: AID.FileHistory.divider,
                     leading: { historyList },

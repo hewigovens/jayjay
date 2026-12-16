@@ -78,21 +78,34 @@ extension RepoContentView {
             }
         }
 
-        ToolbarItem(placement: .primaryAction) {
-            let title = showsOperationLog ? Localized.Menu.hideOperationLog : Localized.Menu.showOperationLog
-            OperationLogToolbarSlot(reveal: operationLog, room: toolbarRoom) {
-                toolbarButton(
-                    .operationLog,
-                    help: AppShortcut.operationLog.help(title),
-                    action: { showsOperationLog.toggle() },
-                    label: { Label(title, systemImage: "clock.arrow.circlepath") }
-                )
-                .accessibilityIdentifier(AID.Toolbar.operationLog)
-                .padding(.horizontal, 1)
-                .glassEffect(.regular.interactive(), in: .capsule)
+        if toolbarRoom.seatsInspectorTabs {
+            ToolbarItem(placement: .primaryAction) {
+                OperationLogToolbarSlot(reveal: operationLog, room: toolbarRoom) {
+                    inspectorTabControl
+                } toggle: {
+                    inspectorToggle
+                }
             }
+            .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .primaryAction) {
+                inspectorToggle
+            }
+            .sharedBackgroundVisibility(.hidden)
         }
-        .sharedBackgroundVisibility(.hidden)
+    }
+
+    private var inspectorToggle: some View {
+        let title = showsOperationLog ? Localized.Menu.hideOperationLog : Localized.Menu.showOperationLog
+        return toolbarButton(
+            .operationLog,
+            help: AppShortcut.operationLog.help(title),
+            action: { showsOperationLog.toggle() },
+            label: { Label(title, systemImage: "clock.arrow.circlepath") }
+        )
+        .accessibilityIdentifier(AID.Toolbar.operationLog)
+        .padding(.horizontal, 1)
+        .glassEffect(.regular.interactive(), in: .capsule)
     }
 
     private func appButton(

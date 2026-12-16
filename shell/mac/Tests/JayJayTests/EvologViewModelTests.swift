@@ -6,7 +6,6 @@ final class EvologViewModelTests: XCTestCase {
     func testSelectingACollapsedRunUsesItsNewestSnapshot() {
         let viewModel = makeSnapshotViewModel()
         viewModel.select(EvologRow(start: 1, count: 12), click: .replace)
-        XCTAssertEqual(viewModel.selectedIndex, 1)
         XCTAssertEqual(viewModel.selectedFromCommitId, "c1")
         XCTAssertEqual(viewModel.displayedRows.count, 14)
 
@@ -20,8 +19,19 @@ final class EvologViewModelTests: XCTestCase {
         viewModel.setHideSnapshots(false)
         viewModel.select(EvologRow(start: 7, count: 1), click: .replace)
         viewModel.setHideSnapshots(true)
-        XCTAssertEqual(viewModel.selectedIndex, 1)
         XCTAssertEqual(viewModel.selectedFromCommitId, "c1")
+    }
+
+    func testANewVersionKeepsTheComparisonAndItsExpandedRun() {
+        let viewModel = makeSnapshotViewModel()
+        viewModel.select(EvologRow(start: 1, count: 12), click: .replace)
+        viewModel.show([makeEntry("new")] + viewModel.entries)
+        XCTAssertEqual(viewModel.selectedFromCommitId, "c1")
+        XCTAssertEqual(viewModel.selectedToCommitId, "new")
+        XCTAssertEqual(viewModel.displayedRows.count, 15)
+
+        viewModel.show([makeEntry("other")])
+        XCTAssertFalse(viewModel.isComparing, "a version that left the history cannot stay selected")
     }
 
     func testSelectedVersionsDefineInterdiffEndpoints() {

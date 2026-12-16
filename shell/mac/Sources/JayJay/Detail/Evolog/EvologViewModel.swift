@@ -4,19 +4,20 @@ import SwiftUI
 
 @Observable
 final class EvologViewModel {
-    let entries: [EvologEntry]
+    private(set) var entries: [EvologEntry]
     let changeId: String
     let repo: JayJayRepo?
     let diffStore: DiffStore
 
     private(set) var hideSnapshots = true
-    var expandedSnapshotRuns: Set<UInt32> = []
+    private var expandedVersions: Set<String> = []
     private(set) var selection = OrderedSelection(selected: [], primary: nil, anchor: nil)
     var interdiffDetail: ChangeDetail?
     var interdiffLoading = false
     var interdiffError: String?
+    private var preferredPath: String?
     var selectedPath: String?
-    var selectedHunk: DiffHunk?
+    private(set) var fileDiff: EvologFileDiff?
     var fileLoading = false
     var fileError: String?
     private(set) var comparisonReversed = false
@@ -26,15 +27,23 @@ final class EvologViewModel {
     }
 
     var displayedRows: [EvologRow] {
-        evologRows(entries: entries, hideSnapshots: hideSnapshots, expandedRuns: Array(expandedSnapshotRuns))
+        evologRows(
+            entries: entries,
+            hideSnapshots: hideSnapshots,
+            expandedRuns: entries.indices.filter { expandedVersions.contains(entries[$0].commitId.id) }.map(UInt32.init)
+        )
     }
 
-    var selectedIndex: Int? {
-        selection.primary.flatMap(Int.init)
+    var isComparing: Bool {
+        !selection.selected.isEmpty
     }
 
     func isSelected(_ row: EvologRow) -> Bool {
-        selection.selected.contains(String(row.actionIndex))
+        selection.selected.contains(version(of: row))
+    }
+
+    private func version(of row: EvologRow) -> String {
+        entries[row.actionIndex].commitId.id
     }
 
     var selectedFromCommitId: String? {
@@ -64,33 +73,49 @@ final class EvologViewModel {
 
         let previousFrom = selectedFromCommitId
         let previousTo = selectedToCommitId
-        let previousSelection = selection
-        expandedSnapshotRuns.removeAll()
+        expandedVersions.removeAll()
         let rows = displayedRows
-        let retarget: (String?) -> String? = { id in
-            guard let index = id.flatMap(Int.init) else { return nil }
-            return rows.first(where: { $0.range.contains(index) }).map { String($0.actionIndex) }
+        retargetSelection { id in
+            guard let index = entries.firstIndex(where: { $0.commitId.id == id }) else { return nil }
+            return rows.first { $0.range.contains(index) }.map(version(of:))
         }
-        selection = orderedSelection(
-            selected: previousSelection.selected.compactMap { retarget($0) },
-            primary: retarget(previousSelection.primary),
-            anchor: retarget(previousSelection.anchor)
-        )
         if previousFrom != selectedFromCommitId || previousTo != selectedToCommitId {
             loadInterdiff()
         }
+    }
+
+    /// A new version keeps the open comparison, so its diff stays on screen until the updated one arrives.
+    func show(_ entries: [EvologEntry]) {
+        let previousFrom = selectedFromCommitId
+        let previousTo = selectedToCommitId
+        // The newest snapshot joins the collapsed run below it once a newer version exists.
+        expandedVersions.formUnion(selection.selected)
+        self.entries = entries
+        let versions = Set(entries.map(\.commitId.id))
+        retargetSelection { versions.contains($0) ? $0 : nil }
+        if previousFrom != selectedFromCommitId || previousTo != selectedToCommitId {
+            refreshInterdiff()
+        }
+    }
+
+    private func retargetSelection(_ retarget: (String) -> String?) {
+        selection = orderedSelection(
+            selected: selection.selected.compactMap(retarget),
+            primary: selection.primary.flatMap(retarget),
+            anchor: selection.anchor.flatMap(retarget)
+        )
     }
 
     func select(_ row: EvologRow, click: SelectionClick) {
         selection = applyPairSelectionClick(
             selection: selection,
             click: click,
-            id: String(row.actionIndex),
-            order: displayedRows.map { String($0.actionIndex) }
+            id: version(of: row),
+            order: displayedRows.map(version(of:))
         )
         comparisonReversed = false
         if row.isCollapsedRun {
-            expandedSnapshotRuns.insert(row.start)
+            expandedVersions.insert(version(of: row))
         }
         loadInterdiff()
     }
@@ -101,19 +126,10 @@ final class EvologViewModel {
         loadInterdiff()
     }
 
-    private var orderedSelectedIndices: [Int] {
-        orderedSelectionIds(selection: selection, order: entries.indices.map(String.init))
-            .compactMap(Int.init)
-    }
-
     private var chronologicalEndpoints: (from: String, to: String)? {
-        guard let newest = orderedSelectedIndices.first,
-              let oldest = orderedSelectedIndices.last
-        else { return nil }
-        return (
-            entries[oldest].commitId.id,
-            selection.selected.count > 1 ? entries[newest].commitId.id : headCommitId ?? entries[newest].commitId.id
-        )
+        let versions = orderedSelectionIds(selection: selection, order: entries.map(\.commitId.id))
+        guard let newest = versions.first, let oldest = versions.last else { return nil }
+        return (oldest, versions.count > 1 ? newest : headCommitId ?? newest)
     }
 
     private var selectedEndpoints: (from: String, to: String)? {
@@ -122,20 +138,29 @@ final class EvologViewModel {
     }
 
     func loadInterdiff() {
-        selectedHunk = nil
+        clearFiles()
+        refreshInterdiff()
+    }
+
+    private func clearFiles() {
+        fileDiff = nil
         selectedPath = nil
         interdiffDetail = nil
+    }
+
+    private func refreshInterdiff() {
         interdiffLoading = false
         interdiffError = nil
         fileLoading = false
         fileError = nil
-        guard let repo,
-              let from = selectedFromCommitId,
-              let to = selectedToCommitId
-        else { return }
+        guard let repo, let from = selectedFromCommitId, let to = selectedToCommitId else {
+            clearFiles()
+            return
+        }
         if from == to {
-            guard let index = orderedSelectedIndices.first else { return }
-            interdiffDetail = ChangeDetail(info: entries[index].asPlaceholderInfo(), diff: [], renamesPending: false)
+            clearFiles()
+            interdiffDetail = entries.first { $0.commitId.id == to }
+                .map { ChangeDetail(info: $0.asPlaceholderInfo(), diff: [], renamesPending: false) }
             return
         }
         interdiffLoading = true
@@ -154,17 +179,35 @@ final class EvologViewModel {
                 interdiffLoading = false
                 interdiffDetail = result.detail
                 interdiffError = result.error
-                if let firstPath = result.detail?.diff.first?.path {
-                    selectedPath = firstPath
-                    // file-list `onChange` doesn't fire until that view mounts; trigger the load here.
-                    loadFile(path: firstPath)
-                }
+                let shown = selectedPath ?? preferredPath
+                let files = result.detail?.diff ?? []
+                selectedPath = (files.first { $0.path == shown } ?? files.first)?.path
+                loadFile(path: selectedPath)
             }
         }
     }
 
+    func followFileSelection(_ path: String?, changed: Bool) {
+        preferredPath = path
+        if let path, interdiffDetail?.diff.contains(where: { $0.path == path }) == true {
+            selectFile(path)
+        } else if changed {
+            // Only an explicit file selection leaves the comparison. Older versions may contain paths absent from the current change.
+            selection = OrderedSelection(selected: [], primary: nil, anchor: nil)
+            loadInterdiff()
+        }
+    }
+
+    func selectFile(_ path: String) {
+        guard selectedPath != path else { return }
+        selectedPath = path
+        loadFile(path: path)
+    }
+
     func loadFile(path: String?) {
-        selectedHunk = nil
+        if fileDiff?.hunk.path != path {
+            fileDiff = nil
+        }
         fileLoading = false
         fileError = nil
         guard let path, let repo,
@@ -192,7 +235,7 @@ final class EvologViewModel {
                       selectedToCommitId == to
                 else { return }
                 fileLoading = false
-                selectedHunk = result.hunk
+                fileDiff = result.hunk.map { EvologFileDiff(from: from, to: to, hunk: $0) }
                 fileError = result.error
             }
         }

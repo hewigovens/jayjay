@@ -17,7 +17,7 @@ extension ChangeDetailView {
     }
 
     var canEnterDiffEdit: Bool {
-        Self.canEnterDiffEdit(info: detail.info, isCompareMode: isCompareMode)
+        evolution?.isComparing != true && Self.canEnterDiffEdit(info: detail.info, isCompareMode: isCompareMode)
     }
 }
 

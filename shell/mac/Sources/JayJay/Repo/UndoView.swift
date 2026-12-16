@@ -8,12 +8,11 @@ struct UndoView: View {
     let isShown: Bool
     let onRestore: (String) -> Void
 
+    @State private var compact = false
     @State private var contextMenuRequest: SelectionContextMenuRequest?
     @FocusState private var isListFocused: Bool
     @Environment(KeyboardFocus.self) private var focus: KeyboardFocus?
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.jayjayTypography) private var typography
-    @Environment(\.appThemes) private var appThemes
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -32,18 +31,15 @@ struct UndoView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AID.Panel.operationLog)
-        .onChange(of: operations?.entries.map(\.id.id), initial: true) { previous, ids in
-            if isShown, previous != nil, previous != ids {
-                selectedId = operations?.entries.retainedRestoreTarget(selectedId)
-            } else {
+        .onChange(of: operations?.entries.map(\.id.id), initial: true) { previous, _ in
+            if let undoing, previous == nil {
                 selectedId = operations?.entries.restoreTarget(undoing: undoing)
+            } else {
+                selectedId = operations?.entries.retainedRestoreTarget(selectedId)
             }
         }
         .onChange(of: isShown) { _, shown in
             isListFocused = shown
-            if !shown {
-                selectedId = operations?.entries.restoreTarget(undoing: nil)
-            }
         }
     }
 
@@ -58,40 +54,22 @@ struct UndoView: View {
 
     private func operationList(_ entries: [OpLogEntry]) -> some View {
         List(entries, id: \.id.id, selection: $selectedId) { entry in
-            HStack(spacing: 10) {
-                operationIcon(for: entry.description)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(descriptionLabel(entry.description))
-                            .jayjayFont(13, weight: entry.isCurrent ? .semibold : .regular)
-                            .lineLimit(1)
-                        if entry.isCurrent {
-                            Text(Localized.Repo.currentBadge)
-                                .jayjayFont(9, weight: .semibold)
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1)
-                                .background(Capsule().fill(Color.accentColor))
-                        }
-                    }
-                    Text(Date.abbreviatedRelativeLabel(millis: entry.timestampMillis))
-                        .jayjayFont(11)
-                        .foregroundStyle(.tertiary)
-                }
-                Spacer()
-                Text(entry.id.highlighted(
-                    font: typography.identifierFont,
-                    prefixColor: appThemes.colors(for: colorScheme).changeIdPrefix
-                ))
-            }
-            .padding(.vertical, 2)
-            .contentShape(Rectangle())
+            InspectorHistoryRow(
+                symbol: OperationIcon.symbol(for: entry.description),
+                title: descriptionLabel(entry.description),
+                timestampMillis: entry.timestampMillis,
+                identifier: entry.id,
+                isCurrent: entry.isCurrent,
+                compact: compact
+            )
+            .accessibilityValue(entry.isCurrent ? Localized.Repo.currentBadge : "")
             .selectionContextMenu(for: entry.id.id, request: $contextMenuRequest) {
                 Button(Localized.Repo.restore) { onRestore(entry.id.id) }
                     .disabled(entry.isCurrent)
             }
         }
         .listStyle(.plain)
+        .onGeometryChange(for: Bool.self) { $0.size.width < 280 * typography.interfaceScale } action: { compact = $0 }
         .scrollContentBackground(.hidden)
         .background(KeyboardOwner())
         .focused($isListFocused)
@@ -110,15 +88,6 @@ struct UndoView: View {
         let trimmed = description.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? Localized.Repo.noDescriptionPlaceholder : trimmed
     }
-
-    @ViewBuilder
-    private func operationIcon(for description: String) -> some View {
-        let style = OperationIcon.style(for: description)
-        Image(systemName: style.symbol)
-            .jayjayFont(13)
-            .foregroundStyle(style.color)
-            .frame(width: 18)
-    }
 }
 
 extension RecentOperations {
@@ -136,8 +105,8 @@ extension [OpLogEntry] {
         selectedId.flatMap { id in contains(where: { $0.id.id == id }) ? id : nil }
     }
 
-    func restoreTarget(undoing operationId: String?) -> String? {
-        guard let entry = first(where: { entry in operationId.map { entry.id.id == $0 } ?? entry.isCurrent }),
+    func restoreTarget(undoing operationId: String) -> String? {
+        guard let entry = first(where: { $0.id.id == operationId }),
               entry.parentIds.count == 1,
               let parent = entry.parentIds.first,
               contains(where: { $0.id.id == parent })

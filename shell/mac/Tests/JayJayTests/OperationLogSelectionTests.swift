@@ -14,7 +14,7 @@ final class OperationLogSelectionTests: XCTestCase {
             OpLogEntry(id: ShortId(id: "other", shortLen: 1), parentIds: ["a"], description: "", timestampMillis: 0, isCurrent: false),
             entries[2]
         ]
-        XCTAssertNil(concurrent.restoreTarget(undoing: nil))
+        XCTAssertNil(concurrent.restoreTarget(undoing: "merge"))
         XCTAssertEqual(concurrent.restoreTarget(undoing: "b"), "a")
     }
 
@@ -26,7 +26,6 @@ final class OperationLogSelectionTests: XCTestCase {
     }
 
     func testRestoreTargetIsTheOperationBeforeTheOneBeingUndone() {
-        XCTAssertEqual(entries.restoreTarget(undoing: nil), "b")
         XCTAssertEqual(entries.restoreTarget(undoing: "b"), "a")
         XCTAssertNil(entries.restoreTarget(undoing: "a"))
         XCTAssertNil(entries.restoreTarget(undoing: "gone"))

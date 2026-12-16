@@ -20,6 +20,7 @@ struct ChangeDetailView: View {
     var divergentVersionCount = 0
     @Binding var activePane: ActivePane
     var conflictedBookmarkNames: Set<String> = []
+    var evolution: EvologViewModel?
     var onInteractionStateChanged: (Bool) -> Void = { _ in }
 
     var isCompareMode: Bool {
@@ -141,6 +142,15 @@ struct ChangeDetailView: View {
         hiddenGitLfsCount + hiddenSubmoduleCount
     }
 
+    @ViewBuilder
+    private var detailPreview: some View {
+        if let evolution, evolution.isComparing, evolution.changeId == detailRevision {
+            EvolutionPreview(viewModel: evolution, filePath: fileSelection.primary)
+        } else {
+            previewColumn
+        }
+    }
+
     var body: some View {
         Group {
             if paneMode.isDiffEdit, !visibleDiff.isEmpty {
@@ -157,7 +167,7 @@ struct ChangeDetailView: View {
                 VStack(spacing: 0) {
                     changeHeader
                     if detail.diff.isEmpty {
-                        previewColumn
+                        detailPreview
                     } else {
                         ResizableSplit(
                             width: $fileColumnWidth,
@@ -170,7 +180,7 @@ struct ChangeDetailView: View {
                                     .accessibilityIdentifier(AID.FileList.column)
                             },
                             trailing: {
-                                previewColumn
+                                detailPreview
                             }
                         )
                     }

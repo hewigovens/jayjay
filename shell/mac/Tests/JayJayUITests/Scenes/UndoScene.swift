@@ -20,6 +20,10 @@ final class UndoScene: SceneBase {
 
         let target = panel.staticTexts["new empty commit"].firstMatch
         XCTAssertTrue(target.waitForExistence(timeout: 5), "The restore target row is missing")
+        let menuRestore = app.menuItems["Restore Selected Operation"]
+        app.menuBars.menuBarItems["Edit"].click()
+        XCTAssertTrue(menuRestore.waitForExistence(timeout: 3) && !menuRestore.isEnabled, "Restore is armed before an operation is picked")
+        keyStroke(.escape)
         keyStroke(.downArrow)
         keyStroke(.return, modifiers: [.control])
         XCTAssertTrue(app.menuItems["Restore"].waitForExistence(timeout: 5), "Opening the Operation Log did not hand its list the keyboard")
@@ -30,7 +34,6 @@ final class UndoScene: SceneBase {
         keyStroke(.escape)
 
         app.menuBars.menuBarItems["Edit"].click()
-        let menuRestore = app.menuItems["Restore Selected Operation"]
         XCTAssertTrue(menuRestore.waitForExistence(timeout: 3) && menuRestore.isEnabled, "Edit › Restore Selected Operation is unavailable")
         keyStroke(.escape)
 
@@ -43,9 +46,12 @@ final class UndoScene: SceneBase {
 
         let toggle = app.toolbars.buttons[AID.Toolbar.operationLog]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), "The open Operation Log pushed its toolbar toggle into the overflow menu")
-        XCTAssertEqual(toggle.frame.minX, panel.frame.minX, accuracy: 20, "The toggle is not above the open Operation Log")
-        // While the panel is open the toggle's toolbar item also holds the room that seats it there, so the item's centre is not the button.
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 24, dy: 0)).click()
+        let tabs = app.toolbars.buttons["inspector.operations"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 5))
+        XCTAssertEqual(tabs.frame.minX, panel.frame.minX, accuracy: 20)
+        XCTAssertEqual(toggle.frame.maxX, panel.frame.maxX, accuracy: 20)
+        XCTAssertLessThanOrEqual(tabs.frame.maxX, toggle.frame.minX)
+        toggle.click()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "The toolbar toggle did not close the Operation Log")
         XCTAssertTrue(toggle.exists, "The toolbar toggle left with the Operation Log")
         toggle.click()

@@ -12,6 +12,8 @@ struct RepoContentView: View {
     @State var revsetEditRequest = 0
     @State var refCreateName = ""
     @State var modal: RepoModalState?
+    @State var evolution: EvologViewModel?
+    @State var hideEvolutionSnapshots = true
     @State var operationLogUndoing: String?
     @State var operationLogSelection: String?
     @State var sidebarReveal = PaneReveal(shown: true)
@@ -134,13 +136,22 @@ struct RepoContentView: View {
             // The system otherwise fills the toolbar with its own background once a pane has toggled.
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .background(TitleBarDoubleClick().frame(width: 0, height: 0).allowsHitTesting(false))
+            .environment(\.passesUnhandledEscape, viewModel.evolog != nil)
             .environment(keyboardFocus)
             .environment(moveCoordinator)
             .background(
                 KeyDownMonitor(
                     yieldsToText: { _ in keyboardFocus.control?.ownsKeys != true },
                     swallowsUnhandledKeys: keyboardFocus.control.map { !$0.ownsKeys } ?? false,
-                    onKeyDown: { event in keyboardFocus.handleKey(event) }
+                    handlesOwnedEscape: viewModel.evolog != nil,
+                    onKeyDown: { event in
+                        if keyboardFocus.handleKey(event) { return true }
+                        guard event.keyCode == KeyCode.escape, showsOperationLog,
+                              !detailInteractionActive, !keyboardFocus.isSuspended, viewModel.evolog != nil
+                        else { return false }
+                        viewModel.dismissEvolog()
+                        return true
+                    }
                 )
                 .frame(width: 0, height: 0)
                 .allowsHitTesting(false)
@@ -233,11 +244,7 @@ struct RepoContentView: View {
                                 onResolveDivergent: { modal = .converge(rev: $0) },
                                 divergentVersionCount: viewModel.selectedChange.map { viewModel.divergentVersionCount(of: $0.info.changeId.id) } ?? 0,
                                 activePane: Bindable(keyboardFocus).activePane,
-                                evolog: viewModel.evolog,
-                                evologTarget: viewModel.evolog.flatMap { viewModel.change(for: $0.rev) },
-                                isRestoringEvologVersion: viewModel.isRestoringEvologVersion,
-                                onRestoreEvologVersion: { viewModel.restoreEvologVersion($0) },
-                                onDismissEvolog: { viewModel.dismissEvolog() },
+                                evolution: detailInteractionActive ? nil : evolution,
                                 conflictedBookmarkNames: viewModel.conflictedBookmarkNames,
                                 selectionWithoutDiffCount: viewModel.comparison == nil
                                     ? viewModel.selectedChangeIds.count : 0,
@@ -253,7 +260,7 @@ struct RepoContentView: View {
                     width: Binding { toolbarRoom.operationLogWidth } set: { toolbarRoom.preferredOperationLogWidth = $0 },
                     range: { toolbarRoom.operationLogRange },
                     onResizeEnded: { _ in storedOperationLogWidth = toolbarRoom.preferredOperationLogWidth },
-                    content: { operationLogPanel }
+                    content: { inspectorPanel }
                 )
                 .disabled(!viewModel.sshConnected)
             }
@@ -268,6 +275,12 @@ struct RepoContentView: View {
             menuCoordinator.canRestoreOperation = operation != nil
         }
         .onChange(of: showsOperationLog) { _, shown in
+            // A second toggle can reverse the slide before the pane reaches its hidden state.
+            if shown, operationLog.isShown { viewModel.dismissEvolog() }
+            if !shown {
+                operationLogUndoing = nil
+                operationLogSelection = nil
+            }
             operationLog.animate(toShown: shown, in: windowManager.repoWindow(at: viewModel.repoPath), animated: !reduceMotion)
         }
     }

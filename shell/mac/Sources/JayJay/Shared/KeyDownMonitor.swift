@@ -1,6 +1,10 @@
 import AppKit
 import SwiftUI
 
+extension EnvironmentValues {
+    @Entry var passesUnhandledEscape = false
+}
+
 /// Scoped `NSEvent` keydown monitor — fires only for the containing key window, while the view is enabled, when `isActive`
 /// returns true, and the focused text view, if any, does not keep the event.
 struct KeyDownMonitor: NSViewRepresentable {
@@ -9,26 +13,31 @@ struct KeyDownMonitor: NSViewRepresentable {
     var yieldsToText: (NSText) -> Bool = { _ in true }
     /// Monitors fire in install order, so the window's shortcut monitor must pass j/k on to the pane monitors behind it.
     var swallowsUnhandledKeys = false
+    var handlesOwnedEscape = false
     let onKeyDown: (NSEvent) -> Bool
 
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         context.coordinator.isEnabled = context.environment.isEnabled
+        context.coordinator.passesUnhandledEscape = context.environment.passesUnhandledEscape
         context.coordinator.install(on: view)
         return view
     }
 
     func updateNSView(_: NSView, context: Context) {
         context.coordinator.isEnabled = context.environment.isEnabled
+        context.coordinator.passesUnhandledEscape = context.environment.passesUnhandledEscape
         context.coordinator.onKeyDown = onKeyDown
         context.coordinator.isActive = isActive
         context.coordinator.yieldsToText = yieldsToText
         context.coordinator.swallowsUnhandledKeys = swallowsUnhandledKeys
+        context.coordinator.handlesOwnedEscape = handlesOwnedEscape
     }
 
     func makeCoordinator() -> Coordinator {
         let coordinator = Coordinator(isActive: isActive, yieldsToText: yieldsToText, onKeyDown: onKeyDown)
         coordinator.swallowsUnhandledKeys = swallowsUnhandledKeys
+        coordinator.handlesOwnedEscape = handlesOwnedEscape
         return coordinator
     }
 
@@ -36,6 +45,8 @@ struct KeyDownMonitor: NSViewRepresentable {
         var isActive: () -> Bool
         var yieldsToText: (NSText) -> Bool
         var onKeyDown: (NSEvent) -> Bool
+        var handlesOwnedEscape = false
+        var passesUnhandledEscape = false
         var isEnabled = true
         var swallowsUnhandledKeys = false
         private weak var view: NSView?
@@ -63,15 +74,20 @@ struct KeyDownMonitor: NSViewRepresentable {
                 else {
                     return event
                 }
-                if let text = window.firstResponder as? NSText, yieldsToText(text) {
+                let claimsEscape = handlesOwnedEscape && event.keyCode == KeyCode.escape
+                if let text = window.firstResponder as? NSText, yieldsToText(text), !claimsEscape || text.usesEscape {
                     return event
                 }
-                if event.keyCode != KeyCode.tab, let responder = window.firstResponder as? NSView, responder.isInKeyboardOwner {
+                if event.keyCode != KeyCode.tab, !claimsEscape,
+                   let responder = window.firstResponder as? NSView, responder.isInKeyboardOwner
+                {
                     return event
                 }
                 if onKeyDown(event) {
                     return nil
                 }
+                // Pane monitors can run before the window monitor that dismisses the inspector.
+                if passesUnhandledEscape, event.keyCode == KeyCode.escape { return event }
                 if swallowsUnhandledKeys, Self.consumesUnhandledKey(event, firstResponder: window.firstResponder) {
                     return nil
                 }
@@ -110,5 +126,12 @@ struct KeyDownMonitor: NSViewRepresentable {
                 NSEvent.removeMonitor(monitor)
             }
         }
+    }
+}
+
+private extension NSText {
+    /// Typing and an open find bar need Escape themselves; a read-only diff does not.
+    var usesEscape: Bool {
+        isEditable || enclosingScrollView?.isFindBarVisible == true
     }
 }

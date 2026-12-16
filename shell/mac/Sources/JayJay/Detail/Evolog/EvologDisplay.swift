@@ -26,10 +26,6 @@ enum EvologDisplay {
         return raw.isEmpty ? "rewrite" : raw
     }
 
-    static func operationIcon(_ raw: String) -> String {
-        OperationIcon.symbol(for: raw)
-    }
-
     static func descriptionLabel(_ description: String) -> String {
         let firstLine = description.split(separator: "\n", maxSplits: 1).first?.trimmingCharacters(in: .whitespaces)
         return firstLine.flatMap { $0.isEmpty ? nil : $0 } ?? Localized.Repo.noDescriptionPlaceholder

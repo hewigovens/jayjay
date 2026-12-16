@@ -35,13 +35,8 @@ enum PaneLayout {
         secondaryPane.fitted(in: detailWidth - dividerWidth - previewMin)
     }
 
-    /// Evolog splits the detail three ways, so each pane only keeps the secondary-pane minimum.
-    static func evologEntryListRange(detailWidth: CGFloat) -> ClosedRange<CGFloat> {
+    static func fileHistoryListRange(detailWidth: CGFloat) -> ClosedRange<CGFloat> {
         secondaryPane.fitted(in: detailWidth - 2 * dividerWidth - 2 * secondaryPane.lowerBound)
-    }
-
-    static func evologFileListRange(paneWidth: CGFloat) -> ClosedRange<CGFloat> {
-        secondaryPane.fitted(in: paneWidth - dividerWidth - secondaryPane.lowerBound)
     }
 }
 

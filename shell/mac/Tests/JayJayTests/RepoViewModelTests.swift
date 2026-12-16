@@ -225,6 +225,10 @@ final class RepoViewModelTests: RepoViewModelTestCase {
         XCTAssertNil(viewModel.prInfo)
         XCTAssertNil(viewModel.prFetchTask)
         XCTAssertTrue(prFetchTask.isCancelled)
+
+        viewModel.showEvolog(rev: third)
+        XCTAssertNil(viewModel.comparison, "a version diff replaces the compare instead of hiding under it")
+        XCTAssertEqual(viewModel.evolog?.rev, third)
     }
 
     func testTwoRevisionSelectionFallsBackWhenCombinedDiffIsUnavailable() async throws {
@@ -424,6 +428,26 @@ final class RepoViewModelTests: RepoViewModelTestCase {
         }
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "v1\n")
         XCTAssertEqual(try runJj(["log", "--no-graph", "-r", "divergent()", "-T", "change_id"], in: repoPath), "")
+    }
+
+    func testEvologFollowsANewSnapshotOfItsChange() async throws {
+        let viewModel = try XCTUnwrap(viewModel)
+        viewModel.refresh(isAutoTriggered: false)
+        try await waitUntil("the first load finishes") { viewModel.selectedChange != nil && !viewModel.isRefreshingInFlight }
+        try viewModel.showEvolog(rev: XCTUnwrap(viewModel.selectedChangeId))
+        try await waitUntil("the evolog loads") { viewModel.evolog?.entries != nil }
+        let before = viewModel.evolog?.entries?.first?.commitId.id
+        try viewModel.showEvolog(rev: XCTUnwrap(viewModel.selectedChangeId))
+        XCTAssertNotNil(viewModel.evolog?.entries, "Showing the evolution already on screen dropped its versions")
+
+        let file = URL(fileURLWithPath: viewModel.repoPath).appendingPathComponent("new.txt")
+        try "new\n".write(to: file, atomically: true, encoding: .utf8)
+        viewModel.refresh(isAutoTriggered: false)
+
+        try await waitUntil("the evolog shows the new version") {
+            let latest = viewModel.evolog?.entries?.first?.commitId.id
+            return latest != before && latest == viewModel.selectedChange?.info.commitId.id
+        }
     }
 
     func testBookmarkRevealPicksTheDivergentVersionTheBookmarkNames() throws {

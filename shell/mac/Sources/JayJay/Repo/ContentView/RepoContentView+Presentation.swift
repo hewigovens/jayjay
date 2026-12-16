@@ -64,6 +64,7 @@ extension RepoContentView {
     }
 
     func showOperationLog(undoing operationId: String) {
+        viewModel.dismissEvolog()
         operationLogUndoing = operationId
         operationLogSelection = viewModel.recentOperations?.entries.restoreTarget(undoing: operationId)
         showsOperationLog = true
@@ -74,15 +75,10 @@ extension RepoContentView {
             restoreOperation(opId)
         }
         .background(settings.navigationBackground(colorScheme))
-        .onChange(of: showsOperationLog) { _, shown in
-            if !shown {
-                operationLogUndoing = nil
-            }
-        }
     }
 
     var restorableOperation: String? {
-        guard showsOperationLog, viewModel.sshConnected, let id = operationLogSelection,
+        guard showsOperationLog, viewModel.evolog == nil, viewModel.sshConnected, let id = operationLogSelection,
               viewModel.recentOperations?.entries.contains(where: { $0.id.id == id && !$0.isCurrent }) == true
         else { return nil }
         return id

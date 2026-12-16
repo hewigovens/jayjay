@@ -16,30 +16,13 @@ struct DetailView: View {
     var onResolveDivergent: ((String) -> Void)?
     var divergentVersionCount = 0
     @Binding var activePane: ActivePane
-    var evolog: EvologState?
-    var evologTarget: ChangeInfo?
-    var isRestoringEvologVersion = false
-    var onRestoreEvologVersion: ((String) -> Void)?
-    var onDismissEvolog: (() -> Void)?
+    var evolution: EvologViewModel?
     var conflictedBookmarkNames: Set<String> = []
     var selectionWithoutDiffCount = 0
     var onInteractionStateChanged: (Bool) -> Void = { _ in }
 
     var body: some View {
-        if let evolog, let entries = evolog.entries {
-            EvologView(
-                entries: entries,
-                changeId: evolog.rev,
-                repo: repo,
-                diffStore: diffStore,
-                target: evologTarget,
-                isRestoring: isRestoringEvologVersion,
-                onRestore: { onRestoreEvologVersion?($0) },
-                onDismiss: { onDismissEvolog?() }
-            )
-            // EvologViewModel copies its entries at init, so a reload after a restore must remount it.
-            .id("\(evolog.rev)-\(entries.first?.commitId.id ?? "")")
-        } else if selectionWithoutDiffCount > 1 {
+        if selectionWithoutDiffCount > 1 {
             ContentUnavailableView(
                 Localized.Repo.changesSelectedCount(count: selectionWithoutDiffCount),
                 systemImage: "square.stack.3d.up.slash",
@@ -61,6 +44,7 @@ struct DetailView: View {
                 divergentVersionCount: divergentVersionCount,
                 activePane: $activePane,
                 conflictedBookmarkNames: conflictedBookmarkNames,
+                evolution: evolution,
                 onInteractionStateChanged: onInteractionStateChanged
             )
             .id("\(detail.info.selectionRevision)|\(comparison?.fromId ?? "")")

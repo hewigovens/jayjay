@@ -189,9 +189,7 @@ enum AID {
 
     enum Evolog {
         static let entryList = "evolog.entryList"
-        static let entryListDivider = "evolog.entryListDivider"
-        static let fileList = "evolog.fileList"
-        static let fileListDivider = "evolog.fileListDivider"
+        static let preview = "evolog.preview"
         static let hideSnapshots = "evolog.hideSnapshots"
         static let comparisonBanner = "evolog.comparisonBanner"
         static let reverseComparison = "evolog.reverseComparison"

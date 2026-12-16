@@ -16,8 +16,8 @@ extension RepoViewModel {
         selectedChangeId = requestedRev
         selectedChangeIds = requestedRev.map { [$0] } ?? []
         selectedChangeAnchorId = requestedRev
-        if requestedRev != evolog?.rev {
-            evolog = nil
+        if let current = evolog, requestedRev != current.rev {
+            evolog = requestedRev.map { EvologState(rev: $0) }
         }
         selectionLoadTask?.cancel()
         guard let requestedRev else {
@@ -42,6 +42,9 @@ extension RepoViewModel {
     }
 
     private func loadSelectedChange(_ requestedRev: String) {
+        if let evolog, evolog.rev == requestedRev, evolog.entries == nil {
+            loadEvolog(rev: requestedRev)
+        }
         selectionLoadTask = runRepoTask {
             try Self.loadSummaryWithConflicts(
                 repo: $0,
@@ -62,7 +65,16 @@ extension RepoViewModel {
         comparisonRequestId &+= 1
         comparison = nil
         selectedChange = detail
-        selectedChangeId = detail?.info.selectionRevision
+        let revision = detail?.info.selectionRevision
+        if let detail, let revision, let current = evolog {
+            if revision != selectedChangeId {
+                evolog = EvologState(rev: revision)
+                loadEvolog(rev: revision)
+            } else if let latest = current.entries?.first, latest.commitId.id != detail.info.commitId.id {
+                loadEvolog(rev: revision)
+            }
+        }
+        selectedChangeId = revision
         selectedChangeIds = selectedChangeId.map { [$0] } ?? []
         selectedChangeAnchorId = selectedChangeId
         if deferredRenameSummary?.info.commitId.id != detail?.info.commitId.id {
@@ -125,6 +137,10 @@ extension RepoViewModel {
             display: JayJayCore.compareDisplay(fromRev: from, toRev: to, changes: changes),
             selectedChangeIds: []
         )
+    }
+
+    var showsSingleChange: Bool {
+        selectedChangeId != nil && comparison == nil && selectedChangeIds.count <= 1
     }
 
     private var currentSelection: OrderedSelection {

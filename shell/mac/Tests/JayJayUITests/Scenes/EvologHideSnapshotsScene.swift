@@ -49,19 +49,16 @@ final class EvologHideSnapshotsScene: SceneBase {
         XCTAssertTrue(first.isSelected)
         XCTAssertFalse(middle.isSelected)
         XCTAssertTrue(third.isSelected)
-        XCTAssertTrue(app.staticTexts["wip1.txt"].waitForExistence(timeout: 5), "Selected versions were not diffed")
+        XCTAssertTrue(app.element(AID.Evolog.preview).firstMatch.waitForExistence(timeout: 5), "Selected versions were not diffed")
         let comparisonBanner = app.element(AID.Evolog.comparisonBanner).firstMatch
         XCTAssertTrue(comparisonBanner.waitForExistence(timeout: 5), "Comparison header did not appear")
-        XCTAssertLessThan(
-            comparisonBanner.frame.minY - toggle.frame.maxY,
-            40,
-            "Comparison header should stay at the top of the diff pane"
-        )
+        let files = app.element(AID.FileList.column).firstMatch
+        XCTAssertEqual(comparisonBanner.frame.minY, files.frame.minY, accuracy: 12)
         let reverse = app.element(AID.Evolog.reverseComparison).firstMatch
         XCTAssertTrue(reverse.waitForExistence(timeout: 5), "Reverse comparison button did not appear")
         XCTAssertTrue(reverse.isEnabled)
         reverse.click()
-        XCTAssertTrue(app.staticTexts["wip1.txt"].waitForExistence(timeout: 5), "Reversed versions were not diffed")
+        XCTAssertTrue(app.element(AID.Evolog.preview).firstMatch.waitForExistence(timeout: 5), "Reversed versions were not diffed")
 
         XCUIElement.perform(withKeyModifiers: .command) {
             middle.click()
