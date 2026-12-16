@@ -2,6 +2,8 @@ pub(crate) mod dispatch;
 mod files;
 mod graph;
 mod revset;
+#[cfg(test)]
+mod test_server;
 
 use std::fs;
 use std::future::Future;
