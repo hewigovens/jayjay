@@ -1,18 +1,20 @@
 /** @jsxRuntime automatic */
 import type { Labels } from "../../model/diff";
 import type { DiffOptions } from "../../model/review";
-import { AllLinesIcon, SplitIcon, UnifiedIcon, WhitespaceIcon } from "../icons";
+import { AllLinesIcon, SplitIcon, SyntaxAwareIcon, UnifiedIcon, WhitespaceIcon } from "../icons";
 
 export function DiffOptionControls({
   labels,
   options,
   configure,
   allLines,
+  syntaxAware,
 }: {
   labels: Labels;
   options: DiffOptions;
   configure: (next: DiffOptions) => void;
   allLines: boolean;
+  syntaxAware: boolean;
 }) {
   return (
     <>
@@ -37,6 +39,17 @@ export function DiffOptionControls({
           />
           <AllLinesIcon />
           <span className="jj-label">{labels.allLines}</span>
+        </label>
+      )}
+      {syntaxAware && (
+        <label className={`jj-header-action ${options.syntaxAware ? "jj-active" : ""}`}>
+          <input
+            type="checkbox"
+            checked={options.syntaxAware}
+            onChange={(event) => configure({ ...options, syntaxAware: event.target.checked })}
+          />
+          <SyntaxAwareIcon />
+          <span className="jj-label">{labels.syntaxAware}</span>
         </label>
       )}
       <button

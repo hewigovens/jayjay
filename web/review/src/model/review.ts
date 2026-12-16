@@ -184,6 +184,7 @@ export interface DiffOptions {
   split: boolean;
   ignoreWhitespace: boolean;
   showAll: boolean;
+  syntaxAware: boolean;
 }
 export interface ReviewResult {
   overview: Overview;
@@ -216,4 +217,5 @@ export const defaultOptions: DiffOptions = {
   split: false,
   ignoreWhitespace: false,
   showAll: false,
+  syntaxAware: false,
 };

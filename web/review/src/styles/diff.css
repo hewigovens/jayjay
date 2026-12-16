@@ -51,6 +51,22 @@
   background: var(--jj-diff-removed-bg, var(--jj-removed-bg));
   color: var(--jj-diff-removed-text, var(--jj-ink));
 }
+/* Unchanged code that only moved reads as context; the gutter keeps its color. */
+:where(.jayjay-review) .jj-diff-cell.jj-reflowed {
+  --jj-reflowed-gutter: var(--jj-diff-added-bg, var(--jj-added-bg));
+  background: linear-gradient(
+    to right,
+    var(--jj-reflowed-gutter) var(--jj-code-inset),
+    var(--jj-diff-context-bg, transparent) var(--jj-code-inset)
+  );
+  color: var(--jj-diff-text, var(--jj-ink));
+}
+:where(.jayjay-review) .jj-diff-cell.jj-reflowed.jj-removed {
+  --jj-reflowed-gutter: var(--jj-diff-removed-bg, var(--jj-removed-bg));
+}
+:where(.jayjay-review) .jj-reflowed code {
+  opacity: 0.6;
+}
 :where(.jayjay-review) .jj-line-number {
   flex: 0 0 var(--jj-number-width);
   text-align: right;

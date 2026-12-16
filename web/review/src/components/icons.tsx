@@ -95,6 +95,12 @@ export const OnionSkinIcon = () => <Icon size={12} d="M2.5 2.5H10V10H2.5zM6 6h7.
 export const WhitespaceIcon = () => (
   <Icon size={12} d="M2 11.5h3M6.5 11.5h3M11 11.5h3M4 4.5h8M8 4.5v4.5" />
 );
+export const SyntaxAwareIcon = () => (
+  <Icon
+    size={12}
+    d="M5.5 2.5C3.5 2.5 4.5 6 4 7c-.25.6-1 1-1.5 1 .5 0 1.25.4 1.5 1 .5 1-.5 4.5 1.5 4.5M10.5 2.5C12.5 2.5 11.5 6 12 7c.25.6 1 1 1.5 1-.5 0-1.25.4-1.5 1-.5 1 .5 4.5-1.5 4.5"
+  />
+);
 export const AllLinesIcon = () => <Icon size={12} d="M8 2v12M5 5l3-3 3 3M5 11l3 3 3-3" />;
 export const NoteIcon = () => (
   <Icon

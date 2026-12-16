@@ -10,7 +10,7 @@ fn main() {
         .into_iter()
         .map(|(path, source)| {
             let source = source.as_str().expect("source text");
-            let json = jj_diff_web::render_diff(&path, "", source, false, true, false);
+            let json = jj_diff_web::render_diff(&path, "", source, false, true, false, false);
             (path, serde_json::Value::String(json))
         })
         .collect();

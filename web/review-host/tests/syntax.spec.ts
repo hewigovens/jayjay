@@ -222,3 +222,44 @@ test("a trap in grammar code restarts the engine and keeps the review working", 
   await expect(notice(page)).toHaveCount(0);
   await expect(page.locator(".jj-diff-cell .jj-token-Keyword").first()).toBeVisible();
 });
+
+test("syntax-aware diffs show reflowed code as context", async ({ page }) => {
+  await page.goto("/");
+  await ready(page);
+  await page.getByLabel("Import change", { exact: true }).setInputFiles({
+    name: "change.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        schemaVersion: 1,
+        repositoryId: "test/syntax",
+        changeId: "syntax-change",
+        title: "Unwrapped",
+        files: [
+          {
+            path: "src/a.rs",
+            reviewIdentity: "1",
+            before:
+              "fn f() {\n    if ready {\n        launch(state, window);\n        refresh(state);\n    }\n}\n",
+            after: "fn f() {\n    launch(state, window);\n    refresh(state);\n}\n",
+          },
+        ],
+      }),
+    ),
+  });
+  await ready(page);
+  const reflowed = page.locator(".jj-diff-cell.jj-reflowed");
+  const option = page.getByRole("checkbox", { name: "Syntax-aware diff", exact: true });
+  await expect(option).not.toBeChecked();
+  await expect(reflowed).toHaveCount(0);
+  await option.click();
+  await ready(page);
+  await expect(reflowed).toHaveText([/launch/, /refresh/, /launch/, /refresh/]);
+  await expect(page.locator(".jj-diff-cell.jj-removed:not(.jj-reflowed)")).toHaveText([
+    /if ready/,
+    /}/,
+  ]);
+  await option.click();
+  await ready(page);
+  await expect(reflowed).toHaveCount(0);
+});

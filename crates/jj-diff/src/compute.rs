@@ -37,6 +37,15 @@ pub fn compute_file_diff_full(
     compute_file_diff_impl(path, old, new, ignore_whitespace, false, Highlight::Words)
 }
 
+pub fn compute_file_diff_full_syntax(
+    path: &str,
+    old: &str,
+    new: &str,
+    ignore_whitespace: bool,
+) -> FileDiff {
+    compute_file_diff_impl(path, old, new, ignore_whitespace, false, Highlight::Syntax)
+}
+
 enum Highlight {
     Plain,
     Words,

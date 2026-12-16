@@ -180,14 +180,7 @@ fn equal_atoms(
     deadline: Instant,
 ) -> Vec<[usize; 2]> {
     let [old, new] = array::from_fn(|s| sides[s].keys(atoms[s].clone()).collect::<Vec<_>>());
-    #[cfg(not(target_family = "wasm"))]
-    let limit = Some(deadline);
-    #[cfg(target_family = "wasm")]
-    let limit = {
-        let _ = deadline;
-        None
-    };
-    capture_diff_slices_deadline(DIFF_ALGORITHM, &old, &new, limit)
+    capture_diff_slices_deadline(DIFF_ALGORITHM, &old, &new, Some(deadline))
         .into_iter()
         .filter_map(|op| match op {
             DiffOp::Equal {

@@ -56,6 +56,8 @@ export interface ReviewWorkspaceProps {
   avatars?: boolean;
   /** The All lines option; turn it off when files hold only the lines around their changes. */
   allLines?: boolean;
+  /** Offers the Syntax-aware diff option; leave it off when the backend ignores `options.syntaxAware` or files hold only the lines around their changes. */
+  syntaxAware?: boolean;
   /** Fills the host's height edge to edge instead of sitting in a bordered card; the phone-width list still scrolls with the page. */
   fill?: boolean;
   /** The bar under the diff with the saved, loading, or failed state and the render time. */
@@ -93,6 +95,7 @@ export function ReviewWorkspace({
   notes = true,
   avatars = false,
   allLines = true,
+  syntaxAware = false,
   fill = false,
   statusBar = true,
   descriptionExpanded = false,
@@ -368,6 +371,7 @@ export function ReviewWorkspace({
         configure(next, selected, list ? loadedSections.viewFor(selected) : undefined)
       }
       allLines={allLines}
+      syntaxAware={syntaxAware}
     />
   );
   const listControls = (

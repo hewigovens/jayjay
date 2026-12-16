@@ -56,6 +56,7 @@ export function LocalReview({ client, labels }: { client: LocalReviewClient; lab
       labels={labels}
       savedLabel={labels.savedLocally}
       avatars={avatars}
+      syntaxAware
       stacked={stacked}
       onStacked={() => setStacked(!stacked)}
       onRetry={() => (review.error === "worker-stopped" ? location.reload() : review.retry())}

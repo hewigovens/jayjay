@@ -54,6 +54,7 @@ fn diff_labels() -> Vec<(&'static str, String)> {
         ("ignoreWhitespace", jayjay_i18n::web::ignore_whitespace()),
         ("showSource", jayjay_i18n::web::show_source()),
         ("allLines", jayjay_i18n::web::all_lines()),
+        ("syntaxAware", jayjay_i18n::settings::syntax_aware_diff()),
         ("eof", jayjay_i18n::web::eof()),
         ("empty", jayjay_i18n::web::empty()),
         ("emptyFile", jayjay_i18n::web::empty_file()),

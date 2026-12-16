@@ -197,6 +197,7 @@ tree-sitter-lua = { workspace = true, optional = true }
 
 # std's Instant panics on wasm32-unknown-unknown.
 [target.'cfg(target_family = "wasm")'.dependencies]
+similar = { workspace = true, features = ["wasm32_web_time"] }
 web-time = { workspace = true }
 
 [lints]

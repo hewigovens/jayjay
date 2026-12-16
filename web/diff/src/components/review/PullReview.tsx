@@ -185,6 +185,7 @@ export function PullReview({
             </a>
           }
           avatars
+          syntaxAware
           fill
           statusBar={false}
           filesSlot={filesSlot}

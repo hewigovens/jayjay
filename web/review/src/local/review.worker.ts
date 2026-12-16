@@ -168,6 +168,7 @@ async function render(
             options.ignoreWhitespace,
             options.showAll,
             options.split,
+            options.syntaxAware,
           ),
         )
       : null;

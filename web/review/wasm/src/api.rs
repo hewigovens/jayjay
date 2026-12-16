@@ -11,8 +11,18 @@ pub fn render_diff(
     ignore_whitespace: bool,
     show_all: bool,
     split: bool,
+    syntax_aware: bool,
 ) -> String {
-    render::diff(path, before, after, ignore_whitespace, show_all, split).to_string()
+    render::diff(
+        path,
+        before,
+        after,
+        ignore_whitespace,
+        show_all,
+        split,
+        syntax_aware,
+    )
+    .to_string()
 }
 
 #[wasm_bindgen]

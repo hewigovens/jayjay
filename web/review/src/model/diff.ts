@@ -19,6 +19,8 @@ export interface DiffCell {
   spans: DiffSpan[];
   noEofNewline: boolean;
   moved?: MovedRow | null;
+  /** Unchanged code that only moved to another line; its code is shown as context. */
+  reflowed?: boolean;
   anchor: { side: "old" | "new"; line: number; group: number } | null;
 }
 

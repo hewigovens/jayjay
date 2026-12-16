@@ -10,11 +10,13 @@ pub(super) fn diff(
     ignore_whitespace: bool,
     show_all: bool,
     split: bool,
+    syntax_aware: bool,
 ) -> Value {
-    let compute = if show_all {
-        jj_diff::compute_file_diff_full
-    } else {
-        jj_diff::compute_file_diff
+    let compute = match (show_all, syntax_aware) {
+        (false, false) => jj_diff::compute_file_diff,
+        (false, true) => jj_diff::compute_file_diff_syntax,
+        (true, false) => jj_diff::compute_file_diff_full,
+        (true, true) => jj_diff::compute_file_diff_full_syntax,
     };
     let mut diff = compute(path, before, after, ignore_whitespace);
     // jj-diff keeps the head and tail of an unchanged file as context; the page shows its empty state instead.
@@ -62,6 +64,7 @@ pub(super) fn diff(
                     "spans": spans(&line.spans),
                     "noEofNewline": line.no_eof_newline,
                     "moved": moved(line.moved),
+                    "reflowed": line.reflowed,
                     "anchor": jj_diff::anchor_side_and_number(line).map(|(side, number)| anchor(side, number, &group_by_line)),
                 }], "fullWidth": false})
             })
@@ -90,6 +93,7 @@ fn side(side: &RowSide, eof_line: Option<&str>, groups: &HashMap<(DiffSide, u32)
         "spans": spans(&side.spans),
         "noEofNewline": eof_line == Some(side.line_no.as_str()),
         "moved": moved(side.moved),
+        "reflowed": side.reflowed,
         "anchor": source.zip(side.line_no.parse::<u32>().ok()).map(|(source, number)| anchor(source, number, groups)),
     })
 }
@@ -137,7 +141,7 @@ mod tests {
 
     #[test]
     fn split_padding_and_eof_survive_the_browser_boundary() {
-        let view = diff("a.txt", "old\n", "new\nextra", false, true, true);
+        let view = diff("a.txt", "old\n", "new\nextra", false, true, true, false);
         let rows = view["rows"].as_array().unwrap();
         assert_eq!(view["added"], 2);
         assert_eq!(view["removed"], 1);
@@ -148,7 +152,8 @@ mod tests {
     #[test]
     fn an_unchanged_file_has_rows_only_when_every_line_is_asked_for() {
         let text = (1..=20).map(|n| format!("line {n}\n")).collect::<String>();
-        let rows = |show_all| diff("a.txt", &text, &text, false, show_all, false)["rows"].clone();
+        let rows =
+            |show_all| diff("a.txt", &text, &text, false, show_all, false, false)["rows"].clone();
         assert_eq!(rows(false).as_array().unwrap().len(), 0);
         assert_eq!(rows(true).as_array().unwrap().len(), 20);
     }
@@ -156,7 +161,7 @@ mod tests {
     #[test]
     fn deleted_conflict_lines_anchor_to_the_old_side_in_split_view() {
         let conflict = "<<<<<<< conflict 1 of 1\n%%%%%%% diff from base to side #1\n-a\n+b\n+++++++ side #2\nc\n>>>>>>> conflict 1 of 1 ends\n";
-        let view = diff("a.txt", conflict, "", false, true, true);
+        let view = diff("a.txt", conflict, "", false, true, true, false);
         let anchors: Vec<_> = view["rows"]
             .as_array()
             .unwrap()
@@ -194,7 +199,7 @@ mod tests {
         let before = format!("{block}\n{filler}");
         let after = format!("{filler}\n{block}");
         for split in [false, true] {
-            let view = diff("moved.rs", &before, &after, false, false, split);
+            let view = diff("moved.rs", &before, &after, false, false, split, false);
             let moved_starts: Vec<_> = view["rows"]
                 .as_array()
                 .unwrap()
@@ -211,6 +216,25 @@ mod tests {
             assert_eq!(moved_starts.len(), 2, "split={split}: {moved_starts:?}");
             assert!(moved_starts.iter().any(|(style, _)| style == "removed"));
             assert!(moved_starts.iter().any(|(style, _)| style == "added"));
+        }
+    }
+
+    #[test]
+    fn only_syntax_aware_diffs_mark_reflowed_rows() {
+        let before = "fn f() {\n    if ready {\n        launch(state, window);\n        refresh(state);\n    }\n}\n";
+        let after = "fn f() {\n    launch(state, window);\n    refresh(state);\n}\n";
+        for (show_all, split) in [(false, false), (false, true), (true, false), (true, true)] {
+            let reflowed = |syntax_aware| {
+                diff("a.rs", before, after, false, show_all, split, syntax_aware)["rows"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .flat_map(|row| row["cells"].as_array().unwrap())
+                    .filter(|cell| cell["reflowed"] == true)
+                    .count()
+            };
+            assert_eq!(reflowed(false), 0);
+            assert_eq!(reflowed(true), 4, "show_all={show_all} split={split}");
         }
     }
 }

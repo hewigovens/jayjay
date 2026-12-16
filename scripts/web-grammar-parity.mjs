@@ -127,7 +127,7 @@ for (const [path, source] of Object.entries(samples)) {
   const language = engine.language_for(path, source);
   const required = language === "markdown" ? engine.markdown_fence_languages(source) : [language];
   for (const name of required) if (manifest.languages[name]) await register(name);
-  const web = engine.render_diff(path, "", source, false, true, false);
+  const web = engine.render_diff(path, "", source, false, true, false, false);
   const highlighted = JSON.parse(web).rows.some((row) =>
     row.cells.some((cell) => cell?.spans.some((span) => span.token !== "Plain")),
   );

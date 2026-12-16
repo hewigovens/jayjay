@@ -51,7 +51,7 @@ function Cell({
   const movedSide: DiffAnchor["side"] = cell.style === "removed" ? "new" : "old";
   return (
     <div
-      className={`jj-diff-cell jj-${cell.style}`}
+      className={`jj-diff-cell jj-${cell.style} ${cell.reflowed ? "jj-reflowed" : ""}`}
       data-side={cell.anchor?.side}
       data-line={cell.anchor?.line}
       tabIndex={-1}
