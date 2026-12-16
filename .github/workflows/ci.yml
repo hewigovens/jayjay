@@ -92,7 +92,29 @@ jobs:
           cargo check --locked -p jayjay-uniffi -p jayjay-gpui --features jj-server
           cargo test --locked -p jayjay-core --features jj-server server_workspace
 
+  # A pull request that leaves the Mac app alone skips the UI tests; main always runs them.
+  ui-scope:
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 2
+
+      - name: Check for Mac app changes
+        id: scope
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- \
+            shell/mac crates/jayjay-uniffi justfile shell/justfile scripts/macos scripts/build-help-book.sh \
+            scripts/prepare-app-bundle.sh scripts/test-ui-shard.sh scripts/ui-test-fixtures.sh .github/workflows/ci.yml; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Builds only for the UI shards; swift-test compiles the app on every run.
   swift:
+    needs: ui-scope
+    if: needs.ui-scope.outputs.run == 'true'
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
