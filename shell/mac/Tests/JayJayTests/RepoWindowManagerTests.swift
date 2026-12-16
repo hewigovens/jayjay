@@ -515,4 +515,31 @@ final class RepoWindowManagerTests: XCTestCase {
         XCTAssertEqual(opened, expected)
         XCTAssertEqual(LaunchArguments.repoPath(from: ["JayJay", "--repo", subdirectory.path]), expected[0])
     }
+
+    func testLinkToANewRemoteLocationOpensOnlyWhenConfirmed() throws {
+        var opened: [String] = []
+        var asked: [String] = []
+        let manager = try makeManager(openedPaths: { opened.append($0) })
+        let location = "ssh://devbox//srv/a+b"
+        let link = try XCTUnwrap(URL(string: "jayjay://open?path=ssh%3A%2F%2Fdevbox%2F%2Fsrv%2Fa%252Bb").flatMap(RepositoryLink.init))
+        let follow = { (allowed: Bool) in
+            manager.open(link, confirmRemote: {
+                asked.append($0)
+                return allowed
+            })
+        }
+
+        follow(false)
+        XCTAssertEqual(asked, [location])
+        XCTAssertTrue(opened.isEmpty)
+        XCTAssertTrue(manager.settings.recentRepos.isEmpty)
+
+        follow(true)
+        XCTAssertEqual(asked, [location, location])
+        XCTAssertEqual(opened, [location])
+
+        follow(false)
+        XCTAssertEqual(asked.count, 2, "a recent location must open without asking")
+        XCTAssertEqual(opened, [location, location])
+    }
 }
