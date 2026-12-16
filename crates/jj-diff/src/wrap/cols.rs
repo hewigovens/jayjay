@@ -1,7 +1,7 @@
 use crate::types::MovedRow;
 
 pub const DEFAULT_WRAP_COLS: u32 = 120;
-pub const MIN_WRAP_COLS: u32 = 24;
+pub const MIN_WRAP_COLS: u32 = 8;
 
 /// Wrap columns for a pane of `width` pixels with monospace `advance`.
 /// Returns `DEFAULT_WRAP_COLS` for non-positive inputs and clamps to `MIN_WRAP_COLS`.
