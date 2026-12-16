@@ -9,6 +9,16 @@ pub fn compute_file_diff(path: &str, old: &str, new: &str, ignore_whitespace: bo
     compute_file_diff_impl(path, old, new, ignore_whitespace, true, false)
 }
 
+/// The rows of `compute_file_diff` without syntax or word-diff spans, for callers that only need line structure.
+pub fn compute_file_diff_plain(
+    path: &str,
+    old: &str,
+    new: &str,
+    ignore_whitespace: bool,
+) -> FileDiff {
+    compute_file_diff_impl(path, old, new, ignore_whitespace, true, true)
+}
+
 pub fn compute_file_diff_full(
     path: &str,
     old: &str,
