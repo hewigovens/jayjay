@@ -55,13 +55,13 @@ final class WorkspaceDeleteScene: SceneBase {
         XCTAssertTrue(sheet.waitForExistence(timeout: 5))
         sheet.buttons["Cancel"].click()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
-        openRepositoryTitlePicker(in: repoWindow)
+        openWorkspaceTitlePicker(in: repoWindow)
         XCTAssertTrue(app.element(AID.Picker.row("ws-third")).firstMatch.waitForExistence(timeout: 5))
         keyStroke(.escape)
     }
 
     private func requestDelete(_ name: String, in window: XCUIElement, app: XCUIApplication) {
-        openRepositoryTitlePicker(in: window)
+        openWorkspaceTitlePicker(in: window)
         let row = app.element(AID.Picker.row("ws-\(name)")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.rightClick()
@@ -71,7 +71,7 @@ final class WorkspaceDeleteScene: SceneBase {
     }
 
     private func assertWorkspaceRemoved(_ name: String, in window: XCUIElement, app: XCUIApplication) {
-        openRepositoryTitlePicker(in: window)
+        openWorkspaceTitlePicker(in: window)
         XCTAssertTrue(app.element(AID.Picker.row("ws-default")).firstMatch.waitForExistence(timeout: 5))
         let row = app.element(AID.Picker.row("ws-\(name)")).firstMatch
         XCTAssertTrue(row.waitForNonExistence(timeout: 10), "Deleted workspace \(name) remains in the picker")

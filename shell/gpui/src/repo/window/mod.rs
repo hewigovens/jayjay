@@ -115,6 +115,7 @@ pub(crate) use note_menu::AddNoteRequest;
 pub(crate) use picker::{opener as picker_opener, opener_bounds as picker_opener_bounds};
 pub(crate) use pr_import::PrImportState;
 pub(crate) use repo_modal::RepoModal;
+pub(crate) use repo_switcher::{RepoSwitcherBounds, RepoSwitcherScope};
 pub(crate) use view::{
     DiffRichPreviewKind, DiffRichPreviewSelection, DiffWrapCacheSlot, DragTarget,
     FileTreeCacheSlot, LayoutState, MarkdownExpandedSections, OPERATION_LOG_DEFAULT,

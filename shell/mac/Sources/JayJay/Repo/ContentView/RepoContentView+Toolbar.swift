@@ -5,7 +5,7 @@ extension RepoContentView {
     @ToolbarContentBuilder
     var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
-            ToolbarCollapse(reveal: sidebarReveal, trailingOrigin: sidebarShownWidth + PaneLayout.dividerWidth + 12) {
+            ToolbarCollapse(reveal: sidebarReveal, trailingOrigin: sidebarShownWidth + PaneLayout.dividerWidth + 14) {
                 let title = settings.sidebarHidden ? Localized.Menu.showSidebar : Localized.Menu.hideSidebar
                 toolbarButton(
                     .sidebarToggle,

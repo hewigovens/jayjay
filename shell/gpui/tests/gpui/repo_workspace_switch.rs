@@ -6,16 +6,8 @@ use jayjay_gpui::repo::{RepoWindow, open_repo_window};
 use jj_test::{LinearFixture, run_jj_in};
 use std::path::Path;
 
-fn open_switcher(cx: &mut VisualTestContext) {
-    let title = cx
-        .debug_bounds("repo-switcher-button")
-        .expect("repository title picker button");
-    cx.simulate_click(title.center(), Modifiers::default());
-    settle_visual(cx);
-}
-
 fn pick_workspace(name: &str, modifiers: Modifiers, cx: &mut VisualTestContext) {
-    open_switcher(cx);
+    click(cx, "workspace-switcher-button");
     let row = cx
         .debug_bounds(selector(format!("repo-switcher-workspace-{name}")))
         .expect("workspace row");
@@ -48,7 +40,7 @@ fn repository_alias_editor_updates_the_title_and_preserves_workspace_name(cx: &m
     add_workspace(&fixture, "topic");
     let (view, cx) = open_fixture(&fixture, cx);
     for (alias, name) in [("My configs", "My configs"), ("", "repo")] {
-        open_switcher(cx);
+        click(cx, "repo-switcher-button");
         let edit = cx
             .debug_bounds("repo-switcher-edit-alias")
             .expect("alias editor action");
@@ -206,7 +198,7 @@ fn removing_a_workspace_drops_drafts_parked_in_other_windows(cx: &mut TestAppCon
     settle_visual(cx);
     assert_eq!(current_workspace(&other, cx), "second");
 
-    open_switcher(cx);
+    click(cx, "workspace-switcher-button");
     let row = cx
         .debug_bounds("repo-switcher-workspace-first")
         .expect("workspace row");

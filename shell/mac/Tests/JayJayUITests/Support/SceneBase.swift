@@ -264,6 +264,12 @@ class SceneBase: XCTestCase {
         titleButton.click()
     }
 
+    func openWorkspaceTitlePicker(in window: XCUIElement) {
+        let titleButton = window.toolbars.buttons[AID.Toolbar.workspaceTitle].firstMatch
+        XCTAssertTrue(titleButton.waitForExistence(timeout: 10), "Workspace title button missing")
+        titleButton.click()
+    }
+
     func activateWindow(named identifier: String, in app: XCUIApplication) throws {
         app.menuBars.menuBarItems["Window"].click()
         let items = app.menuItems.matching(identifier: identifier)

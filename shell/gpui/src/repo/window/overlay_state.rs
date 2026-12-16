@@ -1,6 +1,6 @@
 use super::PanelBoundsSlot;
 use super::bookmark_picker::BookmarkPickerState;
-use super::repo_switcher::RepoSwitcherState;
+use super::repo_switcher::{RepoSwitcherBounds, RepoSwitcherState};
 use super::revset_filter::RevsetPopupState;
 use crate::ui::context_menu::ContextMenuState;
 
@@ -13,7 +13,7 @@ pub(crate) struct OverlayState {
     pub(crate) context_menu: Option<ContextMenuState>,
     pub(crate) context_menu_reveal_frames: u8,
     pub(crate) bookmarks_button_bounds: PanelBoundsSlot,
-    pub(crate) repo_switcher_button_bounds: PanelBoundsSlot,
+    pub(crate) repo_switcher_bounds: RepoSwitcherBounds,
 }
 
 impl OverlayState {

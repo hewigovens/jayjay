@@ -44,6 +44,7 @@ enum AID {
         static let revsetBar = "toolbar.revsetBar"
         static let revsetField = "toolbar.revsetField"
         static let repositoryTitle = "toolbar.repositoryTitle"
+        static let workspaceTitle = "toolbar.workspaceTitle"
         static let staleBadge = "toolbar.staleBadge"
     }
 

@@ -230,6 +230,10 @@ fn repo_title_switcher_lists_open_windows_and_closed_pins(cx: &mut TestAppContex
     assert!(visual.debug_bounds("repo-switcher-panel").is_some());
     assert!(visual.debug_bounds("repo-switcher-open-0").is_some());
     assert!(visual.debug_bounds("repo-switcher-pinned-0").is_some());
+    assert!(
+        visual.debug_bounds("repo-switcher-new").is_some(),
+        "a single-workspace title has no workspace half to create one from"
+    );
 }
 
 #[gpui::test]

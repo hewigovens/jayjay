@@ -8,7 +8,7 @@ use jayjay_gpui::windows::settings::{SettingsSection, SettingsView};
 use jj_test::{LinearFixture, run_git, run_jj_in};
 
 #[gpui::test]
-fn repository_title_picker_combines_workspaces_repositories_and_actions(cx: &mut TestAppContext) {
+fn each_title_half_opens_its_own_picker(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     let workspace_path = fixture
         .path
@@ -39,37 +39,57 @@ fn repository_title_picker_combines_workspaces_repositories_and_actions(cx: &mut
         "secondary workspace name should follow the repository title"
     );
 
-    let title = repo_cx
-        .debug_bounds("repo-switcher-button")
-        .expect("repository title picker button");
-    repo_cx.simulate_click(title.center(), Modifiers::default());
-    settle_visual(repo_cx);
-    let panel = repo_cx
-        .debug_bounds("repo-switcher-panel")
-        .expect("repository picker panel");
-    assert_eq!(
-        panel.origin,
-        point(title.left(), (title.bottom() + px(4.)).round())
-    );
-
-    for selector in [
-        "repo-switcher-panel",
-        "repo-switcher-filter",
-        "repo-switcher-overview",
-        "repo-switcher-new",
-        "repo-switcher-workspaces",
-        "repo-switcher-workspace-feature-picker",
-        "repo-switcher-workspace-default",
+    let repository_elements = [
         "repo-switcher-repositories",
         "repo-switcher-open-0",
         "repo-switcher-list",
         "repo-switcher-open-repository",
         "repo-switcher-clone-repository",
+    ];
+    let workspace_elements = [
+        "repo-switcher-new",
+        "repo-switcher-workspaces",
+        "repo-switcher-workspace-feature-picker",
+        "repo-switcher-workspace-default",
+    ];
+    // The second click lands while the first half's picker is still open.
+    for (button, shown, hidden) in [
+        (
+            "repo-switcher-button",
+            repository_elements.as_slice(),
+            workspace_elements.as_slice(),
+        ),
+        (
+            "workspace-switcher-button",
+            workspace_elements.as_slice(),
+            repository_elements.as_slice(),
+        ),
     ] {
-        assert!(
-            repo_cx.debug_bounds(selector).is_some(),
-            "missing picker element {selector}"
+        let title = repo_cx.debug_bounds(button).expect(button);
+        repo_cx.simulate_click(title.center(), Modifiers::default());
+        settle_visual(repo_cx);
+        let panel = repo_cx
+            .debug_bounds("repo-switcher-panel")
+            .expect("picker panel");
+        assert_eq!(
+            panel.origin,
+            point(title.left(), (title.bottom() + px(4.)).round())
         );
+        for selector in ["repo-switcher-filter", "repo-switcher-overview"]
+            .iter()
+            .chain(shown)
+        {
+            assert!(
+                repo_cx.debug_bounds(selector).is_some(),
+                "{button} is missing {selector}"
+            );
+        }
+        for selector in hidden {
+            assert!(
+                repo_cx.debug_bounds(selector).is_none(),
+                "{button} shows {selector}"
+            );
+        }
     }
 
     repo_cx.simulate_input("default");
@@ -111,25 +131,33 @@ fn repository_picker_pins_rows_without_opening_them(cx: &mut TestAppContext) {
     let (view, repo_cx) = open_fixture(&fixture, cx);
     repo_cx.focus(&view);
 
-    for (row_id, menu_id, expected_path) in [
+    for (button, row_id, menu_id, expected_path) in [
         (
+            "repo-switcher-button",
             "repo-switcher-open-0",
             "context-menu-Pin",
             Some(&fixture.path),
         ),
         (
+            "workspace-switcher-button",
             "repo-switcher-workspace-default",
             "context-menu-Unpin",
             None,
         ),
         (
+            "workspace-switcher-button",
             "repo-switcher-workspace-pinned-picker",
             "context-menu-Pin",
             Some(&workspace_path),
         ),
-        ("repo-switcher-pinned-0", "context-menu-Unpin", None),
+        (
+            "repo-switcher-button",
+            "repo-switcher-pinned-0",
+            "context-menu-Unpin",
+            None,
+        ),
     ] {
-        let title = repo_cx.debug_bounds("repo-switcher-button").unwrap();
+        let title = repo_cx.debug_bounds(button).unwrap();
         repo_cx.simulate_click(title.center(), Modifiers::default());
         settle_visual(repo_cx);
         let row = repo_cx.debug_bounds(row_id).expect(row_id);
@@ -159,12 +187,8 @@ fn repository_picker_pins_rows_without_opening_them(cx: &mut TestAppContext) {
     let title = repo_cx.debug_bounds("repo-switcher-button").unwrap();
     repo_cx.simulate_click(title.center(), Modifiers::default());
     settle_visual(repo_cx);
+    assert!(repo_cx.debug_bounds("repo-switcher-open-0").is_some());
     assert!(repo_cx.debug_bounds("repo-switcher-pinned-0").is_none());
-    assert!(
-        repo_cx
-            .debug_bounds("repo-switcher-workspace-pinned-picker")
-            .is_some()
-    );
     repo_cx.simulate_keystrokes("escape");
     view.update_in(repo_cx, |view, _, cx| {
         view.view_model().update(cx, |vm, _| {
@@ -175,7 +199,7 @@ fn repository_picker_pins_rows_without_opening_them(cx: &mut TestAppContext) {
             workspace.pinnable_path = None;
         });
     });
-    let title = repo_cx.debug_bounds("repo-switcher-button").unwrap();
+    let title = repo_cx.debug_bounds("workspace-switcher-button").unwrap();
     repo_cx.simulate_click(title.center(), Modifiers::default());
     settle_visual(repo_cx);
     let row = repo_cx
@@ -617,8 +641,8 @@ fn workspace_picker_filters_without_switching(cx: &mut TestAppContext) {
 
     for name in ["feature filter", "default"] {
         let title = repo_cx
-            .debug_bounds("repo-switcher-button")
-            .expect("repository title picker button");
+            .debug_bounds("workspace-switcher-button")
+            .expect("workspace title picker button");
         repo_cx.simulate_click(title.center(), Modifiers::default());
         settle_visual(repo_cx);
         let row = repo_cx
@@ -665,8 +689,8 @@ fn workspace_rows_keep_the_switcher_open_for_their_menu(cx: &mut TestAppContext)
     let (view, repo_cx) = open_fixture(&fixture, cx);
     repo_cx.focus(&view);
     let title = repo_cx
-        .debug_bounds("repo-switcher-button")
-        .expect("repository title picker button");
+        .debug_bounds("workspace-switcher-button")
+        .expect("workspace title picker button");
     repo_cx.simulate_click(title.center(), Modifiers::default());
     settle_visual(repo_cx);
 
@@ -748,8 +772,8 @@ fn filter_by_bookmark_row(repo_cx: &mut VisualTestContext, row_selector: &'stati
 
 fn request_workspace_delete(repo_cx: &mut VisualTestContext, row_selector: &'static str) {
     let title = repo_cx
-        .debug_bounds("repo-switcher-button")
-        .expect("repository title picker button");
+        .debug_bounds("workspace-switcher-button")
+        .expect("workspace title picker button");
     repo_cx.simulate_click(title.center(), Modifiers::default());
     settle_visual(repo_cx);
     let row = repo_cx.debug_bounds(row_selector).expect("workspace row");
@@ -926,8 +950,8 @@ fn the_primary_root_cannot_be_deleted_from_a_secondary_workspace(cx: &mut TestAp
     let (view, repo_cx) = open_repo(secondary, cx);
     repo_cx.focus(&view);
     let title = repo_cx
-        .debug_bounds("repo-switcher-button")
-        .expect("repository title picker button");
+        .debug_bounds("workspace-switcher-button")
+        .expect("workspace title picker button");
     repo_cx.simulate_click(title.center(), Modifiers::default());
     settle_visual(repo_cx);
     let row = repo_cx
@@ -976,8 +1000,8 @@ fn forgetting_a_workspace_closes_its_window(cx: &mut TestAppContext) {
 
     repo_cx.focus(&view);
     let title = repo_cx
-        .debug_bounds("repo-switcher-button")
-        .expect("repository title picker button");
+        .debug_bounds("workspace-switcher-button")
+        .expect("workspace title picker button");
     repo_cx.simulate_click(title.center(), Modifiers::default());
     settle_visual(repo_cx);
     let row = repo_cx

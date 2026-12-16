@@ -1,6 +1,6 @@
 use jayjay_core::WorkspaceInfo;
 
-use super::model::{RepoSwitcherAction, RepoSwitcherState};
+use super::model::{RepoSwitcherAction, RepoSwitcherScope, RepoSwitcherState};
 use crate::app::repositories;
 use crate::repo::window::open::OpenRepoRow;
 use crate::repo::window::picker::{PickerRow, PickerSection, sections_by_best_match};
@@ -60,44 +60,57 @@ pub(super) fn switcher_sections(
     state: &RepoSwitcherState,
     workspaces: &[WorkspaceInfo],
 ) -> Vec<PickerSection<SwitcherRow>> {
-    let mut sections = Vec::new();
-    if workspaces.len() > 1 {
-        let mut workspaces = workspaces.to_vec();
-        workspaces.sort_by(|left, right| {
-            right
-                .is_current
-                .cmp(&left.is_current)
-                .then_with(|| left.name.to_lowercase().cmp(&right.name.to_lowercase()))
-        });
-        let rows = workspaces
+    let sections: Vec<_> = match state.scope {
+        RepoSwitcherScope::Repository => [repository_section(state), global_section(state)]
             .into_iter()
-            .map(|workspace| SwitcherRow {
-                id: format!("repo-switcher-workspace-{}", workspace.name),
-                search_text: format!(
-                    "{} {} {}",
-                    workspace.name,
-                    workspace.description,
-                    if workspace.is_path_resolved {
-                        ""
-                    } else {
-                        "path unavailable"
-                    }
-                ),
-                height: 46.,
-                action: workspace
-                    .is_switch_target()
-                    .then(|| RepoSwitcherAction::SwitchWorkspace(workspace.path.clone())),
-                content: RowContent::Workspace(workspace),
-            })
-            .collect();
-        sections.extend(filtered_section(
-            "repo-switcher-workspaces",
-            Some(jayjay_i18n::repo::workspaces()),
-            rows,
-            state.query.input.text(),
-        ));
-    }
+            .flatten()
+            .collect(),
+        RepoSwitcherScope::Workspace => workspace_section(state, workspaces).into_iter().collect(),
+    };
+    sections_by_best_match(sections)
+}
 
+fn workspace_section(
+    state: &RepoSwitcherState,
+    workspaces: &[WorkspaceInfo],
+) -> Option<PickerSection<SwitcherRow>> {
+    let mut workspaces = workspaces.to_vec();
+    workspaces.sort_by(|left, right| {
+        right
+            .is_current
+            .cmp(&left.is_current)
+            .then_with(|| left.name.to_lowercase().cmp(&right.name.to_lowercase()))
+    });
+    let rows = workspaces
+        .into_iter()
+        .map(|workspace| SwitcherRow {
+            id: format!("repo-switcher-workspace-{}", workspace.name),
+            search_text: format!(
+                "{} {} {}",
+                workspace.name,
+                workspace.description,
+                if workspace.is_path_resolved {
+                    ""
+                } else {
+                    "path unavailable"
+                }
+            ),
+            height: 46.,
+            action: workspace
+                .is_switch_target()
+                .then(|| RepoSwitcherAction::SwitchWorkspace(workspace.path.clone())),
+            content: RowContent::Workspace(workspace),
+        })
+        .collect();
+    filtered_section(
+        "repo-switcher-workspaces",
+        Some(jayjay_i18n::repo::workspaces()),
+        rows,
+        state.query.input.text(),
+    )
+}
+
+fn repository_section(state: &RepoSwitcherState) -> Option<PickerSection<SwitcherRow>> {
     let mut repository_rows = Vec::new();
     for (index, OpenRepoRow { path, name }) in state.open.iter().enumerate() {
         let current = path == &state.current;
@@ -132,13 +145,15 @@ pub(super) fn switcher_sections(
             },
         });
     }
-    sections.extend(filtered_section(
+    filtered_section(
         "repo-switcher-repositories",
         Some(jayjay_i18n::repo::repositories()),
         repository_rows,
         state.query.input.text(),
-    ));
+    )
+}
 
+fn global_section(state: &RepoSwitcherState) -> Option<PickerSection<SwitcherRow>> {
     let edit_alias = state.can_edit_alias.then(|| {
         let label = jayjay_i18n::repo::edit_alias_action();
         SwitcherRow::global(
@@ -175,13 +190,12 @@ pub(super) fn switcher_sections(
             ),
         ])
         .collect();
-    sections.extend(filtered_section(
+    filtered_section(
         "repo-switcher-global",
         None,
         globals,
         state.query.input.text(),
-    ));
-    sections_by_best_match(sections)
+    )
 }
 
 fn filtered_section(

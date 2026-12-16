@@ -207,8 +207,8 @@ final class ReleaseScreenshots: ScreenshotScene {
 
     func testWorkspaces() throws {
         let app = try XCTUnwrap(app)
-        openRepositoryTitlePicker(in: mainWindow(app))
-        let picker = app.dialogs.containing(.any, identifier: AID.Picker.row("repo-list")).firstMatch
+        openWorkspaceTitlePicker(in: mainWindow(app))
+        let picker = app.dialogs.containing(.any, identifier: AID.Picker.row("ws-route-experiment")).firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 5), "Workspace picker missing")
         // Moving off the title button keeps its tooltip out of the capture.
         mainWindow(app).coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.8)).hover()
@@ -231,7 +231,7 @@ final class ReleaseScreenshots: ScreenshotScene {
 
     func testWorkspaceActions() throws {
         let app = try XCTUnwrap(app)
-        openRepositoryTitlePicker(in: mainWindow(app))
+        openWorkspaceTitlePicker(in: mainWindow(app))
         let workspace = app.element(AID.Picker.row("ws-route-experiment")).firstMatch
         XCTAssertTrue(workspace.waitForExistence(timeout: 5), "Workspace row missing")
         rightClickCenter(workspace)

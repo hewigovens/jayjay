@@ -10,10 +10,11 @@ use crate::app::{config, tools};
 use crate::platform::{TOOLBAR_HEIGHT, TOOLBAR_LEADING_INSET};
 use crate::repo::view_model::RefreshMode;
 use crate::repo::window::{
-    FocusStop, PanelBoundsSlot, RepoWindow, picker_opener, picker_opener_bounds,
+    FocusStop, RepoSwitcherBounds, RepoSwitcherScope, RepoWindow, picker_opener,
+    picker_opener_bounds,
 };
 use crate::ui::icons;
-use crate::ui::primitives::{TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_WIDTH};
+use crate::ui::primitives::{MIN_HIT_TARGET, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_WIDTH};
 use jayjay_core::ToolMark;
 
 pub(crate) struct ToolbarActivity {
@@ -53,7 +54,7 @@ pub(crate) fn trailing_toggle_room(t: &Theme) -> f32 {
 pub(crate) fn title_inset(t: &Theme) -> f32 {
     t.scaled_font_size(crate::diff::DETAIL_INSET - TITLE_PADDING)
 }
-const TITLE_PADDING: f32 = 10.;
+const TITLE_PADDING: f32 = 6.;
 
 pub(crate) use buttons::{operation_log_toggle, sidebar_toggle_button};
 
@@ -112,7 +113,7 @@ pub(crate) fn operation_log_strip(cx: &mut Context<RepoWindow>) -> AnyElement {
 /// `leading` and `trailing` keep room for the column toggles.
 pub(crate) fn toolbar(
     repo: ToolbarRepo,
-    repo_switcher_bounds: PanelBoundsSlot,
+    repo_switcher_bounds: RepoSwitcherBounds,
     leading: AnyElement,
     revset_bar: AnyElement,
     trailing: AnyElement,
@@ -121,8 +122,6 @@ pub(crate) fn toolbar(
 ) -> AnyElement {
     let t = theme(cx).clone();
 
-    let repo_name = repo.name;
-    let repo_name_selector = format!("repo-title-repository-{repo_name}");
     let config = config::current(cx);
     let editor = ToolButton {
         tooltip: tools::open_in_editor_label(cx).into(),
@@ -138,58 +137,105 @@ pub(crate) fn toolbar(
         .min_w_0()
         .bg(rgb(t.detail_bg))
         .child(div().flex_none().mr(ui_size(-TOOLBAR_GAP)).child(leading))
-        .child(picker_opener(
-            div()
-                .id("repo-switcher-button")
-                .debug_selector(|| "repo-switcher-button".to_owned())
-                .flex()
-                .items_center()
-                .gap(ui_size(5.))
-                .h(ui_size(TOOLBAR_BUTTON_HEIGHT))
-                .px(ui_size(TITLE_PADDING))
-                .rounded_sm()
-                .text_size(ui_size(15.))
-                .text_color(rgb(t.fg))
-                .cursor_pointer()
-                .hover(|style| style.bg(rgb(t.toolbar_hover_bg)))
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|view, _: &MouseDownEvent, window, cx| {
-                        cx.stop_propagation();
-                        view.focus_handle.focus(window, cx);
-                        view.open_repo_switcher(window.window_handle(), cx);
-                    }),
-                )
-                .child(picker_opener_bounds(repo_switcher_bounds))
-                .child(
-                    div()
-                        .id("repo-switcher-repository-name")
-                        .debug_selector(move || repo_name_selector.clone())
-                        .font_weight(gpui::FontWeight::SEMIBOLD)
-                        .child(repo_name),
-                )
-                .children(repo.workspace.map(|workspace| {
-                    let selector = format!("repo-title-workspace-{workspace}");
-                    div()
-                        .id("repo-switcher-workspace-name")
-                        .debug_selector(move || selector.clone())
-                        .flex()
-                        .items_center()
-                        .gap(ui_size(5.))
-                        .child(div().text_color(rgb(t.fg_faint)).child("/"))
-                        .child(
-                            div()
-                                .font_weight(gpui::FontWeight::SEMIBOLD)
-                                .child(workspace),
-                        )
-                }))
-                .child(icons::icon(icons::glyph::CARET_DOWN, 10., t.fg_dim)),
-            |view| view.overlays.repo_switcher.is_some(),
-            RepoWindow::close_repo_switcher,
-            cx,
-        ))
+        .child(repository_title(repo, &repo_switcher_bounds, &t, cx))
         .child(revset_bar)
         .child(buttons::tools_cluster(editor, terminal, focused, &t, cx))
         .child(div().flex_none().ml(ui_size(-TOOLBAR_GAP)).child(trailing))
         .into_any_element()
+}
+
+fn repository_title(
+    repo: ToolbarRepo,
+    bounds: &RepoSwitcherBounds,
+    t: &Theme,
+    cx: &mut Context<RepoWindow>,
+) -> Div {
+    let show_caret = repo.workspace.is_none();
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .text_size(ui_size(15.))
+        .child(title_button(
+            RepoSwitcherScope::Repository,
+            repo.name,
+            show_caret,
+            bounds,
+            t,
+            cx,
+        ))
+        .children(repo.workspace.map(|workspace| {
+            div()
+                .flex()
+                .items_center()
+                .child(div().px(ui_size(2.)).text_color(rgb(t.fg_faint)).child("/"))
+                .child(title_button(
+                    RepoSwitcherScope::Workspace,
+                    workspace,
+                    true,
+                    bounds,
+                    t,
+                    cx,
+                ))
+        }))
+}
+
+fn title_button(
+    scope: RepoSwitcherScope,
+    name: SharedString,
+    show_caret: bool,
+    bounds: &RepoSwitcherBounds,
+    t: &Theme,
+    cx: &mut Context<RepoWindow>,
+) -> Stateful<Div> {
+    let (id, name_selector) = match scope {
+        RepoSwitcherScope::Repository => (
+            "repo-switcher-button",
+            format!("repo-title-repository-{name}"),
+        ),
+        RepoSwitcherScope::Workspace => (
+            "workspace-switcher-button",
+            format!("repo-title-workspace-{name}"),
+        ),
+    };
+    picker_opener(
+        div()
+            .id(id)
+            .debug_selector(move || id.to_owned())
+            .relative()
+            .flex()
+            .items_center()
+            .gap(ui_size(5.))
+            .min_w(ui_size(MIN_HIT_TARGET))
+            .h(ui_size(TOOLBAR_BUTTON_HEIGHT))
+            .px(ui_size(TITLE_PADDING))
+            .rounded_sm()
+            .text_color(rgb(t.fg))
+            .cursor_pointer()
+            .hover(|style| style.bg(rgb(t.toolbar_hover_bg)))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |view, _: &MouseDownEvent, window, cx| {
+                    cx.stop_propagation();
+                    view.focus_handle.focus(window, cx);
+                    view.open_repo_switcher(scope, window.window_handle(), cx);
+                }),
+            )
+            .child(picker_opener_bounds(bounds.slot(scope).clone()))
+            .child(
+                div()
+                    .debug_selector(move || name_selector.clone())
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .child(name),
+            )
+            .children(show_caret.then(|| icons::icon(icons::glyph::CARET_DOWN, 10., t.fg_dim))),
+        move |view| {
+            view.overlays
+                .repo_switcher
+                .as_ref()
+                .is_some_and(|state| state.scope == scope)
+        },
+        RepoWindow::close_repo_switcher,
+        cx,
+    )
 }

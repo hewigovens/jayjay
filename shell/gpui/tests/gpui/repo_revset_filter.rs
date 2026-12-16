@@ -107,12 +107,14 @@ fn column_toggles_hold_still_while_sync_controls_leave_with_the_sidebar(cx: &mut
         .debug_bounds("toolbar-operation-log")
         .expect("operation log toggle");
     assert!(toggle.origin.x + toggle.size.width < sync_cluster.origin.x);
-    let title = cx.debug_bounds("repo-switcher-button").expect("title");
+    let title = cx
+        .debug_bounds("repo-title-repository-repo")
+        .expect("title");
     let header_title = cx
         .debug_bounds("description-title")
         .or_else(|| cx.debug_bounds("description-empty"))
         .expect("change header title");
-    assert_eq!(title.origin.x + px(10.), header_title.origin.x);
+    assert_eq!(title.origin.x, header_title.origin.x);
 
     view.update_in(cx, |view, _, cx| view.toggle_sidebar(cx));
     settle_slide(cx);

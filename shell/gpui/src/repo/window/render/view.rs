@@ -388,7 +388,7 @@ impl RepoWindow {
         let centre = div().flex().flex_col().flex_1().min_w_0().h_full().child(
             crate::repo::toolbar::toolbar(
                 toolbar_repo,
-                self.overlays.repo_switcher_button_bounds.clone(),
+                self.overlays.repo_switcher_bounds.clone(),
                 leading,
                 centred_on_window(
                     super::super::revset_filter::revset_bar(self, t, cx),
@@ -486,21 +486,17 @@ impl RepoWindow {
         } else {
             window.focused(cx)
         };
-        let repo_switcher_overlay = self
-            .overlays
-            .repo_switcher
-            .as_ref()
-            .zip(self.overlays.repo_switcher_button_bounds.get())
-            .map(|(state, button)| {
-                render_repo_switcher(
-                    state,
-                    button,
-                    &graph.workspaces,
-                    t,
-                    &cx.entity(),
-                    picker_ime_focus.clone(),
-                )
-            });
+        let repo_switcher_overlay = self.overlays.repo_switcher.as_ref().and_then(|state| {
+            let button = self.overlays.repo_switcher_bounds.slot(state.scope).get()?;
+            Some(render_repo_switcher(
+                state,
+                button,
+                &graph.workspaces,
+                t,
+                &cx.entity(),
+                picker_ime_focus.clone(),
+            ))
+        });
         let bookmark_picker_overlay = render_bookmark_picker(
             &self.overlays,
             &graph.bookmarks,

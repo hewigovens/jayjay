@@ -19,47 +19,72 @@ struct RepoTitlePicker: View {
     @Environment(AppSettings.self) private var settings
     @Environment(RepositoryStore.self) private var repositoryStore
     @Environment(RepoWindowManager.self) private var windowManager
-    @State private var anchor = PickerAnchor()
+    @State private var repositoryAnchor = PickerAnchor()
+    @State private var workspaceAnchor = PickerAnchor()
     @State private var panel = PickerPanel()
+    @State private var openScope = Scope.repository
+
+    private enum Scope {
+        case repository
+        case workspace
+    }
 
     private var standardizedRepoPath: String {
         repoPath.standardizedRepositoryLocation
     }
 
     var body: some View {
-        Button(action: togglePanel) {
-            HStack(spacing: 4) {
-                Text(repositoryName)
-                    .fontWeight(.semibold)
-                if let currentWorkspaceName {
-                    Text("/")
-                        .foregroundStyle(.tertiary)
-                    Text(currentWorkspaceName)
-                        .fontWeight(.semibold)
-                }
-                Image(systemName: "chevron.down")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+        HStack(spacing: 0) {
+            titleButton(.repository, name: repositoryName, showsChevron: currentWorkspaceName == nil)
+                .help(Localized.Repo.switchRepository)
+                .accessibilityLabel(Localized.Repo.switchRepository)
+                .accessibilityIdentifier(AID.Toolbar.repositoryTitle)
+            if let currentWorkspaceName {
+                Text("/")
+                    .foregroundStyle(.tertiary)
+                    .padding(.horizontal, 2)
+                titleButton(.workspace, name: currentWorkspaceName, showsChevron: true)
+                    .help(Localized.Repo.switchWorkspace)
+                    .accessibilityLabel(Localized.Repo.switchWorkspace)
+                    .accessibilityIdentifier(AID.Toolbar.workspaceTitle)
             }
-            .font(.system(size: 15))
-            .padding(.horizontal, 8)
-            .frame(minHeight: 30)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .font(.system(size: 15))
         .fixedSize()
-        .background(PickerAnchorView(anchor: anchor))
-        .help(Localized.Repo.switchRepositoryOrWorkspace)
-        .accessibilityLabel(Localized.Repo.switchRepositoryOrWorkspaceTitle)
-        .accessibilityIdentifier(AID.Toolbar.repositoryTitle)
         .onAppear(perform: refresh)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refresh()
         }
         .onChange(of: workspaces) {
-            if panel.isVisible {
-                showPanel()
+            guard panel.isVisible else { return }
+            if openScope == .workspace, currentWorkspaceName == nil {
+                panel.dismiss()
+            } else {
+                showPanel(openScope)
             }
+        }
+    }
+
+    private func titleButton(_ scope: Scope, name: String, showsChevron: Bool) -> some View {
+        Button { togglePanel(scope) } label: {
+            HStack(spacing: 4) {
+                Text(name)
+                    .fontWeight(.semibold)
+                if showsChevron {
+                    Image(systemName: "chevron.down")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .buttonStyle(TitleButtonStyle())
+        .background(PickerAnchorView(anchor: anchor(for: scope)))
+    }
+
+    private func anchor(for scope: Scope) -> PickerAnchor {
+        switch scope {
+            case .repository: repositoryAnchor
+            case .workspace: workspaceAnchor
         }
     }
 
@@ -68,26 +93,35 @@ struct RepoTitlePicker: View {
         windowManager.refreshOpenRepoPaths()
     }
 
-    private func togglePanel() {
-        guard !panel.isVisible, !panel.wasJustDismissed else {
-            panel.dismiss()
-            return
+    private func togglePanel(_ scope: Scope) {
+        let closesPanel = scope == openScope && (panel.isVisible || panel.wasJustDismissed)
+        panel.dismiss()
+        if !closesPanel {
+            showPanel(scope)
         }
-        showPanel()
     }
 
-    private func showPanel() {
-        guard let anchorView = anchor.view else { return }
-        let sections = [workspaceSection, repositorySection, globalSection].compactMap(\.self)
+    private func showPanel(_ scope: Scope) {
+        guard let anchorView = anchor(for: scope).view else { return }
+        openScope = scope
+        let sections = sections(for: scope)
+        let createsWorkspace = scope == .workspace || currentWorkspaceName == nil
         let root = PickerPanelRoot(
             placeholder: Localized.Repo.filter,
-            actionLabel: Localized.Repo.new,
+            actionLabel: createsWorkspace ? Localized.Repo.new : nil,
             onAction: { deferred { onCreateWorkspace() } },
             onOverview: { deferred { onOpenOverview() } },
             sections: sections,
             onDismiss: { [weak panel] in panel?.dismiss() }
         )
         panel.show(under: anchorView, size: PickerPanelRoot.idealSize(sections: sections, width: 440), content: root)
+    }
+
+    private func sections(for scope: Scope) -> [PickerSection] {
+        switch scope {
+            case .repository: [repositorySection, globalSection].compactMap(\.self)
+            case .workspace: [workspaceSection]
+        }
     }
 
     /// Window changes cannot run inside AppKit's event-tracking loop.
@@ -106,8 +140,7 @@ struct RepoTitlePicker: View {
         }
     }
 
-    private var workspaceSection: PickerSection? {
-        guard workspaces.count > 1 else { return nil }
+    private var workspaceSection: PickerSection {
         let rows = sortedWorkspaces.map { workspace in
             PickerRow(
                 id: "ws-\(workspace.name)",
@@ -253,6 +286,29 @@ struct RepoTitlePicker: View {
                     .font(.system(size: 13))
             }
             .padding(.horizontal, 14)
+        }
+    }
+}
+
+private struct TitleButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Label(configuration: configuration)
+    }
+
+    private struct Label: View {
+        let configuration: Configuration
+        @State private var hovered = false
+
+        var body: some View {
+            configuration.label
+                .padding(.horizontal, 6)
+                .frame(minWidth: IconButtonStyle.minimumSize, minHeight: 30, alignment: .leading)
+                .background(
+                    hovered || configuration.isPressed ? Color.primary.opacity(0.07) : .clear,
+                    in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                )
+                .contentShape(Rectangle())
+                .onHover { hovered = $0 }
         }
     }
 }

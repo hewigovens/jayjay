@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use gpui::{AnyWindowHandle, Context, KeyDownEvent};
 
-use super::model::{RepoSwitcherAction, RepoSwitcherState};
+use super::model::{RepoSwitcherAction, RepoSwitcherScope, RepoSwitcherState};
 use super::sections::switcher_sections;
 use crate::app::repositories;
 use crate::repo::window::RepoWindow;
@@ -15,6 +15,7 @@ use crate::windows::repo_list::RepoListWindow;
 impl RepoWindow {
     pub(crate) fn open_repo_switcher(
         &mut self,
+        scope: RepoSwitcherScope,
         current_window: AnyWindowHandle,
         cx: &mut Context<Self>,
     ) {
@@ -37,6 +38,7 @@ impl RepoWindow {
         self.overlays.context_menu = None;
         self.close_bookmark_picker(cx);
         self.overlays.repo_switcher = Some(RepoSwitcherState {
+            scope,
             can_edit_alias,
             current,
             open,

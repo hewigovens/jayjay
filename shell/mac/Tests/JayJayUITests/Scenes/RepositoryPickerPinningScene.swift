@@ -77,7 +77,7 @@ final class RepositoryPickerPinningScene: SceneBase {
         let repoWindow = app.windows["picker"]
         XCTAssertTrue(repoWindow.waitForExistence(timeout: 5))
 
-        openRepositoryTitlePicker(in: repoWindow)
+        openWorkspaceTitlePicker(in: repoWindow)
         let row = app.element(AID.Picker.row("ws-feature")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "feature workspace row missing")
         row.rightClick()

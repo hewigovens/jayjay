@@ -1,7 +1,7 @@
 use gpui::{AnyElement, Bounds, Entity, FocusHandle, MouseDownEvent, Pixels};
 use jayjay_core::WorkspaceInfo;
 
-use super::model::RepoSwitcherState;
+use super::model::{RepoSwitcherScope, RepoSwitcherState};
 use super::rows::switcher_row;
 use super::sections::switcher_sections;
 use crate::app::theme::Theme;
@@ -38,6 +38,7 @@ fn menu_panel(
 ) -> AnyElement {
     let overview_view = view.clone();
     let new_view = view.clone();
+    let creates_workspace = state.scope == RepoSwitcherScope::Workspace || workspaces.len() <= 1;
     let header = picker::header(
         "repo-switcher-filter",
         &state.query,
@@ -48,7 +49,7 @@ fn menu_panel(
             RepoWindow::repo_switcher_query_edited,
         ),
         [
-            picker::header_button(
+            Some(picker::header_button(
                 "repo-switcher-overview",
                 glyph::COLUMNS,
                 jayjay_i18n::repo::overview(),
@@ -59,20 +60,24 @@ fn menu_panel(
                         view.open_overview(cx);
                     });
                 },
-            ),
-            picker::header_button(
-                "repo-switcher-new",
-                glyph::PLUS,
-                jayjay_i18n::repo::new(),
-                t,
-                move |_, cx| {
-                    new_view.update(cx, |view, cx| {
-                        view.close_repo_switcher(cx);
-                        view.open_create_workspace(cx);
-                    });
-                },
-            ),
-        ],
+            )),
+            creates_workspace.then(|| {
+                picker::header_button(
+                    "repo-switcher-new",
+                    glyph::PLUS,
+                    jayjay_i18n::repo::new(),
+                    t,
+                    move |_, cx| {
+                        new_view.update(cx, |view, cx| {
+                            view.close_repo_switcher(cx);
+                            view.open_create_workspace(cx);
+                        });
+                    },
+                )
+            }),
+        ]
+        .into_iter()
+        .flatten(),
         t,
     );
 
