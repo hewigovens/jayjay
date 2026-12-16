@@ -53,7 +53,6 @@ final class DiffGutterRenderingTests: XCTestCase {
         let storage = NSTextStorage()
         storage.addLayoutManager(manager)
         let gutter = DiffGutterTextView(frame: NSRect(x: 0, y: 0, width: 80, height: 40), textContainer: container)
-        let reviewActions = AllReviewedActions()
 
         _ = view.renderWrappedGutter(
             gutterTextView: gutter,
@@ -79,9 +78,8 @@ final class DiffGutterRenderingTests: XCTestCase {
                     showsNoteColumn: true
                 ),
                 review: .init(
-                    reviewModeEnabled: true,
                     groupIndexAtLineNumber: [1: 0],
-                    reviewActions: reviewActions,
+                    reviewStates: [0: .reviewed],
                     notedLines: [1],
                     resolvedOnlyLines: [],
                     currentSelectedLineRange: nil
@@ -150,9 +148,8 @@ final class DiffGutterRenderingTests: XCTestCase {
                     showsNoteColumn: false
                 ),
                 review: .init(
-                    reviewModeEnabled: true,
                     groupIndexAtLineNumber: [1: 0],
-                    reviewActions: FixedReviewActions(state: .changedSinceReview),
+                    reviewStates: [0: .changedSinceReview],
                     notedLines: [],
                     resolvedOnlyLines: [],
                     currentSelectedLineRange: nil
@@ -184,32 +181,4 @@ final class DiffGutterRenderingTests: XCTestCase {
 
         XCTAssertEqual(stripe.alphaComponent, 0)
     }
-}
-
-private final class AllReviewedActions: DiffGutterReviewActions {
-    var currentSelectedLineRange: ClosedRange<Int>?
-    var reviewModeEnabled = true
-    func didSelectLines(_ lineRange: ClosedRange<Int>) {}
-    func hunkReviewState(groupIndex _: UInt32) -> DiffGutterHunkReviewState {
-        .reviewed
-    }
-
-    func toggleHunkReviewed(groupIndex _: UInt32) {}
-}
-
-private final class FixedReviewActions: DiffGutterReviewActions {
-    var currentSelectedLineRange: ClosedRange<Int>?
-    var reviewModeEnabled = true
-    let state: DiffGutterHunkReviewState
-
-    init(state: DiffGutterHunkReviewState) {
-        self.state = state
-    }
-
-    func didSelectLines(_ lineRange: ClosedRange<Int>) {}
-    func hunkReviewState(groupIndex _: UInt32) -> DiffGutterHunkReviewState {
-        state
-    }
-
-    func toggleHunkReviewed(groupIndex _: UInt32) {}
 }

@@ -85,6 +85,30 @@ struct DiffSectionLoadedDiff {
     var opensSvgPreview = false
     var reviewQuery: ReviewDisplayQuery?
 
+    nonisolated static func prepare(
+        _ cached: DiffStore.CachedDiff,
+        hunk: DiffHunk,
+        ignoreWhitespace: Bool
+    ) async -> DiffSectionLoadedDiff {
+        await Task.detached {
+            let path = hunk.path
+            let lines = diffDisplayLines(lines: cached.diff.lines)
+            return DiffSectionLoadedDiff(
+                path: path,
+                fileDiff: cached.diff,
+                displayLines: lines,
+                displayGroups: changeGroups(lines: lines),
+                content: cached.content,
+                basis: cached.key,
+                opensSvgPreview: path.lowercased().hasSuffix(".svg") && JayJayCore.svgOpensPreview(
+                    oldContent: cached.content.oldContent,
+                    newContent: cached.content.newContent
+                )
+            )
+            .withReviewFingerprints(hunk: hunk, ignoreWhitespace: ignoreWhitespace)
+        }.value
+    }
+
     nonisolated func withReviewFingerprints(hunk: DiffHunk, ignoreWhitespace: Bool) -> DiffSectionLoadedDiff {
         var copy = self
         let loaded = content.applied(to: hunk)

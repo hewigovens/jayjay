@@ -245,6 +245,18 @@ public final class DiffGutterTextView: NSTextView {
         selectLines(externalSelection)
     }
 
+    func clearStackedInteractions() {
+        hoveredLineNumber = nil
+        pendingMenuLineNumber = nil
+        pendingMenuActions = []
+        menuProvider = nil
+        onSelectionChanged = nil
+        toggleReviewCheckbox = nil
+        onNoteClicked = nil
+        groupRangeProvider = nil
+        resetLineSelection()
+    }
+
     func resetLineSelection() {
         externalSelection = nil
         selectionAnchorLine = nil

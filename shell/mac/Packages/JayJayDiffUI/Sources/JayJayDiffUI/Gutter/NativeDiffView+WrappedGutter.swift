@@ -135,10 +135,10 @@ extension NativeDiffView {
         changedRanges: [ClosedRange<Int>?],
         context: NativeDiffGutterRenderContext
     ) -> NSColor {
-        if context.review.reviewModeEnabled,
+        if let states = context.review.reviewStates,
            let groupIdx = context.review.groupIndexAtLineNumber[lineNumber]
         {
-            return context.review.reviewActions?.hunkReviewState(groupIndex: groupIdx).stripeColor
+            return states[groupIdx]?.stripeColor
                 ?? NSColor.selectedTextBackgroundColor
         }
         return groupStripeColor(

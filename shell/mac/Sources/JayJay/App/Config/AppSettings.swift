@@ -134,6 +134,10 @@ final class AppSettings {
         didSet { defaults.set(showAllFileDiffs, forKey: StorageKeys.showAllFileDiffs) }
     }
 
+    var syntaxAwareDiff: Bool {
+        didSet { defaults.set(syntaxAwareDiff, forKey: StorageKeys.syntaxAwareDiff) }
+    }
+
     var ignoreWhitespace: Bool {
         didSet { defaults.set(ignoreWhitespace, forKey: StorageKeys.ignoreWhitespace) }
     }
@@ -305,8 +309,7 @@ final class AppSettings {
             interfaceFontSize = savedCodeFontSize
             defaults.set(savedCodeFontSize, forKey: StorageKeys.interfaceFontSize)
         }
-        codeLineSpacing = (defaults.number(forKey: StorageKeys.codeLineSpacing) ?? Self.lineSpacingRange.lowerBound)
-            .clamped(to: Self.lineSpacingRange)
+        codeLineSpacing = (defaults.number(forKey: StorageKeys.codeLineSpacing) ?? Self.lineSpacingRange.lowerBound).clamped(to: Self.lineSpacingRange)
         codeLigatures = defaults.object(forKey: StorageKeys.codeLigatures) as? Bool ?? true
         appearanceMode = AppearanceMode(rawValue: defaults.string(forKey: StorageKeys.appearanceMode) ?? "") ?? .system
         launchLanguage = defaults.string(forKey: StorageKeys.language).flatMap { tag in
@@ -322,6 +325,7 @@ final class AppSettings {
         sideBySideDiff = defaults.bool(forKey: StorageKeys.sideBySideDiff)
         imageDiffMode = ImageDiffMode(storedID: defaults.string(forKey: StorageKeys.imageDiffMode) ?? "")
         showAllFileDiffs = defaults.bool(forKey: StorageKeys.showAllFileDiffs)
+        syntaxAwareDiff = defaults.bool(forKey: StorageKeys.syntaxAwareDiff)
         ignoreWhitespace = defaults.bool(forKey: StorageKeys.ignoreWhitespace)
         hideGitLfsDiffs = defaults.object(forKey: StorageKeys.hideGitLfsDiffs) as? Bool ?? true
         showGitSubmoduleChanges = defaults.bool(forKey: StorageKeys.showGitSubmoduleChanges)

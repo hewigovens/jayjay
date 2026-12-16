@@ -2,18 +2,19 @@ use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::ops::Range;
 
-use super::tree::SyntaxTree;
+use super::side::Side;
 
 type Anchor<'t> = (&'t Range<usize>, &'t Range<usize>);
+pub(super) type Match = (Range<usize>, Range<usize>);
 
-/// Unique unchanged subtrees outside the chain that agrees with the displayed rows: code that changed position.
-pub(super) fn moved_subtrees(
-    old: &SyntaxTree<'_>,
-    new: &SyntaxTree<'_>,
+/// The in-order chain, which anchors edits, and the matches outside it, which are candidates for moves.
+pub(super) fn matching_subtrees(
+    old: &Side<'_>,
+    new: &Side<'_>,
     aligned: &dyn Fn(usize, usize) -> bool,
-) -> Vec<(Range<usize>, Range<usize>)> {
+) -> (Vec<Match>, Vec<Match>) {
     let mut occurrences: HashMap<u64, [(u32, usize); 2]> = HashMap::new();
-    for (side, tree) in [old, new].into_iter().enumerate() {
+    for (side, tree) in [&old.tree, &new.tree].into_iter().enumerate() {
         for (index, subtree) in tree.subtrees.iter().enumerate() {
             let occurrence = &mut occurrences.entry(subtree.hash).or_default()[side];
             *occurrence = (occurrence.0 + 1, index);
@@ -22,11 +23,11 @@ pub(super) fn moved_subtrees(
     let mut unique: Vec<Anchor<'_>> = occurrences
         .into_values()
         .filter(|[o, n]| o.0 == 1 && n.0 == 1)
-        .map(|[o, n]| (&old.subtrees[o.1].atoms, &new.subtrees[n.1].atoms))
+        .map(|[o, n]| (&old.tree.subtrees[o.1].atoms, &new.tree.subtrees[n.1].atoms))
         .collect();
     unique.sort_unstable_by_key(|(o, _)| (Reverse(o.len()), o.start));
-    let mut old_covered = vec![false; old.atoms.len()];
-    let mut new_covered = vec![false; new.atoms.len()];
+    let mut old_covered = vec![false; old.tree.atoms.len()];
+    let mut new_covered = vec![false; new.tree.atoms.len()];
     unique.retain(|(o, n)| {
         let outermost = !old_covered[o.start]
             && !old_covered[o.end - 1]
@@ -52,13 +53,13 @@ pub(super) fn moved_subtrees(
             agreeing * 65_536 + o.len()
         })
         .collect();
-    let in_chain = heaviest_chain(&unique, &weights, new.atoms.len());
-    unique
-        .into_iter()
-        .zip(in_chain)
-        .filter(|(_, in_chain)| !in_chain)
-        .map(|((o, n), _)| (o.clone(), n.clone()))
-        .collect()
+    let in_chain = heaviest_chain(&unique, &weights, new.tree.atoms.len());
+    let (mut in_order, mut moved) = (Vec::new(), Vec::new());
+    for ((o, n), in_chain) in unique.into_iter().zip(in_chain) {
+        let matches = if in_chain { &mut in_order } else { &mut moved };
+        matches.push((o.clone(), n.clone()));
+    }
+    (in_order, moved)
 }
 
 /// Weighted longest increasing subsequence on new positions, using a prefix-max Fenwick tree.

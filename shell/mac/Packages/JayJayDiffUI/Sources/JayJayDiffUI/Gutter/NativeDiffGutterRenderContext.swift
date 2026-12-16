@@ -51,9 +51,8 @@ struct NativeDiffGutterRenderContext {
 
     /// Review-mode state: hunk review stripes, note markers, and selection.
     struct Review {
-        let reviewModeEnabled: Bool
         let groupIndexAtLineNumber: [Int: UInt32]
-        let reviewActions: (any DiffGutterReviewActions)?
+        let reviewStates: [UInt32: DiffGutterHunkReviewState]?
         let notedLines: Set<Int>
         /// Lines whose notes are all resolved: the marker dims to a record of past review instead of a call to action.
         let resolvedOnlyLines: Set<Int>

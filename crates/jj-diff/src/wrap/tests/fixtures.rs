@@ -17,6 +17,7 @@ pub(super) fn diff_line(
         no_eof_newline: false,
         context_region: None,
         moved: None,
+        reflowed: false,
     }
 }
 
@@ -34,6 +35,7 @@ pub(super) fn conflict_line(
         no_eof_newline: false,
         context_region: None,
         moved: None,
+        reflowed: false,
     }
 }
 
@@ -44,6 +46,7 @@ pub(super) fn row_side(line_no: &str, text: &str, style: DiffSpanStyle) -> RowSi
         style,
         conflict_kind: ConflictLineKind::None,
         moved: None,
+        reflowed: false,
     }
 }
 

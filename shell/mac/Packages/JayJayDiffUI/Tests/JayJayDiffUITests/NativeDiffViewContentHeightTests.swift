@@ -46,8 +46,15 @@ final class NativeDiffViewContentHeightTests: XCTestCase {
         let initial = try XCTUnwrap(reports.last)
         XCTAssertGreaterThan(initial, hosting.bounds.height)
 
+        let replacement = FileDiff(path: "f.swift", language: "swift", lines: lines.reversed(), whitespaceOnlyHidden: false)
+        var replacementReports: [CGFloat] = []
+        hosting.rootView = NativeDiffView(diff: replacement, onContentHeightChanged: { replacementReports.append($0) })
+        settleLayout()
+        XCTAssertEqual(replacementReports, [initial])
+        XCTAssertEqual(reports, [initial])
+
         window.setContentSize(NSSize(width: Self.width * 2, height: 400))
         settleLayout()
-        XCTAssertLessThan(try XCTUnwrap(reports.last), initial)
+        XCTAssertLessThan(try XCTUnwrap(replacementReports.last), initial)
     }
 }

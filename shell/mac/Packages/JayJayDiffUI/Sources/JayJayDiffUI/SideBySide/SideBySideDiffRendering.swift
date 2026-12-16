@@ -73,6 +73,7 @@ func appendTextLine(
     spans: [DiffSpan],
     style: DiffSpanStyle,
     conflictKind: ConflictLineKind,
+    reflowed: Bool = false,
     contextRegion: ContextRegion? = nil,
     enablesContextExpansion: Bool = false,
     font: NSFont,
@@ -104,6 +105,7 @@ func appendTextLine(
                 for: span,
                 lineStyle: style,
                 conflictKind: conflictKind,
+                reflowed: reflowed,
                 font: font,
                 theme: theme
             )
@@ -112,7 +114,7 @@ func appendTextLine(
         str.append(NSAttributedString(string: "\n", attributes: [.font: font]))
     }
 
-    bgColors.append(theme.lineBg(style, conflictKind: conflictKind))
+    bgColors.append(theme.codeBg(style, conflictKind: conflictKind, reflowed: reflowed))
 }
 
 func appendGutterLine(

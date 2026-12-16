@@ -14,20 +14,23 @@ extension ChangeDetailView {
 
     func rememberLoadedReviewSnapshot(for hunk: DiffHunk, snapshot: ReviewFileSnapshot?) {
         let key = hunk.reviewSnapshotKey
-        resolvedReviewSnapshotKeys.insert(key)
-        if let snapshot, !snapshot.fingerprints.isEmpty {
-            reviewSnapshots[key] = snapshot
+        guard reviewSnapshots.record(snapshot, for: key), showsReviewMarks else { return }
+        let query = ReviewFileQuery(path: hunk.path, identity: hunk.reviewIdentity, snapshot: reviewSnapshots[key])
+        let rollup = reviewStore.fileRollups(changeId: reviewChangeId, files: [query])[hunk.path]
+        guard fileRollups[hunk.path] != rollup else { return }
+        fileRollups[hunk.path] = rollup
+        if rollup == .reviewed {
+            reviewedPaths.insert(hunk.path)
         } else {
-            reviewSnapshots.removeValue(forKey: key)
+            reviewedPaths.remove(hunk.path)
         }
-        applyKnownReviewRollups()
     }
 
     func reconcileChangedReviewRollups() {
         guard showsReviewMarks else { return }
         let hunks = visibleDiff.filter { hunk in
             fileRollups[hunk.path] == .changedSinceReview
-                && !resolvedReviewSnapshotKeys.contains(hunk.reviewSnapshotKey)
+                && !reviewSnapshots.isResolved(hunk.reviewSnapshotKey)
                 && !hunk.isSubmodulePlaceholder
                 && !hunk.reviewIdentity.isEmpty
         }
@@ -51,10 +54,7 @@ extension ChangeDetailView {
                     return
                 }
                 for (hunk, snapshot) in resolved {
-                    resolvedReviewSnapshotKeys.insert(hunk.reviewSnapshotKey)
-                    if let snapshot, !snapshot.fingerprints.isEmpty {
-                        reviewSnapshots[hunk.reviewSnapshotKey] = snapshot
-                    }
+                    reviewSnapshots.record(snapshot, for: hunk.reviewSnapshotKey)
                 }
                 applyKnownReviewRollups()
             }
@@ -90,7 +90,8 @@ extension ChangeDetailView {
             diffStore: diffStore,
             commitId: detail.info.commitId.id,
             compareFromRev: comparison?.fromId,
-            ignoreWhitespace: appSettings.ignoreWhitespace
+            ignoreWhitespace: appSettings.ignoreWhitespace,
+            syntaxAware: appSettings.syntaxAwareDiff
         )
     }
 
@@ -151,22 +152,6 @@ extension ChangeDetailView {
     }
 }
 
-/// Cache key for a loaded snapshot. Path alone would let a refreshed file reuse the snapshot of its previous contents.
-struct ReviewSnapshotKey: Hashable {
-    let path: String
-    let identity: String
-}
-
-extension DiffHunk {
-    var reviewSnapshotKey: ReviewSnapshotKey {
-        ReviewSnapshotKey(path: path, identity: reviewIdentity)
-    }
-
-    var isReviewable: Bool {
-        !isSubmodulePlaceholder && !reviewIdentity.isEmpty
-    }
-}
-
 struct ReviewSnapshotLoad {
     let hunk: DiffHunk
     let repo: JayJayRepo?
@@ -175,6 +160,7 @@ struct ReviewSnapshotLoad {
     let commitId: String
     let compareFromRev: String?
     let ignoreWhitespace: Bool
+    let syntaxAware: Bool
 
     func load() async -> ReviewFileSnapshot? {
         if let cached = await diffStore.cachedDiff(
@@ -182,7 +168,7 @@ struct ReviewSnapshotLoad {
             rev: rev,
             commitId: commitId,
             compareFromRev: compareFromRev,
-            ignoreWhitespace: ignoreWhitespace
+            ignoreWhitespace: ignoreWhitespace, syntaxAware: syntaxAware
         ) {
             let snapshot = reviewSnapshotFromDiffHunk(hunk: cached.content.applied(to: hunk))
             if !snapshot.fingerprints.isEmpty {

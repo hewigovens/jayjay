@@ -149,11 +149,12 @@ public final class DiffTextContainerView: NSView {
         (gutterScrollView as? DiffScrollView)?.forwardsScrollWheel = fitsContent
     }
 
-    func reportContentHeightIfNeeded() {
+    func reportContentHeightIfNeeded(contentChanged: Bool = false) {
         // Until layout applies the real width, the text wraps at its initial width and measures a height the host would show for one pass.
         guard let onContentHeightChanged, lastContentWidth > 0 else { return }
         let height = max(documentHeight(of: textView), documentHeight(of: gutterTextView))
-        guard height > 0, abs(height - lastReportedHeight) > 0.5 else { return }
+        // A replacement can change the host's line-count estimate even when wrapping leaves the measured height unchanged.
+        guard height > 0, contentChanged || abs(height - lastReportedHeight) > 0.5 else { return }
         lastReportedHeight = height
         // Reported async: updateNSView runs inside a SwiftUI update pass where setting @State is illegal.
         DispatchQueue.main.async {

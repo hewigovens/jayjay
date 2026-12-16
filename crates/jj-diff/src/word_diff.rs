@@ -205,17 +205,25 @@ fn apply_highlights_with_word_diff(
 
     let base_spans = apply_highlights(line, byte_offset, highlights, changed_style);
 
+    emphasize(&base_spans, changed_style, |pos, _| word_changed[pos])
+}
+
+pub(crate) fn emphasize(
+    base_spans: &[DiffSpan],
+    changed_style: DiffSpanStyle,
+    changed: impl Fn(usize, DiffSpanStyle) -> bool,
+) -> Vec<DiffSpan> {
     let mut result = Vec::new();
     let mut line_pos = 0usize;
 
-    for span in &base_spans {
+    for span in base_spans {
         let span_len = span.text.len();
         let span_start = line_pos;
         let span_end = line_pos + span_len;
 
         let mut pos = span_start;
         while pos < span_end {
-            let is_changed = word_changed.get(pos).copied().unwrap_or(false);
+            let is_changed = changed(pos, span.style);
             let style = if is_changed {
                 changed_style
             } else {
@@ -224,7 +232,7 @@ fn apply_highlights_with_word_diff(
 
             let mut run_end = pos + 1;
             while run_end < span_end {
-                let next_changed = word_changed.get(run_end).copied().unwrap_or(false);
+                let next_changed = changed(run_end, span.style);
                 if next_changed != is_changed {
                     break;
                 }

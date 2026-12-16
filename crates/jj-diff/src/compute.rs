@@ -1,12 +1,22 @@
 use super::conflicts::annotate_conflict_lines;
 use super::context::collapse_context;
 use super::line_diff::{LineOp, line_diff};
-use super::render_highlights::{HighlightInputs, apply_rendered_highlights, plain_spans};
+use super::render_highlights::{SideHighlights, apply_side_highlights, plain_spans};
 use super::types::{ConflictLineKind, DiffLine, DiffSpanStyle, FileDiff, LineIndex};
 use crate::syntax;
 
 pub fn compute_file_diff(path: &str, old: &str, new: &str, ignore_whitespace: bool) -> FileDiff {
-    compute_file_diff_impl(path, old, new, ignore_whitespace, true, false)
+    compute_file_diff_impl(path, old, new, ignore_whitespace, true, Highlight::Words)
+}
+
+/// Collapsed diff with syntax-aware emphasis for multiline replacements.
+pub fn compute_file_diff_syntax(
+    path: &str,
+    old: &str,
+    new: &str,
+    ignore_whitespace: bool,
+) -> FileDiff {
+    compute_file_diff_impl(path, old, new, ignore_whitespace, true, Highlight::Syntax)
 }
 
 /// The rows of `compute_file_diff` without syntax or word-diff spans, for callers that only need line structure.
@@ -16,7 +26,7 @@ pub fn compute_file_diff_plain(
     new: &str,
     ignore_whitespace: bool,
 ) -> FileDiff {
-    compute_file_diff_impl(path, old, new, ignore_whitespace, true, true)
+    compute_file_diff_impl(path, old, new, ignore_whitespace, true, Highlight::Plain)
 }
 
 pub fn compute_file_diff_full(
@@ -25,7 +35,13 @@ pub fn compute_file_diff_full(
     new: &str,
     ignore_whitespace: bool,
 ) -> FileDiff {
-    compute_file_diff_impl(path, old, new, ignore_whitespace, false, false)
+    compute_file_diff_impl(path, old, new, ignore_whitespace, false, Highlight::Words)
+}
+
+enum Highlight {
+    Plain,
+    Words,
+    Syntax,
 }
 
 /// Full diff without syntax highlighting, for callers that only need line structure (e.g. selection sets) — tree-sitter setup costs tens of milliseconds per file.
@@ -35,7 +51,7 @@ pub fn compute_file_diff_full_plain(
     new: &str,
     ignore_whitespace: bool,
 ) -> FileDiff {
-    compute_file_diff_impl(path, old, new, ignore_whitespace, false, true)
+    compute_file_diff_impl(path, old, new, ignore_whitespace, false, Highlight::Plain)
 }
 
 #[allow(clippy::too_many_lines)]
@@ -46,7 +62,7 @@ fn compute_file_diff_impl(
     new: &str,
     ignore_whitespace: bool,
     collapse: bool,
-    skip_highlight: bool,
+    highlight: Highlight,
 ) -> FileDiff {
     let language = syntax::language_for(path, if new.is_empty() { old } else { new });
 
@@ -82,6 +98,7 @@ fn compute_file_diff_impl(
                         no_eof_newline: false,
                         context_region: None,
                         moved: None,
+                        reflowed: false,
                     });
                 }
                 old_idx += 1;
@@ -126,6 +143,7 @@ fn compute_file_diff_impl(
                             no_eof_newline: false,
                             context_region: None,
                             moved: None,
+                            reflowed: false,
                         });
                         result_lines.push(DiffLine {
                             old_line_no: None,
@@ -136,6 +154,7 @@ fn compute_file_diff_impl(
                             no_eof_newline: false,
                             context_region: None,
                             moved: None,
+                            reflowed: false,
                         });
                     }
                 }
@@ -151,6 +170,7 @@ fn compute_file_diff_impl(
                             no_eof_newline: false,
                             context_region: None,
                             moved: None,
+                            reflowed: false,
                         });
                     }
                 }
@@ -166,6 +186,7 @@ fn compute_file_diff_impl(
                             no_eof_newline: false,
                             context_region: None,
                             moved: None,
+                            reflowed: false,
                         });
                     }
                 }
@@ -181,6 +202,7 @@ fn compute_file_diff_impl(
                         no_eof_newline: false,
                         context_region: None,
                         moved: None,
+                        reflowed: false,
                     });
                 }
                 new_idx += 1;
@@ -207,29 +229,27 @@ fn compute_file_diff_impl(
 
     annotate_conflict_lines(&mut result_lines);
 
-    let mut lines = if collapse {
+    let lines = if collapse {
         collapse_context(result_lines)
     } else {
         result_lines
     };
-    apply_rendered_highlights(
-        &mut lines,
-        HighlightInputs {
-            old,
-            new,
-            old_line_index: &old_line_index,
-            new_line_index: &new_line_index,
-            language,
-            skip_highlight,
-        },
-    );
-
-    FileDiff {
+    let mut diff = FileDiff {
         path: path.to_owned(),
         language: language.to_owned(),
         lines,
         whitespace_only_hidden,
+    };
+    match highlight {
+        Highlight::Plain => {}
+        Highlight::Words => {
+            let before = SideHighlights::full(old, &old_line_index, language);
+            let after = SideHighlights::full(new, &new_line_index, language);
+            apply_side_highlights(&mut diff.lines, &before, &after);
+        }
+        Highlight::Syntax => diff.render_syntax(old, new, &old_line_index, &new_line_index),
     }
+    diff
 }
 
 /// Mark each side's last line with `no_eof_newline`; `line_diff` never matches an unterminated last line, so the two sides' last lines are always distinct rows here.

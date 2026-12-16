@@ -10,6 +10,7 @@ enum SettingsItem: String, CaseIterable {
     case ligatures
     case sideBySide
     case showAllFileDiffs
+    case syntaxAwareDiff
     case ignoreWhitespace
     case treeView
     case hideReviewed
@@ -38,7 +39,7 @@ enum SettingsItem: String, CaseIterable {
         switch self {
             case .language, .theme, .wallpaperTint: .appearance
             case .interfaceFont, .codeFont, .lineSpacing, .ligatures: .fonts
-            case .sideBySide, .showAllFileDiffs, .ignoreWhitespace, .treeView, .hideReviewed, .autoExpand, .hideLfs,
+            case .sideBySide, .showAllFileDiffs, .syntaxAwareDiff, .ignoreWhitespace, .treeView, .hideReviewed, .autoExpand, .hideLfs,
                  .showSubmoduleChanges: .diff
             case .confirmAbandon, .confirmWorkspaceDelete, .confirmDragRebase, .checkRemoteUpdates,
                  .notifyBackgroundEvents: .workflow
@@ -60,6 +61,7 @@ enum SettingsItem: String, CaseIterable {
             case .ligatures: Localized.Settings.ligatures
             case .sideBySide: Localized.Settings.sideBySide
             case .showAllFileDiffs: Localized.Settings.showAllFileDiffs
+            case .syntaxAwareDiff: Localized.Settings.syntaxAwareDiff
             case .ignoreWhitespace: Localized.Settings.ignoreWhitespace
             case .treeView: Localized.Settings.treeView
             case .hideReviewed: Localized.Settings.hideReviewed

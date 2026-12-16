@@ -93,6 +93,7 @@ fn wrap_sbs_rows_splits_full_width_conflicts_across_both_panes() {
             style: DiffSpanStyle::Added,
             conflict_kind: ConflictLineKind::Content,
             moved: None,
+            reflowed: false,
         },
         full_width: true,
         context_region: None,

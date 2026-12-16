@@ -1,11 +1,13 @@
 import JayJayCore
 import Observation
+import Synchronization
 
 @Observable
 final class DiffStore {
     struct CachedDiff {
         let diff: FileDiff
         let content: DiffLoadedContent
+        let key: String
         var loadError: String?
     }
 
@@ -14,6 +16,7 @@ final class DiffStore {
         let rev: String?
         let compareFromRev: String?
         let ignoreWhitespace: Bool
+        let syntaxAware: Bool
         let path: String
         let oldPath: String?
         let projectionKey: String
@@ -28,13 +31,13 @@ final class DiffStore {
         commitId: String? = nil,
         compareFromRev: String? = nil,
         ignoreWhitespace: Bool = false,
+        syntaxAware: Bool = false,
         projectionMode: DiffProjectionMode? = nil
     ) async -> CachedDiff? {
         guard !hunk.isSubmodulePlaceholder, !hunk.isContentFreeRenameOrCopy else { return nil }
-        let key = Self.key(CacheKeyParts(
-            commitId: commitId, rev: rev, compareFromRev: compareFromRev,
-            ignoreWhitespace: ignoreWhitespace, path: hunk.path, oldPath: hunk.oldPath,
-            projectionKey: projectionCacheIdentity(projection: hunk.projection, mode: projectionMode)
+        let key = Self.key(.init(
+            hunk: hunk, rev: rev, commitId: commitId, compareFromRev: compareFromRev,
+            ignoreWhitespace: ignoreWhitespace, syntaxAware: syntaxAware, projectionMode: projectionMode
         ))
         return await cache.get(key)
     }
@@ -47,16 +50,16 @@ final class DiffStore {
         repo: JayJayRepo?,
         compareFromRev: String? = nil,
         ignoreWhitespace: Bool = false,
+        syntaxAware: Bool = false,
         projectionMode: DiffProjectionMode? = nil
     ) async -> CachedDiff? {
         guard let repo, !hunk.isSubmodulePlaceholder else { return nil }
         // A byte-identical rename has no content to load; loading by the new path alone would render every line as added.
         guard !hunk.isContentFreeRenameOrCopy else { return nil }
 
-        let key = Self.key(CacheKeyParts(
-            commitId: commitId, rev: rev, compareFromRev: compareFromRev,
-            ignoreWhitespace: ignoreWhitespace, path: hunk.path, oldPath: hunk.oldPath,
-            projectionKey: projectionCacheIdentity(projection: hunk.projection, mode: projectionMode)
+        let key = Self.key(.init(
+            hunk: hunk, rev: rev, commitId: commitId, compareFromRev: compareFromRev,
+            ignoreWhitespace: ignoreWhitespace, syntaxAware: syntaxAware, projectionMode: projectionMode
         ))
 
         if let cached = await cache.get(key) {
@@ -103,13 +106,14 @@ final class DiffStore {
         let diff = await Task.detached {
             repo.computeNativeDiff(
                 path: path, oldContent: content.oldText, newContent: content.newText,
-                ignoreWhitespace: ignoreWhitespace
+                ignoreWhitespace: ignoreWhitespace, syntaxAware: syntaxAware
             )
         }.value
 
         let cached = CachedDiff(
             diff: diff,
             content: content,
+            key: key,
             loadError: loadError
         )
         if loadError == nil {
@@ -125,7 +129,9 @@ final class DiffStore {
         repo: JayJayRepo?,
         compareFromRev: String? = nil,
         ignoreWhitespace: Bool = false,
-        projectionMode: DiffProjectionMode? = nil
+        syntaxAware: Bool = false,
+        projectionMode: DiffProjectionMode? = nil,
+        prepareSections: Bool = false
     ) {
         guard let repo, let rev else { return }
         // Cancel any in-flight preload so rapid commit navigation doesn't pile up detached tasks all racing the FFI.
@@ -141,17 +147,41 @@ final class DiffStore {
                 let loaded = await self?.loadDiff(
                     hunk: hunk, rev: rev, commitId: commitId, repo: repo,
                     compareFromRev: compareFromRev, ignoreWhitespace: ignoreWhitespace,
-                    projectionMode: projectionMode
+                    syntaxAware: syntaxAware, projectionMode: projectionMode
                 )
-                preloaded += loaded.map(DiffCache.bytes) ?? 0
+                guard let loaded else { continue }
+                preloaded += DiffCache.bytes(loaded)
+                if prepareSections, loaded.loadError == nil, hunk.projection == nil,
+                   loaded.diff.lines.count <= DiffSection.stackedLineLimit, !Task.isCancelled
+                {
+                    if let section = self?.cache.section(for: loaded.key) {
+                        preloaded += DiffCache.displayBytes(section)
+                        continue
+                    }
+                    let prepared = await DiffSectionLoadedDiff.prepare(loaded, hunk: hunk, ignoreWhitespace: ignoreWhitespace)
+                    guard !Task.isCancelled else { return }
+                    preloaded += DiffCache.displayBytes(prepared)
+                    await self?.cache.prepare(loaded.key, section: prepared)
+                }
             }
         }
+    }
+
+    func initialSection(
+        hunk: DiffHunk, commitId: String, compareFromRev: String?, ignoreWhitespace: Bool, syntaxAware: Bool
+    ) -> DiffSectionLoadedDiff? {
+        guard hunk.projection == nil else { return nil }
+        let key = Self.key(.init(
+            hunk: hunk, rev: nil, commitId: commitId, compareFromRev: compareFromRev,
+            ignoreWhitespace: ignoreWhitespace, syntaxAware: syntaxAware, projectionMode: nil
+        ))
+        return cache.section(for: key)
     }
 
     nonisolated static func key(_ parts: CacheKeyParts) -> String {
         let base = (parts.commitId?.isEmpty == false ? parts.commitId : parts.rev) ?? ""
         let identity = parts.compareFromRev.map { "\($0)→\(base)" } ?? base
-        return "\(identity)|\(parts.ignoreWhitespace ? "iw" : "")|\(parts.projectionKey)|\(Localized.locale.identifier)|\(parts.oldPath ?? "")|\(parts.path)"
+        return "\(identity)|\(parts.ignoreWhitespace ? "iw" : "")|\(parts.syntaxAware ? "syntax" : "")|\(parts.projectionKey)|\(Localized.locale.identifier)|\(parts.oldPath ?? "")|\(parts.path)"
     }
 
     nonisolated static func shouldLoadFileContent(
@@ -170,14 +200,50 @@ final class DiffStore {
     }
 }
 
+extension DiffStore.CacheKeyParts {
+    nonisolated init(
+        hunk: DiffHunk, rev: String?, commitId: String?, compareFromRev: String?,
+        ignoreWhitespace: Bool, syntaxAware: Bool, projectionMode: DiffProjectionMode?
+    ) {
+        self.init(
+            commitId: commitId, rev: rev, compareFromRev: compareFromRev,
+            ignoreWhitespace: ignoreWhitespace, syntaxAware: syntaxAware, path: hunk.path, oldPath: hunk.oldPath,
+            projectionKey: projectionCacheIdentity(projection: hunk.projection, mode: projectionMode)
+        )
+    }
+}
+
 actor DiffCache {
     private var entries: [String: DiffStore.CachedDiff] = [:]
     private var order: [String] = [] // LRU recency; front = least recently used
     private var totalBytes = 0
+    /// The lazy stack needs a synchronous initial value. Only the cache actor publishes and evicts prepared sections.
+    nonisolated private let prepared = Mutex<[String: DiffSectionLoadedDiff]>([:])
     let budgetBytes: Int
 
     init(budgetBytes: Int = 64 * 1024 * 1024) {
         self.budgetBytes = budgetBytes
+    }
+
+    nonisolated func section(for key: String) -> DiffSectionLoadedDiff? {
+        prepared.withLock { $0[key] }
+    }
+
+    func prepare(_ key: String, section: DiffSectionLoadedDiff) {
+        guard entries[key] != nil, self.section(for: key) == nil else { return }
+        prepared.withLock { $0[key] = section }
+        totalBytes += Self.displayBytes(section)
+        evict()
+    }
+
+    static func displayBytes(_ section: DiffSectionLoadedDiff) -> Int {
+        (section.displayLines?.count ?? 0) * 2048
+    }
+
+    private func discardSection(_ key: String) {
+        if let section = prepared.withLock({ $0.removeValue(forKey: key) }) {
+            totalBytes -= Self.displayBytes(section)
+        }
     }
 
     func get(_ key: String) -> DiffStore.CachedDiff? {
@@ -188,6 +254,7 @@ actor DiffCache {
 
     func set(_ key: String, value: DiffStore.CachedDiff) {
         if let existing = entries[key] {
+            discardSection(key)
             totalBytes -= Self.bytes(existing)
             order.removeAll { $0 == key }
         }
@@ -207,6 +274,7 @@ actor DiffCache {
         while totalBytes > budgetBytes, order.count > 1, let oldest = order.first {
             order.removeFirst()
             if let removed = entries.removeValue(forKey: oldest) {
+                discardSection(oldest)
                 totalBytes -= Self.bytes(removed)
             }
         }

@@ -115,7 +115,7 @@ struct DiffSection: View {
         .onChange(of: diffCommands?.expandAllContextRequest) { _, _ in
             expandAllContext()
         }
-        .task(id: "\(compareFromRev ?? "")|\(rev ?? "")|\(hunk.path)|\(settings.ignoreWhitespace)|\(settings.language ?? "")|\(projectionModeKey)|\(loadAttempt)") {
+        .task(id: "\(compareFromRev ?? "")|\(rev ?? "")|\(hunk.path)|\(settings.ignoreWhitespace)|\(settings.syntaxAwareDiff)|\(settings.language ?? "")|\(projectionModeKey)|\(loadAttempt)") {
             await computeDiffAsync()
         }
         .environment(\.diffTypography, typography.diffTypography)

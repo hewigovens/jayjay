@@ -49,16 +49,24 @@ extension NativeDiffView {
         containerView: DiffTextContainerView,
         gutterLayoutManager: DiffLayoutManager,
         layoutManager: DiffLayoutManager,
-        context baseContext: NativeDiffGutterRenderContext
+        context baseContext: NativeDiffGutterRenderContext,
+        reusingLayout: Bool = false
     ) {
+        var renderedCounts: [Int]?
         let renderGutter = { [weak containerView] in
             guard let containerView else { return }
             let logicalLineCount = max(baseContext.content.rows.count, 1)
+            // Before the card has a width, use one row per line to measure the gutter. Layout will supply the actual wraps.
+            let counts = containerView.bounds.width > 0
+                ? layoutManager.visualLineCounts(logicalLineCount: logicalLineCount)
+                : Array(repeating: 1, count: logicalLineCount)
+            guard counts != renderedCounts else { return }
+            renderedCounts = counts
             let context = NativeDiffGutterRenderContext(
                 content: .init(
                     lines: baseContext.content.lines,
                     rows: baseContext.content.rows,
-                    visualLineCounts: layoutManager.visualLineCounts(logicalLineCount: logicalLineCount)
+                    visualLineCounts: counts
                 ),
                 style: baseContext.style,
                 layout: baseContext.layout,
@@ -79,6 +87,6 @@ extension NativeDiffView {
             containerView.updateGutterWidth(targetWidth)
         }
         containerView.onContentLayoutChanged = renderGutter
-        renderGutter()
+        if !reusingLayout { renderGutter() }
     }
 }

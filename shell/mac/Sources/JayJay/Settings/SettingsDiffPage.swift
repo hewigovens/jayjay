@@ -20,6 +20,13 @@ struct SettingsDiffPage: View {
                     SettingsLabel(.showAllFileDiffs, icon: "rectangle.grid.1x2")
                 }
                 Toggle(isOn: Binding(
+                    get: { settings.syntaxAwareDiff },
+                    set: { settings.syntaxAwareDiff = $0 }
+                )) {
+                    SettingsLabel(.syntaxAwareDiff, icon: "chevron.left.forwardslash.chevron.right")
+                }
+                .accessibilityIdentifier(AID.Settings.syntaxAwareDiff)
+                Toggle(isOn: Binding(
                     get: { settings.ignoreWhitespace },
                     set: { settings.ignoreWhitespace = $0 }
                 )) {

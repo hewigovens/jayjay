@@ -6,6 +6,7 @@ public struct NativeDiffView: NSViewRepresentable {
     public typealias Coordinator = NativeDiffContextCoordinator
 
     public let diff: FileDiff
+    let stackedCache: StackedDiffViewCache?
     public var gutterActions: (any DiffGutterContextActions)?
     /// Passed as a property (not pulled through `gutterActions`) so SwiftUI re-runs `updateNSView` when the note list changes.
     public var reviewNotes: [DiffReviewNoteSummary]
@@ -33,6 +34,7 @@ public struct NativeDiffView: NSViewRepresentable {
 
     public init(
         diff: FileDiff,
+        stackedCache: StackedDiffViewCache? = nil,
         gutterActions: (any DiffGutterContextActions)? = nil,
         reviewNotes: [DiffReviewNoteSummary] = [],
         displayLines: [DiffLine]? = nil,
@@ -48,6 +50,7 @@ public struct NativeDiffView: NSViewRepresentable {
         onContentHeightChanged: ((CGFloat) -> Void)? = nil
     ) {
         self.diff = diff
+        self.stackedCache = stackedCache
         self.gutterActions = gutterActions
         self.reviewNotes = reviewNotes
         self.displayLines = displayLines

@@ -43,14 +43,15 @@ extension DiffSection {
 
     func computeDiffAsync() async {
         // Captured at compute start so the key names the basis this diff was computed under, not the controls at a later click.
-        let basis = [
-            compareFromRev ?? "",
-            commitId ?? "",
-            rev ?? "",
-            hunk.path,
-            String(settings.ignoreWhitespace),
-            projectionModeKey
-        ].joined(separator: "|")
+        let syntaxAware = settings.syntaxAwareDiff
+        let basis = DiffStore.key(.init(
+            hunk: hunk, rev: rev, commitId: commitId, compareFromRev: compareFromRev,
+            ignoreWhitespace: settings.ignoreWhitespace, syntaxAware: syntaxAware, projectionMode: projectionRequestMode
+        ))
+        if fitsContent, !isComputing, loadedDiff?.basis == basis {
+            publishReviewSnapshot()
+            return
+        }
         loadError = nil
         if let content = placeholderContent {
             resetContextExpansion()
@@ -71,10 +72,10 @@ extension DiffSection {
         if let cached = await diffStore.cachedDiff(
             hunk: hunk, rev: rev, commitId: commitId,
             compareFromRev: compareFromRev,
-            ignoreWhitespace: settings.ignoreWhitespace,
+            ignoreWhitespace: settings.ignoreWhitespace, syntaxAware: syntaxAware,
             projectionMode: requestedProjectionMode
         ) {
-            await applyLoaded(cached, path: path, basis: basis)
+            await applyLoaded(cached, path: path)
             isComputing = false
             return
         }
@@ -93,7 +94,7 @@ extension DiffSection {
         if let cached = await diffStore.loadDiff(
             hunk: hunk, rev: rev, commitId: commitId, repo: repo,
             compareFromRev: compareFromRev,
-            ignoreWhitespace: settings.ignoreWhitespace,
+            ignoreWhitespace: settings.ignoreWhitespace, syntaxAware: syntaxAware,
             projectionMode: requestedProjectionMode
         ) {
             if let error = cached.loadError {
@@ -101,7 +102,7 @@ extension DiffSection {
                 clearLoadedContent()
                 loadError = error
             } else {
-                await applyLoaded(cached, path: path, basis: basis)
+                await applyLoaded(cached, path: path)
             }
         }
         isComputing = false
@@ -119,13 +120,10 @@ extension DiffSection {
 
     private func applyLoaded(
         _ cached: DiffStore.CachedDiff,
-        path: String,
-        basis: String
+        path: String
     ) async {
-        let prepared = await Self.prepareLoadedDiff(
+        let prepared = await DiffSectionLoadedDiff.prepare(
             cached,
-            path: path,
-            basis: basis,
             hunk: hunk,
             ignoreWhitespace: settings.ignoreWhitespace
         )
@@ -138,34 +136,13 @@ extension DiffSection {
         loadedDiff = nil
     }
 
-    nonisolated private static func prepareLoadedDiff(
-        _ cached: DiffStore.CachedDiff,
-        path: String,
-        basis: String,
-        hunk: DiffHunk,
-        ignoreWhitespace: Bool
-    ) async -> DiffSectionLoadedDiff {
-        await Task.detached {
-            let lines = diffDisplayLines(lines: cached.diff.lines)
-            return DiffSectionLoadedDiff(
-                path: path,
-                fileDiff: cached.diff,
-                displayLines: lines,
-                displayGroups: changeGroups(lines: lines),
-                content: cached.content,
-                basis: basis,
-                opensSvgPreview: path.lowercased().hasSuffix(".svg") && JayJayCore.svgOpensPreview(
-                    oldContent: cached.content.oldContent,
-                    newContent: cached.content.newContent
-                )
-            )
-            .withReviewFingerprints(hunk: hunk, ignoreWhitespace: ignoreWhitespace)
-        }.value
-    }
-
     private func apply(_ prepared: DiffSectionLoadedDiff) {
         resetContextExpansion()
         loadedDiff = prepared
+        publishReviewSnapshot()
+    }
+
+    private func publishReviewSnapshot() {
         onReviewSnapshotLoaded?(hunk, loadedDiff?.reviewQuery?.snapshot)
         refreshActiveNotes()
     }

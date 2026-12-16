@@ -51,21 +51,12 @@ public extension NativeDiffView {
         context.coordinator.selectionRenderCache = nil
 
         textView.applyFindSelectionColors(theme)
-        let viewportAnchor = containerView.captureViewportAnchor()
         let displayLines = displayLines ?? diffDisplayLines(lines: diff.lines)
 
-        let gutterParagraphStyle = NSMutableParagraphStyle()
         let showsLineCheckboxes = selectionActions != nil
         let reviewModeEnabled = !showsLineCheckboxes && (reviewActions?.reviewModeEnabled == true)
         // Only diff-edit's per-line checkbox column needs its own slot; review state paints the group stripe in the always-present leftmost column.
         let showsCheckboxColumn = showsLineCheckboxes
-        gutterParagraphStyle.alignment = .left
-        let gutterAttrs: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: theme.gutterText,
-            .paragraphStyle: gutterParagraphStyle
-        ]
-
         var groupIndexAtLineNumber: [Int: UInt32] = [:]
         let groups = displayGroups ?? changeGroups(lines: displayLines)
         let groupsByIndex = Dictionary(uniqueKeysWithValues: groups.map { ($0.index, $0) })
@@ -82,6 +73,70 @@ public extension NativeDiffView {
         let noteSummariesByLine = loadsNoteMarkers
             ? noteSummariesByDisplayLine(displayLines: displayLines, groups: groups, notes: reviewNotes)
             : [:]
+        configureGutterInteractions(
+            gutterTextView,
+            displayLines: displayLines,
+            groupsByIndex: groupsByIndex,
+            selectionActions: selectionActions
+        )
+        if reviewModeEnabled, let reviewActions {
+            gutterTextView.groupIndexAtLineNumber = groupIndexAtLineNumber
+            gutterTextView.toggleReviewCheckbox = { groupIdx in
+                reviewActions.toggleHunkReviewed(groupIndex: groupIdx)
+            }
+        } else {
+            gutterTextView.groupIndexAtLineNumber = [:]
+            gutterTextView.toggleReviewCheckbox = nil
+        }
+        gutterTextView.onNoteClicked = noteActions.map { actions in
+            { [weak gutterTextView] lineNumber, rect in
+                guard let gutterTextView, let notes = noteSummariesByLine[lineNumber] else { return }
+                presentReviewNotePopover(from: gutterTextView, at: rect, notes: notes, actions: actions)
+            }
+        }
+
+        let reviewStates = reviewModeEnabled ? reviewActions.map { actions in
+            groupsByIndex.mapValues { actions.hunkReviewState(groupIndex: $0.index) }
+        } : nil
+        // Lazy stack placement can update every visible card several times. Rebind actions above even when the pixels are unchanged.
+        let stackedRender = onContentHeightChanged != nil && !showsLineCheckboxes && !diff.lines.isEmpty
+            ? NativeDiffContextCoordinator.StackedRender(
+                locale: Localized.locale,
+                lines: displayLines,
+                groups: groups,
+                reviewStates: reviewStates,
+                notes: noteSummariesByLine,
+                showsNoteColumn: showsNoteColumn,
+                compactGutterWidth: compactGutterWidth,
+                showsChangeMarkers: showsChangeMarkers,
+                enablesContextExpansion: onExpandContext != nil,
+                theme: theme,
+                typography: typography,
+                selection: gutterActions?.currentSelectedLineRange
+            ) : nil
+        containerView.onContentHeightChanged = onContentHeightChanged
+        if let stackedRender, stackedRender == context.coordinator.stackedRender {
+            if containerView.onContentLayoutChanged == nil, let gutter = context.coordinator.stackedGutter {
+                installGutterRenderer(
+                    containerView: containerView, gutterLayoutManager: gutterLayoutManager,
+                    layoutManager: layoutManager, context: gutter, reusingLayout: true
+                )
+                containerView.reportContentHeightIfNeeded(contentChanged: true)
+            }
+            containerView.scheduleRevealFeedback(revealFeedback, reduceMotion: reduceMotion)
+            return
+        }
+        context.coordinator.stackedRender = stackedRender
+
+        let gutterParagraphStyle = NSMutableParagraphStyle()
+        gutterParagraphStyle.alignment = .left
+        let gutterAttrs: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: theme.gutterText,
+            .paragraphStyle: gutterParagraphStyle
+        ]
+
+        let viewportAnchor = containerView.captureViewportAnchor()
         let notedLines = Set(noteSummariesByLine.keys)
         let resolvedOnlyLines = Set(
             noteSummariesByLine.filter { $0.value.allSatisfy(\.isResolved) }.keys
@@ -180,34 +235,13 @@ public extension NativeDiffView {
         layoutManager.lineStripeWidth = 3
         layoutManager.selectedRangeBgColor = .selectedTextBackgroundColor
         layoutManager.findMatchBgColor = .findHighlightColor
-        configureGutterInteractions(
-            gutterTextView,
-            displayLines: displayLines,
-            groupsByIndex: groupsByIndex,
-            selectionActions: selectionActions
-        )
         gutterTextView.groupHitWidth = groupWidth
         gutterTextView.checkboxHitStart = groupWidth
         gutterTextView.checkboxHitWidth = showsCheckboxColumn ? checkboxWidth : 0
-        if reviewModeEnabled, let reviewActions {
-            gutterTextView.groupIndexAtLineNumber = groupIndexAtLineNumber
-            gutterTextView.toggleReviewCheckbox = { groupIdx in
-                reviewActions.toggleHunkReviewed(groupIndex: groupIdx)
-            }
-        } else {
-            gutterTextView.groupIndexAtLineNumber = [:]
-            gutterTextView.toggleReviewCheckbox = nil
-        }
         let noteColumnWidth = showsNoteColumn ? noteDotWidth : 0
         gutterTextView.notedLines = notedLines
         gutterTextView.noteHitStart = groupWidth
         gutterTextView.noteHitWidth = noteColumnWidth
-        gutterTextView.onNoteClicked = noteActions.map { actions in
-            { [weak gutterTextView] lineNumber, rect in
-                guard let gutterTextView, let notes = noteSummariesByLine[lineNumber] else { return }
-                presentReviewNotePopover(from: gutterTextView, at: rect, notes: notes, actions: actions)
-            }
-        }
         gutterLayoutManager.selectionHighlightLeadingInset = groupWidth + noteColumnWidth
             + (showsCheckboxColumn ? checkboxWidth : 0)
         for manager in [layoutManager, gutterLayoutManager] {
@@ -263,14 +297,14 @@ public extension NativeDiffView {
                 showsChangeMarkers: showsChangeMarkers
             ),
             review: .init(
-                reviewModeEnabled: reviewModeEnabled,
                 groupIndexAtLineNumber: groupIndexAtLineNumber,
-                reviewActions: reviewActions,
+                reviewStates: reviewStates,
                 notedLines: notedLines,
                 resolvedOnlyLines: resolvedOnlyLines,
                 currentSelectedLineRange: gutterActions?.currentSelectedLineRange
             )
         )
+        context.coordinator.stackedGutter = stackedCache == nil ? nil : gutterContext
         if let selectionRenderIdentity {
             context.coordinator.selectionRenderCache = .init(
                 identity: selectionRenderIdentity,
@@ -279,7 +313,6 @@ public extension NativeDiffView {
             )
         }
 
-        containerView.onContentHeightChanged = onContentHeightChanged
         containerView.setFitsContent(onContentHeightChanged != nil)
         installGutterRenderer(
             containerView: containerView,
@@ -287,6 +320,6 @@ public extension NativeDiffView {
             layoutManager: layoutManager,
             context: gutterContext
         )
-        containerView.reportContentHeightIfNeeded()
+        containerView.reportContentHeightIfNeeded(contentChanged: stackedRender != nil)
     }
 }

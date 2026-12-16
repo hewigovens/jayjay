@@ -51,6 +51,7 @@ func appendNativeDiffLine(
                 for: span,
                 lineStyle: line.style,
                 conflictKind: line.conflictKind,
+                reflowed: line.reflowed,
                 font: context.font,
                 theme: context.theme
             )
@@ -73,7 +74,7 @@ func appendNativeDiffLine(
         result.append(NSAttributedString(string: "  \(Localized.Web.eof)", attributes: dim))
     }
     result.append(NSAttributedString(string: "\n", attributes: [.font: context.font]))
-    bgColors.append(context.theme.lineBg(line))
+    bgColors.append(context.theme.codeBg(line.style, conflictKind: line.conflictKind, reflowed: line.reflowed))
     if let identity = DiffViewportLineIdentity.unified(line) {
         viewportLineLocations.append(DiffViewportLineLocation(
             identity: identity,

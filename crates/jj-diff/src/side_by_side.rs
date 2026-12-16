@@ -9,6 +9,7 @@ pub struct RowSide {
     pub style: DiffSpanStyle,
     pub conflict_kind: ConflictLineKind,
     pub moved: Option<MovedRow>,
+    pub reflowed: bool,
 }
 
 impl Default for RowSide {
@@ -20,6 +21,7 @@ impl Default for RowSide {
             style: DiffSpanStyle::Context,
             conflict_kind: ConflictLineKind::None,
             moved: None,
+            reflowed: false,
         }
     }
 }
@@ -72,6 +74,7 @@ fn build_regular_rows(lines: &[DiffLine], rows: &mut Vec<SideBySideRow>) {
                         style: DiffSpanStyle::Context,
                         conflict_kind: line.conflict_kind,
                         moved: line.moved,
+                        reflowed: line.reflowed,
                     },
                     RowSide {
                         line_no: stringify_line_no(line.new_line_no),
@@ -79,6 +82,7 @@ fn build_regular_rows(lines: &[DiffLine], rows: &mut Vec<SideBySideRow>) {
                         style: DiffSpanStyle::Context,
                         conflict_kind: line.conflict_kind,
                         moved: line.moved,
+                        reflowed: line.reflowed,
                     },
                 ));
                 i += 1;
@@ -90,6 +94,7 @@ fn build_regular_rows(lines: &[DiffLine], rows: &mut Vec<SideBySideRow>) {
                     style: DiffSpanStyle::Separator,
                     conflict_kind: ConflictLineKind::None,
                     moved: None,
+                    reflowed: false,
                 };
                 rows.push(SideBySideRow {
                     old: separator.clone(),
@@ -131,6 +136,7 @@ fn build_regular_rows(lines: &[DiffLine], rows: &mut Vec<SideBySideRow>) {
                         style: DiffSpanStyle::Added,
                         conflict_kind: line.conflict_kind,
                         moved: line.moved,
+                        reflowed: line.reflowed,
                     },
                 ));
                 i += 1;
@@ -165,6 +171,7 @@ fn full_width_conflict_row(line: &DiffLine) -> SideBySideRow {
             style: line.style,
             conflict_kind: line.conflict_kind,
             moved: line.moved,
+            reflowed: line.reflowed,
         },
     )
 }
@@ -185,6 +192,7 @@ fn row_side_for(
             style,
             conflict_kind: l.conflict_kind,
             moved: l.moved,
+            reflowed: l.reflowed,
         },
         None => RowSide::default(),
     }
