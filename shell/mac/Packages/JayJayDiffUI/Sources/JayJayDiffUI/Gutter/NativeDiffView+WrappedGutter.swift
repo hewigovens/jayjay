@@ -121,7 +121,6 @@ extension NativeDiffView {
 
         gutterLayoutManager.lineBgColors = builder.lineBgColors
         gutterLayoutManager.lineStripeColors = builder.stripeColors
-        gutterLayoutManager.lineStripeX = 0
         gutterLayoutManager.lineStripeWidth = context.layout.groupStripeWidth
         gutterTextView.textStorage?.setAttributedString(builder.attributed)
         gutterTextView.entries = builder.entries

@@ -71,11 +71,9 @@ struct PaneAccumulator {
     func commit(restoring anchor: DiffViewportAnchor?) {
         pane.textLayout.lineBgColors = colors
         pane.textLayout.lineStripeColors = stripes
-        pane.textLayout.lineStripeX = 0
         pane.textLayout.lineStripeWidth = 3
         pane.gutterLayout.lineBgColors = gutterColors
         pane.gutterLayout.lineStripeColors = stripes
-        pane.gutterLayout.lineStripeX = 0
         pane.gutterLayout.lineStripeWidth = 3
         pane.textView.textStorage?.replaceContents(with: text)
         pane.gutterTextView.textStorage?.setAttributedString(gutter)

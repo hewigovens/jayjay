@@ -28,6 +28,11 @@ final class DiffTextView: NSTextView {
         pinningClipOrigin { super.setFrameSize(newSize) }
     }
 
+    override func draw(_ dirtyRect: NSRect) {
+        (layoutManager as? DiffLayoutManager)?.drawRowColors(in: dirtyRect, of: self, from: 0)
+        super.draw(dirtyRect)
+    }
+
     var showsFindHighlights = false {
         didSet {
             if !showsFindHighlights {

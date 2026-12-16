@@ -1,25 +1,12 @@
 import AppKit
 
-private struct DiffStripeRun {
-    var color: NSColor
-    var rect: NSRect
-
-    func canMerge(color nextColor: NSColor, rect nextRect: NSRect) -> Bool {
-        color.isEqual(nextColor)
-            && abs(rect.minX - nextRect.minX) < 0.5
-            && abs(rect.width - nextRect.width) < 0.5
-            && nextRect.minY <= rect.maxY + 0.5
-    }
-
-    mutating func merge(_ nextRect: NSRect) {
-        rect = rect.union(nextRect)
-    }
-}
-
 final class DiffLayoutManager: LineSpacingLayoutManager {
-    var lineBgColors: [NSColor] = []
+    var lineBgColors: [NSColor] = [] {
+        // A text change only redraws the text container, and row colors also cover its insets.
+        didSet { firstTextView?.needsDisplay = true }
+    }
+
     var lineStripeColors: [NSColor] = []
-    var lineStripeX: CGFloat = 0
     var lineStripeWidth: CGFloat = 0
     var selectedRangeBgColor: NSColor = .selectedTextBackgroundColor
     var findMatchBgColor: NSColor = .findHighlightColor
@@ -100,7 +87,7 @@ final class DiffLayoutManager: LineSpacingLayoutManager {
         )
     }
 
-    private func lineStarts(of textStorage: NSTextStorage) -> [Int] {
+    func lineStarts(of textStorage: NSTextStorage) -> [Int] {
         let storage = ObjectIdentifier(textStorage)
         if let lineStartsCache, lineStartsCache.storage == storage, lineStartsCache.length == textStorage.length {
             return lineStartsCache.starts
@@ -116,7 +103,7 @@ final class DiffLayoutManager: LineSpacingLayoutManager {
         return starts
     }
 
-    private static func lineIndex(containing location: Int, starts: [Int]) -> Int {
+    static func lineIndex(containing location: Int, starts: [Int]) -> Int {
         var low = 0
         var high = starts.count
         while low < high {
@@ -131,71 +118,15 @@ final class DiffLayoutManager: LineSpacingLayoutManager {
     }
 
     override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: NSPoint) {
-        guard let textStorage, let textContainer = textContainers.first else {
+        guard let textContainer = textContainers.first else {
             super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
             return
         }
 
-        let drawWidth = lineBackgroundFillWidth
         let selectedCharRanges: [NSRange] = (textContainer.textView?.selectedRanges as? [NSValue])?
             .map(\.rangeValue)
             .filter { $0.length > 0 } ?? []
 
-        let fullText = textStorage.string as NSString
-        let starts = lineStarts(of: textStorage)
-        let visibleChars = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
-        var lineIndex = Self.lineIndex(containing: visibleChars.location, starts: starts)
-        var stripeRuns: [DiffStripeRun] = []
-
-        while lineIndex < starts.count, starts[lineIndex] <= NSMaxRange(visibleChars) {
-            let lineRange = fullText.lineRange(for: NSRange(location: starts[lineIndex], length: 0))
-            let glyphRange = glyphRange(forCharacterRange: lineRange, actualCharacterRange: nil)
-            if NSIntersectionRange(glyphRange, glyphsToShow).length > 0 {
-                enumerateLineFragments(forGlyphRange: glyphRange) { lineRect, _, _, lineGlyphRange, _ in
-                    guard NSIntersectionRange(lineGlyphRange, glyphsToShow).length > 0 else { return }
-
-                    if lineIndex < self.lineBgColors.count {
-                        let color = self.lineBgColors[lineIndex]
-                        if color != .clear {
-                            var bgRect = lineRect
-                            bgRect.origin.x = 0
-                            bgRect.size.width = drawWidth
-                            bgRect.origin.x += origin.x
-                            bgRect.origin.y += origin.y
-                            color.setFill()
-                            bgRect.fill()
-                        }
-                    }
-
-                    if self.hoveredRowIndices.contains(lineIndex) {
-                        var hoverRect = lineRect
-                        hoverRect.origin.x = origin.x
-                        hoverRect.origin.y += origin.y
-                        hoverRect.size.width = drawWidth
-                        self.hoverBgColor.setFill()
-                        hoverRect.fill()
-                    }
-
-                    // The selection highlight is inset past the marker columns, so the stripe stays visible on selected lines.
-                    if self.lineStripeWidth > 0,
-                       lineIndex < self.lineStripeColors.count
-                    {
-                        let color = self.lineStripeColors[lineIndex]
-                        if color != .clear {
-                            var stripeRect = lineRect
-                            stripeRect.origin.x = self.lineStripeX + origin.x
-                            stripeRect.origin.y += origin.y
-                            stripeRect.size.width = self.lineStripeWidth
-                            self.appendStripeRun(color: color, rect: stripeRect, to: &stripeRuns)
-                        }
-                    }
-                }
-            }
-
-            lineIndex += 1
-        }
-
-        drawStripeRuns(stripeRuns)
         drawNoteBubbles(visibleGlyphRange: glyphsToShow, at: origin)
         drawWordHighlights(visibleGlyphRange: glyphsToShow, in: textContainer, at: origin)
 
@@ -217,21 +148,6 @@ final class DiffLayoutManager: LineSpacingLayoutManager {
             in: textContainer,
             at: origin
         )
-    }
-
-    private func appendStripeRun(color: NSColor, rect: NSRect, to runs: inout [DiffStripeRun]) {
-        if let last = runs.last, last.canMerge(color: color, rect: rect) {
-            runs[runs.count - 1].merge(rect)
-        } else {
-            runs.append(DiffStripeRun(color: color, rect: rect))
-        }
-    }
-
-    private func drawStripeRuns(_ runs: [DiffStripeRun]) {
-        for run in runs {
-            run.color.setFill()
-            run.rect.fill()
-        }
     }
 
     /// Each bubble is one rounded card hugging its note rows: it starts at the text's leading edge (the anchor line's first character), sizes to its widest row, and caps at the view width.

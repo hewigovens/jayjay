@@ -44,6 +44,11 @@ public final class DiffGutterTextView: NSTextView {
         pinningClipOrigin { super.setFrameSize(newSize) }
     }
 
+    override public func draw(_ dirtyRect: NSRect) {
+        (layoutManager as? DiffLayoutManager)?.drawRowColors(in: dirtyRect, of: self, from: textContainerOrigin.x)
+        super.draw(dirtyRect)
+    }
+
     private var pendingMenuLineNumber: Int?
     private var hoveredLineNumber: Int? {
         didSet {

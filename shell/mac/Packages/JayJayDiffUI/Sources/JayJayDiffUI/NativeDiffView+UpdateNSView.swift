@@ -231,7 +231,6 @@ public extension NativeDiffView {
         layoutManager.noteBubbleRanges = noteBubbleRanges
         layoutManager.noteBubbleFill = theme.noteRowBg
         layoutManager.noteBubbleStroke = NSColor.systemOrange.withAlphaComponent(0.35)
-        layoutManager.lineStripeX = 0
         layoutManager.lineStripeWidth = 3
         layoutManager.selectedRangeBgColor = .selectedTextBackgroundColor
         layoutManager.findMatchBgColor = .findHighlightColor
