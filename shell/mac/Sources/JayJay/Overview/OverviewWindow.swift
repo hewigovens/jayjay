@@ -22,7 +22,7 @@ struct OverviewWindow: View {
             }
             .navigationTitle(Localized.Menu.repoOverview)
             .navigationSubtitle(repoPath.repositoryLocationTitle)
-            .background(WindowFramePersistence(key: AppWindows.overview))
+            .background(WindowFramePersistence(key: AppWindows.overview, onAttach: { $0.tabbingMode = .disallowed }))
             // The URL feeds the Repository menu; the registrations keep this window out of repo-window lookups.
             .background(WindowConfigurator { window in
                 window.representedURL = repoPath.repositoryLocationURL

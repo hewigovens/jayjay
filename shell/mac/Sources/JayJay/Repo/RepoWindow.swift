@@ -46,6 +46,13 @@ struct RepoWindow: View {
         .navigationTitle(viewModel?.windowTitle ?? repoPath.repositoryLocationURL.repositoryDisplayName)
         .toolbar(removing: .title)
         .background(WindowConfigurator { $0.representedURL = repoPath.repositoryLocationURL })
+        .onChange(of: viewModel?.workspaceName) { labelTab() }
+        .onChange(of: windowNumber) { labelTab() }
+    }
+
+    private func labelTab() {
+        guard let windowNumber, let workspaceName = viewModel?.workspaceName else { return }
+        NSApp.window(withWindowNumber: windowNumber)?.tab.title = workspaceName
     }
 
     private func openRepo() async {

@@ -45,7 +45,9 @@ private extension NSWindow {
     func isEmptyTitleBar(at point: NSPoint) -> Bool {
         guard !styleMask.contains(.fullScreen),
               point.y > contentLayoutRect.maxY,
-              let hit = contentView?.superview?.hitTest(point)
+              let hit = contentView?.superview?.hitTest(point),
+              // The tab bar is an accessory made of plain AppKit views.
+              !titlebarAccessoryViewControllers.contains(where: { hit.isDescendant(of: $0.view) })
         else {
             return false
         }

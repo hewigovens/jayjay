@@ -82,6 +82,7 @@ The ViewModel owns `JayJayRepo`; all jj operations go through it. `Core/` holds 
 
 - Scene restoration is disabled everywhere: `.restorationBehavior(.disabled)` on every scene and `ApplePersistenceIgnoreState` registered in `JayJayApp.init`. Restoration opens the wrong scene at launch and resurrects blank repo windows.
 - Frames are persisted explicitly (`App/Window/WindowFramePersistence.swift`) and `RepoWindowManager` routes the launch scene imperatively. Persist split-pane widths as settings driven by `.frame(width:)`, never `NSSplitView.autosaveName`.
+- With `AppSettings.workspaceTabs` on, the workspaces of one repository are native window tabs: every tab is its own repo `NSWindow`, placed in that repository's group by `RepoWindowManager.placeInTabs` before it is shown. macOS draws the tab bar under the toolbar, below the repository's name, so the repository root is the `tabbingIdentifier` and another repository always gets its own window. Background tabs stay `isVisible`, so live-window lookups still find them; check `occlusionState` for what is on screen. Other `WindowGroup` scenes set `tabbingMode = .disallowed`.
 - Closed windows linger in `NSApp.windows`: look windows up through `RepoWindowManager`'s live-window filter, capture the window weakly in NotificationCenter observers and unregister on close, and never `openWindow(value:)` for a value whose window already exists.
 - `SceneBase` launches with `-ApplePersistenceIgnoreState YES`, which hides all of this; any launch-routing change must pass `LaunchRoutingRestoringScene`.
 

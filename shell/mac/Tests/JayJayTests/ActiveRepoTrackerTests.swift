@@ -5,36 +5,12 @@ import XCTest
 
 @MainActor
 final class ActiveRepoTrackerTests: XCTestCase {
-    private final class Handler: RepositoryMenuHandler {
-        let canViewRemoteRepository = false
-        let canRestoreOperation = false
-        let reviewMode = ReviewMode.unavailable
-        func canPerformShortcut(_: AppShortcut) -> Bool {
-            false
-        }
-
-        func performShortcut(_: AppShortcut) {}
-        func showCommandPalette() {}
-        func showRevsetFilter() {}
-        func showBookmarkManager() {}
-        func showOverview() {}
-        func showNewWorkspace() {}
-        func showPullRequestImport() {}
-        var operationSteps: UndoState? {
-            nil
-        }
-
-        func restoreOperation() {}
-        func undoOperation() {}
-        func redoOperation() {}
-    }
-
     func testRepositoryListWindowClearsTheActiveRepository() throws {
         _ = NSApplication.shared
         let suite = "ActiveRepoTrackerTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let handler = Handler()
+        let handler = RepositoryMenuHandlerStub()
         let tracker = ActiveRepoTracker.shared
         tracker.register(repoPath: "/tmp/repo", settings: AppSettings(defaults: defaults), handler: handler)
 

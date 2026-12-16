@@ -16,7 +16,7 @@ struct FileHistoryWindow: View {
             .frame(minWidth: 760, minHeight: 420)
             .navigationTitle(Localized.Repo.historyTitle(path: request.path))
             .navigationSubtitle(URL(fileURLWithPath: request.repoPath).repositoryDisplayName)
-            .background(WindowFramePersistence(key: AppWindows.fileHistory))
+            .background(WindowFramePersistence(key: AppWindows.fileHistory, onAttach: { $0.tabbingMode = .disallowed }))
             .task { await load() }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 Task { await load() }

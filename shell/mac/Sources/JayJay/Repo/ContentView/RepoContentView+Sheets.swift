@@ -101,7 +101,7 @@ extension RepoContentView {
                 PullRequestImportSheet(
                     viewModel: viewModel,
                     onDismiss: { self.modal = nil },
-                    onOpen: { dest in windowManager.openRepo(dest) }
+                    onOpen: { dest in windowManager.openNewWorkspace(dest, from: viewModel.repoPath) }
                 )
             case let .confirmWorkspaceDelete(workspace):
                 workspaceDeleteSheet(workspace: workspace)
@@ -318,7 +318,7 @@ extension RepoContentView {
                         modal = nil
                         workspaceName = ""
                     }
-                    windowManager.openRepo(dest)
+                    windowManager.openNewWorkspace(dest, from: viewModel.repoPath)
                 }, onFailure: {
                     workspaceCreating = false
                 })

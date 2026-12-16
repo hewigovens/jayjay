@@ -9,9 +9,9 @@ struct RepoWindowScene: View {
     var body: some View {
         RepoWindow(repoPath: repoPath, windowNumber: windowNumber, onSwitchWorkspace: { repoPath = $0 })
             .frame(minWidth: 900, minHeight: 500)
-            .background(WindowFramePersistence(key: AppWindows.repo))
+            .background(WindowFramePersistence(key: AppWindows.repo, onAttach: { windowManager.placeInTabs($0, repoPath: repoPath) }))
             .background(WindowConfigurator { window in
-                window.representedURL = repoPath.repositoryLocationURL
+                window.represent(repoPath: repoPath)
                 windowNumber = window.windowNumber
                 windowManager.repoWindowDidAppear()
             })
@@ -19,7 +19,7 @@ struct RepoWindowScene: View {
                 guard let windowNumber, let window = NSApp.windows.first(where: { $0.windowNumber == windowNumber }) else { return }
                 // A text field in the outgoing content would otherwise keep taking keys while the switch is pending.
                 window.makeFirstResponder(nil)
-                window.representedURL = path.repositoryLocationURL
+                window.represent(repoPath: path)
                 windowManager.refreshOpenRepoPaths()
                 ActiveRepoTracker.shared.repoPath = path
             }

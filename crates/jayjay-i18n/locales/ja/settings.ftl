@@ -223,3 +223,6 @@ settings-flock-code-invalid = コードが一致しません。確認しても�
 settings-flock-about-icon = 「情報」のアイコン
 settings-flock-about-detail = 「情報」に表示する鳥を選びます。
 settings-flock-gift-detail = 記念の羽根と、「情報」に登場する新しい鳥たちが手に入ります。
+settings-repository-windows = リポジトリのウインドウ
+settings-workspace-tabs = ワークスペースをタブで開く
+settings-workspace-tabs-detail = オフにすると、ワークスペースごとにウインドウを開きます。

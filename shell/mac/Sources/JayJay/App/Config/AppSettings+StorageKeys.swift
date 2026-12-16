@@ -29,6 +29,7 @@ extension AppSettings {
         static let sidebarHidden = "jayjay.sidebarHidden"
         static let secondaryPaneWidth = "jayjay.secondaryPaneWidth"
         static let legacyFileColumnWidth = "jayjay.fileColumnWidth"
+        static let workspaceTabs = "jayjay.workspaceTabs"
         static let recentRepos = "jayjay.recentRepos"
         static let lastOpenedRepo = "jayjay.lastOpenedRepo"
         static let hasCompletedOnboarding = "jayjay.hasCompletedOnboarding"

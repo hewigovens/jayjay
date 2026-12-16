@@ -12,6 +12,7 @@ extension AID {
         static let confirmWorkspaceDelete = "settings.confirmWorkspaceDelete"
         static let confirmAbandon = "settings.confirmAbandon"
         static let checkRemoteUpdates = "settings.checkRemoteUpdates"
+        static let workspaceTabs = "settings.workspaceTabs"
         static let jjConfigMissing = "settings.jjConfigMissing"
         static let jjConfigPath = "settings.jjConfigPath"
         static let identityName = "settings.identityName"

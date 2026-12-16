@@ -209,6 +209,10 @@ final class AppSettings {
 
     // MARK: - Repos
 
+    var workspaceTabs: Bool {
+        didSet { defaults.set(workspaceTabs, forKey: StorageKeys.workspaceTabs) }
+    }
+
     var recentRepos: [String] {
         didSet {
             defaults.set(recentRepos, forKey: StorageKeys.recentRepos)
@@ -340,10 +344,10 @@ final class AppSettings {
         checksRemoteUpdates = defaults.bool(forKey: StorageKeys.checksRemoteUpdates)
         notificationsEnabled = defaults.object(forKey: StorageKeys.notificationsEnabled) as? Bool ?? true
         sidebarWidth = min(max(defaults.number(forKey: StorageKeys.sidebarWidth) ?? 360, PaneLayout.sidebar.lowerBound), PaneLayout.sidebar.upperBound)
-        let storedPaneWidth = defaults.number(forKey: StorageKeys.secondaryPaneWidth)
-            ?? defaults.number(forKey: StorageKeys.legacyFileColumnWidth)
+        let storedPaneWidth = defaults.number(forKey: StorageKeys.secondaryPaneWidth) ?? defaults.number(forKey: StorageKeys.legacyFileColumnWidth)
         secondaryPaneWidth = min(max(storedPaneWidth ?? PaneLayout.secondaryPaneDefault, PaneLayout.secondaryPane.lowerBound), PaneLayout.secondaryPane.upperBound)
         sidebarHidden = defaults.bool(forKey: StorageKeys.sidebarHidden)
+        workspaceTabs = defaults.bool(forKey: StorageKeys.workspaceTabs)
         recentRepos = Self.storedRecentRepos(in: defaults)
         lastOpenedRepo = Self.storedLastOpenedRepo(in: defaults)
         hasCompletedOnboarding = defaults.bool(forKey: StorageKeys.hasCompletedOnboarding)

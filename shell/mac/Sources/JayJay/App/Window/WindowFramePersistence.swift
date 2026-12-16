@@ -5,6 +5,7 @@ import SwiftUI
 struct WindowFramePersistence: NSViewRepresentable {
     let key: String
     var defaults: UserDefaults = .standard
+    var onAttach: (NSWindow) -> Void = { _ in }
 
     final class Coordinator {
         var observers: [NSObjectProtocol] = []
@@ -33,6 +34,7 @@ struct WindowFramePersistence: NSViewRepresentable {
         let coordinator = context.coordinator
         view.onAttach = { [coordinator] window in
             let restored = WindowFrameStore.restore(window, key: key, defaults: defaults)
+            onAttach(window)
             // SwiftUI places the window in the run-loop turn the content attaches in; input and accessibility requests arrive only after the loop has waited.
             coordinator.settling = true
             let idle = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, false, .max) { [weak coordinator] _, _ in

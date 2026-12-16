@@ -27,13 +27,13 @@ struct JayJayApp: App {
             "NSInitialToolTipDelay": 1000
         ])
 
-        NSWindow.allowsAutomaticWindowTabbing = false
         if let helpers = Bundle.main.resourceURL?.appendingPathComponent("ssh-helpers") {
             setSshHelperDirectory(path: helpers.path)
         }
 
         let tool = ExternalToolInvocation.parse(arguments: CommandLine.arguments)
         let initialSettings = AppSettings()
+        NSWindow.allowsAutomaticWindowTabbing = initialSettings.workspaceTabs
         let flock = FlockModel()
         _flock = State(initialValue: flock)
         setDebugLogging(enabled: DebugMode.isEnabled)

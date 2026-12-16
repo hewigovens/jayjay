@@ -114,7 +114,7 @@ struct RepoTitlePicker: View {
             sections: sections,
             onDismiss: { [weak panel] in panel?.dismiss() }
         )
-        panel.show(under: anchorView, size: PickerPanelRoot.idealSize(sections: sections, width: 440), content: root)
+        panel.show(under: anchorView, size: PickerPanelRoot.idealSize(sections: sections, width: 440), content: root.environment(settings))
     }
 
     private func sections(for scope: Scope) -> [PickerSection] {

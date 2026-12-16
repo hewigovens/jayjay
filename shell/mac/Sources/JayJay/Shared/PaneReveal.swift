@@ -30,7 +30,8 @@ final class PaneReveal {
         link = nil
         let from = progress
         let to: CGFloat = shown ? 1 : 0
-        guard animated, from != to, let window else {
+        // A background tab's display link is paused, so the tab would come back showing the old state.
+        guard animated, from != to, let window, window.occlusionState.contains(.visible) else {
             progress = to
             return
         }

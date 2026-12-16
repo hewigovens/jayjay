@@ -31,6 +31,7 @@ final class RepoWindowManager {
     private var removalCountsByRepoPath: [String: Int] = [:]
     private var removalCountsByWorkspace: [WorkspaceKey: Int] = [:]
     private var pendingReveals: [String: (headChangeId: String, rev: String)] = [:]
+    var newWorkspaceTabGroups: [String: NSWindow.TabbingIdentifier] = [:]
     var overviewWindows: [String: OverviewRegistration] = [:]
     let workspaceDrafts = WorkspaceDraftStore()
 

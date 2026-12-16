@@ -32,6 +32,23 @@ struct SettingsWorkflowPage: View {
 
             Section {
                 Toggle(isOn: Binding(
+                    get: { settings.workspaceTabs },
+                    set: { enabled in
+                        settings.workspaceTabs = enabled
+                        NSWindow.allowsAutomaticWindowTabbing = enabled
+                    }
+                )) {
+                    SettingsLabel(.workspaceTabs, icon: "macwindow.stack")
+                }
+                .accessibilityIdentifier(AID.Settings.workspaceTabs)
+            } header: {
+                Text(Localized.Settings.repositoryWindows)
+            } footer: {
+                Text(Localized.Settings.workspaceTabsDetail)
+            }
+
+            Section {
+                Toggle(isOn: Binding(
                     get: { settings.checksRemoteUpdates },
                     set: { enabled in
                         settings.checksRemoteUpdates = enabled

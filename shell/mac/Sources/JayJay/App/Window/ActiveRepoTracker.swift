@@ -34,7 +34,11 @@ final class ActiveRepoTracker {
 
     var handler: RepositoryMenuHandler? {
         guard let repoPath, !keyWindowIsOverview else { return nil }
-        return handlers[repoPath]?.value
+        return handler(at: repoPath)
+    }
+
+    func handler(at repoPath: String) -> RepositoryMenuHandler? {
+        handlers[repoPath]?.value
     }
 
     private var handlers: [String: WeakRef] = [:]

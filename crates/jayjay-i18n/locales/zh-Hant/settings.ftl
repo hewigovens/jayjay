@@ -219,3 +219,6 @@ settings-flock-code-invalid = 贊助碼不相符，請檢查後再試一次。
 settings-flock-about-icon = 「關於」圖示
 settings-flock-about-detail = 選擇顯示在「關於」中的小鳥。
 settings-flock-gift-detail = 獲得一枚紀念羽毛，還有幾隻會出現在「關於」中的新小鳥。
+settings-repository-windows = 儲存庫視窗
+settings-workspace-tabs = 在分頁中開啟工作區
+settings-workspace-tabs-detail = 關閉後，每個工作區會在各自的視窗中開啟。

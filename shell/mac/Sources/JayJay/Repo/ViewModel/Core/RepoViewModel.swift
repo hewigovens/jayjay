@@ -17,6 +17,10 @@ final class RepoViewModel: ChangeActions, DAGActions, BookmarkActions, TagAction
         workspaces.count > 1 ? workspaces.first(where: \.isCurrent)?.name : nil
     }
 
+    var workspaceName: String {
+        workspaces.first(where: \.isCurrent)?.name ?? repo.workspaceName()
+    }
+
     var windowTitle: String {
         guard let repositoryAlias else { return repoPath.repositoryLocationURL.repositoryDisplayName }
         if let currentWorkspaceName {
