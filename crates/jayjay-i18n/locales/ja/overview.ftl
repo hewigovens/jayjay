@@ -38,3 +38,4 @@ overview-stat-behind-trunk = トランクより遅れ
 overview-stat-attention = 要対応
 overview-fork-point = 分岐点
 overview-updated = { $age }に更新
+overview-stale-workspace = 古いワークスペース：{ $name }

@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use futures::StreamExt as _;
@@ -53,10 +53,9 @@ impl Repo {
                             message: format!("get commit: {e}"),
                         })?;
                 if self.should_include_in_log(repo, &commit) {
-                    changes.push(self.commit_to_change_info(repo, &commit, &immutability, None));
+                    changes.push(self.commit_to_change_info(repo, &commit, &immutability)?);
                 }
             }
-            Self::mark_divergent(&mut changes);
             Ok(changes)
         })
     }
@@ -109,15 +108,9 @@ impl Repo {
                     })
                     .collect();
                 entries.push(GraphEntry {
-                    change: self.commit_to_change_info(&repo, &commit, &immutability, None),
+                    change: self.commit_to_change_info(&repo, &commit, &immutability)?,
                     edges,
                 });
-            }
-            let divergent_ids = Self::find_divergent_ids(entries.iter().map(|e| &e.change));
-            for entry in &mut entries {
-                if divergent_ids.contains(&entry.change.change_id.id) {
-                    entry.change.is_divergent = true;
-                }
             }
             log::debug!(
                 "log graph: {} entries in {}ms",
@@ -205,53 +198,6 @@ impl Repo {
             })?);
         }
         Ok(ids)
-    }
-
-    /// Find change IDs that appear more than once in the given changes.
-    fn find_divergent_ids<'a>(changes: impl Iterator<Item = &'a ChangeInfo>) -> HashSet<String> {
-        let mut counts: HashMap<&str, u32> = HashMap::new();
-        let mut all_ids: Vec<&str> = Vec::new();
-        for change in changes {
-            *counts.entry(&change.change_id.id).or_insert(0) += 1;
-            all_ids.push(&change.change_id.id);
-        }
-        counts
-            .into_iter()
-            .filter(|(_, count)| *count > 1)
-            .map(|(id, _)| id.to_owned())
-            .collect()
-    }
-
-    /// Mark changes with duplicate change IDs as divergent.
-    fn mark_divergent(changes: &mut [ChangeInfo]) {
-        let divergent = Self::find_divergent_ids(changes.iter());
-        for change in changes {
-            if divergent.contains(&change.change_id.id) {
-                change.is_divergent = true;
-            }
-        }
-    }
-
-    pub(crate) fn is_change_id_divergent(
-        &self,
-        repo: &Arc<ReadonlyRepo>,
-        change_id: &str,
-    ) -> JayResult<bool> {
-        let revset = self.evaluate_revset(repo, &format!("change_id({change_id})"))?;
-        on_worker_stack(|| {
-            let mut count = 0;
-            let mut stream = revset.stream();
-            while let Some(result) = block_on(stream.next()) {
-                result.map_err(|e| JayError::Internal {
-                    message: format!("revset stream: {e}"),
-                })?;
-                count += 1;
-                if count > 1 {
-                    return Ok(true);
-                }
-            }
-            Ok(false)
-        })
     }
 
     /// Number of commits matching `expr`. Returns 0 if the revset can't evaluate.

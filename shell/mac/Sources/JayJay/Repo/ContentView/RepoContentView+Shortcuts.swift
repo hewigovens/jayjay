@@ -39,7 +39,7 @@ extension RepoContentView {
             return
         }
         switch shortcut {
-            case .refresh: viewModel.refresh()
+            case .refresh: viewModel.runRefresh()
             case .fetch: viewModel.gitFetch()
             case .push: viewModel.gitPush(bookmark: "")
             case .bisect: modal = .bisect(good: "trunk()", bad: "")

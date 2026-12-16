@@ -70,6 +70,11 @@ pub struct WorkspaceInfo {
     pub timestamp: i64,
     pub has_conflict: bool,
     pub files_changed: u32,
+    /// Best-effort stale indication. An unavailable checkout reports false.
+    #[serde(default)]
+    pub is_stale: bool,
+    #[serde(default)]
+    pub divergent_versions_revset: Option<String>,
 }
 
 impl WorkspaceInfo {

@@ -70,3 +70,4 @@ overview-stat-attention =
     }
 overview-fork-point = fork point
 overview-updated = updated { $age }
+overview-stale-workspace = Stale workspace: { $name }

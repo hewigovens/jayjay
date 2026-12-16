@@ -50,6 +50,7 @@ enum AID {
 
     enum Sidebar {
         static let divider = "sidebar.divider"
+        static let showVersions = "sidebar.showVersions"
         static let divergentCount = "sidebar.divergentCount"
         static let conflictedCount = "sidebar.conflictedCount"
     }

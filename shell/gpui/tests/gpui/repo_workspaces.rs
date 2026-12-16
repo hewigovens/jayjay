@@ -1,3 +1,5 @@
+use std::fs;
+
 use crate::harness::*;
 use gpui::{
     AppContext, Entity, Modifiers, MouseButton, TestAppContext, VisualContext, VisualTestContext,
@@ -311,4 +313,67 @@ fn a_stale_workspace_marks_the_working_copy_and_updates_from_the_refresh_button(
     assert!(cx.debug_bounds("dag-stale-working-copy").is_none());
     assert!(cx.debug_bounds("toolbar-refresh-stale-badge").is_none());
     assert!(second.join("wip1.txt").exists());
+}
+
+#[gpui::test]
+fn a_sibling_left_stale_by_this_workspace_shows_a_warning_on_its_chip(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let second = add_workspace(&fixture, "second");
+    run_jj_in(
+        &fixture.path,
+        &["squash", "--from", "@", "--into", "second@"],
+    );
+    add_workspace(&fixture, "fresh");
+    let (_view, cx) = open_repo(fixture.path.clone(), cx);
+
+    assert!(cx.debug_bounds("dag-workspace-second").is_some());
+    assert!(cx.debug_bounds("dag-stale-workspace-second").is_some());
+    assert!(cx.debug_bounds("dag-workspace-fresh").is_some());
+    assert!(cx.debug_bounds("dag-stale-workspace-fresh").is_none());
+    assert!(cx.debug_bounds("dag-stale-working-copy").is_none());
+
+    run_jj_in(&second, &["workspace", "update-stale"]);
+    let refresh = cx.debug_bounds("toolbar-refresh").expect("refresh button");
+    cx.simulate_click(refresh.center(), Modifiers::default());
+    settle_visual(cx);
+
+    assert!(cx.debug_bounds("dag-workspace-second").is_some());
+    assert!(cx.debug_bounds("dag-stale-workspace-second").is_none());
+}
+
+#[gpui::test]
+fn update_workspace_offers_both_versions_even_when_the_filter_hides_them(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let second = add_workspace(&fixture, "second");
+    fs::write(second.join("local.txt"), "agent edit").unwrap();
+    run_jj_in(
+        &fixture.path,
+        &["squash", "--from", "@", "--into", "second@"],
+    );
+    let (view, cx) = open_repo(second, cx);
+    view.update_in(cx, |view, _, cx| {
+        view.view_model()
+            .update(cx, |vm, cx| vm.apply_revset("none()", cx));
+    });
+    settle_visual(cx);
+    assert!(cx.debug_bounds("sidebar-show-versions").is_none());
+    let refresh = cx.debug_bounds("toolbar-refresh").unwrap();
+    cx.simulate_click(refresh.center(), Modifiers::default());
+    settle_visual(cx);
+    view.read_with(cx, |view, cx| {
+        let vm = view.view_model().read(cx);
+        assert_eq!(vm.revset(), "none()");
+        assert!(vm.graph.changes.is_empty());
+    });
+    let show = cx
+        .debug_bounds("sidebar-show-versions")
+        .expect("inspect recovered versions");
+    cx.simulate_click(show.center(), Modifiers::default());
+    settle_visual(cx);
+    view.read_with(cx, |view, cx| {
+        let vm = view.view_model().read(cx);
+        assert_eq!(vm.graph.changes.len(), 2);
+        assert!(vm.graph.changes.iter().all(|change| change.is_divergent));
+    });
+    assert!(cx.debug_bounds("sidebar-show-versions").is_none());
 }

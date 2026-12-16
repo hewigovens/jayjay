@@ -38,3 +38,4 @@ overview-stat-behind-trunk = 落后于主干
 overview-stat-attention = 需要处理
 overview-fork-point = 分叉点
 overview-updated = 更新于 { $age }
+overview-stale-workspace = 工作区已过期：{ $name }

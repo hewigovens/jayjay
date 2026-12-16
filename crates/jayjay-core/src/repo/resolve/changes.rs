@@ -1,14 +1,13 @@
-use std::collections::HashSet;
 use std::sync::Arc;
 
 use jj_lib::commit::Commit as JjCommit;
 use jj_lib::hex_util::encode_reverse_hex;
 use jj_lib::object_id::ObjectId;
-use jj_lib::repo::ReadonlyRepo;
+use jj_lib::repo::{ReadonlyRepo, Repo as _};
 
 use super::super::Repo;
 use super::super::immutability::Immutability;
-use super::super::support::{short_change_id, short_commit_id};
+use super::super::support::{block_on_result, short_change_id, short_commit_id};
 use super::CommitRefNames;
 use super::co_authors::{co_authors, commit_author};
 use crate::types::*;
@@ -20,8 +19,7 @@ impl Repo {
         repo: &Arc<ReadonlyRepo>,
         commit: &JjCommit,
         immutability: &Immutability<'_>,
-        divergent_change_ids: Option<&HashSet<String>>,
-    ) -> ChangeInfo {
+    ) -> JayResult<ChangeInfo> {
         let change_id = short_change_id(&**repo, commit);
         let bookmarks = self.commit_bookmarks(repo).names(commit.id());
         let tags = self
@@ -60,11 +58,7 @@ impl Repo {
             before: !is_immutable,
             after: has_children && !immutability.has_immutable_child(commit.id()),
         };
-        let is_divergent = divergent_change_ids
-            .map(|ids| ids.contains(&change_id.id))
-            .unwrap_or(false);
-
-        ChangeInfo {
+        Ok(ChangeInfo {
             change_id,
             commit_id: short_commit_id(&**repo, commit),
             description: commit.description().to_owned(),
@@ -79,10 +73,19 @@ impl Repo {
             has_conflict,
             is_empty,
             is_immutable,
-            is_divergent,
+            is_divergent: Self::is_divergent(repo, commit)?,
             has_immutable_parent,
             new_change,
-        }
+        })
+    }
+
+    // A revset can hide every other version, including the one that saved local edits during Update Workspace.
+    pub(crate) fn is_divergent(repo: &ReadonlyRepo, commit: &JjCommit) -> JayResult<bool> {
+        let targets = block_on_result(
+            "resolve change versions",
+            repo.resolve_change_id(commit.change_id()),
+        )?;
+        Ok(targets.is_some_and(|targets| targets.visible_with_offsets().nth(1).is_some()))
     }
 
     pub(crate) fn should_include_in_log(

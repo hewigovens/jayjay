@@ -15,15 +15,6 @@ use crate::types::*;
 
 impl Repo {
     pub fn overview_snapshot(&self) -> JayResult<OverviewSnapshot> {
-        let overview = self.overview()?;
-        Ok(OverviewSnapshot {
-            groups: overview_groups(&overview),
-            workspaces: self.workspace_list()?,
-            overview,
-        })
-    }
-
-    pub fn overview(&self) -> JayResult<Overview> {
         let repo = block_on_result(
             "load overview",
             self.get_repo()
@@ -31,7 +22,30 @@ impl Repo {
                 .load_at_head(Some(&self.workspace_name)),
         )?;
         self.set_repo(repo.clone());
-        on_worker_stack(|| self.overview_of(&repo))
+        let workspaces = self.workspace_list_at(&repo)?;
+        let mut overview = on_worker_stack(|| self.overview_of(&repo))?;
+        let stale: HashSet<_> = workspaces
+            .iter()
+            .filter(|ws| ws.is_stale)
+            .map(|ws| &ws.name)
+            .collect();
+        for lane in &mut overview.lanes {
+            let warnings = lane
+                .workspaces
+                .iter()
+                .filter(|ws| stale.contains(&ws.name))
+                .map(|ws| jayjay_i18n::overview::stale_workspace(&ws.name));
+            lane.attention.splice(..0, warnings);
+        }
+        Ok(OverviewSnapshot {
+            groups: overview_groups(&overview),
+            workspaces,
+            overview,
+        })
+    }
+
+    pub fn overview(&self) -> JayResult<Overview> {
+        Ok(self.overview_snapshot()?.overview)
     }
 
     fn overview_of(&self, repo: &Arc<ReadonlyRepo>) -> JayResult<Overview> {

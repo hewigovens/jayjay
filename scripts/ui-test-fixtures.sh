@@ -581,6 +581,16 @@ fixture_workspace_delete() {
   done
 }
 
+fixture_workspace_recovery() {
+  copy_fixture simple workspace-recovery
+  (
+    cd "$fixtures/workspace-recovery"
+    jj workspace add -r @- --name agent "$fixtures/workspace-recovery-agent"
+    echo "agent edit" > "$fixtures/workspace-recovery-agent/local.txt"
+    jj squash --from @ --into agent@
+  )
+}
+
 fixture_workspace_switch() {
   copy_fixture simple workspace-switch
   (
@@ -687,5 +697,6 @@ fixture_fix
 fixture_picker
 fixture_workspace_delete
 fixture_workspace_switch
+fixture_workspace_recovery
 fixture_settings_tools
 fixture_app_stores
