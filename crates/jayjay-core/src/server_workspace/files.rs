@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use futures::{StreamExt as _, TryStreamExt as _, future, stream};
 use jj_server_proto::backend::{
     ReadFileRequest, ReadSymlinkRequest, ReadTreeRequest, tree_value::Value,
 };
@@ -7,6 +8,9 @@ use jj_server_proto::backend::{
 use super::ServerWorkspace;
 use crate::file_display::bytes_to_display;
 use crate::{ChangeDetail, DiffContent, DiffHunk, HunkType, JayError, JayResult};
+
+/// Each directory or file reads its old and new side together, so this keeps at most 8 requests in flight and bounds how many 8 MB files are held at once.
+const PAIR_WINDOW: usize = 4;
 
 type Entries = BTreeMap<String, Value>;
 type Sides = (Option<Value>, Option<Value>);
@@ -16,11 +20,17 @@ impl ServerWorkspace {
         let info = self.selected(rev)?;
         let diff = self.run(async {
             let files = self.changed_files(&info.commit_id.id, None).await?;
-            let mut hunks = Vec::with_capacity(files.len());
-            for (path, sides) in files {
-                hunks.push(self.hunk(path, sides, with_content).await?);
+            if !with_content {
+                return Ok(files
+                    .into_iter()
+                    .map(|(path, sides)| summary(path, &sides))
+                    .collect::<Vec<_>>());
             }
-            Ok(hunks)
+            stream::iter(files)
+                .map(|(path, sides)| self.hunk(path, sides))
+                .buffered(PAIR_WINDOW)
+                .try_collect::<Vec<_>>()
+                .await
         })?;
         Ok(ChangeDetail {
             info,
@@ -37,16 +47,18 @@ impl ServerWorkspace {
                 .await?
                 .remove(path)
                 .ok_or_else(|| JayError::internal(format!("No change to {path}")))?;
-            self.hunk(path.to_owned(), sides, true).await
+            self.hunk(path.to_owned(), sides).await
         })
     }
 
-    async fn hunk(&self, path: String, sides: Sides, with_content: bool) -> JayResult<DiffHunk> {
+    async fn hunk(&self, path: String, sides: Sides) -> JayResult<DiffHunk> {
         let mut hunk = summary(path, &sides);
-        if with_content {
-            hunk.old = self.content(&hunk.path, sides.0).await?;
-            hunk.new = self.content(&hunk.path, sides.1).await?;
-        }
+        let (old, new) = future::join(
+            self.content(&hunk.path, sides.0),
+            self.content(&hunk.path, sides.1),
+        )
+        .await;
+        (hunk.old, hunk.new) = (old?, new?);
         Ok(hunk)
     }
 
@@ -83,40 +95,48 @@ impl ServerWorkspace {
             parent_tree = Some(tree.clone());
         }
         let mut dirs = vec![(String::new(), parent_tree, Some(after.clone()))];
-        while let Some((dir, old, new)) = dirs.pop() {
-            if old == new {
-                continue;
-            }
-            let mut entries: BTreeMap<String, Sides> = BTreeMap::new();
-            for (name, value) in self.entries(&dir, old).await? {
-                entries.entry(name).or_default().0 = Some(value)
-            }
-            for (name, value) in self.entries(&dir, new).await? {
-                entries.entry(name).or_default().1 = Some(value)
-            }
-            for (name, (mut old, mut new)) in entries {
-                let path = if dir.is_empty() {
-                    name
-                } else {
-                    format!("{dir}/{name}")
-                };
-                if old == new
-                    || filter.is_some_and(|target| {
-                        target != path
-                            && !target
-                                .strip_prefix(&path)
-                                .is_some_and(|s| s.starts_with('/'))
-                    })
-                {
-                    continue;
+        while !dirs.is_empty() {
+            let level = std::mem::take(&mut dirs);
+            let reads = stream::iter(level.into_iter().filter(|(_, old, new)| old != new))
+                .map(|(dir, old, new)| async move {
+                    let (old, new) =
+                        future::join(self.entries(&dir, old), self.entries(&dir, new)).await;
+                    Ok::<_, JayError>((dir, old?, new?))
+                })
+                .buffered(PAIR_WINDOW);
+            futures::pin_mut!(reads);
+            while let Some((dir, old, new)) = reads.try_next().await? {
+                let mut entries: BTreeMap<String, Sides> = BTreeMap::new();
+                for (name, value) in old {
+                    entries.entry(name).or_default().0 = Some(value);
                 }
-                let old_tree = take_directory(&mut old);
-                let new_tree = take_directory(&mut new);
-                if old_tree.is_some() || new_tree.is_some() {
-                    dirs.push((path.clone(), old_tree, new_tree));
+                for (name, value) in new {
+                    entries.entry(name).or_default().1 = Some(value);
                 }
-                if old.is_some() || new.is_some() {
-                    result.insert(path, (old, new));
+                for (name, (mut old, mut new)) in entries {
+                    let path = if dir.is_empty() {
+                        name
+                    } else {
+                        format!("{dir}/{name}")
+                    };
+                    if old == new
+                        || filter.is_some_and(|target| {
+                            target != path
+                                && !target
+                                    .strip_prefix(&path)
+                                    .is_some_and(|s| s.starts_with('/'))
+                        })
+                    {
+                        continue;
+                    }
+                    let old_tree = take_directory(&mut old);
+                    let new_tree = take_directory(&mut new);
+                    if old_tree.is_some() || new_tree.is_some() {
+                        dirs.push((path.clone(), old_tree, new_tree));
+                    }
+                    if old.is_some() || new.is_some() {
+                        result.insert(path, (old, new));
+                    }
                 }
             }
         }
@@ -254,3 +274,6 @@ fn summary(path: String, sides: &Sides) -> DiffHunk {
         matches_source: false,
     }
 }
+
+#[cfg(test)]
+mod tests;
