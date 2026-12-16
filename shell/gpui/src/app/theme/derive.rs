@@ -10,8 +10,8 @@ impl Theme {
         let fg = seed.foreground;
         let pick = |on_dark: f32, on_light: f32| if dark { on_dark } else { on_light };
         let tag_bg = mix(bg, fg, pick(0.09, 0.075));
-        // SwiftUI's sidebar surface; seeded themes fall back to their surface.
-        let navigation = repo.navigation_bg.unwrap_or(seed.surface);
+        // SwiftUI paints the default light side panels with the plain background.
+        let navigation = repo.navigation_bg.unwrap_or(bg);
         let toolbar_group = mix(navigation, fg, pick(0.06, 0.045));
         let tag_fg = mix(fg, bg, pick(0.15, 0.25));
         Self {
