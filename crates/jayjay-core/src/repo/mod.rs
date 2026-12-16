@@ -19,6 +19,7 @@ pub(crate) mod forge_auth;
 mod git;
 mod handle;
 mod hosted_repo;
+mod immutability;
 mod init;
 mod log;
 mod mutations;
