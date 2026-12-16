@@ -396,6 +396,27 @@ fn stale_workspace(stale_default: bool) -> (TempDir, PathBuf, PathBuf) {
 }
 
 #[test]
+fn workspace_forget_and_delete_refuses_a_stale_checkout() {
+    let (_temp_dir, repo_path, second) = stale_workspace(false);
+    let repo = Repo::open(&repo_path).unwrap();
+    let pending = second.join("pending.txt");
+    fs::write(&pending, "unsaved").unwrap();
+
+    let error = repo
+        .workspace_forget_and_delete("second", second.to_str().unwrap())
+        .unwrap_err();
+    assert!(
+        error.to_string().contains("second") && error.to_string().contains("stale"),
+        "{error}"
+    );
+    assert_eq!(fs::read_to_string(pending).unwrap(), "unsaved");
+    Repo::open(&second)
+        .unwrap()
+        .update_stale_workspace()
+        .unwrap();
+}
+
+#[test]
 fn a_stale_working_copy_is_refused_instead_of_reverting_the_rewrite() {
     let (_temp_dir, _repo_path, second) = stale_workspace(false);
     let repo = Repo::open(&second).expect("open second workspace");

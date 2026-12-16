@@ -15,7 +15,7 @@ use jj_lib::repo::{ReadonlyRepo, Repo as _};
 use jj_lib::repo_path::RepoPathBuf;
 use jj_lib::settings::{HumanByteSize, UserSettings};
 use jj_lib::transaction::Transaction;
-use jj_lib::working_copy::SnapshotOptions;
+use jj_lib::working_copy::{SnapshotOptions, SnapshotStats};
 use jj_lib::workspace::{LockedWorkspace, WorkingCopyFreshness, Workspace};
 
 use super::Repo;
@@ -29,6 +29,11 @@ const WORKING_COPY_REFRESH_STACK_SIZE: usize = 8 * 1024 * 1024;
 type LockHook = Box<dyn Fn(&std::path::Path) + Send + Sync>;
 #[cfg(test)]
 static BEFORE_WORKING_COPY_LOCK: Mutex<Option<LockHook>> = Mutex::new(None);
+
+pub(super) struct WorkingCopySnapshot {
+    pub(super) operation_id: Option<String>,
+    pub(super) stats: SnapshotStats,
+}
 
 impl Repo {
     pub(crate) fn working_copy_commit(&self, repo: &ReadonlyRepo) -> JayResult<Commit> {
@@ -124,7 +129,10 @@ impl Repo {
     }
 
     /// Records disk edits as an app `action` operation, or as a plain snapshot when `None`.
-    pub(super) fn snapshot_working_copy(&self, action: Option<&str>) -> JayResult<Option<String>> {
+    pub(super) fn snapshot_working_copy(
+        &self,
+        action: Option<&str>,
+    ) -> JayResult<WorkingCopySnapshot> {
         let _write = self.write_guard()?;
         let started = std::time::Instant::now();
         // Swift cooperative executor threads have small stacks; jj descendant rebases can need substantially more while polling tree merges.
@@ -149,7 +157,7 @@ impl Repo {
         })
     }
 
-    fn refresh_working_copy_inner(&self, action: Option<&str>) -> JayResult<Option<String>> {
+    fn refresh_working_copy_inner(&self, action: Option<&str>) -> JayResult<WorkingCopySnapshot> {
         let mut workspace = load_workspace_internal(&self.path, "load workspace for snapshot")?;
         #[cfg(test)]
         if let Some(hook) = BEFORE_WORKING_COPY_LOCK.lock().unwrap().as_ref() {
@@ -207,16 +215,19 @@ impl Repo {
         mut locked_ws: LockedWorkspace<'_>,
         repo: Arc<ReadonlyRepo>,
         action: Option<&str>,
-    ) -> JayResult<Option<String>> {
+    ) -> JayResult<WorkingCopySnapshot> {
         let before = repo.op_id().clone();
-        let repo = self.record_working_copy(&mut locked_ws, repo, action)?;
+        let (repo, stats) = self.record_working_copy(&mut locked_ws, repo, action)?;
         let operation_id = (repo.op_id() != &before).then(|| repo.op_id().hex());
         block_on_result(
             "finish working-copy snapshot",
             locked_ws.finish(repo.op_id().clone()),
         )?;
         self.set_repo(repo);
-        Ok(operation_id)
+        Ok(WorkingCopySnapshot {
+            operation_id,
+            stats,
+        })
     }
 
     pub(super) fn record_working_copy(
@@ -224,11 +235,11 @@ impl Repo {
         locked_ws: &mut LockedWorkspace<'_>,
         repo: Arc<ReadonlyRepo>,
         action: Option<&str>,
-    ) -> JayResult<Arc<ReadonlyRepo>> {
+    ) -> JayResult<(Arc<ReadonlyRepo>, SnapshotStats)> {
         let wc_commit = self.working_copy_commit(&repo)?;
-        let new_tree = self.snapshot_tree(&repo, locked_ws, "snapshot working copy")?;
+        let (new_tree, stats) = self.snapshot_tree(&repo, locked_ws, "snapshot working copy")?;
         if new_tree.tree_ids_and_labels() == wc_commit.tree().tree_ids_and_labels() {
-            return Ok(repo);
+            return Ok((repo, stats));
         }
         self.sync_colocated_index(&repo, &wc_commit.tree(), &new_tree)?;
         let mut tx = repo.start_transaction();
@@ -256,10 +267,11 @@ impl Repo {
         }
         let rebase = tx.repo_mut().rebase_descendants();
         block_on_result("rebase descendants after snapshot", rebase)?;
-        block_on_result(
+        let repo = block_on_result(
             "commit snapshot operation",
             tx.commit(action.unwrap_or("snapshot working copy")),
-        )
+        )?;
+        Ok((repo, stats))
     }
 
     fn snapshot_tree(
@@ -267,7 +279,7 @@ impl Repo {
         repo: &Arc<ReadonlyRepo>,
         locked_ws: &mut LockedWorkspace<'_>,
         context: &str,
-    ) -> JayResult<MergedTree> {
+    ) -> JayResult<(MergedTree, SnapshotStats)> {
         let start_tracking_matcher = self.auto_track_matcher(repo)?;
         let options = SnapshotOptions {
             base_ignores: base_git_ignores(repo, &self.path)?,
@@ -276,8 +288,7 @@ impl Repo {
             force_tracking_matcher: &NothingMatcher,
             max_new_file_size: max_new_file_size(repo.settings())?,
         };
-        let (tree, _) = block_on_result(context, locked_ws.locked_wc().snapshot(&options))?;
-        Ok(tree)
+        block_on_result(context, locked_ws.locked_wc().snapshot(&options))
     }
 
     /// jj-lib has no default for `snapshot.auto-track`; the CLI's `all()` comes from jj-cli's config.
@@ -328,7 +339,7 @@ impl Repo {
         })?;
         block_on_result(context, locked_ws.locked_wc().reset(&new_commit))?;
         // A path the ignore rules do not actually cover comes straight back in this snapshot and is reported below.
-        let snapshot_tree = self.snapshot_tree(&repo, &mut locked_ws, context)?;
+        let (snapshot_tree, _) = self.snapshot_tree(&repo, &mut locked_ws, context)?;
         if snapshot_tree.tree_ids() != new_commit.tree_ids() {
             if let Some((path, _)) = block_on(snapshot_tree.entries_matching(&matcher).next()) {
                 return Err(JayError::internal(format!(

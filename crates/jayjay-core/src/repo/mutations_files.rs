@@ -81,7 +81,8 @@ impl Repo {
         for path in paths {
             directory.remove(Path::new(path), Removal::Tree)?;
         }
-        if let Some(operation_id) = self.snapshot_working_copy(Some("delete files"))? {
+        let snapshot = self.snapshot_working_copy(Some("delete files"))?;
+        if let Some(operation_id) = snapshot.operation_id {
             crate::operation_receipt::record(operation_id);
         }
         Ok(())

@@ -346,13 +346,16 @@ fn workspace_delete_refuses_another_repositorys_workspace_of_the_same_name() {
 }
 
 #[test]
-fn workspace_forget_and_delete_removes_the_verified_checkout() {
+fn workspace_forget_and_delete_preserves_unsnapshotted_edits() {
     let temp_dir = init_jj_repo();
     let repo_path = temp_dir.path().join("repo");
     let repo = Repo::open(&repo_path).expect("open repo");
     let dest = temp_dir.path().join("feature-ws");
     repo.workspace_add(dest.to_str().expect("utf8 dest"), "feature", "")
         .expect("add workspace");
+
+    let change = workspace_row(&repo, "feature").change_id.id;
+    std::fs::write(dest.join("pending.txt"), "pending edit").unwrap();
 
     let warning = repo
         .workspace_forget_and_delete("feature", dest.to_str().expect("utf8 dest"))
@@ -363,7 +366,77 @@ fn workspace_forget_and_delete_removes_the_verified_checkout() {
         "unexpected deletion warning: {warning:?}"
     );
     assert!(!dest.exists(), "the verified checkout should be deleted");
+    assert_eq!(
+        repo.file_content(&change, "pending.txt").unwrap(),
+        "pending edit"
+    );
     assert_eq!(workspace_names(&repo), ["default"]);
+}
+
+#[test]
+fn workspace_forget_and_delete_preserves_both_sides_of_a_stack() {
+    for sibling_is_parent in [true, false] {
+        let temp_dir = init_jj_repo();
+        let repo_path = temp_dir.path().join("repo");
+        let dest = temp_dir.path().join("feature-ws");
+        let root = dest.to_str().unwrap();
+        let repo = Repo::open(&repo_path).unwrap();
+        repo.workspace_add(root, "feature", "@").unwrap();
+        if sibling_is_parent {
+            run_jj_in(&repo_path, &["new", "feature@"]);
+        }
+        let change = workspace_row(&repo, "feature").change_id.id;
+        std::fs::write(dest.join("feature.txt"), "feature edit").unwrap();
+        std::fs::write(repo_path.join("local.txt"), "local edit").unwrap();
+
+        repo.workspace_forget_and_delete("feature", root).unwrap();
+        repo.refresh_working_copy().unwrap();
+        assert_eq!(
+            repo.file_content(&change, "feature.txt").unwrap(),
+            "feature edit"
+        );
+        assert_eq!(repo.file_content("@", "local.txt").unwrap(), "local edit");
+        assert!(repo.log("divergent()").unwrap().is_empty());
+        if sibling_is_parent {
+            assert_eq!(
+                std::fs::read_to_string(repo_path.join("feature.txt")).unwrap(),
+                "feature edit"
+            );
+        } else {
+            assert_eq!(
+                repo.file_content(&change, "local.txt").unwrap(),
+                "local edit"
+            );
+        }
+    }
+}
+
+#[test]
+fn workspace_forget_and_delete_keeps_files_skipped_by_snapshot() {
+    let temp_dir = init_jj_repo();
+    let repo_path = temp_dir.path().join("repo");
+    let repo = Repo::open(&repo_path).unwrap();
+    let dest = temp_dir.path().join("feature-ws");
+    let root = dest.to_str().unwrap();
+    repo.workspace_add(root, "feature", "").unwrap();
+    let config = run_jj_in(&dest, &["config", "path", "--workspace"]);
+    std::fs::write(
+        String::from_utf8(config.stdout).unwrap().trim(),
+        format!(
+            "[[--scope]]\n--when.workspaces = ['{}']\nsnapshot.max-new-file-size = 1\n",
+            canonical(&dest).display()
+        ),
+    )
+    .unwrap();
+    let pending = dest.join("pending.txt");
+    std::fs::write(&pending, "too large").unwrap();
+
+    let error = repo
+        .workspace_forget_and_delete("feature", root)
+        .unwrap_err();
+    assert!(error.to_string().contains("pending.txt"), "{error}");
+    assert_eq!(std::fs::read_to_string(pending).unwrap(), "too large");
+    assert!(workspace_row(&repo, "feature").is_path_resolved);
 }
 
 #[test]
@@ -465,6 +538,11 @@ fn forgetting_git_backed_workspaces_releases_registration_and_preserves_requeste
     for delete in [false, true] {
         let temp_dir = init_jj_repo();
         let repo_path = temp_dir.path().join("repo");
+        // The empty PATH isolates Git discovery and cannot run a developer's external signer.
+        run_jj_in(
+            &repo_path,
+            &["config", "set", "--repo", "signing.behavior", "drop"],
+        );
         let dest = temp_dir.path().join("feature-ws");
         add_git_backed_workspace(&repo_path, &dest);
         assert!(dest.join(".git").is_file(), "fixture should be Git-backed");

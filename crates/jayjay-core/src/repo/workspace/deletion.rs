@@ -1,7 +1,10 @@
 use std::fs;
 use std::path::PathBuf;
 
+use jj_lib::repo::Repo as _;
+
 use super::super::Repo;
+use super::super::support::block_on_result;
 use crate::filesystem::io_error;
 use crate::types::*;
 
@@ -31,6 +34,51 @@ impl Repo {
         }))
     }
 
+    fn snapshot_before_deletion(&self, target: &Repo) -> JayResult<()> {
+        let repo = self.get_repo();
+        // Save the descendant first so rebasing it cannot strand its pending edits.
+        let rebases_current = block_on_result(
+            "check workspace ancestry",
+            repo.index().is_ancestor(
+                target.working_copy_commit(&repo)?.id(),
+                self.working_copy_commit(&repo)?.id(),
+            ),
+        )?;
+        if rebases_current {
+            self.refresh_working_copy()?;
+        }
+        let snapshot = target
+            .snapshot_working_copy(None)
+            .map_err(|error| match error {
+                JayError::WorkingCopyStale => JayError::refused(format!(
+                    "workspace {} is stale. Update it before deleting it",
+                    target.workspace_name.as_str()
+                )),
+                other => other,
+            })?;
+        if rebases_current && snapshot.operation_id.is_some() {
+            self.update_stale_workspace()?;
+        }
+        let stats = snapshot.stats;
+        if let Some(path) = stats.untracked_paths.keys().next() {
+            return Err(JayError::refused(format!(
+                "cannot delete workspace: jj left {} untracked",
+                path.as_internal_file_string()
+            )));
+        }
+        if let Some((dir, file)) = stats.invalid_utf8_paths.first() {
+            return Err(JayError::refused(format!(
+                "cannot delete workspace: jj skipped a path with a non-UTF-8 file name: {}",
+                target
+                    .path
+                    .join(dir.as_internal_file_string())
+                    .join(file)
+                    .display()
+            )));
+        }
+        Ok(())
+    }
+
     fn stage_workspace_for_deletion(
         &self,
         name: &str,
@@ -38,6 +86,8 @@ impl Repo {
     ) -> JayResult<StagedWorkspace> {
         let original_root = self.verify_workspace_root(name, expected_root)?;
         self.ensure_workspace_does_not_hold_store(name, &original_root)?;
+        // jj resolves workspace-scoped snapshot and signing settings against the original path.
+        self.snapshot_before_deletion(&Repo::open(&original_root)?)?;
         let parent = original_root.parent().ok_or_else(|| {
             JayError::internal(format!(
                 "workspace {name} at {} has no parent directory",
