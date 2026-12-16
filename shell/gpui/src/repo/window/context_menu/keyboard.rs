@@ -108,7 +108,7 @@ impl ContextMenuState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::context_menu::ContextMenuItem;
+    use crate::repo::window::context_menu::ContextMenuItem;
 
     #[test]
     fn menu_navigation_skips_disabled_actions_and_scopes_letters_to_the_open_panel() {

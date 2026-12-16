@@ -3,7 +3,7 @@ use std::fs;
 use crate::harness::{open_fixture, select_file, settle_visual};
 use gpui::{Modifiers, TestAppContext, px};
 use jayjay_gpui::app::fs_watcher::FsEvent;
-use jayjay_gpui::ui::context_menu::ContextAction;
+use jayjay_gpui::repo::window::context_menu::ContextAction;
 use jj_test::LinearFixture;
 
 #[gpui::test]

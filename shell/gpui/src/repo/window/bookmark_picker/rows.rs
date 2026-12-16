@@ -7,8 +7,8 @@ use jayjay_core::BookmarkInfo;
 use super::entry::BookmarkPickerEntry;
 use crate::app::theme::{Theme, ui_size};
 use crate::repo::window::RepoWindow;
+use crate::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use crate::repo::window::picker::{PickerSection, row, sections_by_best_match};
-use crate::ui::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::{self, glyph};
 use crate::ui::primitives::HelpTag;
 

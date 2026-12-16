@@ -13,7 +13,7 @@ use jayjay_gpui::app::config;
 use jayjay_gpui::app::fs_watcher::FsEvent;
 use jayjay_gpui::diff::{DiffRenderRow, NoteDotKind};
 use jayjay_gpui::repo::RepoWindow;
-use jayjay_gpui::ui::context_menu::{ContextAction, ContextMenuItem};
+use jayjay_gpui::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use jj_test::{LinearFixture, run_jj_in};
 
 #[gpui::test]

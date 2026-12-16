@@ -267,7 +267,7 @@ where
             .rounded_md()
             .bg(bg_row)
             .relative()
-            .children(menu_anchor.map(crate::ui::context_menu::row_bounds))
+            .children(menu_anchor.map(crate::repo::window::context_menu::row_bounds))
             .cursor_pointer()
             .on_click(on_click)
             .on_mouse_down(MouseButton::Right, on_right_click)

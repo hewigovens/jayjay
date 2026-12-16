@@ -7,7 +7,7 @@ use jayjay_core::InsertPosition;
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::repo::view_model::RepoViewModel;
 use jayjay_gpui::repo::window::ChangeAction;
-use jayjay_gpui::ui::context_menu::ContextAction;
+use jayjay_gpui::repo::window::context_menu::ContextAction;
 use jayjay_gpui::windows::settings::{SettingsSection, SettingsView};
 use jj_test::{LinearFixture, advance_remote_main, git_stdout, repo_with_remote, run_jj_in};
 

@@ -88,6 +88,7 @@ impl OverviewView {
                 cx,
             ),
             move |window, cx| {
+                Self::register_menu_host(cx);
                 cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
                     .detach();
                 cx.observe(&vm, |view: &mut Self, vm, cx| {
@@ -308,7 +309,7 @@ impl Render for OverviewView {
 }
 
 impl MenuHost for OverviewView {
-    fn menu_open(&self) -> bool {
+    fn menu_open(&self, _: &App) -> bool {
         self.menu.is_some()
     }
 }

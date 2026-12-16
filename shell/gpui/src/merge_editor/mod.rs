@@ -1,4 +1,6 @@
 mod hunks;
+pub(crate) mod nav;
+pub(crate) mod scroll;
 mod sources;
 
 pub(crate) use hunks::{merge_hunk_action_links, merge_hunk_card, merge_hunk_list_container};

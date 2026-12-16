@@ -4,7 +4,7 @@ use jayjay_core::diff::{
 };
 use jayjay_core::{MergeEditorHunkExt, MergeScrollMap};
 
-use crate::ui::merge_scroll::MergeSynchronized as _;
+use crate::merge_editor::scroll::MergeSynchronized as _;
 use crate::ui::text_area::TextArea;
 
 use super::super::RepoWindow;

@@ -4,7 +4,7 @@ use gpui::App;
 
 use super::config;
 use crate::repo::RepoWindow;
-use crate::ui::onboarding::OnboardingView;
+use crate::windows::onboarding::OnboardingView;
 use crate::windows::repo_list::RepoListWindow;
 
 pub(super) fn resolve_repo_path(

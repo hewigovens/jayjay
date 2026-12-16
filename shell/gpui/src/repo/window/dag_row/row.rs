@@ -110,7 +110,7 @@ where
         .flex_row()
         .w_full()
         .relative()
-        .children(menu_anchor.map(crate::ui::context_menu::row_bounds))
+        .children(menu_anchor.map(crate::repo::window::context_menu::row_bounds))
         .h(px(dag_row_height(t)))
         .line_height(relative(DAG_LINE_HEIGHT))
         .bg(row_bg)

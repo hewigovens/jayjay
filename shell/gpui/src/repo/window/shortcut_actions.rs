@@ -3,7 +3,7 @@ use crate::app::actions::{
     AbandonChange, DescribeChange, EditChange, NewBookmark, NewChange, OpenBisect, RebaseOntoTrunk,
     ShowEvolution, SquashChange,
 };
-use crate::ui::context_menu::ContextAction;
+use crate::repo::window::context_menu::ContextAction;
 use gpui::{Context, Div, InteractiveElement};
 use jayjay_core::dag::{ChangeCommand, SelectionCommand};
 use jayjay_core::shortcuts::ShortcutCommand;

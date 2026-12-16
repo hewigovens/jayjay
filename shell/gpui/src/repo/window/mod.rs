@@ -1,4 +1,6 @@
 mod actions;
+#[cfg(not(target_os = "macos"))]
+pub(crate) mod app_menu;
 mod app_menu_keyboard;
 mod bisect;
 mod bisect_row_styles;
@@ -14,6 +16,7 @@ mod conflict_editor;
 mod conflict_resolution;
 mod conflicts;
 mod context_expansion;
+pub mod context_menu;
 mod context_menu_keyboard;
 mod control;
 mod converge;

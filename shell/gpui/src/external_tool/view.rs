@@ -8,9 +8,9 @@ use gpui::{
 };
 
 use crate::app::theme::{theme, ui_size};
+use crate::merge_editor::scroll::MergeSync;
 use crate::ui::icons::{glyph, icon};
 use crate::ui::loading::loading_status;
-use crate::ui::merge_scroll::MergeSync;
 use crate::ui::primitives::button;
 use crate::ui::text_area::TextArea;
 use crate::ui::title_bar;

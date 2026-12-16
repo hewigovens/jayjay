@@ -3,7 +3,7 @@ use jayjay_core::TagInfo;
 
 use super::RepoWindow;
 use super::confirmation::{Confirmation, ConfirmedAction};
-use crate::ui::context_menu::{ContextAction, ContextMenuItem};
+use crate::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::glyph;
 
 impl RepoWindow {

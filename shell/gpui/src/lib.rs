@@ -1,6 +1,7 @@
 pub mod app;
 pub mod diff;
 pub mod external_tool;
+pub(crate) mod merge_editor;
 pub mod platform;
 pub mod repo;
 pub mod startup;

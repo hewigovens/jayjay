@@ -10,7 +10,7 @@ use crate::app::tools;
 use crate::diff::{
     GutterLineSelection, display_range_to_diff_edit_range, selection_covers_whole_change_group,
 };
-use crate::ui::context_menu::{ContextAction, ContextMenuItem};
+use crate::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::glyph;
 
 /// Fully resolved when the menu was built, so dispatch can't race a selection or file change made after the click.

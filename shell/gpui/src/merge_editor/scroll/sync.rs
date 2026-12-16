@@ -7,7 +7,7 @@ use gpui::{
 };
 use jayjay_core::{MergePane, MergeScrollMap};
 
-use crate::ui::merge_editor::merge_hunk_list_container;
+use crate::merge_editor::merge_hunk_list_container;
 use crate::ui::text_area::{TextArea, TextAreaScrolled, TextAreaUpdated};
 
 use super::{MergeHunkListScroll, MergeScroll, MergeScrollTargets, SOURCE_PANES};

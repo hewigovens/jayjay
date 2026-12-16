@@ -10,7 +10,7 @@ use jayjay_core::mock::{diff_hunk, diff_projection};
 use jayjay_core::{DiffHunk, DiffProjection, DiffProjectionMode, HunkType};
 use jayjay_gpui::app::fs_watcher::FsEvent;
 use jayjay_gpui::repo::RepoWindow;
-use jayjay_gpui::ui::context_menu::ContextAction;
+use jayjay_gpui::repo::window::context_menu::ContextAction;
 use jayjay_review::{ReviewFileRollup, ReviewGroupState, ReviewMarkSource};
 use jj_test::{LinearFixture, add_two_group_edit, run_jj_in};
 
@@ -741,13 +741,13 @@ fn context_menu_defers_background_refresh_until_it_closes(cx: &mut TestAppContex
     }));
 }
 
-fn no_abandon_item(items: &[jayjay_gpui::ui::context_menu::ContextMenuItem]) -> bool {
+fn no_abandon_item(items: &[jayjay_gpui::repo::window::context_menu::ContextMenuItem]) -> bool {
     abandon_item(items).is_none()
 }
 
 fn abandon_item(
-    items: &[jayjay_gpui::ui::context_menu::ContextMenuItem],
-) -> Option<&jayjay_gpui::ui::context_menu::ContextMenuItem> {
+    items: &[jayjay_gpui::repo::window::context_menu::ContextMenuItem],
+) -> Option<&jayjay_gpui::repo::window::context_menu::ContextMenuItem> {
     items
         .iter()
         .find(|item| matches!(item.action, ContextAction::AbandonSelectedLines(_)))

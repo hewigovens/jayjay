@@ -7,11 +7,11 @@ use jayjay_core::{MergeHunkChoice, MergeHunkSource};
 use crate::app::actions::{MergeNextHunk, MergePreviousHunk, MergeUseLeftHunk, MergeUseRightHunk};
 use crate::app::key_caps::KeyCaps;
 use crate::app::theme::{Theme, ui_size};
-use crate::ui::merge_editor::{
+use crate::merge_editor::scroll::MergeSynchronized as _;
+use crate::merge_editor::{
     merge_base_toggle, merge_hunk_action_links, merge_hunk_card, merge_result_mode_button,
     merge_source_panel, merge_source_row,
 };
-use crate::ui::merge_scroll::MergeSynchronized as _;
 use crate::ui::primitives::button;
 
 use super::view::{ExternalToolState, ExternalToolWindow};

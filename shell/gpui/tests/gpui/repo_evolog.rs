@@ -2,7 +2,7 @@ use crate::harness::*;
 use gpui::{Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext};
 use jayjay_gpui::app::actions::ToggleOperationLog;
 use jayjay_gpui::repo::RepoWindow;
-use jayjay_gpui::ui::context_menu::ContextAction;
+use jayjay_gpui::repo::window::context_menu::ContextAction;
 use jayjay_gpui::windows::evolog::EvologView;
 use jj_test::{LinearFixture, run_jj_in};
 
@@ -719,4 +719,35 @@ fn escape_in_the_graph_closes_evolution_and_keeps_the_graph_focused(cx: &mut Tes
     assert!(cx.debug_bounds("evolog-entry-list").is_none());
     press(&mut cx, "up");
     assert_eq!(selected_change_index(&repo, &cx), Some(0));
+}
+
+#[gpui::test]
+fn an_open_version_menu_holds_help_tags_back(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let mut cx = open_evolog(&fixture, cx);
+    let refresh = cx
+        .debug_bounds("toolbar-refresh")
+        .expect("refresh")
+        .center();
+    let hover_refresh = |cx: &mut VisualTestContext| {
+        cx.simulate_mouse_move(refresh, None, Modifiers::default());
+        cx.executor()
+            .advance_clock(std::time::Duration::from_secs(2));
+        settle_visual(cx);
+    };
+    hover_refresh(&mut cx);
+    assert!(cx.debug_bounds("help-tag").is_some());
+
+    let versions = cx
+        .debug_bounds("evolog-entry-list")
+        .expect("version list")
+        .origin;
+    let first_row = versions + gpui::point(gpui::px(40.), gpui::px(10.));
+    cx.simulate_mouse_down(first_row, MouseButton::Right, Modifiers::default());
+    settle_visual(&mut cx);
+    assert!(cx.debug_bounds("evolog-context-copy-restore").is_some());
+
+    hover_refresh(&mut cx);
+    assert!(cx.debug_bounds("evolog-context-copy-restore").is_some());
+    assert!(cx.debug_bounds("help-tag").is_none());
 }

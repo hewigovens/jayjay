@@ -1,6 +1,6 @@
 use gpui::{AppContext as _, Context};
 
-use crate::ui::merge_scroll::MergeSynchronized as _;
+use crate::merge_editor::scroll::MergeSynchronized as _;
 use crate::ui::text_area::TextArea;
 
 use super::ExternalToolInvocation;

@@ -17,7 +17,7 @@ pub fn append_menu_bar(
     window: &Window,
     cx: &mut Context<RepoWindow>,
 ) -> gpui::Div {
-    root.child(crate::ui::app_menu::menu_bar(
+    root.child(crate::repo::window::app_menu::menu_bar(
         view.open_app_menu_name(),
         &view.app_menu_titles,
         t,

@@ -7,7 +7,7 @@ use super::RepoWindow;
 use super::confirmation::{Confirmation, ConfirmedAction};
 use super::dag_drag::DagDrag;
 use super::rebase_subject::RebaseSubject;
-use crate::ui::context_menu::ContextAction;
+use crate::repo::window::context_menu::ContextAction;
 
 pub enum ChangeAction {
     Edit { rev: String },

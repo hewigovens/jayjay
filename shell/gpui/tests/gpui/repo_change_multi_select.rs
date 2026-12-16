@@ -5,7 +5,7 @@ use gpui::{Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext};
 use jayjay_core::ChangeInfo;
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::repo::view_model::RepoViewModel;
-use jayjay_gpui::ui::context_menu::ContextMenuItem;
+use jayjay_gpui::repo::window::context_menu::ContextMenuItem;
 use jayjay_gpui::windows::command_palette::CommandPalette;
 use jj_test::{LinearFixture, change_by_description, run_jj_in};
 

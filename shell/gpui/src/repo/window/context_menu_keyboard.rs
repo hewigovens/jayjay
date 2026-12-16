@@ -3,7 +3,7 @@ use std::sync::Arc;
 use gpui::{Bounds, Context, KeyDownEvent, Keystroke, Pixels, ScrollStrategy, Window, point, px};
 
 use crate::app::config;
-use crate::ui::context_menu::ContextMenuItem;
+use crate::repo::window::context_menu::ContextMenuItem;
 
 use super::{ActivePane, RepoWindow};
 

@@ -2,8 +2,8 @@ use crate::harness::*;
 use gpui::{
     Entity, Keystroke, Modifiers, MouseButton, TestAppContext, VisualContext, VisualTestContext,
 };
+use jayjay_gpui::repo::window::context_menu::ContextAction;
 use jayjay_gpui::repo::{ActivePane, RepoWindow};
-use jayjay_gpui::ui::context_menu::ContextAction;
 use jj_test::{LinearFixture, run_jj_in};
 
 #[gpui::test]

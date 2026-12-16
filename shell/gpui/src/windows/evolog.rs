@@ -16,9 +16,7 @@ use crate::app::theme::{Theme, ui_size};
 use crate::repo::view_model::RepoViewModel;
 use crate::repo::window::HistoryRow;
 use crate::ui::loading::loading_status;
-use crate::ui::primitives::{
-    MenuHost, checkbox_row, no_scrollbar_gutter, placeholder, placeholder_err,
-};
+use crate::ui::primitives::{checkbox_row, no_scrollbar_gutter, placeholder, placeholder_err};
 
 mod context_menu;
 mod diff;
@@ -141,6 +139,10 @@ impl EvologView {
             is_immutable: self.target.is_immutable,
         });
         cx.notify();
+    }
+
+    pub(crate) fn menu_open(&self) -> bool {
+        self.context_menu.is_some()
     }
 
     fn close_context_menu(&mut self, cx: &mut Context<Self>) {
@@ -307,10 +309,4 @@ fn evolog_row(
             view.select_version(row.start as usize, event.modifiers(), cx);
         }))
         .into_any_element()
-}
-
-impl MenuHost for EvologView {
-    fn menu_open(&self) -> bool {
-        self.context_menu.is_some()
-    }
 }

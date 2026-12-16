@@ -4,7 +4,7 @@ use gpui::{Context, Keystroke, Window};
 
 use super::RepoWindow;
 #[cfg(not(target_os = "macos"))]
-use crate::ui::app_menu::{MenuRow, WindowMenuState};
+use crate::repo::window::app_menu::{MenuRow, WindowMenuState};
 
 impl RepoWindow {
     #[cfg(not(target_os = "macos"))]

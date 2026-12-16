@@ -3,7 +3,7 @@ use std::path::Path;
 use crate::harness::{open_fixture, selector, settle_visual};
 use gpui::{Focusable, Keystroke, Modifiers, TestAppContext, VisualTestContext, WindowHandle};
 use jayjay_core::ChangeInfo;
-use jayjay_gpui::ui::context_menu::ContextAction;
+use jayjay_gpui::repo::window::context_menu::ContextAction;
 use jayjay_gpui::windows::file_history::FileHistoryView;
 use jj_test::{LinearFixture, run_jj_in};
 

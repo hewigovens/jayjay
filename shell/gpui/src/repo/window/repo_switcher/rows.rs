@@ -11,11 +11,11 @@ use super::model::RepoSwitcherAction;
 use super::sections::{RowContent, SwitcherRow};
 use crate::app::repositories;
 use crate::app::theme::{FONT_ID, Theme, ui_size};
+use crate::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use crate::repo::window::picker::row;
 use crate::repo::window::ref_chips;
 use crate::repo::window::workspace_menu::workspace_menu_items;
 use crate::repo::window::{RepoWindow, compact_id, format_relative, id_cell};
-use crate::ui::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::{self, glyph};
 
 pub(super) fn switcher_row(

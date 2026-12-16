@@ -26,9 +26,10 @@ use crate::diff::{
 };
 use crate::repo::view_model::{ActionSucceeded, BackgroundSnapshotFailed, RepoViewModel};
 #[cfg(not(target_os = "macos"))]
-use crate::ui::app_menu::{AppMenuState, MenuTitleBounds};
+use crate::repo::window::app_menu::{AppMenuState, MenuTitleBounds};
 use crate::ui::input::LineInput;
 use crate::ui::overlay::TextPrompt;
+use crate::ui::primitives::MenuHost as _;
 use crate::ui::text_area::TextArea;
 
 use super::bisect::BisectControls;
@@ -404,6 +405,7 @@ pub(crate) const OPERATION_LOG_DEFAULT: f32 = 320.;
 
 impl RepoWindow {
     pub fn new(path: PathBuf, cx: &mut Context<Self>) -> Self {
+        Self::register_menu_host(cx);
         // Open off the main thread (`Repo::open` + initial revset eval are slow on large repos); render a loading pane until it lands.
         let vm_path = path.clone();
         let vm = cx.new(|cx| {

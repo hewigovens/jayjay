@@ -7,8 +7,8 @@ use jayjay_core::external_tools::conflict_marker_count;
 
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, ui_size};
+use crate::merge_editor::{merge_base_toggle, merge_source_panel, merge_source_row};
 use crate::ui::icons::{glyph, icon};
-use crate::ui::merge_editor::{merge_base_toggle, merge_source_panel, merge_source_row};
 use crate::ui::overlay::overlay_layer;
 use crate::ui::primitives::{Enabled as _, HelpTag, button};
 

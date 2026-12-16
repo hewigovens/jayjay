@@ -1,7 +1,7 @@
 use crate::harness::*;
 use gpui::{Entity, TestAppContext, VisualTestContext};
 use jayjay_gpui::repo::RepoWindow;
-use jayjay_gpui::ui::context_menu::ContextMenuItem;
+use jayjay_gpui::repo::window::context_menu::ContextMenuItem;
 use jayjay_gpui::windows::command_palette::CommandPalette;
 use jj_test::{LinearFixture, configure_fix_tool};
 

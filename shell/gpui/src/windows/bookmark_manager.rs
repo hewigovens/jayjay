@@ -65,6 +65,7 @@ impl BookmarkManagerView {
                 cx,
             ),
             move |window, cx| {
+                Self::register_menu_host(cx);
                 cx.observe_release_in(&vm, window, |_, _, window, _| window.remove_window())
                     .detach();
                 cx.observe_global::<AppConfigStore>(|_, cx| cx.notify())
@@ -438,7 +439,7 @@ impl Render for BookmarkManagerView {
 }
 
 impl MenuHost for BookmarkManagerView {
-    fn menu_open(&self) -> bool {
+    fn menu_open(&self, _: &App) -> bool {
         self.context_menu.is_some()
     }
 }

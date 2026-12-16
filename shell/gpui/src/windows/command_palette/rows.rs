@@ -6,8 +6,8 @@ use jayjay_core::{ChangeInfo, ShortId, WorkspaceInfo, revset_presets};
 
 use super::actions::{ACTIONS, PaletteAction};
 use super::help::{self, HelpTopic};
+use crate::repo::window::context_menu::ContextAction;
 use crate::repo::window::{ChangeAction, RepoWindow, SyncActivity};
-use crate::ui::context_menu::ContextAction;
 use crate::ui::icons::glyph;
 
 pub(super) struct DynamicRow {

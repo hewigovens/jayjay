@@ -10,7 +10,7 @@ use jayjay_core::diff::{
 use jayjay_review::{NoteSide, NoteStatus};
 
 use super::RepoWindow;
-use crate::ui::context_menu::{ContextAction, ContextMenuItem};
+use crate::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::glyph;
 
 /// Fully resolved at menu-build time, so dispatch can't race a selection or file switch made after.

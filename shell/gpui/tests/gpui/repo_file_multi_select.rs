@@ -2,8 +2,8 @@ use std::fs;
 
 use crate::harness::{install_test_globals, load_selected_change_files, settle_visual};
 use gpui::{Entity, Focusable, Modifiers, TestAppContext, VisualTestContext, px, size};
+use jayjay_gpui::repo::window::context_menu::ContextMenuItem;
 use jayjay_gpui::repo::{ActivePane, RepoWindow};
-use jayjay_gpui::ui::context_menu::ContextMenuItem;
 use jj_test::{LinearFixture, run_jj_in};
 
 /// Working copy with four files in list order: README.md, feature.txt, wip1.txt, wip2.txt.

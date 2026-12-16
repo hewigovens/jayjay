@@ -5,6 +5,7 @@ pub mod evolog;
 pub mod file_history;
 pub mod identity_dialog;
 pub mod keyboard_shortcuts;
+pub(crate) mod onboarding;
 pub mod open_remote_repository;
 pub mod open_repository;
 pub mod overview;

@@ -14,7 +14,7 @@ use super::dag_row::{ChipMenus, ChipRightClick, ChipState, DagDrop, DagRow, dag_
 use super::{ActivePane, RepoWindow};
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{FONT_META, HEADER_HEIGHT, Theme, ui_size};
-use crate::ui::context_menu::ContextMenuItem;
+use crate::repo::window::context_menu::ContextMenuItem;
 use crate::ui::icons::{glyph, icon};
 use crate::ui::primitives::{
     Enabled as _, HelpTag, button, icon_button, icon_label, no_scrollbar_gutter,

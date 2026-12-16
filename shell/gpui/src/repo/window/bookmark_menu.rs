@@ -3,7 +3,7 @@ use jayjay_core::compare;
 use jayjay_core::{BookmarkInfo, bookmark_filter_revset, trunk};
 
 use super::RepoWindow;
-use crate::ui::context_menu::{ContextAction, ContextMenuItem};
+use crate::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::glyph;
 
 impl RepoWindow {

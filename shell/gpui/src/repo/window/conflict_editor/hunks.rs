@@ -7,8 +7,8 @@ use jayjay_core::{ConflictEditorData, MergeHunkChoice, MergeHunkSource};
 use crate::app::actions::{MergeNextHunk, MergePreviousHunk, MergeUseLeftHunk, MergeUseRightHunk};
 use crate::app::key_caps::KeyCaps;
 use crate::app::theme::{Theme, ui_size};
-use crate::ui::merge_editor::{merge_hunk_action_links, merge_hunk_card, merge_result_mode_button};
-use crate::ui::merge_scroll::MergeSynchronized as _;
+use crate::merge_editor::scroll::MergeSynchronized as _;
+use crate::merge_editor::{merge_hunk_action_links, merge_hunk_card, merge_result_mode_button};
 
 use super::RepoWindow;
 

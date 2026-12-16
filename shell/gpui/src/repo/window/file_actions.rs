@@ -5,7 +5,7 @@ use std::sync::Arc;
 use gpui::{App, Context, Pixels, Point, SharedString};
 
 use super::{RepoModal, RepoWindow, TextModalAction, TextModalCheckbox, TextModalState};
-use crate::ui::context_menu::ContextMenuItem;
+use crate::repo::window::context_menu::ContextMenuItem;
 use crate::ui::overlay::TextPrompt;
 
 /// A selected revision and its file paths, shared by direct file actions and their confirmation UI.

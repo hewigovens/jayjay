@@ -2,7 +2,7 @@ use crate::harness::{install_test_globals, load_selected_change_files, settle_vi
 use gpui::{Entity, Modifiers, TestAppContext, VisualContext, VisualTestContext};
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::repo::window::FileBatchAction;
-use jayjay_gpui::ui::context_menu::{ContextAction, ContextMenuItem};
+use jayjay_gpui::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use jj_test::LinearFixture;
 
 fn click(view: &Entity<RepoWindow>, cx: &mut VisualTestContext, path: &str, modifiers: Modifiers) {

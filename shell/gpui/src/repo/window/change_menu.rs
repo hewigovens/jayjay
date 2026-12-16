@@ -4,7 +4,7 @@ use jayjay_core::dag::{ChangeCommand, MergeParentChoice, SelectionCommand};
 use jayjay_core::{ChangeInfo, InsertPosition};
 
 use super::RepoWindow;
-use crate::ui::context_menu::{ContextAction, ContextMenuItem};
+use crate::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::glyph;
 
 use super::change_actions::{ChangeAction, change_action};

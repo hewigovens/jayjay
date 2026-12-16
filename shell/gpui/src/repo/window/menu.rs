@@ -2,8 +2,10 @@ use super::RepoWindow;
 use crate::diff::DetailMode;
 use crate::repo::view_model::RepoViewModel;
 #[cfg(not(target_os = "macos"))]
-use crate::ui::app_menu::AppMenuState;
-use crate::ui::context_menu::{ContextAction, ContextMenuItem, ContextMenuState, MenuLevel};
+use crate::repo::window::app_menu::AppMenuState;
+use crate::repo::window::context_menu::{
+    ContextAction, ContextMenuItem, ContextMenuState, MenuLevel,
+};
 use crate::ui::icons::glyph;
 use crate::ui::primitives::MenuHost;
 use crate::windows::file_history::FileHistoryView;
@@ -11,8 +13,11 @@ use gpui::SharedString;
 use gpui::{App, ClipboardItem, Context, Pixels, Point};
 
 impl MenuHost for RepoWindow {
-    fn menu_open(&self) -> bool {
+    fn menu_open(&self, cx: &App) -> bool {
         self.overlays.context_menu.is_some()
+            || self
+                .evolution()
+                .is_some_and(|view| view.read(cx).menu_open())
     }
 }
 

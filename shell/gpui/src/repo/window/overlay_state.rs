@@ -2,7 +2,7 @@ use super::PanelBoundsSlot;
 use super::bookmark_picker::BookmarkPickerState;
 use super::repo_switcher::{RepoSwitcherBounds, RepoSwitcherState};
 use super::revset_filter::RevsetPopupState;
-use crate::ui::context_menu::ContextMenuState;
+use crate::repo::window::context_menu::ContextMenuState;
 
 #[derive(Default)]
 pub(crate) struct OverlayState {

@@ -5,7 +5,7 @@ use crate::harness::{
 use gpui::{AppContext, Entity, Modifiers, TestAppContext, VisualContext, VisualTestContext, px};
 use jayjay_core::{DEFAULT_REVSET_DEPTH, build_default_revset};
 use jayjay_gpui::repo::RepoWindow;
-use jayjay_gpui::ui::context_menu::ContextAction;
+use jayjay_gpui::repo::window::context_menu::ContextAction;
 use jj_test::{LinearFixture, current_op_id, run_jj_in};
 
 fn graph_commit_ids(view: &Entity<RepoWindow>, cx: &mut VisualTestContext) -> Vec<String> {

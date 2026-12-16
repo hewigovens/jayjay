@@ -33,8 +33,8 @@ use crate::repo::toolbar::{
     operation_log_toggle, sidebar_strip, sidebar_toggle_button, title_inset, trailing_toggle_room,
 };
 #[cfg(not(target_os = "macos"))]
-use crate::ui::app_menu::render_app_menu;
-use crate::ui::context_menu::render_context_menu;
+use crate::repo::window::app_menu::render_app_menu;
+use crate::repo::window::context_menu::render_context_menu;
 use crate::ui::resize_handle::RESIZE_HANDLE_WIDTH;
 
 impl Render for RepoWindow {

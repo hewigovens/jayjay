@@ -1,8 +1,8 @@
 use gpui::{App, Context, Entity, Window};
 use jayjay_core::{MergeEditorHunkExt, MergeHunkChoice, MergeHunkSource, MergePane};
 
-use crate::ui::merge_nav::next_unresolved_hunk_index;
-use crate::ui::merge_scroll::{MergeSync, MergeSynchronized};
+use crate::merge_editor::nav::next_unresolved_hunk_index;
+use crate::merge_editor::scroll::{MergeSync, MergeSynchronized};
 use crate::ui::text_area::TextArea;
 
 use super::view::{ExternalToolState, ExternalToolWindow};

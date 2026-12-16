@@ -6,7 +6,7 @@ use jayjay_gpui::app::actions::{RedoOperation, RestoreSelectedOperation, UndoOpe
 use jayjay_gpui::app::rating_prompt::{RatingPromptState, RatingPromptStore};
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::repo::window::ChangeAction;
-use jayjay_gpui::ui::context_menu::ContextAction;
+use jayjay_gpui::repo::window::context_menu::ContextAction;
 use jayjay_gpui::windows::command_palette::CommandPalette;
 use jj_test::{LinearFixture, current_op_id, run_jj_in};
 

@@ -10,7 +10,7 @@ use super::dag_drag::{DagDrag, MoveFilesPayload};
 use super::file_actions::SelectedFilesRequest;
 use super::move_picker::MovePickerSource;
 use crate::diff::file_status;
-use crate::ui::context_menu::{ContextAction, ContextMenuItem};
+use crate::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::glyph;
 
 pub enum FileBatchAction {

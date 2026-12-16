@@ -1059,7 +1059,9 @@ fn annotate_shows_why_blame_failed_to_load(cx: &mut TestAppContext) {
 
     view.update_in(cx, |view, _, cx| {
         view.dispatch_context_action(
-            jayjay_gpui::ui::context_menu::ContextAction::ToggleAnnotateFor("README.md".into()),
+            jayjay_gpui::repo::window::context_menu::ContextAction::ToggleAnnotateFor(
+                "README.md".into(),
+            ),
             cx,
         )
     });

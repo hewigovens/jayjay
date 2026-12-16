@@ -1,14 +1,13 @@
+use std::any::TypeId;
+use std::collections::HashMap;
 use std::time::Duration;
 
 use gpui::{
-    App, AppContext, BoxShadow, Context, InteractiveElement, IntoElement, ParentElement, Render,
-    SharedString, StatefulInteractiveElement, Styled, Window, div, hsla, px, rgb,
+    App, AppContext, BoxShadow, Context, Global, InteractiveElement, IntoElement, ParentElement,
+    Render, SharedString, StatefulInteractiveElement, Styled, Window, div, hsla, px, rgb,
 };
 
 use crate::app::theme::{Theme, theme, ui_size};
-use crate::repo::window::RepoWindow;
-use crate::windows::bookmark_manager::BookmarkManagerView;
-use crate::windows::overview::OverviewView;
 
 /// About an AppKit help tag's delay; gpui's half second fires while the pointer is still travelling.
 const HELP_TAG_DELAY: Duration = Duration::from_millis(1000);
@@ -38,26 +37,31 @@ pub(crate) trait HelpTag: StatefulInteractiveElement {
 
 impl<E: StatefulInteractiveElement> HelpTag for E {}
 
-/// A window whose own menu covers what lies under it.
-pub(crate) trait MenuHost: Render {
-    fn menu_open(&self) -> bool;
+/// A window root whose own menu covers what lies under it.
+pub(crate) trait MenuHost: Render + Sized {
+    fn menu_open(&self, cx: &App) -> bool;
+
+    /// Call when building the window, or help tags show through its open menu.
+    fn register_menu_host(cx: &mut App) {
+        cx.default_global::<MenuHosts>()
+            .0
+            .insert(TypeId::of::<Self>(), |window, cx| {
+                window
+                    .root::<Self>()
+                    .flatten()
+                    .is_some_and(|root| root.read(cx).menu_open(cx))
+            });
+    }
 }
 
+#[derive(Default)]
+struct MenuHosts(HashMap<TypeId, fn(&Window, &App) -> bool>);
+
+impl Global for MenuHosts {}
+
 fn menu_open(window: &Window, cx: &App) -> bool {
-    fn open<V: MenuHost>(window: &Window, cx: &App) -> bool {
-        window
-            .root::<V>()
-            .flatten()
-            .is_some_and(|root| root.read(cx).menu_open())
-    }
-    open::<RepoWindow>(window, cx)
-        || window
-            .root::<RepoWindow>()
-            .flatten()
-            .and_then(|root| root.read(cx).evolution())
-            .is_some_and(|view| view.read(cx).menu_open())
-        || open::<BookmarkManagerView>(window, cx)
-        || open::<OverviewView>(window, cx)
+    cx.try_global::<MenuHosts>()
+        .is_some_and(|hosts| hosts.0.values().any(|open| open(window, cx)))
 }
 
 struct TextTooltip {

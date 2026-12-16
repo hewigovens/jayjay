@@ -3,7 +3,7 @@ use jayjay_core::{ChangeInfo, WorkspaceInfo, workspace_filter_revset};
 
 use super::RepoWindow;
 use super::change_actions::{ChangeAction, change_action};
-use crate::ui::context_menu::{ContextAction, ContextMenuItem};
+use crate::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::glyph;
 
 pub(super) fn workspace_menu_items(workspace: &WorkspaceInfo) -> Vec<ContextMenuItem> {

@@ -1,8 +1,8 @@
 use crate::harness::*;
 use gpui::{TestAppContext, VisualTestContext};
 use jayjay_core::shortcuts::{KeyPlatform, ShortcutCommand};
+use jayjay_gpui::repo::window::context_menu::ContextAction;
 use jayjay_gpui::repo::{ActivePane, FocusStop, RepoWindow};
-use jayjay_gpui::ui::context_menu::ContextAction;
 use jj_test::LinearFixture;
 
 fn sidebar_visible(cx: &mut VisualTestContext) -> bool {
