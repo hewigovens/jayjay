@@ -52,7 +52,7 @@ impl<T: RetainedSize> SourceCache<T> {
             }
         }
 
-        // Parsing runs outside the lock so unrelated files and windows do not serialize on tree-sitter.
+        // Parse outside the lock so unrelated files and windows do not wait for each other.
         let value = Arc::new(compute()?);
         let bytes = value.retained_bytes();
         if self.max_entries == 0 || bytes > self.max_bytes {
@@ -62,7 +62,6 @@ impl<T: RetainedSize> SourceCache<T> {
             .entries
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        // Another thread may have finished this source while we were parsing it.
         if let Some(entry) = entries
             .iter()
             .find(|entry| entry.source_hash == source_hash && entry.language == language)

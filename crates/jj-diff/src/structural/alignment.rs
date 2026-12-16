@@ -3,8 +3,12 @@ use std::ops::Range;
 
 use similar::{DiffOp, capture_diff_slices_deadline};
 
+use super::anchors::Match;
 use super::side::{Instant, Side};
 use crate::DIFF_ALGORITHM;
+
+/// For each atom of a side, the atom it matches on the other side.
+pub(super) type Partners = [Vec<Option<usize>>; 2];
 
 /// The unchanged atoms of one replacement run as `[old, new]` pairs, ascending on both sides.
 pub(super) struct Alignment<'a> {
@@ -17,7 +21,7 @@ impl<'a> Alignment<'a> {
     pub(super) fn new(
         sides: [&'a Side<'a>; 2],
         run: [Range<usize>; 2],
-        anchors: &[(Range<usize>, Range<usize>)],
+        anchors: &[Match],
         deadline: Instant,
     ) -> Self {
         let [a, b] = run.clone();
@@ -45,14 +49,12 @@ impl<'a> Alignment<'a> {
         alignment
     }
 
-    /// The changed atoms between unchanged ones, as `[deleted, inserted]`.
     pub(super) fn edits(&self) -> impl Iterator<Item = [Range<usize>; 2]> + '_ {
         (0..=self.pairs.len())
             .map(|k| self.gap(k))
             .filter(|gap| gap.iter().any(|atoms| !atoms.is_empty()))
     }
 
-    /// Lines that keep some of their atoms, ascending.
     pub(super) fn kept_lines(&self, side: usize) -> Vec<usize> {
         let mut lines: Vec<_> = self
             .pairs
@@ -63,8 +65,7 @@ impl<'a> Alignment<'a> {
         lines
     }
 
-    /// For each atom of a side, the atom it matches on the other side.
-    pub(super) fn partners(&self) -> [Vec<Option<usize>>; 2] {
+    pub(super) fn partners(&self) -> Partners {
         array::from_fn(|s| {
             let mut partners = vec![None; self.sides[s].tree.atoms.len()];
             for pair in &self.pairs {
@@ -140,7 +141,6 @@ impl<'a> Alignment<'a> {
         })
     }
 
-    /// How many unchanged atoms directly precede or follow gap `k` without another edit between them.
     fn adjacent(&self, k: usize, preceding: bool) -> usize {
         let joined = |pair: &[[usize; 2]]| (0..2).all(|s| pair[0][s] + 1 == pair[1][s]);
         let pairs = if preceding {

@@ -217,7 +217,7 @@ actor DiffCache {
     private var entries: [String: DiffStore.CachedDiff] = [:]
     private var order: [String] = [] // LRU recency; front = least recently used
     private var totalBytes = 0
-    /// The lazy stack needs a synchronous initial value. Only the cache actor publishes and evicts prepared sections.
+    /// The lazy stack needs a synchronous initial value.
     nonisolated private let prepared = Mutex<[String: DiffSectionLoadedDiff]>([:])
     let budgetBytes: Int
 

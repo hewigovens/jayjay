@@ -64,7 +64,7 @@ pub struct DiffLine {
     pub context_region: Option<ContextRegion>,
     /// Set by move detection on a changed row whose code moved unchanged to another hunk.
     pub moved: Option<MovedRow>,
-    /// Set by the syntax-aware diff on a changed row whose code is unchanged and only sits on another line or at another indentation.
+    /// A changed row whose code only moved to another line or indentation.
     pub reflowed: bool,
 }
 

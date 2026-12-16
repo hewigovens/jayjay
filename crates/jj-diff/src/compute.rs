@@ -9,7 +9,6 @@ pub fn compute_file_diff(path: &str, old: &str, new: &str, ignore_whitespace: bo
     compute_file_diff_impl(path, old, new, ignore_whitespace, true, Highlight::Words)
 }
 
-/// Collapsed diff with syntax-aware emphasis for multiline replacements.
 pub fn compute_file_diff_syntax(
     path: &str,
     old: &str,

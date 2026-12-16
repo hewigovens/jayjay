@@ -1,6 +1,5 @@
 import AppKit
 
-/// A small per-stack pool of detached TextKit layouts for the return trip.
 @MainActor
 public final class StackedDiffViewCache {
     struct Entry {
@@ -39,7 +38,7 @@ public extension NativeDiffView {
               !text.showsFindHighlights, view.gutterTextView.activeNotePopover == nil
         else { return }
 
-        // Drop actions and closures that retain the old SwiftUI card before parking its layout.
+        // These closures retain the old SwiftUI card.
         view.onContentHeightChanged = nil
         view.onContentLayoutChanged = nil
         view.textView.delegate = nil

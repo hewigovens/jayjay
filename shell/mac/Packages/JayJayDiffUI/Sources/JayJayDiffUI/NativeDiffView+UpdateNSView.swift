@@ -98,7 +98,7 @@ public extension NativeDiffView {
         let reviewStates = reviewModeEnabled ? reviewActions.map { actions in
             groupsByIndex.mapValues { actions.hunkReviewState(groupIndex: $0.index) }
         } : nil
-        // Lazy stack placement can update every visible card several times. Rebind actions above even when the pixels are unchanged.
+        // Lazy stack placement can update every visible card several times without changing its pixels, so the actions are rebound above.
         let stackedRender = onContentHeightChanged != nil && !showsLineCheckboxes && !diff.lines.isEmpty
             ? NativeDiffContextCoordinator.StackedRender(
                 locale: Localized.locale,

@@ -56,7 +56,7 @@ extension NativeDiffView {
         let renderGutter = { [weak containerView] in
             guard let containerView else { return }
             let logicalLineCount = max(baseContext.content.rows.count, 1)
-            // Before the card has a width, use one row per line to measure the gutter. Layout will supply the actual wraps.
+            // Without a width yet, one row per line is enough to measure the gutter.
             let counts = containerView.bounds.width > 0
                 ? layoutManager.visualLineCounts(logicalLineCount: logicalLineCount)
                 : Array(repeating: 1, count: logicalLineCount)

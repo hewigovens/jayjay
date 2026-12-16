@@ -63,7 +63,6 @@ impl MovedLines {
 }
 
 impl MovedRow {
-    /// Links a changed line inside `[old, new]` copies of a block to the other copy.
     pub(super) fn of(line: &DiffLine, [old, new]: [LineSpan; 2]) -> Option<Self> {
         let (number, own, other) = match line.style {
             DiffSpanStyle::Removed => (line.old_line_no?, old, new),

@@ -1,6 +1,7 @@
 import AppKit
 
 extension DiffTextContainerView {
+    /// The pinned file header covers the top of the stack.
     private static let stackMargin: CGFloat = 72
 
     func setMovedBadges(_ badges: [DiffMovedBadge], font: NSFont, onJump: @escaping (Int) -> Void) {
@@ -56,7 +57,6 @@ extension DiffTextContainerView {
         guard let stack = enclosingScrollView else { return }
         let clip = stack.contentView
         let target = convert(line, to: clip)
-        // The pinned file header covers the top of the stack.
         let margin = min(Self.stackMargin, clip.bounds.height / 3)
         guard target.midY < clip.bounds.minY + margin || target.midY > clip.bounds.maxY - margin else { return }
         var bounds = clip.bounds

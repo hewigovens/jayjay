@@ -91,7 +91,6 @@ impl FileDiff {
 
     /// A nearby reorder is already in view, and the line diff may pair a moved block's closing brace as context.
     pub(super) fn moves_between_hunks(&self, moved: &[MovedLines]) -> Vec<MovedLines> {
-        // Line number → (hunk, row index) of each removed and added row.
         let (mut removed, mut added) = (HashMap::new(), HashMap::new());
         for (hunk, row, line) in self.changed_rows() {
             match (line.style, line.old_line_no, line.new_line_no) {

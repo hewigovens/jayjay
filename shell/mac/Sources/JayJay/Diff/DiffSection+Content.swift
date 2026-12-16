@@ -152,7 +152,7 @@ extension DiffSection {
         if let fittedDiffHeight { return fittedDiffHeight }
         if let stackedHeights, !settings.sideBySideDiff {
             let estimate = stackedHeights.unwrappedHeight(lines: loadedDisplayLines?.count ?? diff.lines.count, typography: settings.typography)
-            // The remembered height includes banners. Let the text fill the remaining space until TextKit reports.
+            // The remembered height includes banners, so the text fills what is left until TextKit reports.
             if let measured = stackedHeights.height(of: hunk.path, in: heightBasis), measured != estimate { return nil }
             return estimate
         }

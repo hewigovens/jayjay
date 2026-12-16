@@ -11,7 +11,7 @@ pub(super) use web_time::Instant;
 use super::anchors::{Match, matching_subtrees};
 use super::tree::SyntaxTree;
 use crate::source_cache::SourceCache;
-use crate::types::{FileDiff, LineIndex};
+use crate::types::{DiffLine, DiffSpanStyle, FileDiff, LineIndex};
 
 static TREES: SourceCache<SyntaxTree> = SourceCache::new(64, 16 * 1024 * 1024);
 
@@ -28,7 +28,7 @@ pub(super) fn analysis_deadline(old: &str, new: &str) -> Option<Instant> {
     Some(Instant::now() + BUDGET)
 }
 
-pub(super) struct Side<'a> {
+pub(crate) struct Side<'a> {
     pub(super) text: &'a str,
     pub(super) tree: Arc<SyntaxTree>,
     pub(super) lines: LineIndex,
@@ -77,5 +77,33 @@ impl<'a> Side<'a> {
 
     pub(super) fn line_of(&self, atom: usize) -> usize {
         self.lines.line_at(self.tree.atoms[atom].range.start)
+    }
+
+    pub(super) fn position(&self, line: &DiffLine) -> Option<usize> {
+        let number = line.old_line_no.or(line.new_line_no)?;
+        Some(self.lines.get(self.text, number)?.0)
+    }
+
+    pub(super) fn atoms_on(&self, number: u32) -> Range<usize> {
+        let Some((start, text)) = self.lines.get(self.text, number) else {
+            return 0..0;
+        };
+        let atoms = &self.tree.atoms;
+        let first = atoms.partition_point(|atom| atom.range.end <= start);
+        let last = atoms.partition_point(|atom| atom.range.start < start + text.len());
+        first..last.max(first)
+    }
+
+    /// `None` when the rows cut through an atomic string or comment.
+    pub(super) fn atoms_in(&self, rows: &[DiffLine], style: DiffSpanStyle) -> Option<Range<usize>> {
+        let mut lines = rows.iter().filter(|l| l.style == style);
+        let first = lines.next()?;
+        let last = lines.next_back().unwrap_or(first);
+        let start = self.position(first)?;
+        let end = self.position(last)? + last.spans.iter().map(|s| s.text.len()).sum::<usize>();
+        let atoms = &self.tree.atoms;
+        let a = atoms.partition_point(|t| t.range.end <= start);
+        let b = atoms.partition_point(|t| t.range.start < end);
+        (a < b && atoms[a].range.start >= start && atoms[b - 1].range.end <= end).then_some(a..b)
     }
 }

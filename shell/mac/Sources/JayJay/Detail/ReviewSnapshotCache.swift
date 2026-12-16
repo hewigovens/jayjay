@@ -1,6 +1,5 @@
 import JayJayCore
 
-/// Loading a file changes the available evidence. Only a changed rollup should invalidate the detail pane.
 final class ReviewSnapshotCache {
     private var snapshots: [ReviewSnapshotKey: ReviewFileSnapshot] = [:]
     private var resolved: Set<ReviewSnapshotKey> = []
@@ -28,7 +27,7 @@ final class ReviewSnapshotCache {
     }
 }
 
-/// Cache key for a loaded snapshot. Path alone would let a refreshed file reuse the snapshot of its previous contents.
+/// The path alone would let a refreshed file reuse the snapshot of its previous contents.
 struct ReviewSnapshotKey: Hashable {
     let path: String
     let identity: String

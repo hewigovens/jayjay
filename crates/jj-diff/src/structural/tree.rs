@@ -29,7 +29,6 @@ pub(super) struct Subtree {
 
 struct Frame {
     kind: u16,
-    /// Whether a space between two children shows up in the output.
     keeps_spaces: bool,
     first_atom: usize,
     hasher: DefaultHasher,

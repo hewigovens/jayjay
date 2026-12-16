@@ -9,7 +9,6 @@ use super::word_diff::word_diff_paired_line;
 
 type HighlightCache = SourceCache<SideHighlights>;
 
-// Shared across rendering and expansion workers, with bounded retention when a file is never expanded.
 static HIGHLIGHTS: HighlightCache = HighlightCache::new(64, 64 * 1024 * 1024);
 
 pub(super) fn plain_spans(text: &str, style: DiffSpanStyle) -> Vec<DiffSpan> {
