@@ -23,6 +23,16 @@ use crate::types::*;
 const WORKER_STACK_RED_ZONE: usize = 4 << 20;
 const GROWN_STACK_SIZE: usize = 32 << 20;
 
+pub(crate) const GIT_IMPORT_EXPORT_LOCK: &str = "git_import_export.lock";
+
+/// The locks jj takes inside the repository directory.
+const REPO_LOCK_FILES: [&str; 4] = [
+    GIT_IMPORT_EXPORT_LOCK,
+    "op_heads/heads/lock",
+    "store/extra/lock",
+    "workspace_store/index.lock",
+];
+
 pub(crate) fn on_worker_stack<R>(work: impl FnOnce() -> R) -> R {
     stacker::maybe_grow(WORKER_STACK_RED_ZONE, GROWN_STACK_SIZE, work)
 }
@@ -62,6 +72,13 @@ pub(crate) fn load_workspace(path: &Path) -> Result<Workspace, String> {
             jayjay_i18n::repo::server_build_unavailable()
         });
     }
+    let wc_lock = loader
+        .workspace_root()
+        .join(".jj/working_copy/working_copy.lock");
+    let repo_locks = REPO_LOCK_FILES.map(|lock| loader.repo_path().join(lock));
+    for lock in repo_locks.iter().chain([&wc_lock]) {
+        refuse_symlinked_lock(lock)?;
+    }
     let settings = ConfigEnv::from_environment()
         .settings_for_workspace(loader.as_ref())
         .map_err(|error| error.to_string())?;
@@ -70,6 +87,14 @@ pub(crate) fn load_workspace(path: &Path) -> Result<Workspace, String> {
     loader
         .load(&settings, &store_factories, &wc_factories)
         .map_err(error_chain)
+}
+
+/// A commit checked out with Git can plant a symlink under `.jj`, and taking a lock through it would reach outside the repository.
+pub(crate) fn refuse_symlinked_lock(path: &Path) -> Result<(), String> {
+    if path.is_symlink() {
+        return Err(format!("{} is a symlink; remove it", path.display()));
+    }
+    Ok(())
 }
 
 fn error_chain(error: WorkspaceLoadError) -> String {

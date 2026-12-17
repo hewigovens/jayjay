@@ -14,7 +14,7 @@ use jj_lib::str_util::StringMatcher;
 use jj_lib::workspace::Workspace;
 
 use crate::repo::Repo;
-use crate::repo::support::block_on_result;
+use crate::repo::support::{GIT_IMPORT_EXPORT_LOCK, block_on_result, refuse_symlinked_lock};
 use crate::types::*;
 
 impl Repo {
@@ -23,9 +23,13 @@ impl Repo {
         if !self.is_colocated(store) {
             return Ok(None);
         }
-        FileLock::lock(self.repo_path.join("git_import_export.lock"))
+        let context = "lock git import/export";
+        let path = self.repo_path.join(GIT_IMPORT_EXPORT_LOCK);
+        refuse_symlinked_lock(&path)
+            .map_err(|error| JayError::internal(format!("{context}: {error}")))?;
+        FileLock::lock(path)
             .map(Some)
-            .map_err(|error| JayError::internal(format!("lock git import/export: {error}")))
+            .map_err(|error| JayError::internal(format!("{context}: {error}")))
     }
 
     /// Whether Git moved HEAD since jj last recorded it.

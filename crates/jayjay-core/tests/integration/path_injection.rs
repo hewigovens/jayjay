@@ -404,3 +404,33 @@ fn delete_files_stays_inside_the_repository_and_unlinks_terminal_symlinks() {
         "outside\n"
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn a_symlinked_jj_lock_file_is_refused_without_touching_its_target() {
+    let temp_dir = init_jj_repo();
+    let root = temp_dir.path().join("repo");
+    let outside = temp_dir.path().join("outside");
+    fs::write(&outside, "precious\n").unwrap();
+    let repo = Repo::open(&root).expect("open repo");
+
+    for lock in [
+        "working_copy/working_copy.lock",
+        "repo/git_import_export.lock",
+        "repo/op_heads/heads/lock",
+        "repo/store/extra/lock",
+        "repo/workspace_store/index.lock",
+    ] {
+        let link = root.join(".jj").join(lock);
+        std::os::unix::fs::symlink(&outside, &link).unwrap();
+        fs::write(root.join("hello.txt"), format!("{lock}\n")).unwrap();
+
+        assert!(repo.refresh_working_copy().is_err(), "refresh with {lock}");
+        assert!(Repo::open(&root).is_err(), "open with {lock}");
+        assert_eq!(fs::read_to_string(&outside).unwrap(), "precious\n");
+        assert!(link.is_symlink());
+        fs::remove_file(&link).unwrap();
+    }
+    repo.refresh_working_copy()
+        .expect("refresh once the links are gone");
+}
