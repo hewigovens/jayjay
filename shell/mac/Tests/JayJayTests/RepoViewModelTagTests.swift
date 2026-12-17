@@ -10,6 +10,8 @@ final class RepoViewModelTagTests: RepoViewModelTestCase {
         defer { try? FileManager.default.removeItem(at: remote) }
         try git(["init", "--bare", remote.path], at: viewModel.repoPath)
         try git(["remote", "add", "origin", remote.path], at: viewModel.repoPath)
+        // jj refuses to push a commit without a description or an author, and CI configures no identity.
+        _ = try runJj(["describe", "-m", "tagged", "--config", "user.name=Test User", "--config", "user.email=test@example.com"], in: viewModel.repoPath)
         try viewModel.repo.createTag(name: "v1.0", rev: "@")
         _ = try viewModel.repo.gitPushTag(tag: "v1.0", sync: viewModel.repo.syncToken())
         XCTAssertEqual(try git(["tag", "--list"], at: remote.path), "v1.0")

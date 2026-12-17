@@ -19,7 +19,8 @@ final class HistoryInspectorScene: SceneBase {
         let change = dagRows(of: app).firstMatch
         XCTAssertTrue(change.waitForExistence(timeout: 10))
         let operations = app.element(AID.Panel.operationLog)
-        let evolution = app.toolbars.buttons["inspector.evolution"]
+        // A narrow display seats the tabs in the pane instead of the toolbar.
+        let evolution = app.buttons["inspector.evolution"]
         if evolution.waitForExistence(timeout: 2) {
             keyStroke("u", modifiers: [.command, .shift])
             XCTAssertTrue(evolution.waitForNonExistence(timeout: 5))
@@ -30,6 +31,7 @@ final class HistoryInspectorScene: SceneBase {
         app.windows.menuItems["Show Evolution…"].firstMatch.click()
         let snapshots = app.element(AID.Evolog.hideSnapshots).firstMatch
         XCTAssertTrue(snapshots.waitForExistence(timeout: 5))
+        XCTAssertTrue(evolution.waitForExistence(timeout: 5), "The inspector tabs did not appear once the pane finished sliding")
         XCTAssertTrue(evolution.isSelected)
         XCTAssertTrue(files.exists)
         XCTAssertTrue(files.staticTexts["wip2.txt"].firstMatch.exists)
