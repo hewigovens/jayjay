@@ -4,6 +4,7 @@ use std::process::Output;
 use super::Repo;
 use super::command_process::SyncToken;
 use super::environment;
+use super::state_symlinks::refuse_symlinked_state;
 use crate::types::*;
 
 impl Repo {
@@ -20,6 +21,7 @@ impl Repo {
         } else {
             Some(self.write_guard()?)
         };
+        refuse_symlinked_state(&self.path, &self.repo_path)?;
         let context = format!("run jj {}", args.first().unwrap_or(&""));
         let mut command = environment::command(environment::jj_binary());
         command.current_dir(&self.path).args(args);

@@ -4,7 +4,7 @@
 
 use std::fs;
 
-use jayjay_core::Repo;
+use jayjay_core::{JjCommand, Repo};
 use jj_test::{LinearFixture, git_stdout, init_jj_repo, run_git, run_jj_in};
 
 /// Paths in a change's diff, for asserting exactly which files an action touched.
@@ -407,30 +407,73 @@ fn delete_files_stays_inside_the_repository_and_unlinks_terminal_symlinks() {
 
 #[cfg(unix)]
 #[test]
-fn a_symlinked_jj_lock_file_is_refused_without_touching_its_target() {
+fn symlinked_jj_state_is_refused_without_touching_its_target() {
     let temp_dir = init_jj_repo();
     let root = temp_dir.path().join("repo");
     let outside = temp_dir.path().join("outside");
-    fs::write(&outside, "precious\n").unwrap();
+    fs::create_dir(&outside).unwrap();
+    let precious = outside.join("precious");
+    fs::write(&precious, "precious\n").unwrap();
     let repo = Repo::open(&root).expect("open repo");
 
-    for lock in [
-        "working_copy/working_copy.lock",
-        "repo/git_import_export.lock",
-        "repo/op_heads/heads/lock",
-        "repo/store/extra/lock",
-        "repo/workspace_store/index.lock",
+    for (state, target) in [
+        ("working_copy", &outside),
+        ("working_copy/working_copy.lock", &precious),
+        ("repo/git_import_export.lock", &precious),
+        ("repo/index", &outside),
+        ("repo/index/changed_paths", &outside),
+        ("repo/index/op_links", &outside),
+        ("repo/index/operations", &outside),
+        ("repo/index/segments", &outside),
+        ("repo/op_heads", &outside),
+        ("repo/op_heads/heads", &outside),
+        ("repo/op_heads/heads/lock", &precious),
+        ("repo/op_store", &outside),
+        ("repo/op_store/operations", &outside),
+        ("repo/op_store/views", &outside),
+        ("repo/store", &outside),
+        ("repo/store/extra", &outside),
+        ("repo/store/extra/heads", &outside),
+        ("repo/store/extra/lock", &precious),
+        ("repo/submodule_store", &outside),
+        ("repo/workspace_store", &outside),
+        ("repo/workspace_store/index.lock", &precious),
+        ("repo/workspace_store/type", &outside.join("missing")),
     ] {
-        let link = root.join(".jj").join(lock);
-        std::os::unix::fs::symlink(&outside, &link).unwrap();
-        fs::write(root.join("hello.txt"), format!("{lock}\n")).unwrap();
+        let link = root.join(".jj").join(state);
+        let kept = temp_dir.path().join("kept");
+        let existed = fs::rename(&link, &kept).is_ok();
+        std::os::unix::fs::symlink(target, &link).unwrap();
 
-        assert!(repo.refresh_working_copy().is_err(), "refresh with {lock}");
-        assert!(Repo::open(&root).is_err(), "open with {lock}");
-        assert_eq!(fs::read_to_string(&outside).unwrap(), "precious\n");
-        assert!(link.is_symlink());
+        for result in [
+            repo.refresh_working_copy(),
+            JjCommand::new("st").run_in_repo(&repo).map(drop),
+            Repo::open(&root).map(drop),
+        ] {
+            let error = result.expect_err(state).to_string();
+            assert!(error.contains("is a symlink"), "{state}: {error}");
+        }
+        assert_eq!(fs::read_to_string(&precious).unwrap(), "precious\n");
+        assert_eq!(fs::read_dir(&outside).unwrap().count(), 1, "{state}");
+
         fs::remove_file(&link).unwrap();
+        if existed {
+            fs::rename(&kept, &link).unwrap();
+        }
     }
-    repo.refresh_working_copy()
-        .expect("refresh once the links are gone");
+}
+
+#[cfg(unix)]
+#[test]
+fn the_config_symlink_jj_creates_is_accepted() {
+    let temp_dir = init_jj_repo();
+    let root = temp_dir.path().join("repo");
+    let config = temp_dir.path().join("config.toml");
+    fs::write(&config, "").unwrap();
+    let link = root.join(".jj/repo/config.toml");
+    fs::remove_file(&link).ok();
+    std::os::unix::fs::symlink(&config, &link).unwrap();
+
+    let repo = Repo::open(&root).expect("open repo");
+    repo.refresh_working_copy().expect("refresh");
 }
