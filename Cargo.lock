@@ -4524,7 +4524,7 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
 name = "jayjay-cli"
-version = "0.3.25"
+version = "0.3.26"
 dependencies = [
  "clap",
  "dunce",
@@ -4594,7 +4594,7 @@ dependencies = [
 
 [[package]]
 name = "jayjay-gpui"
-version = "0.3.25"
+version = "0.3.26"
 dependencies = [
  "base64 0.23.1",
  "clap",
@@ -4954,7 +4954,7 @@ dependencies = [
 
 [[package]]
 name = "jj-diff-web"
-version = "0.3.25"
+version = "0.3.26"
 dependencies = [
  "jayjay-core",
  "jayjay-i18n",
