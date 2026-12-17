@@ -397,11 +397,12 @@ fn max_new_file_size(settings: &UserSettings) -> JayResult<u64> {
 #[cfg(test)]
 mod tests {
     use std::fs;
+    use std::path::PathBuf;
     use std::sync::mpsc;
     use std::thread;
     use std::time::Duration;
 
-    use jj_test::init_jj_repo;
+    use jj_test::{init_jj_repo, run_jj_in};
 
     use super::super::Repo;
     use super::super::support::{block_on_result, load_workspace_internal};
@@ -502,5 +503,78 @@ mod tests {
             1,
             "refresh committed against a stale head"
         );
+    }
+
+    fn repo_with_agent_workspace() -> (tempfile::TempDir, Repo, PathBuf) {
+        let temp_dir = init_jj_repo();
+        let path = temp_dir.path().join("repo");
+        let agent = temp_dir.path().join("agent");
+        run_jj_in(
+            &path,
+            &["workspace", "add", "-r", "@", agent.to_str().unwrap()],
+        );
+        (temp_dir, Repo::open(&path).unwrap(), agent)
+    }
+
+    #[test]
+    fn a_rewrite_preserves_sibling_edits_before_and_during_the_transaction() {
+        let (_temp_dir, repo, agent) = repo_with_agent_workspace();
+        fs::write(agent.join("agent.txt"), "unsnapshotted\n").unwrap();
+        let _write = repo.write_guard().unwrap();
+        let base = repo.get_repo();
+        let commit = repo
+            .working_copy_commit(&base)
+            .expect("working-copy commit");
+        let tree = repo
+            .load_parent_tree(&base, &commit, "parent tree")
+            .expect("parent tree");
+        let mut tx = base.start_transaction();
+        repo.rewrite_commit_tree(tx.repo_mut(), &commit, tree, "remove file")
+            .expect("rewrite");
+
+        fs::write(agent.join("late.txt"), "written mid-transaction\n").expect("write late edit");
+        repo.commit_transaction_rebase(tx, "remove file")
+            .expect("commit");
+
+        assert!(
+            !repo.path().join("hello.txt").exists(),
+            "the mutating workspace checks out its rewrite"
+        );
+        for (file, content) in [
+            ("agent.txt", "unsnapshotted\n"),
+            ("late.txt", "written mid-transaction\n"),
+            ("hello.txt", "hello from jayjay\n"),
+        ] {
+            assert_eq!(
+                fs::read_to_string(agent.join(file)).unwrap(),
+                content,
+                "{file} in the agent workspace"
+            );
+        }
+    }
+
+    #[test]
+    fn listing_and_describing_do_not_wait_for_a_sibling_lock() {
+        let (_temp_dir, repo, agent) = repo_with_agent_workspace();
+        let mut agent_workspace =
+            load_workspace_internal(&agent, "load agent workspace").expect("agent workspace");
+        let agent_lock =
+            block_on_result("lock agent", agent_workspace.start_working_copy_mutation())
+                .expect("hold the agent's working-copy lock");
+        let (finished_tx, finished_rx) = mpsc::channel();
+
+        thread::scope(|scope| {
+            scope.spawn(|| {
+                let result = repo
+                    .workspace_list()
+                    .and_then(|_| repo.describe("@", "agent busy"));
+                finished_tx.send(result).unwrap();
+            });
+            let result = finished_rx.recv_timeout(Duration::from_secs(10));
+            drop(agent_lock);
+            result
+                .expect("the mutation finishes while the agent holds its lock")
+                .expect("describe");
+        });
     }
 }

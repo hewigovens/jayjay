@@ -10,7 +10,7 @@ use super::bisect_row_styles::BisectRowStyles;
 use super::bookmark_picker::{bookmarks_header_button, local_bookmark_count};
 use super::dag::{DagRowLanes, dag_column};
 use super::dag_drag::DagDragSelection;
-use super::dag_row::{ChipMenus, ChipRightClick, DagDrop, DagRow, dag_row};
+use super::dag_row::{ChipMenus, ChipRightClick, ChipState, DagDrop, DagRow, dag_row};
 use super::{ActivePane, RepoWindow};
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{FONT_META, HEADER_HEIGHT, Theme, ui_size};
@@ -122,6 +122,9 @@ pub(super) fn sidebar(
                     .child(jayjay_i18n::repo::change_count(change_count)),
             ),
     );
+    if let Some(banner) = divergent_workspace_banner(view, t, cx) {
+        col = col.child(banner);
+    }
     if let Some(banner) = push_follow_up_banner(view, t, cx) {
         col = col.child(banner);
     }
@@ -155,6 +158,7 @@ fn change_list(
     let scroll = view.scrolls.changes.clone();
     let changes_for_processor = changes;
     let bookmarks_for_processor = vm.graph.bookmarks.clone();
+    let chips = ChipState::new(vm.refresh_mode(), &vm.graph.workspaces);
     let view_handle = cx.entity();
     let dag_layout = view.vm.read(cx).graph.dag_layout.clone();
     let entries = view.vm.read(cx).graph.entries.clone();
@@ -172,7 +176,6 @@ fn change_list(
                 selected_changes,
                 compare_source_change_id,
                 drag_selection,
-                refresh_mode,
                 bisect,
                 active_lane,
                 lane_end_blink,
@@ -190,7 +193,6 @@ fn change_list(
                         .as_ref()
                         .and_then(|compare| compare.source_change_id.clone()),
                     DagDragSelection::of(vm),
-                    vm.refresh_mode(),
                     vm.bisect.state.clone(),
                     active_lane,
                     this.lane_end_blink,
@@ -241,7 +243,7 @@ fn change_list(
                             theme: &t,
                             dag_col,
                             refs_budget,
-                            refresh: refresh_mode,
+                            chips: &chips,
                             bookmarks: bookmarks_for_processor.as_ref(),
                             entries: &entries,
                             drag_selection: drag_selection.clone().filter(|_| is_selected_change),
@@ -362,6 +364,58 @@ fn count_badge(
         .child(icon(glyph_str, 11., color))
         .child(count.to_string())
         .into_any_element()
+}
+
+fn divergent_workspace_banner(
+    view: &RepoWindow,
+    t: &Theme,
+    cx: &mut Context<RepoWindow>,
+) -> Option<AnyElement> {
+    let vm = view.vm.read(cx);
+    let versions = vm
+        .graph
+        .workspaces
+        .iter()
+        .find(|ws| ws.is_current)?
+        .divergent_versions_revset
+        .as_ref()?;
+    if versions == vm.revset() {
+        return None;
+    }
+    let versions = versions.clone();
+    Some(
+        div()
+            .flex()
+            .items_center()
+            .gap(ui_size(6.))
+            .px(ui_size(12.))
+            .py(ui_size(6.))
+            .border_b_1()
+            .border_color(rgb(t.sidebar_row_border))
+            .text_size(ui_size(FONT_META))
+            .text_color(rgb(t.fg))
+            .child(icon(glyph::GIT_BRANCH, 12., t.tag_divergent_fg).flex_none())
+            .child(
+                div()
+                    .flex_1()
+                    .child(jayjay_i18n::repo::working_copy_diverged()),
+            )
+            .child(
+                button(
+                    "show-versions",
+                    jayjay_i18n::repo::show_versions(),
+                    t,
+                    false,
+                )
+                .debug_selector(|| "sidebar-show-versions".to_owned())
+                .on_click(
+                    cx.listener(move |view, _: &ClickEvent, _, cx| {
+                        view.apply_revset(&versions, cx)
+                    }),
+                ),
+            )
+            .into_any_element(),
+    )
 }
 
 fn push_follow_up_banner(

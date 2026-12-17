@@ -4,15 +4,20 @@ use std::time::SystemTime;
 
 use futures::StreamExt as _;
 use jj_lib::commit::Commit;
+use jj_lib::local_working_copy::LocalWorkingCopy;
 use jj_lib::matchers::EverythingMatcher;
+use jj_lib::op_store::{OpStoreError, OperationId};
 use jj_lib::ref_name::WorkspaceName;
 use jj_lib::repo::ReadonlyRepo;
 use jj_lib::repo::Repo as _;
+use jj_lib::working_copy::WorkingCopy as _;
+use jj_lib::workspace::{DefaultWorkspaceLoaderFactory, WorkspaceLoaderFactory as _};
 use pollster::FutureExt as _;
 
 use super::super::Repo;
 use super::super::support::{
-    block_on_result, canonicalize, load_repo_at_head, load_workspace_internal, short_change_id,
+    block_on, block_on_result, canonicalize, load_repo_at_head, load_workspace_internal,
+    short_change_id,
 };
 use super::super::working_copy_write_scan::WorkingCopyWriteScan;
 use crate::repositories::normalize_repository_path;
@@ -27,12 +32,19 @@ impl Repo {
                 .loader()
                 .load_at_head(Some(&self.workspace_name)),
         )?;
+        self.workspace_list_at(&repo)
+    }
+
+    pub(crate) fn workspace_list_at(
+        &self,
+        repo: &Arc<ReadonlyRepo>,
+    ) -> JayResult<Vec<WorkspaceInfo>> {
         let mut workspaces = Vec::new();
         for (name, commit_id) in repo.view().wc_commit_ids() {
             let Ok(commit) = repo.store().get_commit(commit_id) else {
                 continue;
             };
-            let files_changed = self.workspace_files_changed(&repo, name, &commit)?;
+            let files_changed = self.workspace_files_changed(repo, name, &commit)?;
             let is_current = name.as_str() == self.workspace_name.as_str();
             let (path, is_path_resolved) = if is_current {
                 (self.path.clone(), true)
@@ -43,6 +55,9 @@ impl Repo {
                     None => (recorded.unwrap_or_default(), false),
                 }
             };
+            let change_id = short_change_id(repo.as_ref(), &commit);
+            let divergent_versions_revset =
+                Self::is_divergent(repo, &commit)?.then(|| format!("change_id({})", change_id.id));
             workspaces.push(WorkspaceInfo {
                 name: name.as_str().to_owned(),
                 path: path.to_string_lossy().into_owned(),
@@ -56,15 +71,70 @@ impl Repo {
                     None
                 },
                 is_current,
-                change_id: short_change_id(&*repo, &commit),
+                change_id,
+                divergent_versions_revset,
                 description: commit.description().lines().next().unwrap_or("").to_owned(),
                 timestamp: commit.committer().timestamp.timestamp.0,
                 has_conflict: commit.has_conflict(),
                 files_changed,
+                is_stale: is_path_resolved
+                    && self.working_copy_is_stale(repo, name, &path, &commit),
             });
         }
         workspaces.sort_by_cached_key(WorkspaceInfo::recency_key);
         Ok(workspaces)
+    }
+
+    // Compare checkout metadata without taking another workspace's working-copy lock or reading its file index.
+    fn working_copy_is_stale(
+        &self,
+        repo: &ReadonlyRepo,
+        name: &WorkspaceName,
+        root: &Path,
+        commit: &Commit,
+    ) -> bool {
+        let Some(checked_out) = self.checked_out_operation(repo, name, root) else {
+            return false;
+        };
+        if checked_out == *repo.op_id() {
+            return false;
+        }
+        let operation = match block_on(repo.loader().load_operation(&checked_out)) {
+            Ok(operation) => operation,
+            Err(OpStoreError::ObjectNotFound { .. }) => return true,
+            Err(_) => return false,
+        };
+        let Ok(view) = block_on(operation.view()) else {
+            return false;
+        };
+        let Some(previous) = view.get_wc_commit_id(name) else {
+            return false;
+        };
+        previous != commit.id()
+            && repo.store().get_commit(previous).is_ok_and(|old| {
+                old.tree().tree_ids_and_labels() != commit.tree().tree_ids_and_labels()
+            })
+    }
+
+    // Every refresh runs this per workspace, so it reuses the loaded store instead of loading the checkout's config and repository.
+    fn checked_out_operation(
+        &self,
+        repo: &ReadonlyRepo,
+        name: &WorkspaceName,
+        root: &Path,
+    ) -> Option<OperationId> {
+        let loader = DefaultWorkspaceLoaderFactory.create(root).ok()?;
+        if dunce::canonicalize(loader.repo_path()).ok()? != self.repo_path {
+            return None;
+        }
+        let working_copy = LocalWorkingCopy::load(
+            repo.store().clone(),
+            root.to_path_buf(),
+            root.join(".jj/working_copy"),
+            repo.settings(),
+        )
+        .ok()?;
+        (working_copy.workspace_name() == name).then(|| working_copy.operation_id().clone())
     }
 
     /// Roots spelled as jj records them so callers can match `jj workspace list`; reads the loaded view and the disk, never snapshots.

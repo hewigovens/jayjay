@@ -40,6 +40,7 @@ mod revsets;
 #[cfg(feature = "jj-server")]
 mod server_workspace;
 mod set_parents;
+mod sibling_workspaces;
 mod small_stack;
 mod ssh;
 mod stacked_pr;

@@ -23,6 +23,19 @@ extension RepoContentView {
             .padding(.trailing, 14)
             .frame(minHeight: PaneLayout.headerHeight)
             Divider()
+            if let versions = viewModel.workspaces.first(where: \.isCurrent)?.divergentVersionsRevset,
+               versions != viewModel.revset {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.triangle.branch").foregroundStyle(.orange)
+                    Text(Localized.Repo.workingCopyDiverged).jayjayFont(11)
+                    Spacer(minLength: 0)
+                    Button(Localized.Repo.showVersions) { viewModel.applyFilter(versions) }
+                        .controlSize(.small)
+                        .accessibilityIdentifier(AID.Sidebar.showVersions)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                Divider()
+            }
             if let name = viewModel.pendingPushBookmark {
                 pushFollowUpBanner(name)
                 Divider()

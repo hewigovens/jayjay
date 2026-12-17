@@ -8,10 +8,9 @@ use gpui::{
 };
 use jayjay_core::{BisectVerdict, BookmarkInfo, ChangeInfo, GraphEntry};
 
-use super::chips::tags_row;
+use super::chips::{ChipState, tags_row};
 use super::text::{compact_id, first_line, format_relative, id_cell};
 use crate::app::theme::{FONT_BODY, FONT_ID, FONT_TAG, Theme, ui_size};
-use crate::repo::view_model::RefreshMode;
 use crate::repo::window::dag_drag::{DagDrag, DagDragGhost, DagDragSelection};
 use crate::ui::primitives::HelpTag;
 
@@ -42,7 +41,7 @@ pub(crate) struct DagRow<'a> {
     pub theme: &'a Theme,
     pub dag_col: Option<AnyElement>,
     pub refs_budget: f32,
-    pub refresh: RefreshMode,
+    pub chips: &'a ChipState,
     pub bookmarks: &'a [BookmarkInfo],
     pub entries: &'a Arc<Vec<GraphEntry>>,
     pub drag_selection: Option<Arc<DagDragSelection>>,
@@ -73,7 +72,7 @@ where
         theme: t,
         dag_col,
         refs_budget,
-        refresh,
+        chips,
         bookmarks,
         entries,
         drag_selection,
@@ -155,7 +154,7 @@ where
                 t,
                 bookmarks,
                 refs_budget,
-                refresh,
+                chips,
                 &chip_menus,
             ))
             .child(summary_with_badge(change, &summary, ix, t, bisect_badge))

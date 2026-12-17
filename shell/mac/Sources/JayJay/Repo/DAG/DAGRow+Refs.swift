@@ -79,6 +79,7 @@ extension DAGRow {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .jayjayFont(10, weight: .semibold)
                     .foregroundStyle(.orange)
+                    .accessibilityLabel(Localized.Repo.workingCopyIsStaleAnotherWorkspace)
                     .help(Localized.Repo.workingCopyIsStaleAnotherWorkspace)
                     .accessibilityIdentifier(AID.DAG.staleWorkingCopy)
             }
@@ -141,11 +142,19 @@ extension DAGRow {
     @ViewBuilder
     private func workspaceChip(_ name: String) -> some View {
         let workspaceColor = appThemes.colors(for: colorScheme).workspace
-        let chip = tag("\(name)@", tint: workspaceColor.opacity(colorScheme == .dark ? 0.15 : 0.16))
-            .foregroundStyle(workspaceColor)
-            .help(Localized.Repo.workspaceWorkingCopy(name: name))
-            .accessibilityLabel(Localized.Repo.workspaceLabel(name: name))
-        chip.selectionContextMenuExclusion().contextMenu {
+        let stale = workspacesByName[name]?.isStale == true
+        let warning = Localized.Repo.workspaceIsStale(name: "\(name)@")
+        tag(
+            "\(name)@",
+            tint: workspaceColor.opacity(colorScheme == .dark ? 0.15 : 0.16),
+            systemImage: stale ? "exclamationmark.triangle.fill" : nil,
+            iconColor: .orange
+        )
+        .foregroundStyle(workspaceColor)
+        .help(stale ? warning : Localized.Repo.workspaceWorkingCopy(name: name))
+        .accessibilityLabel(stale ? warning : Localized.Repo.workspaceLabel(name: name))
+        .selectionContextMenuExclusion()
+        .contextMenu {
             if let workspace = workspacesByName[name] {
                 WorkspaceMenuItems(
                     workspace: workspace,

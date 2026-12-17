@@ -1,8 +1,10 @@
+use std::collections::HashSet;
+
 use gpui::{
     AnyElement, AppContext, InteractiveElement, IntoElement, MouseButton, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
 };
-use jayjay_core::{BookmarkInfo, ChangeInfo};
+use jayjay_core::{BookmarkInfo, ChangeInfo, WorkspaceInfo};
 use unicode_width::UnicodeWidthStr;
 
 use super::row::{ChipMenus, ChipRightClick};
@@ -23,7 +25,7 @@ enum DagChip {
     Divergent,
     Bookmark(usize),
     GitTag(usize),
-    Workspace(usize),
+    Workspace { ix: usize, stale: bool },
 }
 
 impl DagChip {
@@ -34,23 +36,45 @@ impl DagChip {
             DagChip::Divergent => jayjay_i18n::repo::divergent_badge(),
             DagChip::Bookmark(ix) => change.bookmarks[*ix].clone(),
             DagChip::GitTag(ix) => change.tags[*ix].clone(),
-            DagChip::Workspace(ix) => format!("{}@", change.workspaces[*ix]),
+            DagChip::Workspace { ix, .. } => format!("{}@", change.workspaces[*ix]),
         }
     }
 
     fn has_icon(&self) -> bool {
         matches!(
             self,
-            DagChip::WorkingCopy { stale: true } | DagChip::Bookmark(_) | DagChip::GitTag(_)
+            DagChip::WorkingCopy { stale: true }
+                | DagChip::Workspace { stale: true, .. }
+                | DagChip::Bookmark(_)
+                | DagChip::GitTag(_)
         )
     }
 }
 
-fn dag_chips(change: &ChangeInfo, refresh: RefreshMode) -> Vec<DagChip> {
+pub(crate) struct ChipState {
+    refresh: RefreshMode,
+    stale_siblings: HashSet<String>,
+}
+
+impl ChipState {
+    pub(crate) fn new(refresh: RefreshMode, workspaces: &[WorkspaceInfo]) -> Self {
+        let stale_siblings = workspaces
+            .iter()
+            .filter(|ws| ws.is_stale && !ws.is_current)
+            .map(|ws| ws.name.clone())
+            .collect();
+        Self {
+            refresh,
+            stale_siblings,
+        }
+    }
+}
+
+fn dag_chips(change: &ChangeInfo, state: &ChipState) -> Vec<DagChip> {
     let mut chips = Vec::new();
     if change.is_working_copy {
         chips.push(DagChip::WorkingCopy {
-            stale: refresh == RefreshMode::UpdateWorkspace,
+            stale: state.refresh == RefreshMode::UpdateWorkspace,
         });
     }
     if change.has_conflict {
@@ -61,7 +85,16 @@ fn dag_chips(change: &ChangeInfo, refresh: RefreshMode) -> Vec<DagChip> {
     }
     chips.extend((0..change.bookmarks.len()).map(DagChip::Bookmark));
     chips.extend((0..change.tags.len()).map(DagChip::GitTag));
-    chips.extend((0..change.workspaces.len()).map(DagChip::Workspace));
+    chips.extend(
+        change
+            .workspaces
+            .iter()
+            .enumerate()
+            .map(|(ix, name)| DagChip::Workspace {
+                ix,
+                stale: state.stale_siblings.contains(name),
+            }),
+    );
     chips
 }
 
@@ -105,7 +138,7 @@ pub(super) fn tags_row(
     t: &Theme,
     bookmarks: &[BookmarkInfo],
     refs_budget: f32,
-    refresh: RefreshMode,
+    state: &ChipState,
     menus: &ChipMenus,
 ) -> impl IntoElement {
     let short_id = compact_id(&change.change_id);
@@ -113,7 +146,7 @@ pub(super) fn tags_row(
         short_id.chars().count() as f32 * t.scaled_font_size(FONT_ID) * CHAR_WIDTH_FACTOR;
     let chip_gap = t.scaled_font_size(CHIP_GAP);
     let chips_budget = (refs_budget - change_id_width - chip_gap).max(0.);
-    let chips = dag_chips(change, refresh);
+    let chips = dag_chips(change, state);
     let widths: Vec<f32> = chips
         .iter()
         .map(|chip| chip_width(&chip.label(change), chip.has_icon(), t))
@@ -213,10 +246,11 @@ fn chip_element(
         DagChip::GitTag(ix) => {
             tag_chip(row_ix, ix, change.tags[ix].clone(), t, menus.tag.clone()).into_any_element()
         }
-        DagChip::Workspace(ix) => workspace_chip(
+        DagChip::Workspace { ix, stale } => workspace_chip(
             row_ix,
             ix,
             change.workspaces[ix].clone(),
+            stale,
             t,
             menus.workspace.clone(),
         )
@@ -251,6 +285,15 @@ fn bookmark_chip(
         })
 }
 
+fn workspace_chip_row(chip: impl IntoElement) -> gpui::Div {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(ui_size(3.))
+        .child(chip)
+}
+
 fn working_copy_chip(row_ix: usize, stale: bool, t: &Theme) -> impl IntoElement {
     let chip = div()
         .id(("wc", row_ix))
@@ -261,12 +304,7 @@ fn working_copy_chip(row_ix: usize, stale: bool, t: &Theme) -> impl IntoElement 
             move |drag: &DagDrag, _offset, _w, cx| cx.new(|_| DagDragGhost::new(drag.clone())),
         )
         .child(capsule("@", t.tag_wc_bg, t.tag_wc_fg, FONT_TAG));
-    let row = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(ui_size(3.))
-        .child(chip);
+    let row = workspace_chip_row(chip);
     if !stale {
         return row;
     }
@@ -282,11 +320,13 @@ fn workspace_chip(
     row_ix: usize,
     w_ix: usize,
     name: String,
+    stale: bool,
     t: &Theme,
     on_right_click: ChipRightClick,
 ) -> impl IntoElement {
     let debug_name = name.clone();
-    div()
+    let stale_name = stale.then(|| name.clone());
+    let chip = div()
         .id(("ws", row_ix * 16 + w_ix))
         .debug_selector(move || format!("dag-workspace-{debug_name}"))
         .child(capsule(
@@ -298,7 +338,18 @@ fn workspace_chip(
         .on_mouse_down(MouseButton::Right, move |ev, w, cx| {
             cx.stop_propagation();
             on_right_click(&name, ev, w, cx);
-        })
+        });
+    let row = workspace_chip_row(chip);
+    let Some(stale_name) = stale_name else {
+        return row;
+    };
+    let help = jayjay_i18n::repo::workspace_is_stale(&format!("{stale_name}@"));
+    row.child(
+        icon(glyph::WARNING, FONT_TAG + 2., t.warning_fg)
+            .id(("ws-stale", row_ix * 16 + w_ix))
+            .debug_selector(move || format!("dag-stale-workspace-{stale_name}"))
+            .help(help),
+    )
 }
 
 fn tag_chip(

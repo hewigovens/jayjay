@@ -5,7 +5,6 @@ mod current_text;
 mod entry;
 mod materialize;
 
-use std::collections::HashSet;
 use std::sync::Arc;
 
 use futures::TryStreamExt as _;
@@ -13,10 +12,8 @@ use jayjay_primitives::hex_sha256;
 use jj_lib::backend::{CommitId, MergedTreeValueExt as _};
 use jj_lib::commit::Commit;
 use jj_lib::copies::CopyRecords;
-use jj_lib::hex_util::encode_reverse_hex;
 use jj_lib::matchers::FilesMatcher;
 use jj_lib::merged_tree::MergedTree;
-use jj_lib::object_id::ObjectId;
 use jj_lib::repo::{ReadonlyRepo, Repo as _};
 use jj_lib::repo_path::RepoPath;
 
@@ -140,18 +137,7 @@ impl Repo {
     fn commit_trees(&self, rev: &str) -> JayResult<(TreePair, ChangeInfo)> {
         let repo = self.get_repo();
         let commit = self.resolve_commit(&repo, rev)?;
-        let change_id = encode_reverse_hex(commit.change_id().as_bytes());
-        let divergent_change_ids = if self.is_change_id_divergent(&repo, &change_id)? {
-            HashSet::from([change_id])
-        } else {
-            HashSet::new()
-        };
-        let info = self.commit_to_change_info(
-            &repo,
-            &commit,
-            &self.immutability(&repo),
-            Some(&divergent_change_ids),
-        );
+        let info = self.commit_to_change_info(&repo, &commit, &self.immutability(&repo))?;
         Ok((self.parent_tree_pair(repo, &commit)?, info))
     }
 
@@ -166,15 +152,7 @@ impl Repo {
         let repo = self.get_repo();
         let from_commit = self.resolve_commit(&repo, from_rev)?;
         let to_commit = self.resolve_commit(&repo, to_rev)?;
-        let mut info =
-            self.commit_to_change_info(&repo, &to_commit, &self.immutability(&repo), None);
-        // A divergent target must expose its commit id (not its ambiguous change id) as the selection revision, or later per-file content loads resolve the change id and fail.
-        if self
-            .is_change_id_divergent(&repo, &info.change_id)
-            .unwrap_or(false)
-        {
-            info.is_divergent = true;
-        }
+        let info = self.commit_to_change_info(&repo, &to_commit, &self.immutability(&repo))?;
         Ok((TreePair::between(repo, &from_commit, &to_commit), info))
     }
 
