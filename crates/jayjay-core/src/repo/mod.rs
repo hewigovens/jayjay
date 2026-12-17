@@ -39,6 +39,7 @@ mod review_snapshot;
 mod revset_vocabulary;
 mod set_parents;
 mod stacked_pr;
+mod state_symlinks;
 mod support;
 mod tags;
 mod transaction;
