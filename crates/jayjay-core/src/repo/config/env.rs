@@ -23,6 +23,12 @@ const ENV_OVERRIDES: [(&str, &str); 6] = [
     ("JJ_OP_USERNAME", "operation.username"),
 ];
 
+/// jj's own aliases, so revsets and user aliases can build on names like `builtin_immutable_heads()`.
+pub(crate) fn default_revset_aliases() -> ConfigLayer {
+    ConfigLayer::parse(ConfigSource::Default, include_str!("revset_aliases.toml"))
+        .expect("bundled jj revset aliases")
+}
+
 /// Config discovery mirroring the jj CLI: system, user, repo, and workspace layers, `JJ_*` overrides, and `[[--scope]]` tables resolved against the workspace being loaded.
 pub(crate) struct ConfigEnv {
     home_dir: Option<PathBuf>,
@@ -207,6 +213,7 @@ impl ConfigEnv {
 
     fn file_config(&self) -> Result<StackedConfig, ConfigLoadFailure> {
         let mut config = StackedConfig::with_defaults();
+        config.add_layer(default_revset_aliases());
         config.add_layer(self.env_base_layer());
         for (source, path) in &self.config_paths {
             let loaded = if path.is_dir() {

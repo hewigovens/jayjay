@@ -1,6 +1,3 @@
-use std::collections::BTreeMap;
-use std::sync::LazyLock;
-
 use jj_lib::dsl_util::expand_aliases;
 use jj_lib::revset::{ExpressionKind, ExpressionNode, RevsetAliasesMap, parse_program};
 
@@ -12,13 +9,7 @@ impl ServerWorkspace {
     fn aliases(&self) -> JayResult<RevsetAliasesMap> {
         let settings =
             ConfigEnv::from_environment().workspace_settings(&self.store_path, &self.path, true)?;
-        static DEFAULTS: LazyLock<Vec<(String, String)>> = LazyLock::new(|| {
-            let table: BTreeMap<String, String> =
-                toml::from_str(include_str!("default_revset_aliases.toml"))
-                    .expect("bundled jj alias definitions");
-            table.into_iter().collect()
-        });
-        Repo::revset_aliases_map(&settings, &DEFAULTS)
+        Repo::revset_aliases_map(&settings)
     }
 
     pub(crate) fn vocabulary(&self) -> JayResult<RevsetVocabulary> {

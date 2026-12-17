@@ -14,7 +14,7 @@ impl Arguments {
     }
 }
 
-/// jj's own revset functions plus the ones JayJay registers, in the order a user reads them.
+/// jj's own revset functions plus its default aliases, in the order a user reads them.
 pub(super) const FUNCTIONS: &[(&str, Arguments)] = &[
     ("all", Arguments::None),
     ("ancestors", Arguments::Required),
@@ -81,22 +81,27 @@ mod tests {
     use std::collections::HashMap;
     use std::path::PathBuf;
 
+    use jj_lib::config::StackedConfig;
     use jj_lib::fileset::FilesetAliasesMap;
     use jj_lib::ref_name::WorkspaceNameBuf;
     use jj_lib::revset::{
-        self, RevsetAliasesMap, RevsetDiagnostics, RevsetParseContext, RevsetParseError,
+        self, RevsetDiagnostics, RevsetExtensions, RevsetParseContext, RevsetParseError,
         RevsetParseErrorKind, RevsetWorkspaceContext,
     };
+    use jj_lib::settings::UserSettings;
     use jj_lib::ui_path::RepoPathUiConverter;
 
     use super::{Arguments, FUNCTIONS};
-    use crate::repo::Repo;
+    use crate::repo::{Repo, default_revset_aliases};
 
-    /// Parse against empty alias maps, so only the listed functions can resolve.
+    /// Parse with jj's default aliases alone, so a user alias cannot stand in for a listed name.
     fn parse(expression: &str) -> Result<(), RevsetParseError> {
-        let aliases = RevsetAliasesMap::new();
+        let mut config = StackedConfig::with_defaults();
+        config.add_layer(default_revset_aliases());
+        let settings = UserSettings::from_config_and_home_dir(config, None).expect("settings");
+        let aliases = Repo::revset_aliases_map(&settings).expect("default aliases");
         let filesets = FilesetAliasesMap::new();
-        let extensions = Repo::revset_extensions();
+        let extensions = RevsetExtensions::new();
         let paths = RepoPathUiConverter::Fs {
             cwd: PathBuf::from("."),
             base: PathBuf::from("."),
