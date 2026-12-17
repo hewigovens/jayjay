@@ -40,15 +40,13 @@ install -Dm644 "$root/shell/gpui/linux/$app_id.metainfo.xml" "$appdir/usr/share/
 # AppImageHub still searches for the legacy AppStream filename.
 install -d "$appdir/usr/share/appdata"
 ln -s "../metainfo/$app_id.metainfo.xml" "$appdir/usr/share/appdata/$app_id.appdata.xml"
-install -Dm644 "$root/docs/icon.svg" "$appdir/usr/share/icons/hicolor/scalable/apps/$app_id.svg"
-for size in 64 128 256; do
-  install -d "$appdir/usr/share/icons/hicolor/${size}x${size}/apps"
-  rsvg-convert --width "$size" --height "$size" \
-    --output "$appdir/usr/share/icons/hicolor/${size}x${size}/apps/$app_id.png" "$root/docs/icon.svg"
+for size in 16 24 32 48 256; do
+  install -Dm644 "$root/dist/windows/msix/Assets/Square44x44Logo.targetsize-${size}_altform-unplated.png" \
+    "$appdir/usr/share/icons/hicolor/${size}x${size}/apps/$app_id.png"
 done
 install -m755 "$root/dist/appimage/AppRun" "$appdir/AppRun"
 ln -s "usr/share/applications/$app_id.desktop" "$appdir/$app_id.desktop"
-ln -s "usr/share/icons/hicolor/scalable/apps/$app_id.svg" "$appdir/$app_id.svg"
+ln -s "usr/share/icons/hicolor/256x256/apps/$app_id.png" "$appdir/$app_id.png"
 ln -s "usr/share/icons/hicolor/256x256/apps/$app_id.png" "$appdir/.DirIcon"
 
 runtime=$work/runtime

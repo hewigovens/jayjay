@@ -57,6 +57,8 @@ pub fn run(arguments: &[String]) -> i32 {
                 }
                 return 0;
             }
+            #[cfg(target_os = "linux")]
+            super::linux_graphics::avoid_virgl();
             crate::app::runtime::run(launch);
             0
         }

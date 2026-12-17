@@ -14,7 +14,7 @@ test -L /usr/bin/jayjay-gpui
 test -L /usr/bin/jayjay
 test -f /usr/share/applications/dev.hewig.JayJay.desktop
 test -f /usr/share/metainfo/dev.hewig.JayJay.metainfo.xml
-test -f /usr/share/icons/hicolor/scalable/apps/dev.hewig.JayJay.svg
+test -f /usr/share/icons/hicolor/256x256/apps/dev.hewig.JayJay.png
 test -f /usr/share/licenses/jayjay-appimage/LICENSE
 desktop-file-validate /usr/share/applications/dev.hewig.JayJay.desktop
 appstreamcli validate --no-net /usr/share/metainfo/dev.hewig.JayJay.metainfo.xml
@@ -26,6 +26,6 @@ pacman -Q jayjay-appimage | grep -q -- "-2$"
 pacman -R --noconfirm jayjay-appimage
 for path in /usr/bin/jayjay-gpui /usr/bin/jayjay /opt/jayjay-appimage/JayJay.AppImage \
   /usr/share/applications/dev.hewig.JayJay.desktop /usr/share/metainfo/dev.hewig.JayJay.metainfo.xml \
-  /usr/share/icons/hicolor/scalable/apps/dev.hewig.JayJay.svg /usr/share/licenses/jayjay-appimage/LICENSE; do
+  /usr/share/icons/hicolor/256x256/apps/dev.hewig.JayJay.png /usr/share/licenses/jayjay-appimage/LICENSE; do
   test ! -e "$path"
 done

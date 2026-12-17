@@ -152,6 +152,8 @@ install_appimage() {
     esac
   done < "$desktop_entry" > "$data_dir/applications/dev.hewig.JayJay.desktop"
   if [ -d "$tmp/squashfs-root/usr/share/icons" ]; then
+    # Docks prefer the SVG that older versions installed.
+    rm -f "$data_dir"/icons/hicolor/*/apps/dev.hewig.JayJay.*
     cp -R "$tmp/squashfs-root/usr/share/icons/." "$data_dir/icons/"
   else
     install -m644 "$tmp/squashfs-root/dev.hewig.JayJay.svg" "$data_dir/icons/hicolor/scalable/apps/dev.hewig.JayJay.svg"

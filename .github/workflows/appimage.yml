@@ -11,7 +11,6 @@ on:
   # PRs build only when packaging inputs change; code-only PRs are already compile-covered by GPUI CI's Linux job.
   pull_request:
     paths:
-      - "docs/icon.svg"
       - "dist/**"
       - "scripts/generate-licenses.sh"
       - "shell/gpui/linux/**"
@@ -70,7 +69,7 @@ jobs:
           apt-get install -y --no-install-recommends \
             ca-certificates curl build-essential clang pkg-config \
             libfontconfig1-dev libwayland-dev libxkbcommon-x11-dev libx11-xcb-dev \
-            squashfs-tools librsvg2-bin patchelf
+            squashfs-tools patchelf
 
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
@@ -115,9 +114,7 @@ jobs:
           test -f squashfs-root/dev.hewig.JayJay.desktop
           test -f squashfs-root/.DirIcon
           test -f squashfs-root/usr/share/jayjay/ssh-helpers/manifest.json || test -x squashfs-root/usr/bin/jayjay-ssh
-          test -f squashfs-root/usr/share/icons/hicolor/scalable/apps/dev.hewig.JayJay.svg
           test -f squashfs-root/usr/share/icons/hicolor/256x256/apps/dev.hewig.JayJay.png
-          grep -q '#3B82F6' squashfs-root/usr/share/icons/hicolor/scalable/apps/dev.hewig.JayJay.svg
           grep -q '^Exec=jayjay-gpui %U$' squashfs-root/dev.hewig.JayJay.desktop
           grep -q '^Icon=dev.hewig.JayJay$' squashfs-root/dev.hewig.JayJay.desktop
 
