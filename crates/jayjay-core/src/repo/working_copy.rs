@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::Arc;
 #[cfg(test)]
 use std::sync::Mutex;
@@ -52,12 +53,20 @@ impl Repo {
             .is_some_and(|id| id == commit.id())
     }
 
-    pub(super) fn commit_transaction(
+    pub(super) fn commit_transaction(&self, tx: Transaction, description: &str) -> JayResult<()> {
+        self.debug_assert_write_guarded();
+        let _git_lock = self.lock_git_import_export(tx.repo().store())?;
+        let operation_id = self.publish_transaction(tx, description)?;
+        crate::operation_receipt::record(operation_id);
+        Ok(())
+    }
+
+    /// Publishes `tx` and checks out the `@` it leaves, returning the operation; the caller holds the Git import/export lock.
+    pub(super) fn publish_transaction(
         &self,
         mut tx: Transaction,
         description: &str,
-    ) -> JayResult<()> {
-        self.debug_assert_write_guarded();
+    ) -> JayResult<String> {
         let context = "sync working copy after transaction";
         let old_commit = self.working_copy_commit(&self.get_repo())?;
         let mut workspace = load_workspace_internal(&self.path, context)?;
@@ -81,8 +90,7 @@ impl Repo {
         }
         block_on_result(context, locked_ws.finish(repo.op_id().clone()))?;
         self.set_repo(repo);
-        crate::operation_receipt::record(operation_id);
-        Ok(())
+        Ok(operation_id)
     }
 
     /// The CLI's finalization step: when a mutation leaves `@` immutable (tracking a protected bookmark onto it, restoring an old view), start a fresh change on top so the next snapshot cannot rewrite the protected commit.
@@ -163,9 +171,13 @@ impl Repo {
         if let Some(hook) = BEFORE_WORKING_COPY_LOCK.lock().unwrap().as_ref() {
             hook(&self.path);
         }
+        let _git_lock = self.lock_git_import_export(workspace.repo_loader().store())?;
+        self.import_git_head(&mut workspace)?;
         let (locked_ws, repo) =
             self.lock_fresh_working_copy(&mut workspace, "snapshot working copy")?;
-        self.snapshot_locked_working_copy(locked_ws, repo, action)
+        let snapshot = self.snapshot_locked_working_copy(locked_ws, repo, action)?;
+        self.import_git_refs()?;
+        Ok(snapshot)
     }
 
     /// Locks before loading the head: a snapshot that lands while we wait would otherwise be rewritten from a stale head, forking `@`.
@@ -318,6 +330,7 @@ impl Repo {
         self.debug_assert_write_guarded();
         let context = "untrack paths";
         let mut workspace = load_workspace_internal(&self.path, context)?;
+        let _git_lock = self.lock_git_import_export(workspace.repo_loader().store())?;
         let (mut locked_ws, repo) = self.lock_fresh_working_copy(&mut workspace, context)?;
         let wc_commit = self.working_copy_commit(&repo)?;
         self.ensure_commit_mutable(&repo, &wc_commit, "@")?;
@@ -367,6 +380,11 @@ impl Repo {
 
     pub fn has_unignored_working_copy_paths(&self, paths: &[String]) -> JayResult<bool> {
         let repo = self.get_repo();
+        if paths.iter().any(|path| is_git_internal(Path::new(path)))
+            && self.git_head_moved(&repo)?
+        {
+            return Ok(true);
+        }
         WorkingCopyIgnoreMatcher::new(&repo, self.workspace_name.as_ref(), &self.path)?
             .has_unignored_paths(paths)
     }
@@ -380,6 +398,10 @@ impl Repo {
             .map(|m| m.len() > LARGE_TREE_STATE_BYTES)
             .unwrap_or(false)
     }
+}
+
+fn is_git_internal(path: &Path) -> bool {
+    path.components().any(|part| part.as_os_str() == ".git")
 }
 
 /// 0 lifts the limit; jj-lib has no default for `snapshot.max-new-file-size`, so unset means jj-cli's 1MiB.

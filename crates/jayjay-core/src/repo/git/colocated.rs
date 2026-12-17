@@ -1,3 +1,4 @@
+use jj_lib::git::GitResetHeadError;
 use jj_lib::merged_tree::MergedTree;
 use jj_lib::repo::{ReadonlyRepo, Repo as _};
 use jj_lib::store::Store;
@@ -32,13 +33,21 @@ impl Repo {
             let wc_commit = repo_mut.store().get_commit(&commit_id).map_err(|error| {
                 JayError::internal(format!("load working-copy commit: {error}"))
             })?;
-            block_on(jj_lib::git::reset_head(
+            match block_on(jj_lib::git::reset_head(
                 repo_mut,
                 &self.workspace_name,
                 &self.path,
                 (old_wc_commit.as_ref(), &wc_commit),
-            ))
-            .map_err(|error| JayError::internal(format!("reset git head: {error}")))?;
+            )) {
+                Ok(()) => {}
+                // Git moved HEAD since the last import; leave it, and the next refresh imports it.
+                Err(error @ GitResetHeadError::UpdateHeadRef(_)) => {
+                    log::warn!("reset git head: {error}");
+                }
+                Err(error) => {
+                    return Err(JayError::internal(format!("reset git head: {error}")));
+                }
+            }
         }
         jj_lib::git::export_refs(repo_mut)
             .map_err(|error| JayError::internal(format!("export git refs: {error}")))?;

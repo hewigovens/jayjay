@@ -497,6 +497,35 @@ fn updating_a_workspace_whose_operation_is_gone_checks_out_a_recovery_commit() {
 }
 
 #[test]
+fn updating_a_stale_workspace_keeps_a_git_commit_made_meanwhile() {
+    let (_temp_dir, repo_path, _second) = stale_workspace(true);
+    run_git(
+        &repo_path,
+        &[
+            "-c",
+            "user.name=Git User",
+            "-c",
+            "user.email=git@example.com",
+            "commit",
+            "--allow-empty",
+            "-m",
+            "committed while stale",
+        ],
+    );
+    let committed = git_stdout(&repo_path, &["rev-parse", "HEAD"]);
+    let repo = Repo::open(&repo_path).expect("open default workspace");
+
+    repo.update_stale_workspace()
+        .expect("update stale workspace");
+    repo.refresh_working_copy().expect("import the commit");
+
+    assert_eq!(
+        repo.log("@-").expect("log parent")[0].commit_id.id,
+        committed
+    );
+}
+
+#[test]
 fn updating_a_stale_colocated_workspace_moves_git_head_to_the_new_parent() {
     for operation_gone in [false, true] {
         let (_temp_dir, repo_path, second) = stale_workspace(true);
