@@ -57,6 +57,8 @@ pub use clone::CloneRequest;
 pub use command_process::SyncToken;
 #[cfg(feature = "jj-server")]
 pub(crate) use config::ConfigEnv;
+#[cfg(test)]
+pub(crate) use config::default_revset_aliases;
 pub use config::{JjConfigEntry, JjConfigSection, JjUserConfig, UserIdentity, jj_user_config};
 pub(crate) use diffedit::partition_validated_text_selection;
 pub use environment::check_jj_environment;

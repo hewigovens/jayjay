@@ -16,6 +16,7 @@ mod fetch_cleanup;
 mod file_history;
 mod fix;
 mod format_projections;
+mod git_import;
 mod insert_change;
 mod lfs;
 mod mcp;

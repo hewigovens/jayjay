@@ -19,6 +19,7 @@ impl Repo {
         let context = "update stale workspace";
         let mut workspace = load_workspace_internal(&self.path, context)?;
         let repo_loader = workspace.repo_loader().clone();
+        let _git_lock = self.lock_git_import_export(repo_loader.store())?;
         let mut locked_ws = block_on_result(context, workspace.start_working_copy_mutation())?;
         let last_seen = locked_ws.locked_wc().old_operation_id().clone();
         let repo = match block_on(repo_loader.load_operation(&last_seen)) {

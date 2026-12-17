@@ -9,7 +9,8 @@ use crate::types::*;
 impl Repo {
     pub(crate) fn run_jj(&self, args: &[&str]) -> JayResult<String> {
         let output = self.run_jj_output(args)?;
-        self.checked_stdout(output)
+        self.ensure_success(&output, "command failed")?;
+        Ok(Self::stdout_text(&output))
     }
 
     /// Every jj subprocess except fetch and push runs under the write lock: even a read like `jj diff` snapshots the working copy and publishes an operation.
@@ -19,17 +20,6 @@ impl Repo {
         } else {
             Some(self.write_guard()?)
         };
-        self.spawn_jj(args)
-    }
-
-    /// A read that cannot snapshot, run outside the write lock. The snapshot worker thread evaluates revsets while the calling thread holds the lock, and the lock is not reentrant across threads, so a read it needs must not take it.
-    pub(crate) fn run_jj_unlocked_read(&self, args: &[&str]) -> JayResult<String> {
-        debug_assert!(args.contains(&"--ignore-working-copy"));
-        let output = self.spawn_jj(args)?;
-        self.checked_stdout(output)
-    }
-
-    fn spawn_jj(&self, args: &[&str]) -> JayResult<Output> {
         let context = format!("run jj {}", args.first().unwrap_or(&""));
         let mut command = environment::command(environment::jj_binary());
         command.current_dir(&self.path).args(args);
@@ -81,11 +71,6 @@ impl Repo {
             format!("{context}: {output_text}")
         };
         Err(JayError::Internal { message })
-    }
-
-    fn checked_stdout(&self, output: Output) -> JayResult<String> {
-        self.ensure_success(&output, "command failed")?;
-        Ok(Self::stdout_text(&output))
     }
 
     pub(crate) fn stdout_text(output: &Output) -> String {

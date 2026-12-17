@@ -1,4 +1,5 @@
-# jj-cli 0.47.1 src/config/revsets.toml (Apache-2.0), the version used by the pinned server.
+# The [revset-aliases] table of jj-cli 0.48.0 src/config/revsets.toml (Apache-2.0), which jj-lib does not carry; copy it again when jj-lib moves.
+[revset-aliases]
 # trunk() can be overridden as '<bookmark>@<remote>'.
 'trunk()' = '''
 latest(
