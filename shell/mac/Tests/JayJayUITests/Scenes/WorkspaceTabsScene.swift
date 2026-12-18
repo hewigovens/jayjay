@@ -9,8 +9,13 @@ final class WorkspaceTabsScene: SceneBase {
         "repositories-simple.json"
     }
 
+    override class var startsWithDefaultLayout: Bool {
+        false
+    }
+
     override class var additionalLaunchArguments: [String] {
-        ["-jayjay.workspaceTabs", "YES"]
+        // The tab bar's + button sits at the window's right edge, which must stay on CI's 1024-point display.
+        ["-jayjay.workspaceTabs", "YES", "-jayjay.windowFrame.repo-window", "\"{{12, 60}, {1000, 640}}\"", "-jayjay.sidebarHidden", "NO"]
     }
 
     func testWorkspacesOfOneRepositoryShareAWindow() throws {
