@@ -11,9 +11,8 @@ on:
       - "Cargo.lock"
       - ".cargo/**"
       - ".github/workflows/wasm-ci.yml"
-      - "justfile"
-      - "shell/justfile"
-      - "**/*.just"
+      - "scripts/install-release-tool.sh"
+      - "scripts/release-tools.sha256"
       - "scripts/llvm-clang"
       - "scripts/build-diff-web.sh"
       - "scripts/grammar-wasm.sh"
@@ -34,9 +33,8 @@ on:
       - "Cargo.lock"
       - ".cargo/**"
       - ".github/workflows/wasm-ci.yml"
-      - "justfile"
-      - "shell/justfile"
-      - "**/*.just"
+      - "scripts/install-release-tool.sh"
+      - "scripts/release-tools.sha256"
       - "scripts/llvm-clang"
       - "scripts/build-diff-web.sh"
       - "scripts/grammar-wasm.sh"
@@ -80,13 +78,8 @@ jobs:
           key: wasm
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Install just
-        uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2 # v2.90.2
-        with:
-          tool: just
-
       - name: Link portable WASM library
-        run: just test-wasm
+        run: bash scripts/test-wasm.sh
 
   review-web:
     name: Review web
@@ -132,14 +125,13 @@ jobs:
           key: web-grammars-${{ hashFiles('Cargo.lock', 'scripts/web-grammars.sh', 'scripts/grammar-wasm.sh', 'crates/jj-diff/grammars/fluent/**') }}
           restore-keys: web-grammars-
 
-      - name: Read wasm-bindgen version
-        id: wasm-bindgen
-        run: echo "version=$(bash scripts/wasm-bindgen-version.sh)" >> "$GITHUB_OUTPUT"
-
       - name: Install wasm-bindgen
-        uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2 # v2.90.2
-        with:
-          tool: wasm-bindgen@${{ steps.wasm-bindgen.outputs.version }}
+        run: |
+          version=$(bash scripts/wasm-bindgen-version.sh)
+          package="wasm-bindgen-$version-x86_64-unknown-linux-musl"
+          url="https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/$package.tar.gz"
+          bash scripts/install-release-tool.sh "$url" "$package/wasm-bindgen" "$RUNNER_TEMP/wasm-bindgen" --pinned
+          echo "WASM_BINDGEN=$RUNNER_TEMP/wasm-bindgen" >> "$GITHUB_ENV"
 
       - name: Build and check the web review
         run: |

@@ -15,6 +15,8 @@ on:
       - "clippy.toml"
       - "scripts/test-gpui-shard.sh"
       - "scripts/jj-version.sh"
+      - "scripts/install-release-tool.sh"
+      - "scripts/release-tools.sha256"
       - ".github/actions/install-jj/**"
       - ".github/workflows/gpui-ci.yml"
   pull_request:
@@ -30,6 +32,8 @@ on:
       - "clippy.toml"
       - "scripts/test-gpui-shard.sh"
       - "scripts/jj-version.sh"
+      - "scripts/install-release-tool.sh"
+      - "scripts/release-tools.sha256"
       - ".github/actions/install-jj/**"
       - ".github/workflows/gpui-ci.yml"
 

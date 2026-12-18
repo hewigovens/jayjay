@@ -20,6 +20,10 @@ Load this file before bumping a crate, reviewing a Dependabot pull request, or a
 
 `.github/dependabot.yml` opens weekly pull requests for minor and major releases, with `jj-*` and `tree-sitter*` grouped. It skips patch releases; take one with `cargo update -p <crate>` when it fixes something that matters here. `gix`, `gix-url`, and `gpui*` are bumped by hand. A Dependabot pull request gets the same changelog read and validation as a hand bump.
 
+## CI tool checksums
+
+When a tool version changes, verify its release archives against the upstream digests and update their filenames and SHA-256 hashes in `scripts/release-tools.sha256`. WASM CI reads the wasm-bindgen version from `Cargo.lock`. A version bump needs the matching Linux x86_64 archive pin.
+
 ## Bumping jj-lib
 
 jj-lib is the library half of a jj release. Config defaults, revset aliases, and command behavior live in jj-cli, which JayJay does not link, so each bump also checks the copies core keeps of them.
@@ -34,5 +38,5 @@ jj-lib is the library half of a jj release. Config defaults, revset aliases, and
    ```
 
 5. Add revset functions the release introduces to `crates/jayjay-core/src/revset/functions.rs`. Its test catches a listed function that no longer exists, not a missing new one.
-6. Put a `jj` of the same version on `PATH` before running fixtures. `scripts/jj-version.sh` reads the pin, so GPUI CI and the `just test-linux` image follow it without an edit.
+6. Put a `jj` of the same version on `PATH` before running fixtures. `scripts/jj-version.sh` reads the version from `Cargo.toml`. Update the four Linux and Windows `jj` checksums in `scripts/release-tools.sha256` before running GPUI CI or `just test-linux`.
 7. Run `just test-rust jayjay-core`, `just test-gpui`, and `just test-linux`.
