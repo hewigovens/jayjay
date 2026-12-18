@@ -107,7 +107,7 @@ test('a changed workspace shows its repository with every workspace, changed one
   await $.tool.call({ tool: 'Bash', command: 'jj -R /src/beta describe -m "Beta"' })
 
   await settle($)
-  expect(disk.opens).toBe(1)
+  expect(disk.opens).toBe(0)
   expect(await run($, '')).toBe(
     [
       'repo',
@@ -161,14 +161,13 @@ test('two changed workspaces of one repository form one group', async ($, on) =>
   }
 })
 
-test('with autoOpenPanel off the panel stays closed', { options: { autoOpenPanel: false } }, async ($, on) => {
+test('with autoOpenPanel on the panel opens at the first changed workspace', { options: { autoOpenPanel: true } }, async ($, on) => {
   const disk = engine(on)
 
   await $.tool.call({ tool: 'Write', file_path: '/src/solo/new.md', content: 'x' })
 
   await settle($)
-  expect(disk.opens).toBe(0)
-  expect(await run($, '')).toContain('✓ default')
+  expect(disk.opens).toBe(1)
 })
 
 test('a kept list drops workspaces that are gone', async ($, on) => {
