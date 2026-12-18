@@ -16,6 +16,10 @@ You will get an acknowledgement, and a fix or a decision, through the advisory t
 
 In scope: the JayJay app (SwiftUI and GPUI shells), the `jayjay` CLI, the Rust crates in this repository, and the release pipeline (build, notarization, appcast).
 
-JayJay runs `jj`, `git`, `gh`, `glab`, and configured AI provider CLIs as subprocesses and reads repository contents, so reports where a repository, remote, or diff can run commands, escape the intended paths, or leak credentials are especially welcome.
+JayJay runs `jj`, `git`, `gh`, `glab`, `ssh`, and configured AI provider CLIs as subprocesses and reads repository contents. How JayJay calls them is in scope: reports where a repository, remote, or diff can run commands, escape the intended paths, or leak credentials are especially welcome.
 
-Out of scope: vulnerabilities in `jj`, `git`, `gh`, `glab`, or other third-party tools themselves (report those upstream), and issues that require an already-compromised local account.
+Out of scope:
+
+- Vulnerabilities in the tools JayJay runs (`jj`, `git`, `gh`, `glab`, `ssh`, AI provider CLIs) or in libraries it links (jj-lib, gix, gpui, Sparkle, and other dependencies). Report those upstream. They are in scope here only when JayJay's own use makes a problem reachable that the tool or library alone does not have, or when a fixed release exists and JayJay still ships the old one.
+- Commands you configured yourself, such as jj aliases, fix and merge tools, and AI provider commands, running as configured.
+- Issues that require an already-compromised local account.
