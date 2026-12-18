@@ -23,6 +23,7 @@ updates:
       - dependency-name: "gix-url"
       # Bumped by hand with the Rust toolchain it needs; see agents/gpui.md
       - dependency-name: "gpui*"
+      - dependency-name: "resvg" # Update manually with GPUI
     commit-message:
       prefix: "deps(rust)"
     open-pull-requests-limit: 10
