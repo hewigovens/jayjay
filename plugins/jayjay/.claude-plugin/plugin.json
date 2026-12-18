@@ -1,6 +1,6 @@
 {
   "name": "jayjay",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "List the jj workspaces this session changed, grouped by repository with each repository's other workspaces, and open them in JayJay; /jayjay-session lists them, and autoOpenPanel opens the panel at the first one",
   "author": {
     "name": "hewigovens"

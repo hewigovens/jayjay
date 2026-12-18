@@ -1,7 +1,6 @@
 import type { EngineInterface, RenderChildren } from 'claude-code'
 
-import type { Group, Row } from './listing'
-import { openUrl } from './workspace'
+import { openUrl, type Group, type Row } from './workspace'
 
 type Elements = Pick<ReturnType<EngineInterface['ui']['resolve']>, 'Box' | 'Button' | 'Text'>
 

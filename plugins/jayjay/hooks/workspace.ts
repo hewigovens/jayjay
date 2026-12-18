@@ -1,4 +1,6 @@
 export type JjWorkspace = { name: string; root: string; prefix: string; rest: string; ago: string; files: number; subject: string }
+export type Row = JjWorkspace & { isChanged: boolean }
+export type Group = { name: string; rows: Row[] }
 
 export function resolvePath(base: string, path: string): string {
   const kept: string[] = []
