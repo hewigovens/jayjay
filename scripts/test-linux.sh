@@ -2,20 +2,30 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-context="$root/scripts/linux-test"
+containerfile="$root/scripts/linux-test/Containerfile"
 rust_version="$(sed -n 's/^channel = "\([^"]*\)"/\1/p' "$root/rust-toolchain.toml")"
 [[ -n "$rust_version" ]] || { echo "Missing channel in rust-toolchain.toml" >&2; exit 1; }
 jj_version="$(bash "$root/scripts/jj-version.sh")"
 command -v container >/dev/null || { echo "Install Apple's container CLI: brew install container; container system start" >&2; exit 1; }
 
-image_key="$( { printf '%s\n' "$rust_version" "$jj_version"; cat "$context/Containerfile"; } | shasum -a 256 | cut -c 1-16)"
+image_key="$({
+  printf '%s\n' "$rust_version" "$jj_version"
+  cat "$containerfile" "$root/scripts/install-release-tool.sh" "$root/scripts/release-tools.sha256"
+} | shasum -a 256 | cut -c 1-16)"
 image="jayjay-linux-test:$image_key"
 cache="jayjay-linux-test"
 
 if ! container image inspect "$image" >/dev/null 2>&1; then
-  container build --platform linux/arm64 \
-    --build-arg "RUST_VERSION=$rust_version" --build-arg "JJ_VERSION=$jj_version" \
-    --tag "$image" "$context"
+  (
+    context=$(mktemp -d)
+    trap 'rm -rf "$context"' EXIT
+    cp "$containerfile" "$context/"
+    url="https://github.com/jj-vcs/jj/releases/download/v$jj_version/jj-v$jj_version-aarch64-unknown-linux-musl.tar.gz"
+    bash "$root/scripts/install-release-tool.sh" "$url" ./jj "$context/jj" --pinned
+    container build --platform linux/arm64 \
+      --build-arg "RUST_VERSION=$rust_version" \
+      --tag "$image" "$context"
+  )
 fi
 if ! container volume inspect "$cache" >/dev/null 2>&1; then
   container volume create -s 16G "$cache"

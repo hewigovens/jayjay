@@ -7,12 +7,16 @@ on:
       - "**/Cargo.toml"
       - "**/Cargo.lock"
       - ".cargo/audit.toml"
+      - "scripts/install-release-tool.sh"
+      - "scripts/release-tools.sha256"
       - ".github/workflows/cargo-audit.yml"
   pull_request:
     paths:
       - "**/Cargo.toml"
       - "**/Cargo.lock"
       - ".cargo/audit.toml"
+      - "scripts/install-release-tool.sh"
+      - "scripts/release-tools.sha256"
       - ".github/workflows/cargo-audit.yml"
 
 permissions:
@@ -34,6 +38,9 @@ jobs:
       - name: Install Rust
         uses: ./.github/actions/install-rust
       - name: Install cargo-audit
-        run: cargo install cargo-audit --locked --version 0.22.2
+        run: |
+          package=cargo-audit-x86_64-unknown-linux-musl-v0.22.2
+          url="https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.22.2/$package.tgz"
+          bash scripts/install-release-tool.sh "$url" "$package/cargo-audit" "${CARGO_HOME:-$HOME/.cargo}/bin/cargo-audit" --pinned
       - name: Audit dependencies against current RustSec advisories
         run: cargo audit --file Cargo.lock
