@@ -25,6 +25,7 @@ list:
   @echo "just ffi               Rebuild UniFFI Swift bindings"
   @echo "just format            Format Rust, Swift, and web sources (publish)"
   @echo "just lint              Lint Rust (clippy), Swift (swiftlint), and web (tsc, oxlint) (publish)"
+  @echo "just check-jj-defaults Compare the bundled jj revset aliases with jj-cli at the jj-lib pin (network)"
   @echo "just profile diff|refresh [--alloc] args  Hotpath profile of jj-diff or a repo refresh"
   @echo "just site [--check]    Expand the shared site head/nav/footer and generate the translated landing pages"
   @echo "just clean             Remove generated build artifacts"
@@ -131,6 +132,9 @@ lint:
 
 lint-i18n:
   bash "{{root}}/scripts/lint-i18n.sh"
+
+check-jj-defaults:
+  bash "{{root}}/scripts/check-jj-defaults.sh"
 
 site *args:
   node "{{root}}/scripts/site.mjs" "$@"

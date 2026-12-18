@@ -1,4 +1,4 @@
-# The [revset-aliases] table of jj-cli 0.48.0 src/config/revsets.toml (Apache-2.0), which jj-lib does not carry; copy it again when jj-lib moves.
+# The [revset-aliases] table of jj-cli src/config/revsets.toml (Apache-2.0) at the jj-lib pin, which jj-lib does not carry; scripts/check-jj-defaults.sh compares the two.
 [revset-aliases]
 # trunk() can be overridden as '<bookmark>@<remote>'.
 'trunk()' = '''

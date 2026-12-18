@@ -19,7 +19,10 @@ pub fn default_revset_depth(revset: &str) -> Option<u32> {
 
 #[cfg(test)]
 mod tests {
+    use jj_lib::config::StackedConfig;
+
     use super::*;
+    use crate::repo::default_revset_aliases;
 
     #[test]
     fn default_revset_depth_round_trips_and_rejects_other_revsets() {
@@ -33,5 +36,15 @@ mod tests {
             default_revset_depth(&build_default_revset(20).replace("20", "x")),
             None
         );
+    }
+
+    #[test]
+    fn jj_builtin_log_has_the_shape_the_default_revset_pages() {
+        let mut config = StackedConfig::empty();
+        config.add_layer(default_revset_aliases());
+        let builtin_log: String = config
+            .get(["revset-aliases", "builtin_log()"])
+            .expect("builtin_log() alias");
+        assert!(default_revset_depth(&builtin_log).is_some());
     }
 }

@@ -26,6 +26,7 @@ Within the authorized scope, choose the approach from the code and evidence. Res
 | landing page, FAQ, blog, public guide | [Website](agents/website.md) — **release only** |
 | in-app Help Book | [Help Book](agents/help-book.md) — **release only** |
 | platform differences and gaps | [Parity](agents/shell-parity.md) — **release only** |
+| crate bump, Dependabot PR, new dependency | [Dependencies](agents/dependencies.md) |
 | version bump, notarize, appcast | [Release](agents/release.md) |
 | run or drive the app, debug a CI or test-runner failure | [Run & Debug](agents/run-debug.md) |
 | recording product or guide videos, writing a scene | [Video](agents/video.md) |
