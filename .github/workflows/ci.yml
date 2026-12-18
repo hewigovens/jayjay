@@ -55,6 +55,7 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
@@ -66,6 +67,7 @@ jobs:
 
   rust:
     runs-on: xcode-27
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
@@ -95,6 +97,7 @@ jobs:
   # A pull request that leaves the Mac app alone skips the UI tests; main always runs them.
   ui-scope:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       run: ${{ steps.scope.outputs.run }}
     steps:
@@ -116,6 +119,7 @@ jobs:
     needs: ui-scope
     if: needs.ui-scope.outputs.run == 'true'
     runs-on: xcode-27
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
@@ -148,6 +152,7 @@ jobs:
   # Unit tests build on their own runner so the UI shards start as soon as the build products are uploaded.
   swift-test:
     runs-on: xcode-27
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
@@ -170,6 +175,7 @@ jobs:
     name: swift-ui (${{ matrix.shard }}/3)
     needs: swift
     runs-on: xcode-27
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
