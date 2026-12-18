@@ -18,7 +18,7 @@ jayjay-dag-graph-and-side-by = JayJay — Jujutsu リポジトリの DAG グラ�
 # JayJay is a native GUI for Jujutsu (jj) version control on macOS and Linux. DAG graph with lane-based fork/merge rendering, unified and side-by-side diffs with tree-sitter syntax highlighting and rich previews for supported formats, interdiff (PR-style revision comparison), diff edit mode (select files/hunks/lines to extract), evolog (change evolution viewer), bookmark diff, file annotate, one-click conflict resolution, AI-generated commit messages, and a command palette. Built with Rust (jj-lib) and SwiftUI.
 jayjay-is-a-native-gui-for-2 = JayJay は macOS と Linux で使える Jujutsu (jj) バージョン管理のネイティブ GUI です。レーン表示の DAG グラフ、tree-sitter による構文ハイライト付きの統合・左右並べての差分、対応形式のリッチプレビュー、interdiff、差分編集モード、変遷ビューア、ブックマーク差分、ファイル注釈、ワンクリックの競合解決、AI による説明の生成、コマンドパレットを備えています。Rust (jj-lib) と SwiftUI で構築されています。
 
-# The native way<br>to drive jj
+# The native way <br>to drive jj
 the-native-way-to-drive-jj = jj を、<br>ネイティブに操る
 
 # A fast, keyboard-friendly client for Jujutsu. The change graph, diffs, splits, and conflicts, in one window.
@@ -381,17 +381,14 @@ next-previous-file = 次 / 前のファイル
 # Compare revisions
 compare-revisions = リビジョンを比較
 
-# Watch the 12-second tour
-watch-the-12-second-tour = 12 秒のツアーを見る
+# Play recording
+play-recording = 録画を再生
+
+# Pause recording
+pause-recording = 録画を一時停止
 
 # Zoom
 zoom = ズーム
-
-# Replay
-replay = もう一度再生
-
-# Close
-close = 閉じる
 
 # Homebrew installs JayJay and jj
 homebrew-installs-jayjay-and-jj = Homebrew で JayJay と jj をインストール
@@ -408,9 +405,6 @@ language = 言語
 # Toggle theme
 toggle-theme = テーマを切り替え
 
-# JayJay in action
-jayjay-in-action = JayJay のデモ
-
 # Diff edit — split selected lines into a new change
 diff-edit-split-selected-lines-into = 差分編集 — 選択した行を新しいチェンジに分割
 
@@ -422,24 +416,6 @@ built-in-merge-editor = 内蔵のマージエディタ
 
 # Change evolution log
 change-evolution-log = チェンジの変遷ログ
-
-# Select a change in the graph
-select-a-change-in-the-graph = グラフでチェンジを選択
-
-# Open its diff
-open-its-diff = 差分を開く
-
-# Jump to the working copy
-jump-to-the-working-copy = 作業コピーへ移動
-
-# Open a file
-open-a-file = ファイルを開く
-
-# Mark it reviewed
-mark-it-reviewed = レビュー済みにする
-
-# Back where we started
-back-where-we-started = 元の場所に戻る
 
 # Open Edit Diff on a change
 open-edit-diff-on-a-change = チェンジで「差分を編集」を開く

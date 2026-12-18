@@ -4,7 +4,7 @@ Load this file to record a video of JayJay or to write a scene for one. A scene 
 
 ## Example
 
-`video/examples/hero.json` records the clip that the website's hero plays on the screenshot fixture: it opens a change's diff, marks a working-copy file reviewed, and returns to the opening frame. `hero-dark.json` extends it and only switches the appearance:
+`video/examples/hero.json` records the website tutorial’s opening tour using the screenshot fixture. It opens a change's diff, marks a working-copy file reviewed, and returns to the opening frame. `hero-dark.json` extends it and only switches the appearance:
 
 ```json
 {
@@ -13,7 +13,7 @@ Load this file to record a video of JayJay or to write a scene for one. A scene 
 }
 ```
 
-The base file sets the fixture, a 1280×650 window (2560×1300 pixels, the hero's aspect ratio), the fixture's `env`, and the launch `defaults` the release screenshots use. Its steps name graph rows by subject and files by path:
+The base file sets the fixture, a 1280×650 window (2560×1300 pixels, the tour's aspect ratio), the fixture's `env`, and the launch `defaults` the release screenshots use. Its steps name graph rows by subject and files by path:
 
 ```json
 { "click": { "row": "prefer the fastest available route" }, "label": "loop" },
@@ -29,7 +29,7 @@ Record both with:
 just shell::record video/examples/hero.json video/examples/hero-dark.json
 ```
 
-`just shell::site-clips [take…]` publishes the hero takes and the feature loops (all of them by default) from 1.0 s on: `director web` converts each to H.264, the recipe writes the first frame to `docs/imgs/tour*.webp` or `docs/imgs/loop-<take>.webp`, and uploads the clip to the `jayjay-media` R2 bucket (served at `media.hewig.dev`) under a content-hashed name. Put the printed URLs and cues into `docs/js/tour.js` for the hero, and into the loop's `<source>` and `data-cues` on every landing page for a feature loop. Cues print as `t x y label` for a click and `t key ⇧⌘Z` for a key press, which the landing loop shows as a keycap.
+`just shell::site-clips [take…]` publishes the hero takes and the feature loops (all of them by default) from 1.0 s on: `director web` converts each to H.264, the recipe writes the first frame to `docs/imgs/tour*.webp` or `docs/imgs/loop-<take>.webp`, and uploads the clip to the `jayjay-media` R2 bucket (served at `media.hewig.dev`) under a content-hashed name. Update the tour and any republished tutorial clips in `docs/tutorial/index.html`, including video metadata and poster references. For a landing page loop, update its `<source>` and `data-cues` in `docs/index.html`, then run `just site` to regenerate the translations. Cues print as `t x y label` for a click and `t key ⇧⌘Z` for a key press, which the landing loop shows as a keycap.
 
 ## Recording
 

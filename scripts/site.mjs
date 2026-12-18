@@ -109,9 +109,9 @@ function render(lang, strings) {
     .replace(/(<a\b[^>]*>)([^<]+)(<\/a>)/g, (m, open, x, close) => open + t(x) + close)
     .replace(/<li><span>(.*?)<\/span>/g, (m, x) => `<li><span>${t(x)}</span>`)
     .replace(/<kbd>(Space|Click)<\/kbd>/g, (m, x) => `<kbd>${t(x)}</kbd>`)
-    .replace(/(<button[^>]*>\s*(?:<svg.*?<\/svg>\s*)?)([^<]+?)(\s*<\/button>)/gs, (m, open, x, close) => open + t(x) + close)
+    .replace(/(<button[^>]*>\s*(?:<svg.*?<\/svg>\s*)?)([^<\s][^<]*?)(\s*<\/button>)/gs, (m, open, x, close) => open + t(x) + close)
     .replace(/<span class="c"># (.*?)<\/span>/g, (m, x) => `<span class="c"># ${t(x)}</span>`)
-    .replace(/\b(alt|aria-label)="([^"]+)"/g, (m, name, x) => `${name}="${attr(x)}"`)
+    .replace(/\b(alt|aria-label|data-pause)="([^"]+)"/g, (m, name, x) => `${name}="${attr(x)}"`)
     .replace(/data-captions="([^"]+)"/g, (m, x) => `data-captions="${x.split('|').map(step => {
       const [, at, text] = step.match(/^([\d.]+ )?(.*)$/);
       return (at ?? '') + attr(text);

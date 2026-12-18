@@ -144,17 +144,78 @@
         <p class="meta" data-os="windows" hidden>Windows 10 1903 或更高版本 · x64 &amp; arm64 · 测试版</p>
       </div>
     </div>
-    <div class="wrap wide">
-      <div class="hero-shot">
-        <picture>
-          <source data-dark media="(prefers-color-scheme: dark)" srcset="../imgs/tour-dark-1280.webp 1280w, ../imgs/tour-dark.webp 2560w" sizes="(max-width: 1280px) 100vw, 1280px">
-          <script>document.currentScript.previousElementSibling.media = document.documentElement.dataset.theme === 'dark' ? 'all' : 'not all';</script>
-          <img src="../imgs/tour.webp" srcset="../imgs/tour-1280.webp 1280w, ../imgs/tour.webp 2560w" sizes="(max-width: 1280px) 100vw, 1280px" alt="JayJay — Jujutsu 仓库的 DAG 图和并排差异" width="2560" height="1300" fetchpriority="high">
-        </picture>
-        <button class="play-btn" type="button" aria-haspopup="dialog">
-          <svg width="10" height="12" viewBox="0 0 20 22" aria-hidden="true"><path d="M2 1.5v19l17-9.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-          观看 12 秒导览
+    <div class="wrap wide showcase" id="features">
+      <div class="workflow-tabs" role="tablist" aria-label="功能" aria-orientation="vertical" hidden>
+        <button type="button" role="tab" id="show-diffs" aria-controls="diffs" aria-selected="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M12 4v16 M5.5 12h4 M14.5 12h4 M16.5 10v4"/></svg>
+          差异
         </button>
+        <button type="button" role="tab" id="show-review" aria-controls="review" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v16h16v-8 M9 10l4 4 8-10"/></svg>
+          评审
+        </button>
+        <button type="button" role="tab" id="show-split" aria-controls="split" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-5c0-6-7-4-7-10V3 M2 6l3-3 3 3 M12 16c0-6 7-4 7-10V3 M16 6l3-3 3 3"/></svg>
+          拆分
+        </button>
+        <button type="button" role="tab" id="show-undo" aria-controls="undo" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l4 2"/></svg>
+          操作日志
+        </button>
+      </div>
+      <div role="tabpanel" id="diffs" aria-labelledby="show-diffs">
+        <div class="show-img" data-captions="0 在一个滚动视图中阅读所有文件的差异|2.5 每个文件的标题始终可见|4.8 折叠一个文件|6.6 切换到并排视图">
+          <div class="loop-stage">
+            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-diffs-dark.webp" width="2880" height="1800" aria-label="在一个滚动视图中阅读所有文件的差异，折叠一个文件，再切换到并排视图" data-cues="1.00 0.125 0.155, 2.81 0.759 0.504, 5.05 0.473 0.188, 6.83 0.880 0.132, 9.12 0.869 0.132, 10.42 0.473 0.259, 11.48 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-dark-b3db9af2.mp4" type="video/mp4"></video>
+            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-diffs.webp" width="2880" height="1800" aria-label="在一个滚动视图中阅读所有文件的差异，折叠一个文件，再切换到并排视图" data-cues="0.98 0.125 0.155, 2.81 0.759 0.504, 5.08 0.473 0.188, 6.84 0.880 0.132, 9.13 0.869 0.132, 10.43 0.473 0.259, 11.49 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-26ef5376.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+        <div class="feature-head">
+          <h2 class="sec-h">像读代码一样看变更</h2>
+          <p class="sec-sub">统一或并排视图、文件树、tree-sitter 高亮和行内变更，并为图片、Markdown、Notebook、CSV/TSV、SARIF 和二进制 plist 提供富预览。</p>
+        </div>
+      </div>
+      <div role="tabpanel" id="review" aria-labelledby="show-review">
+        <div class="show-img" data-captions="0 打开评审模式|4.1 按 Space 把文件标记为已评审|7.6 隐藏已评审的文件|9.3 把一处修改压缩进变更|11.4 只有改过的文件重新出现">
+          <div class="loop-stage">
+            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-review-dark.webp" width="2880" height="1800" aria-label="在评审模式下把文件标记为已评审，压缩一处修改后，只有改过的文件重新出现" data-cues="0.97 0.125 0.234, 2.49 0.298 0.183, 4.28 0.355 0.236, 5.06 key Space, 5.73 key Space, 6.40 key Space, 7.75 0.348 0.183, 9.51 0.125 0.155, 10.78 0.212 0.261, 14.04 0.125 0.390"><source src="https://media.hewig.dev/review-dark-e24c55f2.mp4" type="video/mp4"></video>
+            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-review.webp" width="2880" height="1800" aria-label="在评审模式下把文件标记为已评审，压缩一处修改后，只有改过的文件重新出现" data-cues="0.96 0.125 0.234, 2.45 0.298 0.183, 4.23 0.355 0.236, 5.01 key Space, 5.67 key Space, 6.34 key Space, 7.69 0.348 0.183, 9.44 0.125 0.155, 10.70 0.212 0.261, 14.15 0.125 0.390"><source src="https://media.hewig.dev/review-3a4c8634.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+        <div class="feature-head">
+          <h2 class="sec-h">怎么改，评审进度都还在</h2>
+          <div>
+            <p class="sec-sub">按<kbd>空格</kbd>键标记文件已评审，或点击差异块旁的色条，只标记那一部分。已评审的差异块在编辑和变基后依然有效，备注也始终跟着那一行。</p>
+            <p class="note">编程智能体可以通过 <code>jayjay</code> CLI 读取你的备注并标记文件。用 <code>npx skills add hewigovens/jayjay --skill jayjay</code> 安装 <a href="https://github.com/hewigovens/jayjay/tree/main/skills/jayjay">JayJay 技能</a>，或在 macOS 上从“设置”&gt;“集成”安装。</p>
+          </div>
+        </div>
+      </div>
+      <div role="tabpanel" id="split" aria-labelledby="show-split">
+        <div class="show-img" data-captions="0 在变更上打开“编辑差异”|1.8 在两个文件中挑选行|7.5 为新变更写描述|11.2 拆分到新变更">
+          <div class="loop-stage">
+            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines-dark.webp" width="2880" height="1800" aria-label="差异编辑 — 把所选行拆分到新变更" data-cues="0.97 0.930 0.162, 2.78 0.297 0.256, 4.05 0.274 0.161, 5.32 0.297 0.481, 6.38 0.354 0.493, 7.85 0.428 0.942, 8.45 0.500 0.303, 10.14 0.526 0.731, 11.45 0.574 0.942"><source src="https://media.hewig.dev/split-lines-dark-a62a1b47.mp4" type="video/mp4"></video>
+            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines.webp" width="2880" height="1800" aria-label="差异编辑 — 把所选行拆分到新变更" data-cues="0.96 0.930 0.162, 2.80 0.297 0.256, 4.07 0.274 0.161, 5.35 0.297 0.481, 6.43 0.354 0.493, 7.92 0.428 0.942, 8.56 0.500 0.303, 10.27 0.526 0.731, 11.62 0.574 0.942"><source src="https://media.hewig.dev/split-lines-5079eb7c.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+        <div class="feature-head">
+          <h2 class="sec-h">拆分、移动或提交所选行</h2>
+          <div>
+            <p class="sec-sub">从变更的任意文件里挑出差异块或单独的行，拆成一个干净的子变更或并行变更。</p>
+            <p class="note">想把修正放进先前的变更，在“编辑差异”中勾选相应的行，把选择手柄拖到图中的目标变更上。也可以用“提交所选”只提交工作副本中勾选的行，其余改动留在工作副本中。</p>
+          </div>
+        </div>
+      </div>
+      <div role="tabpanel" id="undo" aria-labelledby="show-undo">
+        <div class="show-img" data-captions="0 放弃一个变更|4.3 按 ⌘Z 撤销|6.3 在操作日志中找到这次撤销">
+          <div class="loop-stage">
+            <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-undo-dark.webp" width="2880" height="1800" aria-label="放弃一个变更，按 ⌘Z 撤销，再在操作日志中找到这次撤销" data-cues="0.97 0.125 0.234, 2.44 0.216 0.920, 4.53 key ⌘Z, 6.42 0.983 0.029, 6.97 0.649 0.591, 9.83 0.797 0.029, 11.18 0.125 0.312"><source src="https://media.hewig.dev/undo-dark-139995cd.mp4" type="video/mp4"></video>
+            <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-undo.webp" width="2880" height="1800" aria-label="放弃一个变更，按 ⌘Z 撤销，再在操作日志中找到这次撤销" data-cues="0.96 0.125 0.234, 2.44 0.216 0.920, 4.57 key ⌘Z, 6.57 0.983 0.029, 6.98 0.649 0.591, 9.83 0.797 0.029, 11.35 0.125 0.312"><source src="https://media.hewig.dev/undo-d59658c5.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+        <div class="feature-head">
+          <h2 class="sec-h">什么都能撤销</h2>
+          <p class="sec-sub">每次放弃、变基、拆分都会记录为一次操作。按 <kbd>⌘</kbd><kbd>Z</kbd> 撤销最近一次操作，或按 <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd> 打开操作日志，把仓库恢复到之前的任意时刻。</p>
+        </div>
       </div>
     </div>
     <div class="wrap">
@@ -164,183 +225,109 @@
         <div class="pillar"><h2>完全免费</h2><p>无需订阅，也不收集你的仓库数据。匿名的版本和系统统计可在设置中关闭。</p></div>
       </div>
     </div>
-    <dialog class="tour" aria-label="JayJay 演示" data-captions="在图中选择一个变更|打开它的差异|跳到工作副本|打开一个文件|标记为已评审|回到起点">
-      <div class="tour-frame">
-        <div class="tour-stage">
-          <video muted playsinline preload="none"></video>
-          <span class="tour-ripple"></span>
-          <svg class="tour-cursor" viewBox="0 0 14 22" aria-hidden="true"><path d="M1 1v17.5l4.4-4.2 2.9 6.6 2.7-1.2-2.9-6.5H14z" fill="#000" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>
-        </div>
-      </div>
-      <div class="tour-bar">
-        <span class="tour-cap" aria-live="polite"></span>
-        <button type="button" data-zoom>缩放</button>
-        <button type="button" data-replay>重播</button>
-        <button type="button" data-close>关闭</button>
-      </div>
-    </dialog>
   </header>
 
-  <!-- Showcase -->
-  <section class="feature" id="features">
-    <div class="wrap">
-      <div class="eyebrow">差异</div>
-      <div class="feature-head">
-        <h2 class="sec-h">像读代码一样看变更</h2>
-        <p class="sec-sub">统一或并排视图、文件树、tree-sitter 高亮和行内变更，并为图片、Markdown、Notebook、CSV/TSV、SARIF 和二进制 plist 提供富预览。</p>
-      </div>
-    </div>
-    <div class="wrap">
-      <div class="show-img" data-captions="0 在一个滚动视图中阅读所有文件的差异|2.5 每个文件的标题始终可见|4.8 折叠一个文件|6.6 切换到并排视图">
-        <div class="loop-stage">
-          <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-diffs-dark.webp" width="2880" height="1800" aria-label="在一个滚动视图中阅读所有文件的差异，折叠一个文件，再切换到并排视图" data-cues="1.00 0.125 0.155, 2.81 0.759 0.504, 5.05 0.473 0.188, 6.83 0.880 0.132, 9.12 0.869 0.132, 10.42 0.473 0.259, 11.48 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-dark-b3db9af2.mp4" type="video/mp4"></video>
-          <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-diffs.webp" width="2880" height="1800" aria-label="在一个滚动视图中阅读所有文件的差异，折叠一个文件，再切换到并排视图" data-cues="0.98 0.125 0.155, 2.81 0.759 0.504, 5.08 0.473 0.188, 6.84 0.880 0.132, 9.13 0.869 0.132, 10.43 0.473 0.259, 11.49 0.125 0.312"><source src="https://media.hewig.dev/stacked-diffs-26ef5376.mp4" type="video/mp4"></video>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="feature">
-    <div class="wrap">
-      <div class="eyebrow">评审</div>
-      <div class="feature-head">
-        <h2 class="sec-h">怎么改，评审进度都还在</h2>
-        <div>
-          <p class="sec-sub">按<kbd>空格</kbd>键标记文件已评审，或点击差异块旁的色条，只标记那一部分。已评审的差异块在编辑和变基后依然有效，备注也始终跟着那一行。</p>
-          <p class="note">编程智能体可以通过 <code>jayjay</code> CLI 读取你的备注并标记文件。用 <code>npx skills add hewigovens/jayjay --skill jayjay</code> 安装 <a href="https://github.com/hewigovens/jayjay/tree/main/skills/jayjay">JayJay 技能</a>，或在 macOS 上从“设置”&gt;“集成”安装。</p>
-        </div>
-      </div>
-    </div>
-    <div class="wrap">
-      <div class="show-img" data-captions="0 打开评审模式|4.1 按 Space 把文件标记为已评审|7.6 隐藏已评审的文件|9.3 把一处修改压缩进变更|11.4 只有改过的文件重新出现">
-        <div class="loop-stage">
-          <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-review-dark.webp" width="2880" height="1800" aria-label="在评审模式下把文件标记为已评审，压缩一处修改后，只有改过的文件重新出现" data-cues="0.97 0.125 0.234, 2.49 0.298 0.183, 4.28 0.355 0.236, 5.06 key Space, 5.73 key Space, 6.40 key Space, 7.75 0.348 0.183, 9.51 0.125 0.155, 10.78 0.212 0.261, 14.04 0.125 0.390"><source src="https://media.hewig.dev/review-dark-e24c55f2.mp4" type="video/mp4"></video>
-          <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-review.webp" width="2880" height="1800" aria-label="在评审模式下把文件标记为已评审，压缩一处修改后，只有改过的文件重新出现" data-cues="0.96 0.125 0.234, 2.45 0.298 0.183, 4.23 0.355 0.236, 5.01 key Space, 5.67 key Space, 6.34 key Space, 7.69 0.348 0.183, 9.44 0.125 0.155, 10.70 0.212 0.261, 14.15 0.125 0.390"><source src="https://media.hewig.dev/review-3a4c8634.mp4" type="video/mp4"></video>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="feature">
-    <div class="wrap">
-      <div class="eyebrow">拆分</div>
-      <div class="feature-head">
-        <h2 class="sec-h">拆分、移动或提交所选行</h2>
-        <div>
-          <p class="sec-sub">从变更的任意文件里挑出差异块或单独的行，拆成一个干净的子变更或并行变更。</p>
-          <p class="note">想把修正放进先前的变更，在“编辑差异”中勾选相应的行，把选择手柄拖到图中的目标变更上。也可以用“提交所选”只提交工作副本中勾选的行，其余改动留在工作副本中。</p>
-        </div>
-      </div>
-    </div>
-    <div class="wrap">
-      <div class="show-img" data-captions="0 在变更上打开“编辑差异”|1.8 在两个文件中挑选行|7.5 为新变更写描述|11.2 拆分到新变更">
-        <div class="loop-stage">
-          <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines-dark.webp" width="2880" height="1800" aria-label="差异编辑 — 把所选行拆分到新变更" data-cues="0.97 0.930 0.162, 2.78 0.297 0.256, 4.05 0.274 0.161, 5.32 0.297 0.481, 6.38 0.354 0.493, 7.85 0.428 0.942, 8.45 0.500 0.303, 10.14 0.526 0.731, 11.45 0.574 0.942"><source src="https://media.hewig.dev/split-lines-dark-a62a1b47.mp4" type="video/mp4"></video>
-          <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-split-lines.webp" width="2880" height="1800" aria-label="差异编辑 — 把所选行拆分到新变更" data-cues="0.96 0.930 0.162, 2.80 0.297 0.256, 4.07 0.274 0.161, 5.35 0.297 0.481, 6.43 0.354 0.493, 7.92 0.428 0.942, 8.56 0.500 0.303, 10.27 0.526 0.731, 11.62 0.574 0.942"><source src="https://media.hewig.dev/split-lines-5079eb7c.mp4" type="video/mp4"></video>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="feature">
-    <div class="wrap">
-      <div class="eyebrow">操作日志</div>
-      <div class="feature-head">
-        <h2 class="sec-h">什么都能撤销</h2>
-        <p class="sec-sub">每次放弃、变基、拆分都会记录为一次操作。按 <kbd>⌘</kbd><kbd>Z</kbd> 撤销最近一次操作，或按 <kbd>⌘</kbd><kbd>⇧</kbd><kbd>U</kbd> 打开操作日志，把仓库恢复到之前的任意时刻。</p>
-      </div>
-    </div>
-    <div class="wrap">
-      <div class="show-img" data-captions="0 放弃一个变更|4.3 按 ⌘Z 撤销|6.3 在操作日志中找到这次撤销">
-        <div class="loop-stage">
-          <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-undo-dark.webp" width="2880" height="1800" aria-label="放弃一个变更，按 ⌘Z 撤销，再在操作日志中找到这次撤销" data-cues="0.97 0.125 0.234, 2.44 0.216 0.920, 4.53 key ⌘Z, 6.42 0.983 0.029, 6.97 0.649 0.591, 9.83 0.797 0.029, 11.18 0.125 0.312"><source src="https://media.hewig.dev/undo-dark-139995cd.mp4" type="video/mp4"></video>
-          <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-undo.webp" width="2880" height="1800" aria-label="放弃一个变更，按 ⌘Z 撤销，再在操作日志中找到这次撤销" data-cues="0.96 0.125 0.234, 2.44 0.216 0.920, 4.57 key ⌘Z, 6.57 0.983 0.029, 6.98 0.649 0.591, 9.83 0.797 0.029, 11.35 0.125 0.312"><source src="https://media.hewig.dev/undo-d59658c5.mp4" type="video/mp4"></video>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- Everything else -->
-  <section class="alt" id="more">
+  <div class="alt" id="more">
+    <div class="wrap wide">
+      <h2 class="sec-h">还有这些功能</h2>
+      <div class="showcase">
+        <div class="workflow-tabs" role="tablist" aria-label="还有这些功能" aria-orientation="vertical" hidden>
+          <button type="button" role="tab" id="tab-moved" aria-controls="more-moved" aria-selected="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 4 9l5 5 M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
+            代码移动
+          </button>
+          <button type="button" role="tab" id="tab-interdiff" aria-controls="more-interdiff" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4 M21 17H4l4 4"/></svg>
+            Interdiff
+          </button>
+          <button type="button" role="tab" id="tab-stacked" aria-controls="more-stacked" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg>
+            堆叠 Pull Request
+          </button>
+          <button type="button" role="tab" id="tab-conflicts" aria-controls="more-conflicts" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l5 5 M4 9h5V4 M20 20l-5-5 M20 15h-5v5 M4 20 20 4"/></svg>
+            冲突
+          </button>
+          <button type="button" role="tab" id="tab-evolog" aria-controls="more-evolog" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a9 9 0 1 1 0 8 M4 3v5h5 M10 8l6 4-6 4z"/></svg>
+            演化日志
+          </button>
+          <button type="button" role="tab" id="tab-remote" aria-controls="more-remote" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M7 9l3 3-3 3 M13 15h4"/></svg>
+            SSH 远程
+          </button>
+        </div>
+        <div role="tabpanel" id="more-moved" aria-labelledby="tab-moved">
+          <div class="feature-head">
+            <h3>追踪移动的代码</h3>
+            <p>点击行号标记，在同一文件中跳转到代码移动前后的位置。改动按词高亮，语法高亮也支持 Haskell、Dockerfile 和 Just 配方。</p>
+          </div>
+          <div class="show-img crop" style="--x: .247; --y: 0; --w: .753">
+            <img class="dark-only" src="../imgs/moved-code-dark.webp" alt="移动的 Rust 函数旁的行号链接" width="2200" height="1400" loading="lazy">
+            <img class="light-only" src="../imgs/moved-code.webp" alt="移动的 Rust 函数旁的行号链接" width="2200" height="1400" loading="lazy">
+          </div>
+        </div>
+        <div role="tabpanel" id="more-interdiff" aria-labelledby="tab-interdiff">
+          <div class="feature-head">
+            <h3>任意两个修订，随时比较</h3>
+            <p>按住 Shift 点击两个变更、两个书签，或 PR 分支和它的基线，就能看清两者之间到底改了什么。遇到分叉的变更，用<strong>比较分叉版本</strong>决定留下哪一个。</p>
+          </div>
+          <div class="show-img crop" style="--x: .247; --y: 0; --w: .753">
+            <img class="dark-only" src="../imgs/interdiff-dark.webp" alt="Interdiff" width="2200" height="1400" loading="lazy">
+            <img class="light-only" src="../imgs/interdiff.webp" alt="Interdiff" width="2200" height="1400" loading="lazy">
+          </div>
+        </div>
+        <div role="tabpanel" id="more-stacked" aria-labelledby="tab-stacked">
+          <div class="feature-head">
+            <h3>一个变更一个 PR，层层堆叠</h3>
+            <p>右键点击线性堆叠的顶端，选择<strong>创建 / 更新堆叠 PR</strong>。JayJay 会为每个变更命名分支并推送，再为每个变更创建一个 GitHub PR、GitLab MR 或 Cursor Origin PR，并设置好相互依赖的基线。</p>
+            <p class="note">可以在“设置”中登录 GitHub 和 GitLab，也可以使用现有的 CLI 登录或环境变量令牌。Cursor Origin 使用你的 <code>origin auth login</code> 凭据。</p>
+          </div>
+          <div class="show-img" data-captions="0 右键点击堆叠顶端|5.2 为每个变更命名分支|8.7 每个变更一个 PR">
+            <div class="loop-stage">
+              <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs-dark.webp" width="2880" height="1800" aria-label="每个变更一个分支的堆叠 PR 预览" data-cues="0.96 0.125 0.234, 2.73 0.216 0.684, 5.70 0.524 0.404, 7.21 0.617 0.408, 9.01 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-dark-4963f4cf.mp4" type="video/mp4"></video>
+              <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs.webp" width="2880" height="1800" aria-label="每个变更一个分支的堆叠 PR 预览" data-cues="0.98 0.125 0.234, 2.76 0.216 0.684, 5.70 0.524 0.404, 7.20 0.617 0.408, 8.99 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-00672d56.mp4" type="video/mp4"></video>
+            </div>
+          </div>
+        </div>
+        <div role="tabpanel" id="more-conflicts" aria-labelledby="tab-conflicts">
+          <div class="feature-head">
+            <h3>不用离开应用，就能解决冲突</h3>
+            <p>在内置合并编辑器里逐块选择左侧、右侧或基线，也可以直接改冲突标记；没解决完也能先保存。还可以交给你配置好的外部工具。</p>
+          </div>
+          <div class="show-img crop fade" style="--x: .027; --y: .364; --w: .5">
+            <img class="dark-only" src="../imgs/conflict-resolver-dark.webp" alt="内置合并编辑器" width="2200" height="1400" loading="lazy">
+            <img class="light-only" src="../imgs/conflict-resolver.webp" alt="内置合并编辑器" width="2200" height="1400" loading="lazy">
+          </div>
+        </div>
+        <div role="tabpanel" id="more-evolog" aria-labelledby="tab-evolog">
+          <div class="feature-head">
+            <h3>回看变更的演化过程</h3>
+            <p>变更的每一个快照都按时间排好，可筛选，可一键恢复。撤销变基、找回丢失的工作，都不用手动翻操作日志。</p>
+          </div>
+          <div class="show-img crop" style="--x: .247; --y: .13; --w: .753">
+            <img class="dark-only" src="../imgs/evolog-dark.webp" alt="变更演化日志" width="2200" height="1400" loading="lazy">
+            <img class="light-only" src="../imgs/evolog.webp" alt="变更演化日志" width="2200" height="1400" loading="lazy">
+          </div>
+        </div>
+        <div role="tabpanel" id="more-remote" aria-labelledby="tab-remote">
+          <div class="feature-head" id="remote">
+            <h3>通过 SSH 操作远程 jj 工作区</h3>
+            <p>从 SSH 配置中选择主机，找到仓库，就能直接在远程主机上查看差异、拆分变更和变基。评审备注保存在本机。</p>
+            <p><a hreflang="en" href="../guide.html#remote">设置 SSH 连接（英文）</a></p>
+          </div>
+          <div class="show-img crop" style="--x: 0; --y: .561; --w: .447">
+            <img class="dark-only" src="../imgs/remote-dark.webp" alt="通过 SSH 打开的 Linux 主机上的仓库，状态栏显示主机名和连接状态" width="2200" height="1400" loading="lazy">
+            <img class="light-only" src="../imgs/remote.webp" alt="通过 SSH 打开的 Linux 主机上的仓库，状态栏显示主机名和连接状态" width="2200" height="1400" loading="lazy">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <section class="alt" id="extras">
     <div class="wrap">
       <div class="eyebrow">更多</div>
-      <h2 class="sec-h">还有这些功能</h2>
-      <div class="explore">
-        <div class="explore-tabs" role="tablist" aria-label="还有这些功能" aria-orientation="vertical" hidden>
-          <button type="button" role="tab" id="tab-moved" aria-controls="more-moved" aria-selected="true">代码移动</button>
-          <button type="button" role="tab" id="tab-interdiff" aria-controls="more-interdiff" aria-selected="false">Interdiff</button>
-          <button type="button" role="tab" id="tab-stacked" aria-controls="more-stacked" aria-selected="false">堆叠 Pull Request</button>
-          <button type="button" role="tab" id="tab-conflicts" aria-controls="more-conflicts" aria-selected="false">冲突</button>
-          <button type="button" role="tab" id="tab-evolog" aria-controls="more-evolog" aria-selected="false">演化日志</button>
-          <button type="button" role="tab" id="tab-remote" aria-controls="more-remote" aria-selected="false">SSH 远程</button>
-        </div>
-        <div class="explore-panels">
-          <div class="explore-panel" role="tabpanel" id="more-moved" aria-labelledby="tab-moved">
-            <div class="explore-text">
-              <h3>追踪移动的代码</h3>
-              <p>点击行号标记，在同一文件中跳转到代码移动前后的位置。改动按词高亮，语法高亮也支持 Haskell、Dockerfile 和 Just 配方。</p>
-            </div>
-            <div class="show-img crop" style="--x: .247; --y: 0; --w: .753">
-              <img class="dark-only" src="../imgs/moved-code-dark.webp" alt="移动的 Rust 函数旁的行号链接" width="2200" height="1400" loading="lazy">
-              <img class="light-only" src="../imgs/moved-code.webp" alt="移动的 Rust 函数旁的行号链接" width="2200" height="1400" loading="lazy">
-            </div>
-          </div>
-          <div class="explore-panel" role="tabpanel" id="more-interdiff" aria-labelledby="tab-interdiff">
-            <div class="explore-text">
-              <h3>任意两个修订，随时比较</h3>
-              <p>按住 Shift 点击两个变更、两个书签，或 PR 分支和它的基线，就能看清两者之间到底改了什么。遇到分叉的变更，用<strong>比较分叉版本</strong>决定留下哪一个。</p>
-            </div>
-            <div class="show-img crop" style="--x: .247; --y: 0; --w: .753">
-              <img class="dark-only" src="../imgs/interdiff-dark.webp" alt="Interdiff" width="2200" height="1400" loading="lazy">
-              <img class="light-only" src="../imgs/interdiff.webp" alt="Interdiff" width="2200" height="1400" loading="lazy">
-            </div>
-          </div>
-          <div class="explore-panel" role="tabpanel" id="more-stacked" aria-labelledby="tab-stacked">
-            <div class="explore-text">
-              <h3>一个变更一个 PR，层层堆叠</h3>
-              <p>右键点击线性堆叠的顶端，选择<strong>创建 / 更新堆叠 PR</strong>。JayJay 会为每个变更命名分支并推送，再为每个变更创建一个 GitHub PR、GitLab MR 或 Cursor Origin PR，并设置好相互依赖的基线。</p>
-              <p class="note">可以在“设置”中登录 GitHub 和 GitLab，也可以使用现有的 CLI 登录或环境变量令牌。Cursor Origin 使用你的 <code>origin auth login</code> 凭据。</p>
-            </div>
-            <div class="show-img" data-captions="0 右键点击堆叠顶端|5.2 为每个变更命名分支|8.7 每个变更一个 PR">
-              <div class="loop-stage">
-                <video class="dark-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs-dark.webp" width="2880" height="1800" aria-label="每个变更一个分支的堆叠 PR 预览" data-cues="0.96 0.125 0.234, 2.73 0.216 0.684, 5.70 0.524 0.404, 7.21 0.617 0.408, 9.01 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-dark-4963f4cf.mp4" type="video/mp4"></video>
-                <video class="light-only loop" muted loop playsinline preload="none" data-poster="../imgs/loop-stacked-prs.webp" width="2880" height="1800" aria-label="每个变更一个分支的堆叠 PR 预览" data-cues="0.98 0.125 0.234, 2.76 0.216 0.684, 5.70 0.524 0.404, 7.20 0.617 0.408, 8.99 0.527 0.707"><source src="https://media.hewig.dev/stacked-prs-00672d56.mp4" type="video/mp4"></video>
-              </div>
-            </div>
-          </div>
-          <div class="explore-panel" role="tabpanel" id="more-conflicts" aria-labelledby="tab-conflicts">
-            <div class="explore-text">
-              <h3>不用离开应用，就能解决冲突</h3>
-              <p>在内置合并编辑器里逐块选择左侧、右侧或基线，也可以直接改冲突标记；没解决完也能先保存。还可以交给你配置好的外部工具。</p>
-            </div>
-            <div class="show-img crop fade" style="--x: .027; --y: .364; --w: .5">
-              <img class="dark-only" src="../imgs/conflict-resolver-dark.webp" alt="内置合并编辑器" width="2200" height="1400" loading="lazy">
-              <img class="light-only" src="../imgs/conflict-resolver.webp" alt="内置合并编辑器" width="2200" height="1400" loading="lazy">
-            </div>
-          </div>
-          <div class="explore-panel" role="tabpanel" id="more-evolog" aria-labelledby="tab-evolog">
-            <div class="explore-text">
-              <h3>回看变更的演化过程</h3>
-              <p>变更的每一个快照都按时间排好，可筛选，可一键恢复。撤销变基、找回丢失的工作，都不用手动翻操作日志。</p>
-            </div>
-            <div class="show-img crop" style="--x: .247; --y: .13; --w: .753">
-              <img class="dark-only" src="../imgs/evolog-dark.webp" alt="变更演化日志" width="2200" height="1400" loading="lazy">
-              <img class="light-only" src="../imgs/evolog.webp" alt="变更演化日志" width="2200" height="1400" loading="lazy">
-            </div>
-          </div>
-          <div class="explore-panel" role="tabpanel" id="more-remote" aria-labelledby="tab-remote">
-            <div class="explore-text" id="remote">
-              <h3>通过 SSH 操作远程 jj 工作区</h3>
-              <p>从 SSH 配置中选择主机，找到仓库，就能直接在远程主机上查看差异、拆分变更和变基。评审备注保存在本机。</p>
-              <p><a hreflang="en" href="../guide.html#remote">设置 SSH 连接（英文）</a></p>
-            </div>
-            <div class="show-img crop" style="--x: 0; --y: .561; --w: .447">
-              <img class="dark-only" src="../imgs/remote-dark.webp" alt="通过 SSH 打开的 Linux 主机上的仓库，状态栏显示主机名和连接状态" width="2200" height="1400" loading="lazy">
-              <img class="light-only" src="../imgs/remote.webp" alt="通过 SSH 打开的 Linux 主机上的仓库，状态栏显示主机名和连接状态" width="2200" height="1400" loading="lazy">
-            </div>
-          </div>
-        </div>
-      </div>
       <div class="more">
         <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M6 9c0 3 3 3 6 3h4"/></svg><h3>分道 DAG 图</h3><p>分叉合并分道显示、最短变更 ID，还有带预设标签的 revset 筛选。</p></div>
         <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v18l-5-4-5 4z"/></svg><h3>书签</h3><p>把书签拖到任意变更上即可移动。按远程显示领先、落后和分叉状态。</p></div>
@@ -541,7 +528,19 @@
   <!-- Click any screenshot to zoom -->
   <script src="../js/lang.js" defer></script>
   <script src="../js/lightbox.js" defer></script>
-  <script src="../js/tour.js" defer></script>
+  <template id="loop-controls">
+    <div class="loop-bar">
+      <div class="loop-cap"></div>
+      <button type="button" class="loop-play" aria-label="播放演示" data-pause="暂停演示">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3v14l12-7z"/></svg>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h3v14H5zm7 0h3v14h-3z"/></svg>
+      </button>
+      <button type="button" class="loop-zoom" aria-pressed="false" aria-label="缩放">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5M3 12v5h5m4 0h5v-5"/></svg>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3v5H3m14 0h-5V3M3 12h5v5m4 0v-5h5"/></svg>
+      </button>
+    </div>
+  </template>
   <script src="../js/loops.js" defer></script>
   <script src="../js/tabs.js" defer></script>
   <script src="../js/copy.js" defer></script>

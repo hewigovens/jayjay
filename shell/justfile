@@ -146,7 +146,7 @@ demo appearance="system" demo_root="/tmp/jayjay-demo": build
 record *scenes: build
   bash "{{root}}/scripts/macos/record.sh" "$@"
 
-# Publish site clips from the takes in build/recordings (default: the hero tour and every feature loop): posters into docs/imgs (tour*.webp, loop-*.webp), clips to the jayjay-media R2 bucket under content-hashed names. Prints each clip's URL and cues for docs/js/tour.js and the landing pages.
+# Publish site clips from the takes in build/recordings (default: the hero tour and every feature loop): posters into docs/imgs (tour*.webp, loop-*.webp), clips to the jayjay-media R2 bucket under content-hashed names. Prints URLs for docs/tutorial/index.html and URLs and cues for the loops in docs/index.html.
 site-clips *takes:
   #!/usr/bin/env bash
   set -euo pipefail

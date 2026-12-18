@@ -18,7 +18,7 @@ jayjay-dag-graph-and-side-by = JayJay — Jujutsu 仓库的 DAG 图和并排差�
 # JayJay is a native GUI for Jujutsu (jj) version control on macOS and Linux. DAG graph with lane-based fork/merge rendering, unified and side-by-side diffs with tree-sitter syntax highlighting and rich previews for supported formats, interdiff (PR-style revision comparison), diff edit mode (select files/hunks/lines to extract), evolog (change evolution viewer), bookmark diff, file annotate, one-click conflict resolution, AI-generated commit messages, and a command palette. Built with Rust (jj-lib) and SwiftUI.
 jayjay-is-a-native-gui-for-2 = JayJay 是 Jujutsu (jj) 版本控制的原生图形客户端，支持 macOS 和 Linux。提供基于分道渲染分叉与合并的 DAG 图、带 tree-sitter 语法高亮的统一和并排差异、受支持格式的富预览、interdiff、差异编辑模式、演化日志查看器、书签差异、文件逐行追溯、一键解决冲突、AI 生成说明和命令面板。使用 Rust (jj-lib) 和 SwiftUI 构建。
 
-# The native way<br>to drive jj
+# The native way <br>to drive jj
 the-native-way-to-drive-jj = 用原生的方式，<br>驾驭 jj
 
 # A fast, keyboard-friendly client for Jujutsu. The change graph, diffs, splits, and conflicts, in one window.
@@ -381,17 +381,14 @@ next-previous-file = 下一个 / 上一个文件
 # Compare revisions
 compare-revisions = 比较修订
 
-# Watch the 12-second tour
-watch-the-12-second-tour = 观看 12 秒导览
+# Play recording
+play-recording = 播放演示
+
+# Pause recording
+pause-recording = 暂停演示
 
 # Zoom
 zoom = 缩放
-
-# Replay
-replay = 重播
-
-# Close
-close = 关闭
 
 # Homebrew installs JayJay and jj
 homebrew-installs-jayjay-and-jj = 用 Homebrew 安装 JayJay 和 jj
@@ -408,9 +405,6 @@ language = 语言
 # Toggle theme
 toggle-theme = 切换主题
 
-# JayJay in action
-jayjay-in-action = JayJay 演示
-
 # Diff edit — split selected lines into a new change
 diff-edit-split-selected-lines-into = 差异编辑 — 把所选行拆分到新变更
 
@@ -422,24 +416,6 @@ built-in-merge-editor = 内置合并编辑器
 
 # Change evolution log
 change-evolution-log = 变更演化日志
-
-# Select a change in the graph
-select-a-change-in-the-graph = 在图中选择一个变更
-
-# Open its diff
-open-its-diff = 打开它的差异
-
-# Jump to the working copy
-jump-to-the-working-copy = 跳到工作副本
-
-# Open a file
-open-a-file = 打开一个文件
-
-# Mark it reviewed
-mark-it-reviewed = 标记为已评审
-
-# Back where we started
-back-where-we-started = 回到起点
 
 # Open Edit Diff on a change
 open-edit-diff-on-a-change = 在变更上打开“编辑差异”

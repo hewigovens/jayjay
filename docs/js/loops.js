@@ -14,7 +14,7 @@
     }
   }, { rootMargin: '600px' });
   loops.forEach(video => near.observe(video));
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const move = 0.5, lead = 0.08, keyHold = 1.4;
   const ease = p => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
 
@@ -24,9 +24,7 @@
   }
 
   function caption(box) {
-    const el = document.createElement('p');
-    el.className = 'loop-cap';
-    box.append(el);
+    const el = box.querySelector('.loop-cap');
     const steps = box.dataset.captions.split('|').map(step => {
       const at = step.indexOf(' ');
       return { t: Number(step.slice(0, at)), text: step.slice(at + 1) };
@@ -95,21 +93,74 @@
     video.addEventListener('pause', () => cancelAnimationFrame(frame));
   }
 
-  const visible = new IntersectionObserver(entries => {
-    for (const { target, isIntersecting } of entries) {
-      if (isIntersecting) target.play().catch(() => {});
-      else target.pause();
-    }
-  }, { threshold: 0.4 });
-
   document.querySelectorAll('.show-img[data-captions]').forEach(box => {
     const stage = box.querySelector('.loop-stage');
-    stage.insertAdjacentHTML('beforeend', '<span class="tour-ripple"></span><kbd class="loop-key" aria-hidden="true"></kbd><svg class="tour-cursor" viewBox="0 0 14 22" aria-hidden="true" style="visibility: hidden"><path d="M1 1v17.5l4.4-4.2 2.9 6.6 2.7-1.2-2.9-6.5H14z" fill="#000" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>');
-    const ripple = stage.querySelector('.tour-ripple'), cursor = stage.querySelector('.tour-cursor'), keycap = stage.querySelector('.loop-key');
+    box.prepend(document.getElementById('loop-controls').content.cloneNode(true));
+    const viewport = document.createElement('div');
+    viewport.className = 'loop-viewport';
+    box.append(viewport);
+    viewport.append(stage);
+    const zoom = box.querySelector('.loop-zoom');
+    zoom.addEventListener('click', () => {
+      const expanded = viewport.classList.toggle('zoomed');
+      zoom.setAttribute('aria-pressed', expanded);
+      if (expanded) box.scrollIntoView({ block: 'center', behavior: 'instant' });
+      viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+    });
+
+    stage.insertAdjacentHTML('beforeend', '<span class="loop-ripple"></span><kbd class="loop-key" aria-hidden="true"></kbd><svg class="loop-cursor" viewBox="0 0 14 22" aria-hidden="true" style="visibility: hidden"><path d="M1 1v17.5l4.4-4.2 2.9 6.6 2.7-1.2-2.9-6.5H14z" fill="#000" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>');
+    const ripple = stage.querySelector('.loop-ripple'), cursor = stage.querySelector('.loop-cursor'), keycap = stage.querySelector('.loop-key');
     const showCaption = caption(box);
+    const play = box.querySelector('.loop-play');
+    const playLabel = play.getAttribute('aria-label');
+    let paused;
+    let active;
+
+    function sync() {
+      const playing = !!active && !active.paused;
+      play.classList.toggle('playing', playing);
+      play.setAttribute('aria-label', playing ? play.dataset.pause : playLabel);
+    }
+
+    function update() {
+      if (!active) return;
+      if (paused ?? reduced.matches) active.pause();
+      else active.play().catch(sync);
+      sync();
+    }
+
+    play.addEventListener('click', () => {
+      if (!active) box.scrollIntoView({ block: 'center', behavior: 'instant' });
+      paused = !!active && !active.paused;
+      update();
+    });
+    reduced.addEventListener('change', () => {
+      if (reduced.matches && !paused) paused = undefined;
+      update();
+    });
+
+    const visible = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) {
+          active = target;
+          showCaption(active.currentTime);
+          update();
+        } else {
+          target.pause();
+          if (active === target) {
+            active = null;
+            cursor.style.visibility = 'hidden';
+            keycap.classList.remove('on');
+            sync();
+          }
+        }
+      }
+    });
     showCaption(0);
     stage.querySelectorAll('video.loop').forEach(video => {
       attach(video, cursor, ripple, keycap, showCaption);
+      video.addEventListener('pause', sync);
+      video.addEventListener('play', sync);
       visible.observe(video);
     });
   });
