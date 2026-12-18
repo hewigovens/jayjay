@@ -179,6 +179,6 @@ test('a kept list drops workspaces that are gone', async ($, on) => {
   expect(await run($, '')).toBe(`solo\n  1. ✓ default: kxqvmwpz  Solo · 3 days ago · 2 files  ${openUrl('/src/solo')}`)
 })
 
-test('the open link encodes the path and asks for the workspace history', () => {
-  expect(openUrl('/Users/me/my repo')).toBe('jayjay://open?path=%2FUsers%2Fme%2Fmy%20repo&revset=%3A%3A%40')
+test('the open link encodes the path', () => {
+  expect(openUrl('/Users/me/my repo')).toBe('jayjay://open?path=%2FUsers%2Fme%2Fmy%20repo')
 })

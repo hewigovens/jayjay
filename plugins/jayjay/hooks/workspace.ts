@@ -38,5 +38,5 @@ export function parseWorkspaces(stdout: string): JjWorkspace[] {
 }
 
 export function openUrl(root: string): string {
-  return `jayjay://open?path=${encodeURIComponent(root)}&revset=${encodeURIComponent('::@')}`
+  return `jayjay://open?path=${encodeURIComponent(root)}`
 }
