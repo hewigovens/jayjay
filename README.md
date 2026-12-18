@@ -105,6 +105,14 @@ For agents that connect over the Model Context Protocol, `jayjay mcp` serves the
 claude mcp add --scope user jayjay -- jayjay mcp
 ```
 
+### Claude Code plugin
+
+The [`jayjay` plugin](plugins/jayjay) lists the jj workspaces a Claude Code session changed, grouped by repository, and opens them in JayJay. It needs JayJay 0.3.26-beta.1 or later. Install it in a session:
+
+```
+/plugin install jayjay --marketplace hewigovens/jayjay
+```
+
 ### Feedback
 
 Join the [JayJay Discord community](https://discord.gg/ekknRNkVrT) to ask questions, share workflows, and give feedback.

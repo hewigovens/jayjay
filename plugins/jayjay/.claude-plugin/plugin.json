@@ -1,10 +1,13 @@
 {
   "name": "jayjay",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "List the jj workspaces this session changed, grouped by repository with each repository's other workspaces, and open them in JayJay; set autoOpenPanel to false to keep the panel closed (/jayjay-session still lists them)",
   "author": {
     "name": "hewigovens"
   },
+  "homepage": "https://github.com/hewigovens/jayjay/tree/main/plugins/jayjay",
+  "repository": "https://github.com/hewigovens/jayjay",
+  "license": "Apache-2.0",
   "engines": {
     "claude-code": ">=2.1.345"
   },
