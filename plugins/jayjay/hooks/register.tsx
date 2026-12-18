@@ -30,7 +30,7 @@ async function note($: EngineInterface, roots: readonly string[], autoOpen: bool
 }
 
 export const register: Register = (on, options) => {
-  const autoOpen = options.autoOpenPanel !== false
+  const autoOpen = options.autoOpenPanel === true
 
   on('session.start', async ($, e, next) => {
     await $.command.register({

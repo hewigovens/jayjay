@@ -2,7 +2,7 @@
 
 Lists the jj workspaces a Claude Code session changed and opens them in [JayJay](https://github.com/hewigovens/jayjay).
 
-When Claude edits a file or runs a command that moves a workspace's working copy, that workspace joins the **Session workspaces** panel, grouped by repository with the repository's other workspaces. `/jayjay-session` prints the same list, and `/jayjay-session N` opens row N in JayJay.
+When Claude edits a file or runs a command that moves a workspace's working copy, that workspace joins the session's list, grouped by repository with the repository's other workspaces. `/jayjay-session` prints the list and opens the **Session workspaces** panel, and `/jayjay-session N` opens row N in JayJay.
 
 ## Install
 
@@ -40,7 +40,7 @@ Everything stays on your machine; the plugin sends and fetches nothing.
 
 ## Settings
 
-`autoOpenPanel` (default `true`) opens the panel when the first changed workspace is listed. Set it to `false` to keep the panel closed; `/jayjay-session` still lists the workspaces.
+`autoOpenPanel` (default `false`) opens the panel by itself when the first changed workspace is listed. Left off, the panel opens only when you run `/jayjay-session`.
 
 ## Development
 
