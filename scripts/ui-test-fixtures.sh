@@ -295,7 +295,11 @@ fixture_stacked_pr() {
   copy_fixture simple stacked-pr
   (
     cd "$fixtures/stacked-pr"
-    git remote add origin https://github.com/example/stacked-pr.git
+    git remote add origin https://tangled.org/example.test/stacked-pr
+    jj config set --repo 'revset-aliases."trunk()"' 'main'
+    jj describe -m "Add the base change"
+    jj new -m "Extend the change"
+    echo "stack tip" > tip.txt
   )
 }
 

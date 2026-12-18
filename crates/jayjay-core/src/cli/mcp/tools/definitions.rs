@@ -173,7 +173,7 @@ fn workspace_tools() -> Vec<ToolDefinition> {
         },
         ToolDefinition {
             name: "import_pull_request",
-            description: "Import a GitHub pull request or GitLab merge request into a new jj workspace, or report the existing workspace if already imported.",
+            description: "Import a GitHub or Tangled pull request or GitLab merge request into a new jj workspace, or report the existing workspace if already imported.",
             input_schema: json!({
                 "type": "object",
                 "properties": {

@@ -1,10 +1,11 @@
-use crate::repo::git::{GitRemote, free_remote_name};
+use super::url::PullRequestId;
+use crate::repo::git::{GitRemote, free_remote_name, is_full_commit_id};
 use crate::repo::hosted_repo::HostedRepo;
 use crate::types::PrState;
 
 #[derive(Debug)]
 pub(super) struct ResolvedPullRequest {
-    pub(super) number: u32,
+    pub(super) id: PullRequestId,
     pub(super) title: String,
     pub(super) state: PrState,
     pub(super) url: String,
@@ -23,10 +24,9 @@ impl ResolvedPullRequest {
     }
 
     /// None when the host answered for another pull request or without a full head commit and branch.
-    pub(super) fn checked(self, number: u32) -> Option<Self> {
-        let has_full_head = self.head_commit_id.len() == 40
-            && self.head_commit_id.bytes().all(|b| b.is_ascii_hexdigit());
-        (self.number == number && has_full_head && !self.head_branch.is_empty()).then_some(self)
+    pub(super) fn checked(self, id: &PullRequestId) -> Option<Self> {
+        (&self.id == id && is_full_commit_id(&self.head_commit_id) && !self.head_branch.is_empty())
+            .then_some(self)
     }
 }
 

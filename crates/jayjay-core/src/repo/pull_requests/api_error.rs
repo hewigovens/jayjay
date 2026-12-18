@@ -2,6 +2,7 @@ use std::fmt;
 
 use jayjay_network::{NetError, Response};
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::repo::hosted_repo::RepoHost;
@@ -52,6 +53,18 @@ fn flatten(value: &Value) -> String {
     }
 }
 
+pub(super) fn decode_response<T: DeserializeOwned>(
+    response: Response,
+    host: RepoHost,
+) -> Result<T, ApiError> {
+    let response = response
+        .error_for_status()
+        .map_err(|response| ApiError::from_response(&response))?;
+    response
+        .json()
+        .map_err(|_| ApiError::unexpected(&response, host))
+}
+
 impl ApiError {
     pub(crate) fn new(status: Option<u16>, message: impl Into<String>) -> Self {
         Self {
@@ -74,7 +87,7 @@ impl ApiError {
         }
     }
 
-    pub(crate) fn unexpected(response: &Response, host: RepoHost) -> Self {
+    fn unexpected(response: &Response, host: RepoHost) -> Self {
         Self {
             status: Some(response.status),
             message: format!("unexpected response from {}", host.display_name()),

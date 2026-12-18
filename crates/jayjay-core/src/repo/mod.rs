@@ -75,6 +75,7 @@ pub use forge_auth::{DeviceSignIn, HostLogin, TokenSource, use_system_keychain};
 pub use handle::Repo;
 pub use hosted_repo::RepoHost;
 pub use init::init_jj_git_repo;
+pub use pull_requests::pull_request_identifier;
 pub use ref_name::is_valid_bookmark_name;
 pub use review_marks::{mark_review_file, review_status_output, unmark_review_files};
 pub use review_note_output::{

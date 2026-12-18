@@ -2,7 +2,7 @@ use jayjay_network::{Auth, DEFAULT_TEXT_CAP, Fetch, Method, Request, encode_path
 use serde::Serialize;
 use serde::de::{DeserializeOwned, IgnoredAny};
 
-use super::super::api_error::ApiError;
+use super::super::api_error::{ApiError, decode_response};
 use super::page_scan::{PAGE_SIZE, PageScan, PullFilter, scan_pages};
 use super::pull_request::{CodebergPrResponse, CreatePull, EditPull};
 use super::repo::ForgejoRepo;
@@ -86,13 +86,6 @@ impl<F: Fetch> Api<F> {
     }
 
     fn call<T: DeserializeOwned>(&self, request: &Request) -> Result<T, ApiError> {
-        let response = self
-            .fetch
-            .fetch(request)?
-            .error_for_status()
-            .map_err(|response| ApiError::from_response(&response))?;
-        response
-            .json()
-            .map_err(|_| ApiError::unexpected(&response, RepoHost::Codeberg))
+        decode_response(self.fetch.fetch(request)?, RepoHost::Codeberg)
     }
 }

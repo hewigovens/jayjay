@@ -5,8 +5,7 @@ use crate::types::{JayError, JayResult, PrInfo};
 use super::{codeberg, cursor, github, gitlab};
 
 const PREFERRED_PULL_REQUEST_BASES: &[&str] = &["main", "master", "trunk"];
-const NO_SUPPORTED_REMOTE: &str =
-    "Couldn't determine a pull request URL — no GitHub, GitLab, Codeberg, or Cursor remote found.";
+const NO_SUPPORTED_REMOTE: &str = "Couldn't determine a pull request URL — no GitHub, GitLab, Codeberg, Tangled, or Cursor remote found.";
 
 pub(crate) enum PrLookup {
     Found(PrInfo),
@@ -87,6 +86,7 @@ impl Repo {
             RepoHost::GitHub => github::pr_info(remote, bookmark),
             RepoHost::Codeberg => codeberg::pr_info(remote, bookmark),
             RepoHost::GitLab => gitlab::pr_info(remote, bookmark),
+            RepoHost::Tangled => PrLookup::Unknown,
             RepoHost::Cursor => cursor::pr_info(remote, bookmark),
         }
     }

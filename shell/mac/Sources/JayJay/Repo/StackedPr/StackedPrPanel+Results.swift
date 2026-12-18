@@ -48,8 +48,8 @@ extension StackedPrPanel {
                 HStack(spacing: 6) {
                     Text(layer.title.isEmpty ? layer.bookmark : layer.title)
                         .jayjayFont(12, weight: .medium).lineLimit(1)
-                    if layer.prNumber > 0, let url = URL(string: layer.prUrl) {
-                        Link("#\(layer.prNumber)", destination: url).jayjayFont(11, weight: .semibold)
+                    if !layer.prUrl.isEmpty, let url = URL(string: layer.prUrl) {
+                        Link("#\(pullRequestIdentifier(number: layer.prNumber, url: layer.prUrl))", destination: url).jayjayFont(11, weight: .semibold)
                     }
                 }
                 Text(layer.detail).jayjayFont(10, design: .monospaced)

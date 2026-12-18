@@ -27,6 +27,8 @@ final class StackedPrCancelScene: SceneBase {
         // The preview renders: header plus a Cancel button (Submit not tapped).
         let title = app.staticTexts["Stacked Pull Requests"]
         XCTAssertTrue(title.waitForExistence(timeout: 10), "Stacked PRs panel did not appear")
+        let summary = app.staticTexts["2 changes in one PR targeting main."]
+        XCTAssertTrue(summary.waitForExistence(timeout: 5), "Missing single-PR stack preview")
         let cancel = app.buttons["Cancel"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 5), "Cancel button missing")
 

@@ -34,7 +34,7 @@ impl RepoHost {
                 token_url: "https://gitlab.com/oauth/token",
                 scope: "api",
             }),
-            Self::Codeberg | Self::Cursor => None,
+            Self::Codeberg | Self::Cursor | Self::Tangled => None,
         }
     }
 }

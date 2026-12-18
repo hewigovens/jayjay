@@ -453,6 +453,7 @@ repo-rating-prompt-detail = 如果 JayJay 对你有帮助，在 GitHub 上加星
 repo-line-count = { $count } 行
 repo-added-lines = 行新增
 repo-removed-lines = 行删除
+repo-single-pull-stack = 将 { $count } 个变更合为一个 PR，目标为 { $base }。
 repo-stack-summary = { $count } 个变更 — 每个变更一个 PR，最底部目标为 { $base }。
 repo-branch-name-placeholder = 分支名称
 repo-files-reviewed-progress = 已评审 { NUMBER($reviewed) }/{ NUMBER($total) } 个文件

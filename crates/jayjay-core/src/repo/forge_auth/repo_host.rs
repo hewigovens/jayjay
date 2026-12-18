@@ -3,6 +3,7 @@ use std::process::Stdio;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use super::TangledCli;
 use super::token::{ForgeToken, TokenProvider, TokenSource};
 use crate::repo::environment::{command, wait_for_stdout};
 use crate::repo::hosted_repo::RepoHost;
@@ -11,7 +12,8 @@ const CLI_TIMEOUT: Duration = Duration::from_secs(5);
 const TOKEN_TTL: Duration = Duration::from_secs(300);
 const REFRESH_BACKOFF: Duration = Duration::from_secs(60);
 
-static TOKENS: [Mutex<TokenSlot>; 4] = [const { Mutex::new(TokenSlot::EMPTY) }; 4];
+static TOKENS: [Mutex<TokenSlot>; RepoHost::TOKEN_HOSTS.len()] =
+    [const { Mutex::new(TokenSlot::EMPTY) }; RepoHost::TOKEN_HOSTS.len()];
 
 pub(super) struct TokenSlot {
     /// A missing token is cached too, so an absent login isn't re-probed per request.
@@ -74,10 +76,21 @@ struct CliLogin {
 }
 
 impl RepoHost {
-    pub const TOKEN_HOSTS: [Self; 4] = [Self::GitHub, Self::GitLab, Self::Codeberg, Self::Cursor];
+    pub const TOKEN_HOSTS: [Self; 5] = [
+        Self::GitHub,
+        Self::GitLab,
+        Self::Codeberg,
+        Self::Tangled,
+        Self::Cursor,
+    ];
 
     pub fn token_source(self) -> Option<TokenSource> {
-        self.token().map(|token| token.source)
+        match self {
+            Self::Tangled => TangledCli::current(None)
+                .ok()
+                .map(|_| TokenSource::Cli("tangled")),
+            _ => self.token().map(|token| token.source),
+        }
     }
 
     pub(crate) fn sign_in_hint(self) -> &'static str {
@@ -91,6 +104,7 @@ impl RepoHost {
             Self::Codeberg => {
                 "Run `tea login add --url https://codeberg.org`, or set CODEBERG_TOKEN."
             }
+            Self::Tangled => "Install the Tangled CLI and run `tangled auth login <handle>`.",
             Self::Cursor => "Run `origin auth login`.",
         }
     }
@@ -100,7 +114,7 @@ impl RepoHost {
             Self::GitHub => &["GH_TOKEN", "GITHUB_TOKEN"],
             Self::GitLab => &["GITLAB_TOKEN"],
             Self::Codeberg => &["CODEBERG_TOKEN", "FORGEJO_TOKEN"],
-            Self::Cursor => &[],
+            Self::Cursor | Self::Tangled => &[],
         }
     }
 
@@ -124,6 +138,7 @@ impl RepoHost {
                 refresh: None,
                 credential_request: Some("protocol=https\nhost=codeberg.org\n\n"),
             }),
+            Self::Tangled => None,
             Self::Cursor => Some(CliLogin {
                 binary: "origin",
                 print_token: &["credential-helper", "get"],
@@ -147,6 +162,7 @@ impl RepoHost {
             })
         });
         let from_keychain = || {
+            self.oauth_app()?;
             non_empty(stored()).map(|secret| ForgeToken {
                 secret,
                 source: TokenSource::Stored,
@@ -325,6 +341,14 @@ mod tests {
             secret: secret.into(),
             source: TokenSource::Cli("glab"),
         })
+    }
+
+    #[test]
+    fn tangled_does_not_supply_a_bearer_token() {
+        assert_eq!(
+            resolve(RepoHost::Tangled, &[], Some("stale"), Some("cli")),
+            None
+        );
     }
 
     #[test]

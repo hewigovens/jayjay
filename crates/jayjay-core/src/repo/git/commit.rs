@@ -26,3 +26,7 @@ impl Repo {
         })
     }
 }
+
+pub(crate) fn is_full_commit_id(id: &str) -> bool {
+    id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit())
+}

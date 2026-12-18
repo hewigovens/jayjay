@@ -12,7 +12,7 @@ fn open_url_errors_without_supported_origin() {
     assert!(
         error
             .to_string()
-            .contains("no GitHub, GitLab, Codeberg, or Cursor"),
+            .contains("no GitHub, GitLab, Codeberg, Tangled, or Cursor"),
         "{error}"
     );
 }

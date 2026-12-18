@@ -1,4 +1,4 @@
-/// One change in a stacked-PR plan, ordered bottom (closest to trunk) → top.
+/// One pull request in a stacked-PR plan, ordered bottom (closest to trunk) → top.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct StackLayer {
     pub change_id: String,
@@ -25,6 +25,7 @@ pub struct SubmitStackLayer {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Stack {
+    pub change_count: u32,
     pub layers: Vec<StackLayer>,
     /// Trunk branch (e.g. `main`).
     pub base_bookmark: String,

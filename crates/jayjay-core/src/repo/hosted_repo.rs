@@ -1,6 +1,7 @@
 use gix_url::Scheme;
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 
+const TANGLED_HOST: &str = "tangled.org";
 const GITHUB_HOST: &str = "github.com";
 const CODEBERG_HOST: &str = "codeberg.org";
 const GITLAB_HOST: &str = "gitlab.com";
@@ -27,6 +28,7 @@ pub enum RepoHost {
     Codeberg,
     GitLab,
     Cursor,
+    Tangled,
 }
 
 impl HostedRepo {
@@ -43,7 +45,6 @@ impl HostedRepo {
         let host = remote.host()?;
         let host = RepoHost::from_name(host)?;
         let path = std::str::from_utf8(remote.path.as_ref()).ok()?;
-        // GitLab supports nested groups (group/subgroup/project); GitHub, Codeberg, and Cursor Origin are owner/repo.
         let (owner, repo) = match host {
             RepoHost::GitLab => parse_namespace_repo(path)?,
             RepoHost::Cursor => parse_cursor_owner_repo(path)?,
@@ -92,6 +93,18 @@ impl HostedRepo {
                 }
                 url
             }
+            RepoHost::Tangled => {
+                let mut url = format!(
+                    "{}/pulls/new?source=branch&sourceBranch={}",
+                    self.web_url(),
+                    encode_pull_request_ref(bookmark)
+                );
+                if !base.is_empty() {
+                    url.push_str("&targetBranch=");
+                    url.push_str(&encode_pull_request_ref(base));
+                }
+                url
+            }
             // Origin has no pre-filled compose URL; the Code tab is the documented create flow.
             RepoHost::Cursor => self.web_url(),
         }
@@ -106,10 +119,15 @@ impl HostedRepo {
 
     pub(crate) fn clone_url(&self, ssh: bool) -> String {
         let (host, slug) = (self.host.name(), self.slug());
-        if ssh {
-            format!("git@{host}:{slug}.git")
+        let suffix = if self.host == RepoHost::Tangled {
+            ""
         } else {
-            format!("https://{host}/{slug}.git")
+            ".git"
+        };
+        if ssh {
+            format!("git@{host}:{slug}{suffix}")
+        } else {
+            format!("https://{host}/{slug}{suffix}")
         }
     }
 
@@ -132,6 +150,8 @@ impl RepoHost {
             Some(Self::Codeberg)
         } else if name.eq_ignore_ascii_case(GITLAB_HOST) {
             Some(Self::GitLab)
+        } else if name.eq_ignore_ascii_case(TANGLED_HOST) {
+            Some(Self::Tangled)
         } else if is_cursor_git_host(name) {
             Some(Self::Cursor)
         } else {
@@ -145,6 +165,7 @@ impl RepoHost {
             Self::Codeberg => CODEBERG_HOST,
             Self::GitLab => GITLAB_HOST,
             Self::Cursor => CURSOR_GIT_HOST,
+            Self::Tangled => TANGLED_HOST,
         }
     }
 
@@ -158,6 +179,7 @@ impl RepoHost {
             Self::Codeberg => "Codeberg",
             Self::GitLab => "GitLab",
             Self::Cursor => "Cursor",
+            Self::Tangled => "Tangled",
         }
     }
 }
@@ -214,6 +236,25 @@ fn encode_pull_request_ref(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tangled_ssh_and_https_share_a_web_url_and_escape_branch_queries() {
+        for raw in [
+            "git@tangled.org:alice.dev/project",
+            "https://tangled.org/alice.dev/project.git",
+        ] {
+            let repo = HostedRepo::parse(raw).unwrap();
+            assert_eq!(
+                repo.clone_url(false),
+                "https://tangled.org/alice.dev/project"
+            );
+            assert_eq!(repo.clone_url(true), "git@tangled.org:alice.dev/project");
+            assert_eq!(
+                repo.pull_request_open_url("topic/a&b", "feature/base"),
+                "https://tangled.org/alice.dev/project/pulls/new?source=branch&sourceBranch=topic/a%26b&targetBranch=feature/base"
+            );
+        }
+    }
 
     #[test]
     fn parses_supported_remote_url_forms() {

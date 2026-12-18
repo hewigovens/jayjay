@@ -31,6 +31,18 @@ impl Default for HttpClient {
 }
 
 impl HttpClient {
+    /// Keep requests on the validated endpoint, including when a server returns a redirect.
+    pub fn without_redirects() -> Self {
+        Self {
+            agent: ureq::Agent::config_builder()
+                .timeout_global(Some(REQUEST_TIMEOUT))
+                .http_status_as_error(false)
+                .max_redirects(0)
+                .build()
+                .into(),
+        }
+    }
+
     /// For downloads that can outlast the default request timeout.
     pub fn with_timeout(timeout: Duration) -> Self {
         Self {

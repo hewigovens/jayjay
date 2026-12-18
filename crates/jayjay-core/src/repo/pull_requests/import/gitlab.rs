@@ -3,7 +3,7 @@ use jayjay_network::{Fetch, HttpClient};
 use super::super::gitlab::{self, GitLabMrResponse, GitLabProjectResponse, MrHeadProject};
 use super::super::{ApiError, ForgeClient};
 use super::plan::{ForkRepo, PrHeadRepo, ResolvedPullRequest};
-use super::url::ParsedPullRequestUrl;
+use super::url::{ParsedPullRequestUrl, PullRequestId};
 use crate::repo::forge_auth::TokenProvider;
 use crate::repo::hosted_repo::RepoHost;
 use crate::types::{ChecksStatus, JayError, JayResult};
@@ -25,7 +25,7 @@ fn resolve_with(
     api: &ForgeClient<impl Fetch, impl TokenProvider>,
 ) -> JayResult<ResolvedPullRequest> {
     let mr: GitLabMrResponse = api
-        .get(&gitlab::merge_request_path(&parsed.base, parsed.number))
+        .get(&gitlab::merge_request_path(&parsed.base, parsed.id.number()?))
         .map_err(|error| {
             let hint = RepoHost::GitLab.sign_in_hint();
             load_error(
@@ -64,7 +64,7 @@ impl ResolvedPullRequest {
         let head_commit_id = mr.head_sha().unwrap_or_default().to_owned();
         let info = mr.into_pr_info(ChecksStatus::None);
         Self {
-            number: info.number,
+            id: PullRequestId::Number(info.number),
             title: info.title,
             state: info.state,
             url: info.url,
@@ -111,7 +111,7 @@ mod tests {
                 owner: "group/sub".into(),
                 repo: "base".into(),
             },
-            number: 45,
+            id: PullRequestId::Number(45),
         }
     }
 

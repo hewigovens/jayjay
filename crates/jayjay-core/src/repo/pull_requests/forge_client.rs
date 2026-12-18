@@ -4,7 +4,7 @@ use jayjay_network::{Auth, DEFAULT_TEXT_CAP, Fetch, Header, HttpClient, Method, 
 use serde::Serialize;
 use serde::de::{DeserializeOwned, IgnoredAny};
 
-use super::ApiError;
+use super::api_error::{ApiError, decode_response};
 use crate::repo::forge_auth::TokenProvider;
 use crate::repo::hosted_repo::RepoHost;
 use crate::types::{JayError, JayResult};
@@ -111,21 +111,15 @@ impl<F: Fetch, T: TokenProvider> ForgeClient<F, T> {
 
     fn call<R: DeserializeOwned>(&self, request: impl Fn(&Auth) -> Request) -> Result<R, ApiError> {
         let headers = self.headers;
-        let response = self
-            .tokens
-            .fetch(&self.fetch, |auth| {
-                let mut request = request(auth);
-                request.headers.extend(
-                    headers
-                        .iter()
-                        .map(|(name, value)| Header::new(*name, *value)),
-                );
-                request
-            })?
-            .error_for_status()
-            .map_err(|response| ApiError::from_response(&response))?;
-        response
-            .json()
-            .map_err(|_| ApiError::unexpected(&response, self.host))
+        let response = self.tokens.fetch(&self.fetch, |auth| {
+            let mut request = request(auth);
+            request.headers.extend(
+                headers
+                    .iter()
+                    .map(|(name, value)| Header::new(*name, *value)),
+            );
+            request
+        })?;
+        decode_response(response, self.host)
     }
 }

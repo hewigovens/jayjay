@@ -47,7 +47,7 @@ pub(super) fn results_body(
             } else {
                 layer.title.clone()
             });
-        if layer.pr_number > 0 && !layer.pr_url.is_empty() {
+        if !layer.pr_url.is_empty() {
             let url = layer.pr_url.clone();
             title = title.child(
                 div()
@@ -55,7 +55,10 @@ pub(super) fn results_body(
                     .debug_selector(move || format!("stacked-pr-url-{index}"))
                     .cursor_pointer()
                     .text_color(rgb(t.toggle_active_fg))
-                    .child(format!("#{}", layer.pr_number))
+                    .child(format!(
+                        "#{}",
+                        jayjay_core::pull_request_identifier(layer.pr_number, &url)
+                    ))
                     .on_click(move |_, _, cx| crate::app::links::open_url(cx, &url)),
             );
         }

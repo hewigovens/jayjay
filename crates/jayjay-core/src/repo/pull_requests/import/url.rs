@@ -1,11 +1,57 @@
+use std::fmt;
+
 use gix_url::Scheme;
 
 use crate::repo::hosted_repo::{self, HostedRepo, RepoHost};
+use crate::repo::pull_requests::tangled::ticket_number;
+use crate::types::{JayError, JayResult};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct ParsedPullRequestUrl {
     pub(super) base: HostedRepo,
-    pub(super) number: u32,
+    pub(super) id: PullRequestId,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum PullRequestId {
+    Number(u32),
+    RecordKey(String),
+}
+
+impl PullRequestId {
+    pub(super) fn number(&self) -> JayResult<u32> {
+        match self {
+            Self::Number(number) => Ok(*number),
+            Self::RecordKey(_) => Err(JayError::internal("Expected a numeric pull request ID.")),
+        }
+    }
+
+    pub(super) fn preview_number(&self) -> u32 {
+        match self {
+            Self::Number(number) => *number,
+            Self::RecordKey(key) => ticket_number(key),
+        }
+    }
+}
+
+impl fmt::Display for PullRequestId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Number(number) => number.fmt(f),
+            Self::RecordKey(key) => f.write_str(key),
+        }
+    }
+}
+
+/// Pulls without a numeric identifier retain the record key from their canonical URL.
+pub fn pull_request_identifier(number: u32, url: &str) -> String {
+    if number == 0
+        && let Some(PullRequestId::RecordKey(key)) =
+            parse_pull_request_url(url).map(|parsed| parsed.id)
+    {
+        return key;
+    }
+    number.to_string()
 }
 
 pub(super) fn parse_pull_request_url(raw: &str) -> Option<ParsedPullRequestUrl> {
@@ -32,12 +78,22 @@ pub(super) fn parse_pull_request_url(raw: &str) -> Option<ParsedPullRequestUrl> 
             let (owner, repo) = hosted_repo::parse_namespace_repo(&namespace)?;
             (owner, repo, number)
         }
+        RepoHost::Tangled => {
+            let [owner, repo, "pulls", key] = segments.as_slice() else {
+                return None;
+            };
+            let (owner, repo) = hosted_repo::parse_owner_repo(&format!("{owner}/{repo}"))?;
+            return Some(ParsedPullRequestUrl {
+                base: HostedRepo { host, owner, repo },
+                id: PullRequestId::RecordKey(HostedRepo::tangled_key(key)?.to_owned()),
+            });
+        }
         RepoHost::Cursor => return None,
     };
 
     Some(ParsedPullRequestUrl {
         base: HostedRepo { host, owner, repo },
-        number,
+        id: PullRequestId::Number(number),
     })
 }
 
@@ -68,7 +124,7 @@ mod tests {
             let parsed = parse(raw).unwrap_or_else(|| panic!("parse {raw}"));
             assert_eq!(parsed.base.host, RepoHost::GitHub);
             assert_eq!(parsed.base.slug(), "hewigovens/jayjay");
-            assert_eq!(parsed.number, 290);
+            assert_eq!(parsed.id, PullRequestId::Number(290));
         }
     }
 
@@ -78,11 +134,11 @@ mod tests {
         assert_eq!(parsed.base.host, RepoHost::GitLab);
         assert_eq!(parsed.base.owner, "group/sub");
         assert_eq!(parsed.base.repo, "project");
-        assert_eq!(parsed.number, 45);
+        assert_eq!(parsed.id, PullRequestId::Number(45));
 
         let parsed = parse("https://gitlab.com/owner/repo/-/merge_requests/7/diffs").unwrap();
         assert_eq!(parsed.base.slug(), "owner/repo");
-        assert_eq!(parsed.number, 7);
+        assert_eq!(parsed.id, PullRequestId::Number(7));
     }
 
     #[test]
@@ -102,7 +158,7 @@ mod tests {
         let parsed = parse("https://codeberg.org/hewig/jj-test/pulls/12").unwrap();
         assert_eq!(parsed.base.host, RepoHost::Codeberg);
         assert_eq!(parsed.base.slug(), "hewig/jj-test");
-        assert_eq!(parsed.number, 12);
+        assert_eq!(parsed.id, PullRequestId::Number(12));
     }
 
     #[test]
@@ -117,6 +173,9 @@ mod tests {
             "https://gitlab.com/owner/repo/merge_requests/45",
             "https://gitlab.com/-/merge_requests/45",
             "https://codeberg.org/o/r/pull/1",
+            "https://tangled.org/o/r/pulls/new",
+            "https://tangled.org/o/r/pulls/1/round/0",
+            "https://tangled.org/o/r/pulls/a%2Fb",
             "https://origin.cursor.com/acme/checkout/pull/1",
             "git@github.com:hewigovens/jayjay/pull/290.git",
             "not a url",

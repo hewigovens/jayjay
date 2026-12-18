@@ -80,7 +80,7 @@ struct PullRequestImportSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 stateBadge(preview.pullRequest.state)
-                Text("#\(preview.pullRequest.number)")
+                Text("#\(pullRequestIdentifier(number: preview.pullRequest.number, url: preview.pullRequest.url))")
                     .jayjayFont(12, weight: .semibold)
                 Text(preview.pullRequest.title)
                     .jayjayFont(12)

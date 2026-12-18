@@ -4,12 +4,18 @@ use jayjay_core::{DeviceSignIn, JayError, RepoHost, TokenSource};
 
 use crate::repo::JayJaySyncToken;
 
+#[uniffi::export]
+fn pull_request_identifier(number: u32, url: String) -> String {
+    jayjay_core::pull_request_identifier(number, &url)
+}
+
 #[uniffi::remote(Enum)]
 pub enum RepoHost {
     GitHub,
     Codeberg,
     GitLab,
     Cursor,
+    Tangled,
 }
 
 #[derive(uniffi::Record)]

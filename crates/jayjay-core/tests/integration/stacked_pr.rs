@@ -51,6 +51,57 @@ fn detect_stack_builds_linear_layers_with_dependent_bases() {
 }
 
 #[test]
+fn tangled_previews_one_tip_bookmark_for_the_whole_range() {
+    let temp = init_jj_repo();
+    let path = temp.path().join("repo");
+    let root = path.to_str().unwrap();
+    run_jj(&["-R", root, "bookmark", "create", "main", "-r", "@"]);
+    run_jj(&["-R", root, "new", "-m", "First change"]);
+    run_jj(&["-R", root, "bookmark", "create", "lower"]);
+    run_jj(&["-R", root, "new", "-m", "Feature\n\nPR description"]);
+    run_jj(&["-R", root, "bookmark", "create", "topic"]);
+    run_git(
+        &path,
+        &[
+            "remote",
+            "add",
+            "origin",
+            "git@tangled.org:example.test/project",
+        ],
+    );
+
+    let repo = Repo::open(&path).unwrap();
+    let stack = repo.detect_stack("main", "@").unwrap();
+    assert_eq!(stack.change_count, 2);
+    let [tip] = stack.layers.as_slice() else {
+        panic!("expected one PR")
+    };
+    assert_eq!(
+        tip.change_id,
+        repo.show_summary("@").unwrap().info.change_id.id
+    );
+    assert_eq!(tip.base, "main");
+    assert_eq!(tip.bookmark, "topic");
+    assert_eq!(tip.title, "Feature");
+    assert_eq!(tip.body, "PR description");
+
+    let lower = repo.show_summary("@-").unwrap().info;
+    let stale = vec![
+        submit_layer(lower.change_id.id, "lower-pr", "First change"),
+        submit_layer(tip.change_id.clone(), "upper-pr", "Feature"),
+    ];
+    let error = repo.submit_stack(stale).unwrap_err();
+    assert!(error.to_string().contains("one bookmark per stack"));
+    assert!(
+        !repo
+            .list_bookmarks()
+            .unwrap()
+            .iter()
+            .any(|b| b.name.ends_with("-pr"))
+    );
+}
+
+#[test]
 fn detect_stack_stays_local_for_cursor_remote() {
     let temp_dir = init_jj_repo();
     let repo_path = temp_dir.path().join("repo");

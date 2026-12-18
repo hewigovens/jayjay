@@ -11,7 +11,7 @@ use crate::repo::support::unique_name;
 use crate::repo::workspace_path::is_valid_workspace_name;
 use crate::types::*;
 
-const UNSUPPORTED_URL: &str = "Not a supported pull request URL. Paste a GitHub /pull/ or GitLab /-/merge_requests/ URL; Codeberg is coming soon.";
+const UNSUPPORTED_URL: &str = "Not a supported pull request URL. Paste a GitHub /pull/, GitLab /-/merge_requests/, or Tangled /pulls/ URL.";
 
 impl Repo {
     pub fn pull_request_import_preview(
@@ -124,9 +124,11 @@ impl Repo {
         };
         let (base_name, origin_url) = (base_remote.name.clone(), base_remote.fetch_url.clone());
         let ssh = remote_url_uses_ssh(&origin_url);
-        let (host, number) = (parsed.base.host, parsed.number);
+        let host = parsed.base.host;
+        let identifier = parsed.id.clone();
         let resolved = sync
             .read(move || match host {
+                RepoHost::Tangled => super::tangled::resolve(&parsed, ssh),
                 RepoHost::GitHub => github::resolve(&parsed, ssh),
                 RepoHost::GitLab => gitlab::resolve(&parsed, ssh),
                 RepoHost::Codeberg | RepoHost::Cursor => Err(JayError::internal(format!(
@@ -134,12 +136,12 @@ impl Repo {
                     parsed.base.host.display_name(),
                 ))),
             })?
-            .checked(number)
+            .checked(&identifier)
             .ok_or_else(|| {
                 JayError::internal(format!(
                     "{} did not answer with pull request {} and a complete head commit and branch.",
                     host.display_name(),
-                    number,
+                    identifier,
                 ))
             })?;
 
@@ -257,7 +259,7 @@ impl Repo {
             && is_valid_workspace_name(&bookmark))
         .then(|| unique_name(&bookmark, taken))
         .filter(|name| is_valid_workspace_name(name))
-        .unwrap_or_else(|| unique_name(&format!("pr-{}", pr.number), taken));
+        .unwrap_or_else(|| unique_name(&format!("pr-{}", pr.id), taken));
         let dest = parent.join(&name).to_string_lossy().into_owned();
         Ok((name, dest))
     }
@@ -274,7 +276,7 @@ impl PullRequestImportPlan {
             pull_request: PullRequestImportSource {
                 host: self.base.host.display_name().to_owned(),
                 base_repo: self.base.slug(),
-                number: self.resolved.number,
+                number: self.resolved.id.preview_number(),
                 state: self.resolved.state,
                 title: self.resolved.title,
                 url: self.resolved.url,

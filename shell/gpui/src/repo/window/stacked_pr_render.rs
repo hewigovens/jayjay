@@ -119,10 +119,14 @@ fn subtitle_row(
                 .min_w_0()
                 .text_size(ui_size(12.))
                 .text_color(rgb(t.fg_dim))
-                .child(jayjay_i18n::repo::stack_summary(
-                    count,
-                    &stack.base_bookmark,
-                )),
+                .child(if count == 1 {
+                    jayjay_i18n::repo::single_pull_stack(
+                        stack.change_count as usize,
+                        &stack.base_bookmark,
+                    )
+                } else {
+                    jayjay_i18n::repo::stack_summary(count, &stack.base_bookmark)
+                }),
         )
         .child(
             div()

@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{JayResult, Repo, SyncToken};
 
-/// Import a GitHub pull request or GitLab merge request into a new jj workspace
+/// Import a GitHub or Tangled pull request or GitLab merge request into a new jj workspace
 #[derive(Debug, PartialEq, Parser, Deserialize)]
 #[command(disable_version_flag = true)]
 #[serde(deny_unknown_fields)]
@@ -17,7 +17,7 @@ pub(super) struct ImportCommand {
     #[arg(long, default_value = ".", allow_hyphen_values = true)]
     repo: String,
 
-    /// Workspace name (defaults to pr-<number> for forks or the head bookmark for same-repository requests)
+    /// Workspace name (defaults to pr-<id> for forks or the head bookmark for same-repository requests)
     #[arg(long, allow_hyphen_values = true)]
     name: Option<String>,
 
@@ -39,7 +39,11 @@ impl ImportCommand {
         let repo = Repo::open(Path::new(&self.repo))?;
         let preview = repo.pull_request_import_preview(&self.url, sync)?;
         let source = &preview.pull_request;
-        let pull_request = format!("{}#{}", source.base_repo, source.number);
+        let pull_request = format!(
+            "{}#{}",
+            source.base_repo,
+            crate::pull_request_identifier(source.number, &source.url)
+        );
         if let Some(existing) = preview.existing_workspace {
             return Ok(ImportOutcome {
                 pull_request,

@@ -459,6 +459,7 @@ repo-rating-prompt-detail = JayJay が役に立っているなら、GitHub で�
 repo-line-count = { $count } 行
 repo-added-lines = 行追加
 repo-removed-lines = 行削除
+repo-single-pull-stack = { $count } 個のチェンジをまとめて { $base } 宛ての PR を 1 つ作成します。
 repo-stack-summary = { $count } 個のチェンジ — チェンジごとに PR を 1 つ作成し、最下部は { $base } を対象にします。
 repo-branch-name-placeholder = ブランチ名
 repo-files-reviewed-progress = { NUMBER($total) } ファイル中 { NUMBER($reviewed) } ファイルをレビュー済み

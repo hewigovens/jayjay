@@ -106,7 +106,10 @@ fn pr_import_preview(
                         .flex_none()
                         .text_size(ui_size(12.))
                         .font_weight(gpui::FontWeight::SEMIBOLD)
-                        .child(format!("#{}", pr.number)),
+                        .child(format!(
+                            "#{}",
+                            jayjay_core::pull_request_identifier(pr.number, &pr.url)
+                        )),
                 )
                 .child(
                     div()

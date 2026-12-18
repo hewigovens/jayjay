@@ -548,6 +548,11 @@ repo-removed-lines =
         [one] removed line
        *[other] removed lines
     }
+repo-single-pull-stack =
+    { $count ->
+        [one] { $count } change in one PR targeting { $base }.
+       *[other] { $count } changes in one PR targeting { $base }.
+    }
 repo-stack-summary =
     { $count ->
         [one] { $count } change — one PR each, bottom targets { $base }.

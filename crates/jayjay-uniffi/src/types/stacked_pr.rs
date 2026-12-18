@@ -25,6 +25,7 @@ pub struct SubmitStackLayer {
 
 #[uniffi::remote(Record)]
 pub struct Stack {
+    pub change_count: u32,
     pub layers: Vec<core::StackLayer>,
     pub base_bookmark: String,
 }

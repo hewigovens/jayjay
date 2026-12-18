@@ -1,11 +1,22 @@
 use crate::repo::Repo;
+use crate::repo::hosted_repo::{HostedRepo, RepoHost};
 use crate::types::*;
 
 use super::naming;
 use super::validation::validate_stack_changes;
 
 impl Repo {
-    pub fn detect_stack(&self, base_rev: &str, tip_rev: &str) -> JayResult<Stack> {
+    pub(super) fn stack_remote(&self) -> Option<HostedRepo> {
+        self.git_remote_url()
+            .ok()
+            .and_then(|url| HostedRepo::parse(&url))
+    }
+
+    pub(super) fn stack_changes(
+        &self,
+        base_rev: &str,
+        tip_rev: &str,
+    ) -> JayResult<Vec<ChangeInfo>> {
         let mut changes = self.log(&format!("{base_rev}..{tip_rev}"))?;
         if changes.is_empty() {
             return Err(JayError::Internal {
@@ -14,6 +25,21 @@ impl Repo {
         }
         changes.reverse(); // bottom → top
         validate_stack_changes(&changes)?;
+        Ok(changes)
+    }
+
+    pub fn detect_stack(&self, base_rev: &str, tip_rev: &str) -> JayResult<Stack> {
+        let changes = self.stack_changes(base_rev, tip_rev)?;
+        let change_count = changes.len() as u32;
+        // Tangled reviews the entire range as one pull, with per-change interdiffs.
+        let changes = if self
+            .stack_remote()
+            .is_some_and(|remote| remote.host == RepoHost::Tangled)
+        {
+            &changes[changes.len() - 1..]
+        } else {
+            &changes[..]
+        };
 
         // Keep preview local; submit_stack resolves the forge's authoritative default before mutation.
         let base_bookmark = self.default_pull_request_base();
@@ -46,6 +72,7 @@ impl Repo {
             });
         }
         Ok(Stack {
+            change_count,
             layers,
             base_bookmark,
         })

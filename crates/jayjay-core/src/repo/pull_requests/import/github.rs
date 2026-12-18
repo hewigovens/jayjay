@@ -4,7 +4,7 @@ use serde_json::json;
 
 use super::super::github::{Api, GitHubPullRequest, PULL_REQUEST_FIELDS};
 use super::plan::{ForkRepo, PrHeadRepo, ResolvedPullRequest};
-use super::url::ParsedPullRequestUrl;
+use super::url::{ParsedPullRequestUrl, PullRequestId};
 use crate::repo::forge_auth::TokenProvider;
 use crate::repo::hosted_repo::{HostedRepo, RepoHost};
 use crate::types::{JayError, JayResult};
@@ -13,7 +13,7 @@ const UNUSABLE_HEAD: &str =
     "GitHub did not return a head to fetch for this pull request; the fork may have been deleted.";
 
 pub(super) fn resolve(parsed: &ParsedPullRequestUrl, ssh: bool) -> JayResult<ResolvedPullRequest> {
-    resolve_with(&Api::for_remote(&parsed.base), parsed.number, ssh)
+    resolve_with(&Api::for_remote(&parsed.base), parsed.id.number()?, ssh)
 }
 
 fn resolve_with(
@@ -76,7 +76,7 @@ impl ResolvedPullRequest {
             PrHeadRepo::SameRepository
         };
         Some(Self {
-            number: pr.number,
+            id: PullRequestId::Number(pr.number),
             title: pr.title,
             state: pr.state.into(),
             url: pr.url,

@@ -5,6 +5,7 @@ use jj_test::{git_stdout, init_jj_repo, run_git, run_jj_in};
 use tempfile::TempDir;
 
 use super::plan::{ForkRepo, PrHeadRepo, PullRequestImportPlan, RemoteChoice, ResolvedPullRequest};
+use super::url::PullRequestId::{Number, RecordKey};
 use crate::repo::Repo;
 use crate::repo::hosted_repo::{HostedRepo, RepoHost};
 use crate::types::{JayError, JayResult, PrState};
@@ -16,6 +17,21 @@ struct Fixture {
     repo: Repo,
     fork: PathBuf,
     head: String,
+}
+
+fn resolved(head_commit_id: &str, fork_url: &str) -> ResolvedPullRequest {
+    ResolvedPullRequest {
+        id: Number(1),
+        title: "fork change".into(),
+        state: PrState::Open,
+        url: "https://github.com/owner/base/pull/1".into(),
+        head_branch: "feat/x".into(),
+        head_commit_id: head_commit_id.to_owned(),
+        head: PrHeadRepo::Fork(ForkRepo {
+            name_hint: "alice".into(),
+            clone_url: fork_url.into(),
+        }),
+    }
 }
 
 impl Fixture {
@@ -72,18 +88,7 @@ impl Fixture {
                 owner: "owner".into(),
                 repo: "base".into(),
             },
-            resolved: ResolvedPullRequest {
-                number: 1,
-                title: "fork change".into(),
-                state: PrState::Open,
-                url: "https://github.com/owner/base/pull/1".into(),
-                head_branch: "feat/x".into(),
-                head_commit_id: head_commit_id.to_owned(),
-                head: PrHeadRepo::Fork(ForkRepo {
-                    name_hint: "alice".into(),
-                    clone_url: fork_url.clone(),
-                }),
-            },
+            resolved: resolved(head_commit_id, &fork_url),
             remote: if remote_exists {
                 RemoteChoice::Reuse {
                     name: "alice".into(),
@@ -261,15 +266,30 @@ fn import_rejects_a_head_the_fetched_branch_no_longer_has() {
 }
 
 #[test]
-fn a_resolved_pull_request_needs_the_asked_number_and_a_full_head() {
-    let fixture = Fixture::new();
-    let resolved = |head: &str| fixture.plan(head, false).resolved;
-
-    assert!(resolved(&fixture.head).checked(1).is_some());
-    assert!(resolved(&fixture.head).checked(2).is_none());
-    assert!(resolved("abc123").checked(1).is_none());
-    assert!(resolved(&fixture.head).has_head(&fixture.head.to_uppercase()));
-    assert!(!resolved(&fixture.head).has_head(MISSING_HEAD));
+fn a_resolved_pull_request_needs_the_asked_id_and_a_full_head() {
+    let head = "ab".repeat(20);
+    for (actual, requested, hash, valid) in [
+        (Number(1), Number(1), head.as_str(), true),
+        (Number(1), Number(2), &head, false),
+        (
+            RecordKey("abc".into()),
+            RecordKey("def".into()),
+            &head,
+            false,
+        ),
+        (Number(1), Number(1), "abc123", false),
+    ] {
+        let mut pr = resolved(hash, "fork");
+        pr.id = actual;
+        assert_eq!(
+            pr.checked(&requested).is_some(),
+            valid,
+            "{requested} at {hash}"
+        );
+    }
+    let pr = resolved(&head, "fork");
+    assert!(pr.has_head(&head.to_uppercase()));
+    assert!(!pr.has_head(MISSING_HEAD));
 }
 
 #[test]

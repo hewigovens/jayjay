@@ -1,5 +1,5 @@
 use crate::repo::Repo;
-use crate::repo::hosted_repo::HostedRepo;
+use crate::repo::hosted_repo::RepoHost;
 use crate::types::*;
 
 use super::forge::ForgeTarget;
@@ -31,21 +31,20 @@ impl Repo {
 
         // The panel is only a preview; re-resolve every change before the first bookmark move.
         self.reload()?;
-        self.validate_stack(&layers)?;
-
-        let remote = self
-            .git_remote_url()
-            .ok()
-            .and_then(|url| HostedRepo::parse(&url));
-        let forge = StackForge::for_remote(remote)?;
+        let remote = self.stack_remote();
+        let single_pull = remote
+            .as_ref()
+            .is_some_and(|remote| remote.host == RepoHost::Tangled);
+        self.validate_stack(&layers, single_pull)?;
+        let mut forge = StackForge::for_remote(remote)?;
 
         // Preflight the forge first, or a failure leaves dangling remote branches and moved bookmarks.
-        let base_bookmark = forge.preflight(self)?;
+        let base_bookmark = forge.preflight(self, &layers)?;
 
         let mut targets: Vec<ForgeTarget> = Vec::with_capacity(layers.len());
         let write = self.write_guard()?;
         // Forge authentication can take a while; validate again against the head the lock just reloaded.
-        self.validate_stack(&layers)?;
+        let changes = self.validate_stack(&layers, single_pull)?;
         for (i, layer) in layers.iter().enumerate() {
             self.move_bookmark(&layer.bookmark, &layer.change_id)?;
             let base = if i == 0 {
@@ -69,7 +68,8 @@ impl Repo {
 
         let layers: Vec<_> = targets
             .iter()
-            .map(|target| forge.submit_layer(target))
+            .zip(changes)
+            .map(|(target, change)| forge.submit_layer(self, target, &change.commit_id.id))
             .collect();
 
         let mut linked = false;
@@ -86,9 +86,18 @@ impl Repo {
         })
     }
 
-    fn validate_stack(&self, layers: &[SubmitStackLayer]) -> JayResult<()> {
-        validate_stack_changes(&self.resolve_stack_changes(layers)?)?;
-        self.ensure_bookmarks_unclaimed(layers)
+    fn validate_stack(
+        &self,
+        layers: &[SubmitStackLayer],
+        single_pull: bool,
+    ) -> JayResult<Vec<ChangeInfo>> {
+        let changes = self.resolve_stack_changes(layers)?;
+        validate_stack_changes(&changes)?;
+        if single_pull && let [tip] = changes.as_slice() {
+            self.stack_changes("trunk()", &tip.commit_id.id)?;
+        }
+        self.ensure_bookmarks_unclaimed(layers)?;
+        Ok(changes)
     }
 
     // An edited name may already belong to another change (worst case: trunk); reject instead of silently retargeting it.

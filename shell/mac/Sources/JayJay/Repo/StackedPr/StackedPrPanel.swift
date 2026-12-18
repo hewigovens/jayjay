@@ -2,9 +2,6 @@ import AppKit
 import JayJayCore
 import SwiftUI
 
-/// Preview-then-submit panel for a stack of GitHub PRs built from a linear jj
-/// change stack (`trunk()..tip`): one PR per change with dependent bases. Submit
-/// is idempotent — re-running updates the existing PRs.
 struct StackedPrPanel: View {
     let viewModel: RepoViewModel
     let tipRev: String
@@ -68,7 +65,9 @@ struct StackedPrPanel: View {
                 let count = stack.layers.count
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     message(
-                        Localized.Repo.stackSummary(count: count, base: stack.baseBookmark)
+                        count == 1
+                            ? Localized.Repo.singlePullStack(count: Int(stack.changeCount), base: stack.baseBookmark)
+                            : Localized.Repo.stackSummary(count: count, base: stack.baseBookmark)
                     )
                     Spacer()
                     if !aiProviderLabel.isEmpty {
