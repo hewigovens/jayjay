@@ -195,9 +195,9 @@ extension RepoContentView {
             onFilterWorkspace: { workspace in
                 viewModel.filterByWorkspace(name: workspace.name)
             },
-            onSwitchWorkspace: { workspace in
+            onPickWorkspace: { workspace, alternate in
                 guard workspace.isPathResolved else { return }
-                windowManager.switchRepo(from: viewModel, to: workspace.path, changePath: onSwitchWorkspace)
+                windowManager.pickWorkspace(from: viewModel, at: workspace.path, alternate: alternate, changePath: onSwitchWorkspace)
             },
             onOpenWorkspaceInNewWindow: { workspace in
                 guard workspace.isPathResolved else { return }

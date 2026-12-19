@@ -46,6 +46,7 @@ palette-repository-operation-was-cancelled = リポジトリの操作はキャ�
 palette-no-matching-jayjay-feature = 一致する JayJay の機能はありません
 palette-open-a-prefilled-issue-if-this = JayJay で対応すべき機能であれば、入力済みの issue を作成してください。
 palette-request-feature = 機能をリクエスト
+palette-open-workspace-in-new-tab = { $name } を新規タブで開く
 palette-switch-to = { $name } に切り替え
 palette-forget-workspace-named = ワークスペース { $name } を登録解除
 palette-forget-delete-workspace-named = ワークスペース { $name } を登録解除して削除

@@ -46,6 +46,7 @@ palette-repository-operation-was-cancelled = 儲存庫操作已取消。
 palette-no-matching-jayjay-feature = 沒有符合的 JayJay 功能
 palette-open-a-prefilled-issue-if-this = 如果這是 JayJay 應該支援的功能，請開啟一則預先填寫的 issue。
 palette-request-feature = 要求新功能
+palette-open-workspace-in-new-tab = 在新分頁中開啟 { $name }
 palette-switch-to = 切換到 { $name }
 palette-forget-workspace-named = 忘記工作區 { $name }
 palette-forget-delete-workspace-named = 忘記並刪除工作區 { $name }

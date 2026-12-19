@@ -23,8 +23,7 @@ final class WorkspaceTabsScene: SceneBase {
         let source = app.windows[Self.fixtureName]
         XCTAssertTrue(source.waitForExistence(timeout: 10))
         openWorkspaceTitlePicker(in: source)
-        app.buttons[AID.Picker.row("ws-first")].rightClick()
-        app.menuItems["Open in New Tab"].click()
+        app.buttons[AID.Picker.row("ws-first")].click()
         let opened = app.windows["workspace-switch-first"]
         XCTAssertTrue(opened.waitForExistence(timeout: 10))
         XCTAssertEqual(app.windows.count, 1, "The workspace opened in its own window")

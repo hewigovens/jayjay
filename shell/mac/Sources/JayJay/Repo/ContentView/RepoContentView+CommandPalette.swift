@@ -232,6 +232,13 @@ extension RepoContentView {
         ) { modal = .pullRequestImport })
         for workspace in viewModel.workspaces where !workspace.isCurrent {
             if workspace.isPathResolved {
+                if settings.workspaceTabs {
+                    items.append(CommandPaletteItem(
+                        title: Localized.Palette.openWorkspaceInNewTab(name: workspace.name),
+                        icon: "macwindow.badge.plus",
+                        category: Localized.Repo.workspace
+                    ) { windowManager.openRepo(workspace.path) })
+                }
                 items.append(CommandPaletteItem(
                     title: Localized.Palette.switchTo(name: workspace.name),
                     icon: "arrow.right.square",

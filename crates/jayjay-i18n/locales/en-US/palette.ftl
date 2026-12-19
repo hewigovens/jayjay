@@ -46,6 +46,7 @@ palette-repository-operation-was-cancelled = Repository operation was cancelled.
 palette-no-matching-jayjay-feature = No matching JayJay feature
 palette-open-a-prefilled-issue-if-this = Open a prefilled issue if this is something JayJay should support.
 palette-request-feature = Request Feature
+palette-open-workspace-in-new-tab = Open { $name } in New Tab
 palette-switch-to = Switch to { $name }
 palette-forget-workspace-named = Forget Workspace { $name }
 palette-forget-delete-workspace-named = Forget & Delete Workspace { $name }

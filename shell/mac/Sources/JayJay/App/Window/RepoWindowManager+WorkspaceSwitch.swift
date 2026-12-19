@@ -2,6 +2,15 @@ import Foundation
 import JayJayCore
 
 extension RepoWindowManager {
+    /// With workspace tabs on a picked workspace opens in its own tab and `alternate` switches in place; with tabs off it is the other way round.
+    func pickWorkspace(from viewModel: RepoViewModel, at path: String, alternate: Bool, changePath: (String) -> Void) {
+        if alternate != settings.workspaceTabs {
+            openRepo(path)
+        } else {
+            switchRepo(from: viewModel, to: path, changePath: changePath)
+        }
+    }
+
     func switchRepo(from viewModel: RepoViewModel, to path: String, changePath: (String) -> Void) {
         let target = normalizedRepositoryPath(path: path.standardizedRepositoryLocation)
         guard !isRemovingRepo(at: target), target != normalizedRepositoryPath(path: viewModel.repoPath) else { return }

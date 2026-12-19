@@ -255,6 +255,26 @@ final class RepoWindowManagerTests: XCTestCase {
         XCTAssertNil(fixture.manager.workspaceDrafts.draft(for: fixture.checkout.path, in: windowNumber))
     }
 
+    func testAPickedWorkspaceOpensBesideTheCurrentOneWhenTabsAreOnOrOptionIsHeldButNotBoth() throws {
+        var openedPaths: [String] = []
+        let manager = try makeManager { openedPaths.append($0) }
+        let (directory, repo) = try makeRepository(named: "pick-source")
+        let source = try makeViewModel(at: directory, repo: repo)
+        XCTAssertTrue(manager.register(source))
+        let destination = try makeTemporaryDirectory(named: "pick-destination")
+        let target = normalizedRepositoryPath(path: destination.path.standardizedRepositoryLocation)
+
+        for (workspaceTabs, alternate) in [(true, false), (true, true), (false, false), (false, true)] {
+            manager.settings.workspaceTabs = workspaceTabs
+            openedPaths = []
+            var switchedPaths: [String] = []
+            manager.pickWorkspace(from: source, at: destination.path, alternate: alternate) { switchedPaths.append($0) }
+            let opensBeside = workspaceTabs != alternate
+            XCTAssertEqual(openedPaths, opensBeside ? [target] : [], "tabs \(workspaceTabs), Option \(alternate)")
+            XCTAssertEqual(switchedPaths, opensBeside ? [] : [target], "tabs \(workspaceTabs), Option \(alternate)")
+        }
+    }
+
     func testShowInGraphDuringASwitchOpensTheSourceInsteadOfRevealingInTheOutgoingModel() throws {
         var openedPaths: [String] = []
         let manager = try makeManager { openedPaths.append($0) }

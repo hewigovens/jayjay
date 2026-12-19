@@ -9,7 +9,7 @@ struct RepoTitlePicker: View {
     let workspaces: [WorkspaceInfo]
     let onEditAlias: (() -> Void)?
     let onFilterWorkspace: (WorkspaceInfo) -> Void
-    let onSwitchWorkspace: (WorkspaceInfo) -> Void
+    let onPickWorkspace: (_ workspace: WorkspaceInfo, _ alternate: Bool) -> Void
     let onOpenWorkspaceInNewWindow: (WorkspaceInfo) -> Void
     let onForget: (WorkspaceInfo) -> Void
     let onForgetDelete: (WorkspaceInfo) -> Void
@@ -138,14 +138,8 @@ struct RepoTitlePicker: View {
                 searchText: "\(workspace.name) \(workspace.description) \(workspace.isPathResolved ? "" : "path unavailable")",
                 height: 46,
                 action: workspace.isCurrent || !workspace.isPathResolved ? nil : {
-                    let openInNewWindow = NSApp.currentEvent?.modifierFlags.contains(.option) == true
-                    deferred {
-                        if openInNewWindow {
-                            onOpenWorkspaceInNewWindow(workspace)
-                        } else {
-                            onSwitchWorkspace(workspace)
-                        }
-                    }
+                    let alternate = NSApp.currentEvent?.modifierFlags.contains(.option) == true
+                    deferred { onPickWorkspace(workspace, alternate) }
                 }
             ) { _ in
                 WorkspaceRowView(workspace: workspace)
