@@ -1,0 +1,21 @@
+<h2>Workspace tabs</h2>
+<ul>
+  <li>Turn on <strong>Open a repository’s workspaces in tabs</strong> in Workflow settings to open the workspaces of one repository as tabs of its window. Each repository keeps its own window. It is off by default.</li>
+  <li>With tabs on, clicking a workspace in the title picker opens it in its own tab, and Option-click switches the current tab to it. The command palette lists <strong>Open … in New Tab</strong> beside <strong>Switch to …</strong>.</li>
+  <li>The tab bar’s + button lists the repository’s workspaces that are not open yet, and <strong>New Workspace…</strong>.</li>
+</ul>
+
+<h2>Tangled</h2>
+<ul>
+  <li>In a repository hosted on tangled.org, <strong>Submit Stack</strong> publishes the whole stack as one pull, and Tangled pulls can be imported like pull requests from other forges. Both use the Tangled CLI: install it and run <code>tangled auth login &lt;handle&gt;</code>.</li>
+</ul>
+
+<h2>Git</h2>
+<ul>
+  <li>In a repository that jj shares with Git, commits, branches, and tags made with <code>git</code> show up after a refresh. Before, the new commit’s files landed in the old working-copy change, and actions such as Describe could fail with “Failed to update Git HEAD ref”.</li>
+</ul>
+
+<h2>Security</h2>
+<ul>
+  <li>JayJay refuses to open a repository where a lock file or state directory under <code>.jj</code> is a symbolic link, so a checked-out commit cannot point jj’s state outside the repository. A repository with one of these directories linked on purpose, such as <code>.jj/repo/store</code> on another disk, no longer opens. <code>.jj</code> and <code>.jj/repo</code> themselves may still be links.</li>
+</ul>
