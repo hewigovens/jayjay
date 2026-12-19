@@ -96,6 +96,29 @@ impl<'a> AppControl<'a> {
         answer(&endpoint, &Request::Follow(link.clone())).map(|_| ())
     }
 
+    /// Opens the repository in a running app that opens repositories as tabs, the one showing it before the one used last; false when there is none, and nothing is launched.
+    pub fn open_in_running(&self, repo: &str) -> JayResult<bool> {
+        absolute(repo)?;
+        let tabbed = |repo: Option<&str>| {
+            let showing = Request::Selection {
+                repo: repo.map(str::to_owned),
+            };
+            let (mut answers, _) = self.answers(&showing);
+            answers.retain(|(_, reply)| matches!(reply, Reply::Window(state) if state.tabs));
+            frontmost(&answers)
+        };
+        let Some((endpoint, _)) = tabbed(Some(repo)).or_else(|| tabbed(None)) else {
+            return Ok(false);
+        };
+        let link = RepositoryLink {
+            path: repo.to_owned(),
+            revset: None,
+            change: None,
+            file: None,
+        };
+        answer(&endpoint, &Request::Follow(link)).map(|_| true)
+    }
+
     /// The filter and the selected lane's ID, as the MCP `app_show_overview` tool reports them.
     pub fn show_overview(
         &self,
@@ -151,6 +174,18 @@ impl<'a> AppControl<'a> {
 
     /// An app too busy to answer may be the one showing the window asked about, so its silence is an error unless another process shows that repository.
     fn probe(&self, request: &Request) -> JayResult<Vec<(Endpoint, Reply)>> {
+        let (answers, unanswered) = self.answers(request);
+        let names_repository = matches!(request, Request::Selection { repo: Some(_) });
+        if unanswered && !(names_repository && frontmost(&answers).is_some()) {
+            return Err(JayError::internal(
+                "A running JayJay did not answer in time; try again.",
+            ));
+        }
+        Ok(answers)
+    }
+
+    /// What each running app answered, and whether one was too busy to.
+    fn answers(&self, request: &Request) -> (Vec<(Endpoint, Reply)>, bool) {
         let mut answers = Vec::new();
         let mut unanswered = false;
         for (registration, endpoint) in Endpoint::registered(&self.dir) {
@@ -171,13 +206,7 @@ impl<'a> AppControl<'a> {
                 Err(_) => unanswered = true,
             }
         }
-        let names_repository = matches!(request, Request::Selection { repo: Some(_) });
-        if unanswered && !(names_repository && frontmost(&answers).is_some()) {
-            return Err(JayError::internal(
-                "A running JayJay did not answer in time; try again.",
-            ));
-        }
-        Ok(answers)
+        (answers, unanswered)
     }
 }
 
@@ -226,6 +255,7 @@ fn window_json(state: &WindowState) -> String {
     let mut window = json!(state);
     if let Some(fields) = window.as_object_mut() {
         fields.remove("activated_at");
+        fields.remove("tabs");
         fields.insert("open".to_owned(), true.into());
     }
     serde_json::to_string_pretty(&window).unwrap_or_default()

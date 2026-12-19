@@ -45,6 +45,9 @@ pub struct WindowState {
     pub notice: Option<String>,
     /// Unix milliseconds of the window's last activation, which orders windows across app processes.
     pub activated_at: u64,
+    /// Whether the app opens repositories as tabs; an app older than the setting leaves it out.
+    #[serde(default)]
+    pub tabs: bool,
 }
 
 #[derive(Serialize, Deserialize)]

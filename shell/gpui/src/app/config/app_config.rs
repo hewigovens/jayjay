@@ -149,6 +149,14 @@ impl AppConfig {
         AppDirs::new().map(|dirs| dirs.config.join("config.toml"))
     }
 
+    /// The saved setting, read without starting an app; settings that cannot be read count as off.
+    pub(crate) fn saved_repo_tabs() -> bool {
+        Self::config_path()
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .and_then(|contents| Self::parse(&contents).ok())
+            .is_some_and(|(config, _)| config.layout.repo_tabs)
+    }
+
     /// Errs when the file cannot be read or backed up, so the caller can avoid saving over values it never saw.
     pub fn load() -> std::io::Result<Self> {
         let Some(path) = Self::config_path() else {

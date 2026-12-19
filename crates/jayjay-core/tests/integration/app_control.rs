@@ -16,6 +16,15 @@ use serde_json::{Value, json};
 type Seen = Arc<Mutex<Vec<Request>>>;
 
 fn fake_app(dir: &Path, path: &str, activated_at: u64) -> (ControlServer, Seen) {
+    fake_app_with_tabs(dir, path, activated_at, true)
+}
+
+fn fake_app_with_tabs(
+    dir: &Path,
+    path: &str,
+    activated_at: u64,
+    tabs: bool,
+) -> (ControlServer, Seen) {
     let path = path.to_owned();
     let seen = Seen::default();
     let log = seen.clone();
@@ -27,6 +36,7 @@ fn fake_app(dir: &Path, path: &str, activated_at: u64) -> (ControlServer, Seen) 
             error_message: None,
             notice: None,
             activated_at,
+            tabs,
         })
     };
     let server = ControlServer::start_in(dir, move |request| {
@@ -119,6 +129,42 @@ fn requests_reach_the_process_showing_the_repository_or_the_most_recent_window()
         navigations(&older_seen).len() + navigations(&newer_seen).len(),
         3
     );
+}
+
+#[test]
+fn a_repository_opens_only_in_a_running_app_with_tabs_and_launches_none() {
+    let dir = tempfile::tempdir().unwrap();
+    let control = AppControl::with_launcher(dir.path(), &never_launch);
+    let follows = |seen: &Seen| {
+        let seen = seen.lock().unwrap();
+        let paths = seen.iter().filter_map(|request| match request {
+            Request::Follow(link) => Some(link.path.clone()),
+            _ => None,
+        });
+        paths.collect::<Vec<_>>()
+    };
+
+    assert!(!control.open_in_running(&work("new")).unwrap());
+    let (_untabbed, untabbed_seen) = fake_app_with_tabs(dir.path(), &work("untabbed"), 30, false);
+    assert!(!control.open_in_running(&work("new")).unwrap());
+    assert!(!control.open_in_running(&work("untabbed")).unwrap());
+
+    let (_shown, shown_seen) = fake_app(dir.path(), &work("shown"), 10);
+    let (_front, front_seen) = fake_app(dir.path(), &work("front"), 20);
+    assert!(control.open_in_running(&work("shown")).unwrap());
+    let (release, released) = mpsc::channel::<()>();
+    let released = Mutex::new(released);
+    let _busy = ControlServer::start_in(dir.path(), move |_| {
+        let _ = released.lock().unwrap().recv();
+        Reply::Closed
+    })
+    .unwrap();
+    assert!(control.open_in_running(&work("new")).unwrap());
+
+    assert!(follows(&untabbed_seen).is_empty());
+    assert_eq!(follows(&shown_seen), [work("shown")]);
+    assert_eq!(follows(&front_seen), [work("new")]);
+    drop(release);
 }
 
 #[test]

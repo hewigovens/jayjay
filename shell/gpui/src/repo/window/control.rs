@@ -66,6 +66,7 @@ impl RepoWindow {
                 .as_ref()
                 .map(|toast| toast.message.to_string()),
             activated_at: self.activated_at,
+            tabs: crate::app::config::current(cx).layout.repo_tabs,
         }
     }
 
@@ -100,7 +101,10 @@ impl RepoWindow {
     /// Opens the link's repository and follows its revset, change and file in order; the first step that fails shows as the window's error.
     pub async fn follow(link: RepositoryLink, cx: &mut AsyncApp) -> Result<WindowState, String> {
         let view = Self::opened(link.path, cx).await?;
-        Self::settled(&view, cx).await?;
+        // A link that only names a repository has no step to wait for, so whoever launched it is not held until the repository loads.
+        if link.revset.is_some() || link.change.is_some() || link.file.is_some() {
+            Self::settled(&view, cx).await?;
+        }
         let failure = if let Some(revset) = &link.revset
             && Self::show_revset(&view, revset, cx).await.is_err()
         {
