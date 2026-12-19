@@ -232,5 +232,5 @@ settings-flock-about-icon = About icon
 settings-flock-about-detail = Choose the bird shown in About.
 settings-flock-gift-detail = A keepsake feather and a few new birds for About.
 settings-repository-windows = Repository windows
-settings-workspace-tabs = Open workspaces in tabs
-settings-workspace-tabs-detail = When off, each workspace opens in its own window.
+settings-workspace-tabs = Open a repository's workspaces in tabs
+settings-workspace-tabs-detail = When off, each workspace opens in its own window. Each repository always has its own window.

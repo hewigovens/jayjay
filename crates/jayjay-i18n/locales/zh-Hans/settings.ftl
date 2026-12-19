@@ -220,5 +220,5 @@ settings-flock-about-icon = “关于”图标
 settings-flock-about-detail = 选择显示在“关于”中的小鸟。
 settings-flock-gift-detail = 获得一枚纪念羽毛，还有几只会出现在“关于”中的新小鸟。
 settings-repository-windows = 仓库窗口
-settings-workspace-tabs = 在标签页中打开工作区
-settings-workspace-tabs-detail = 关闭后，每个工作区在单独的窗口中打开。
+settings-workspace-tabs = 在标签页中打开同一仓库的工作区
+settings-workspace-tabs-detail = 关闭后，每个工作区在单独的窗口中打开。不同的仓库始终使用各自的窗口。
