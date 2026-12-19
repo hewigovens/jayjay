@@ -13,13 +13,18 @@ on:
       - ".cargo/**"
       - ".github/workflows/hotpath-benchmark.yml"
       - "hotpath/**"
+  # Each run is compared with the previous scheduled one, and regressions are reported in a GitHub issue: https://hotpath.rs/scheduled_benchmarks
+  schedule:
+    - cron: "43 4 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: benchmark-main
+  # The event keeps pushes to main from cancelling a scheduled run.
+  group: benchmark-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,6 +33,8 @@ jobs:
     timeout-minutes: 30
     env:
       HOTPATH_OUTPUT_FORMAT: json
+      # Manual runs join the scheduled ones; ignored for pushes.
+      HOTPATH_SCHEDULED: true
       # Callgrind needs symbols; [profile.release] strips them.
       CARGO_PROFILE_BENCH_STRIP: none
     steps:
