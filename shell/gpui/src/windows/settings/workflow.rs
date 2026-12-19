@@ -1,11 +1,11 @@
 use crate::app::config::AppConfig;
-use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, rgb};
+use gpui::{AnyElement, IntoElement, ParentElement, Styled, div};
 use jayjay_i18n::settings;
 
 use super::search::SettingsItem;
 use super::shared::toggle_field;
 use crate::app::theme::{Theme, ui_size};
-use crate::ui::form::form_section;
+use crate::ui::form::{form_footer, form_section};
 use crate::ui::icons::glyph;
 
 pub(super) fn workflow_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
@@ -57,13 +57,7 @@ pub(super) fn workflow_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                 )],
                 t,
             )
-            .child(
-                div()
-                    .px(ui_size(12.))
-                    .text_size(ui_size(11.))
-                    .text_color(rgb(t.fg_dim))
-                    .child(settings::repo_tabs_detail()),
-            ),
+            .child(form_footer(settings::repo_tabs_detail(), t)),
         )
         .child(
             form_section(
@@ -78,13 +72,7 @@ pub(super) fn workflow_section(cfg: &AppConfig, t: &Theme) -> AnyElement {
                 )],
                 t,
             )
-            .child(
-                div()
-                    .px(ui_size(12.))
-                    .text_size(ui_size(11.))
-                    .text_color(rgb(t.fg_dim))
-                    .child(settings::check_remote_updates_detail()),
-            ),
+            .child(form_footer(settings::check_remote_updates_detail(), t)),
         )
         .into_any_element()
 }

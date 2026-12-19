@@ -9,7 +9,7 @@ use super::font_preview::theme_preview;
 use super::search::SettingsItem;
 use crate::app::config::{self, AppConfig, AppearanceMode};
 use crate::app::theme::{Theme, ui_size};
-use crate::ui::form::{DETAIL_FONT_SIZE, ROW_FONT_SIZE, field_row, form_section};
+use crate::ui::form::{ROW_FONT_SIZE, field_row, form_section};
 use crate::ui::icons::{self, glyph};
 use crate::ui::navigation::{ListNav, ListNavKeys, list_nav_from_key};
 use crate::ui::segmented::{segment, segmented};
@@ -32,55 +32,37 @@ pub(super) fn theme_section(
         .collect();
     let current_id = cfg.diff.palette.resolve(edited_dark).id;
     let preview = preview_theme(cfg, edited_dark);
-    let footnote = if edited_dark {
-        settings::theme_used_dark()
-    } else {
-        settings::theme_used_light()
-    };
-
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .gap(ui_size(8.))
-        .child(form_section(
-            settings::colors(),
-            [
-                field_row(
-                    glyph::CONTRAST,
-                    SettingsItem::Theme.label(t),
-                    theme_side_segmented(edited_dark, t, cx),
-                    t,
-                ),
-                div()
-                    .flex()
-                    .flex_col()
-                    .w_full()
-                    .min_w_0()
-                    .py(ui_size(10.))
-                    .gap(ui_size(8.))
-                    .child(theme_grid(
-                        &themes,
-                        &current_id,
-                        edited_dark,
-                        &view.theme_grid_focus,
-                        view.theme_grid_focus.is_focused(window),
-                        t,
-                        cx,
-                    ))
-                    .child(theme_preview(&preview, cx))
-                    .into_any_element(),
-            ],
-            t,
-        ))
-        .child(
+    form_section(
+        settings::colors(),
+        [
+            field_row(
+                glyph::CONTRAST,
+                SettingsItem::Theme.label(t),
+                theme_side_segmented(edited_dark, t, cx),
+                t,
+            ),
             div()
-                .px(ui_size(12.))
-                .text_size(ui_size(DETAIL_FONT_SIZE))
-                .text_color(rgb(t.fg_dim))
-                .child(SharedString::from(footnote)),
-        )
-        .into_any_element()
+                .flex()
+                .flex_col()
+                .w_full()
+                .min_w_0()
+                .py(ui_size(10.))
+                .gap(ui_size(8.))
+                .child(theme_grid(
+                    &themes,
+                    &current_id,
+                    edited_dark,
+                    &view.theme_grid_focus,
+                    view.theme_grid_focus.is_focused(window),
+                    t,
+                    cx,
+                ))
+                .child(theme_preview(&preview, cx))
+                .into_any_element(),
+        ],
+        t,
+    )
+    .into_any_element()
 }
 
 fn theme_side_segmented(

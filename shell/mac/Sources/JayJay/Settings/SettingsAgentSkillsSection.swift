@@ -38,11 +38,8 @@ struct SettingsAgentSkillsSection: View {
         } header: {
             Text(Localized.Settings.codingAgents)
         } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(Localized.Settings.agentSkillAgents)
-                if !CLIInstaller.isInstalled {
-                    Text(Localized.Settings.agentSkillCli)
-                }
+            if !CLIInstaller.isInstalled {
+                Text(Localized.Settings.agentSkillCli)
             }
         }
         .task {
