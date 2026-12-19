@@ -116,10 +116,27 @@ impl Repo {
     fn commit_tree_pair(&self, rev: &str) -> JayResult<TreePair> {
         let repo = self.get_repo();
         let commit = self.resolve_commit(&repo, rev)?;
-        self.parent_tree_pair(repo, &commit)
+        self.parent_tree_pair(repo, &commit, None)
     }
 
-    fn parent_tree_pair(&self, repo: Arc<ReadonlyRepo>, commit: &Commit) -> JayResult<TreePair> {
+    fn parent_tree_pair(
+        &self,
+        repo: Arc<ReadonlyRepo>,
+        commit: &Commit,
+        known_immutable: Option<bool>,
+    ) -> JayResult<TreePair> {
+        // Editable merges must keep the same auto-merged base as jj's rewrite operations.
+        if let [first, _, ..] = commit.parent_ids()
+            && known_immutable
+                .unwrap_or_else(|| self.is_commit_immutable(&repo, commit).unwrap_or(false))
+        {
+            let parent = repo
+                .store()
+                .get_commit(first)
+                .map_err(|error| JayError::internal(format!("load first parent: {error}")))?;
+            return Ok(TreePair::between(repo, &parent, commit));
+        }
+
         let before = self.load_parent_tree(&repo, commit, "load parent tree")?;
         let copy_endpoints = commit
             .parent_ids()
@@ -138,7 +155,10 @@ impl Repo {
         let repo = self.get_repo();
         let commit = self.resolve_commit(&repo, rev)?;
         let info = self.commit_to_change_info(&repo, &commit, &self.immutability(&repo))?;
-        Ok((self.parent_tree_pair(repo, &commit)?, info))
+        Ok((
+            self.parent_tree_pair(repo, &commit, Some(info.is_immutable))?,
+            info,
+        ))
     }
 
     fn interdiff_tree_pair(&self, from_rev: &str, to_rev: &str) -> JayResult<TreePair> {

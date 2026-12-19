@@ -1,7 +1,7 @@
 use std::fs;
 
 use jayjay_core::{HunkType, Repo};
-use jj_test::{FormatFixture, init_jj_repo, run_jj_in};
+use jj_test::{FormatFixture, init_jj_repo, run_git, run_jj_in};
 
 #[test]
 fn diff_stats_totals_the_per_file_counts() {
@@ -269,4 +269,33 @@ fn diff_file_stats_counts_binary_files_as_zero() {
         .find(|file| file.path == "blob.bin")
         .expect("missing stats for blob.bin");
     assert_eq!((blob.insertions, blob.deletions), (0, 0));
+}
+
+#[test]
+fn clean_merge_shows_incoming_files_only_when_immutable() {
+    let temp_dir = init_jj_repo();
+    let path = temp_dir.path().join("repo");
+    run_jj_in(&path, &["new", "-m", "first parent"]);
+    fs::write(path.join("local.txt"), "local\n").unwrap();
+    run_jj_in(&path, &["bookmark", "create", "first", "-r", "@"]);
+    run_jj_in(&path, &["new", "@-", "-m", "second parent"]);
+    fs::write(path.join("incoming.txt"), "incoming\n").unwrap();
+    run_jj_in(&path, &["new", "first", "@", "-m", "merge"]);
+    run_jj_in(&path, &["new"]);
+    let repo = Repo::open(&path).unwrap();
+    assert!(repo.show_summary("@-").unwrap().diff.is_empty());
+    assert_eq!(repo.diff_stats("@-").unwrap().files_changed, 0);
+
+    run_git(&path, &["tag", "release"]);
+    run_jj_in(&path, &["st"]);
+    let repo = Repo::open(&path).unwrap();
+    let summary = repo.show_summary("@-").unwrap();
+    assert!(summary.info.is_immutable);
+    assert_eq!(summary.diff.len(), 1);
+    assert_eq!(summary.diff[0].path, "incoming.txt");
+    let file = repo.show_file("@-", "incoming.txt").unwrap();
+    assert!(file.old.content.is_none());
+    assert_eq!(file.new.content.as_deref(), Some("incoming\n"));
+    assert_eq!(file.review_identity, summary.diff[0].review_identity);
+    assert_eq!(repo.diff_stats("@-").unwrap().insertions, 1);
 }
