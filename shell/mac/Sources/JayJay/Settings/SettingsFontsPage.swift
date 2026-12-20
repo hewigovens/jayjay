@@ -43,10 +43,6 @@ struct SettingsFontsPage: View {
                 ligaturesToggle(isOn: $settings.codeLigatures)
             } header: {
                 Text(SettingsItem.codeFont.title).settingsAnchor(.codeFont)
-            } footer: {
-                Text(Localized.Settings.codeFontDetail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             Section(Localized.Common.preview) {

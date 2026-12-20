@@ -3,14 +3,14 @@ use gpui::{
     ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div, rgb,
 };
 use jayjay_core::{JayResult, ReviewPrune};
-use jayjay_i18n::{common, settings};
+use jayjay_i18n::{common, settings, telemetry};
 use jayjay_review::{ReviewStore, ReviewStoreSummary};
 
 use super::SettingsView;
 use super::search::SettingsItem;
 use crate::app::config::{self, AppConfig};
 use crate::app::theme::{Theme, ui_size};
-use crate::ui::form::{field_row, form_section};
+use crate::ui::form::{field_row, form_footer, form_section};
 use crate::ui::icons::glyph;
 use crate::ui::overlay::{confirmation_card, overlay_actions, overlay_layer};
 use crate::ui::primitives::{Enabled as _, boolean_toggle_button, button};
@@ -38,16 +38,19 @@ pub(super) fn data_privacy_section(
         .flex_col()
         .w_full()
         .gap(ui_size(24.))
-        .child(form_section(
-            settings::privacy(),
-            [field_row(
-                glyph::CHART_BAR,
-                SettingsItem::AnonymousStats.label(t),
-                toggle,
+        .child(
+            form_section(
+                settings::privacy(),
+                [field_row(
+                    glyph::CHART_BAR,
+                    SettingsItem::AnonymousStats.label(t),
+                    toggle,
+                    t,
+                )],
                 t,
-            )],
-            t,
-        ))
+            )
+            .child(form_footer(telemetry::opt_in_detail(), t)),
+        )
         .child(form_section(
             settings::diagnostics(),
             [field_row(

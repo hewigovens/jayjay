@@ -35,6 +35,14 @@ pub(crate) fn form_section(
         .child(form_group(rows, t))
 }
 
+pub(crate) fn form_footer(text: impl Into<SharedString>, t: &Theme) -> Div {
+    div()
+        .px(ui_size(12.))
+        .text_size(ui_size(DETAIL_FONT_SIZE))
+        .text_color(rgb(t.fg_dim))
+        .child(text.into())
+}
+
 pub(crate) fn form_group(rows: impl IntoIterator<Item = AnyElement>, t: &Theme) -> Div {
     let mut group = div()
         .flex()

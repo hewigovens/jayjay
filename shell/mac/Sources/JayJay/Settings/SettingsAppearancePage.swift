@@ -33,10 +33,10 @@ struct SettingsAppearancePage: View {
                     SettingsLabel(.language, icon: "globe")
                 }
             } footer: {
-                HStack {
-                    Text(Localized.Settings.languageDetail)
-                    Spacer()
-                    if settings.language != settings.launchLanguage {
+                if settings.language != settings.launchLanguage {
+                    HStack {
+                        Text(Localized.Settings.languageDetail)
+                        Spacer()
                         Button(Localized.Settings.languageRelaunch) { NSApp.relaunch() }
                     }
                 }

@@ -75,8 +75,6 @@ struct ThemeSection: View {
             .accessibilityIdentifier(AID.Settings.wallpaperTint)
         } header: {
             Text(Localized.Settings.colors)
-        } footer: {
-            Text(isEditingDark ? Localized.Settings.themeUsedDark : Localized.Settings.themeUsedLight)
         }
     }
 
