@@ -136,6 +136,12 @@ pub const SVG_ASSETS: &[(&str, &[u8])] = &[
         ),
     ),
     (
+        "marks/terminal.tern",
+        include_bytes!(
+            "../../../mac/Resources/ToolbarIcons.xcassets/terminal.tern.imageset/terminal.tern.svg"
+        ),
+    ),
+    (
         "marks/terminal.gnome-terminal",
         include_bytes!("../../assets/icons/apps/terminal.gnome-terminal.svg"),
     ),

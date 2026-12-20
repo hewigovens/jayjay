@@ -30,6 +30,7 @@ pub const EDITOR_OPTIONS: &[(&str, &str)] = &[
 pub const TERMINAL_OPTIONS: &[(&str, &str)] = &[
     ("terminal", "Windows Terminal"),
     ("powershell", "Windows PowerShell"),
+    ("tern", "Tern"),
     ("custom", "Custom"),
 ];
 
@@ -49,6 +50,9 @@ pub fn open_path(path: &str) -> bool {
 }
 
 pub fn spawn_terminal(term: Terminal, cwd: &str, command: Option<&str>, custom: &str) -> bool {
+    if term == Terminal::Tern {
+        return super::tern::launch(cwd, command);
+    }
     let powershell = system32().join(r"WindowsPowerShell\v1.0\powershell.exe");
     let payload = powershell::terminal_payload(cwd, command);
     let args = [

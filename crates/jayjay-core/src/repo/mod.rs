@@ -74,6 +74,8 @@ pub use environment::is_executable_file;
 pub use environment::jj_binary;
 pub use environment::login_shell;
 pub use environment::login_shell_path;
+#[cfg(all(unix, not(target_os = "macos")))]
+pub(crate) use environment::wait_for_stdout;
 pub use forge_auth::{DeviceSignIn, HostLogin, TokenSource, use_system_keychain};
 pub use handle::Repo;
 pub use hosted_repo::RepoHost;

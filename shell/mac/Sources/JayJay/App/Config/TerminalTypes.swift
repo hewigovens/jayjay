@@ -3,7 +3,7 @@ import JayJayCore
 
 extension AppSettings {
     enum Terminal: String, CaseIterable, Identifiable {
-        case terminal, iterm, ghostty, rex, custom
+        case terminal, iterm, ghostty, rex, tern, custom
 
         var id: String {
             rawValue
@@ -15,6 +15,7 @@ extension AppSettings {
                 case .iterm: "iTerm2"
                 case .ghostty: "Ghostty"
                 case .rex: "Rex"
+                case .tern: "Tern"
                 case .custom: Localized.Settings.custom
             }
         }
@@ -24,6 +25,7 @@ extension AppSettings {
                 case .iterm: .asset("terminal.iterm", size: 13.5)
                 case .ghostty: .asset("terminal.ghostty", size: 14)
                 case .rex: .asset("terminal.rex", size: 15)
+                case .tern: .asset("terminal.tern", size: 15)
                 case .terminal, .custom: .symbol("apple.terminal")
             }
         }
@@ -34,6 +36,7 @@ extension AppSettings {
                 case .iterm: "com.googlecode.iterm2"
                 case .ghostty: "com.mitchellh.ghostty"
                 case .rex: "com.superlogical.rex"
+                case .tern: "so.stencil.tern"
                 case .custom: ""
             }
         }

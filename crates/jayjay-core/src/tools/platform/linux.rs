@@ -33,6 +33,7 @@ pub const TERMINAL_OPTIONS: &[(&str, &str)] = &[
     ("alacritty", "Alacritty"),
     ("kitty", "Kitty"),
     ("ghostty", "Ghostty"),
+    ("tern", "Tern"),
     ("custom", "Custom"),
 ];
 
@@ -44,6 +45,7 @@ pub fn spawn_terminal(term: Terminal, cwd: &str, command: Option<&str>, custom: 
         Terminal::SystemDefault | Terminal::ITerm | Terminal::PowerShell | Terminal::Rex => {
             spawn_default(&payload)
         }
+        Terminal::Tern => super::tern::launch(cwd, command),
         Terminal::GnomeTerminal => spawn_with_args(
             "gnome-terminal",
             vec![

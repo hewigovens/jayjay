@@ -6,7 +6,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 # Product, font, and key names that stay English in every locale.
-names="JayJay|JayJay Feedback|Codex CLI|Claude CLI|Codex|Claude|Terminal|Finder|Frog|Homebrew|Seti|Octicons|Segoe Fluent Icons|Segoe MDL2 Assets|Ghostty|Rex|VSCodium|Visual Studio Code|Cursor|Zed|Xcode|Vim|Ctrl|Alt|Shift|Super|Enter|Esc|Space|Tab|Return"
+names="JayJay|JayJay Feedback|Codex CLI|Claude CLI|Codex|Claude|Terminal|Finder|Frog|Homebrew|Seti|Octicons|Segoe Fluent Icons|Segoe MDL2 Assets|Ghostty|Rex|Tern|VSCodium|Visual Studio Code|Cursor|Zed|Xcode|Vim|Ctrl|Alt|Shift|Super|Enter|Esc|Space|Tab|Return"
 # Generated bindings, CLI help, AppleScript and app control errors, model prompts, and the GitHub issue template stay English.
 english=(
   shell/gpui/src/repo/window/control.rs

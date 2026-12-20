@@ -24,6 +24,7 @@ pub const TERMINAL_OPTIONS: &[(&str, &str)] = &[
     ("iterm", "iTerm2"),
     ("ghostty", "Ghostty"),
     ("rex", "Rex"),
+    ("tern", "Tern"),
     ("custom", "Custom"),
 ];
 
@@ -54,6 +55,7 @@ pub fn spawn_terminal(term: Terminal, cwd: &str, command: Option<&str>, custom: 
         }
         Terminal::ITerm => run_applescript(&iterm_script(&shell_line(cwd, command))),
         Terminal::Ghostty => spawn_ghostty(cwd, command),
+        Terminal::Tern => super::tern::launch(cwd, command),
         Terminal::Rex => match command {
             Some(c) => rex::run(cwd, c, |cwd, c| terminal_app_script(cwd, Some(c))),
             None => rex::open(cwd),

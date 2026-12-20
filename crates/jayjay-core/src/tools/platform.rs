@@ -7,6 +7,7 @@ pub(crate) mod powershell;
 // Rex has no app outside macOS yet, so nothing else launches it.
 #[cfg(target_os = "macos")]
 mod rex;
+mod tern;
 #[cfg(unix)]
 mod unix;
 #[cfg(windows)]

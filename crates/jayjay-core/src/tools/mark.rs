@@ -49,6 +49,7 @@ impl ToolMark {
             Terminal::ITerm => Self::square("terminal.iterm"),
             Terminal::Ghostty => Self::solid("terminal.ghostty"),
             Terminal::Rex => Self::line("terminal.rex"),
+            Terminal::Tern => Self::line("terminal.tern"),
             Terminal::GnomeTerminal => Self::square("terminal.gnome-terminal"),
             Terminal::Alacritty => Self::solid("terminal.alacritty"),
             Terminal::Kitty => Self::solid("terminal.kitty"),
