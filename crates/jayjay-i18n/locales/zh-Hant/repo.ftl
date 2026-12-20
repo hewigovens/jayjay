@@ -560,6 +560,7 @@ repo-restored-files = 已恢復 { $count } 個檔案
 repo-deleted-files = 已刪除 { $count } 個檔案
 repo-abandon-change-named = 要捨棄 { $change }「{ $description }」嗎？
 repo-abandon-change-id = 要捨棄 { $change } 嗎？
+repo-working-copy-changed-retry = 工作副本已變更。請檢查變更後再試一次。
 repo-working-copy-moved-nothing-committed = 工作副本在提交前已變更，未提交任何內容。
 repo-drag-to-change = 拖曳至變更
 repo-no-destination-changes = 沒有其他可修改的變更

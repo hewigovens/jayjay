@@ -107,7 +107,8 @@ impl Repo {
                 |_, _| {},
             ),
         )?;
-        self.publish_transaction(tx, context).map(drop)
+        self.publish_transaction(tx, context, |_| Ok(None))
+            .map(drop)
     }
 }
 

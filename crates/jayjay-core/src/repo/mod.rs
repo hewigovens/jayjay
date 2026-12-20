@@ -43,6 +43,8 @@ mod stacked_pr;
 mod state_symlinks;
 mod support;
 mod tags;
+#[cfg(test)]
+mod test_support;
 mod transaction;
 mod undo;
 mod working_copy;

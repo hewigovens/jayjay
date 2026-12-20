@@ -27,9 +27,18 @@ impl Repo {
         let _write = self.write_guard()?;
         // Snapshot disk edits first so rewriting @'s ancestry does not clobber them on checkout.
         self.refresh_working_copy()?;
-        self.with_resolved_commit_transaction(rev, "describe", true, |repo, commit, repo_mut| {
-            self.ensure_commit_mutable(repo, commit, rev)?;
-            self.rewrite_commit_description(repo_mut, commit, message, "describe")
+        let base = self.get_repo();
+        let selected = self.resolve_current_commit(&base, rev)?;
+        let tx = self.prepare_describe(&base, &selected, rev, message)?;
+        self.commit_transaction_with_retry(tx, "describe", |fresh| {
+            let successor = self.follow_rewrites(fresh, selected.clone(), rev)?;
+            if successor.change_id() != selected.change_id()
+                || successor.description() != selected.description()
+            {
+                return Ok(None);
+            }
+            self.prepare_describe(fresh, &successor, rev, message)
+                .map(Some)
         })
     }
 

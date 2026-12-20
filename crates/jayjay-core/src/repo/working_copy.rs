@@ -27,6 +27,11 @@ use crate::types::*;
 const WORKING_COPY_REFRESH_STACK_SIZE: usize = 8 * 1024 * 1024;
 
 #[cfg(test)]
+thread_local! {
+    static BEFORE_PUBLISH: std::cell::Cell<Option<fn(&Path)>> = const { std::cell::Cell::new(None) };
+}
+
+#[cfg(test)]
 type LockHook = Box<dyn Fn(&std::path::Path) + Send + Sync>;
 #[cfg(test)]
 static BEFORE_WORKING_COPY_LOCK: Mutex<Option<LockHook>> = Mutex::new(None);
@@ -54,26 +59,49 @@ impl Repo {
     }
 
     pub(super) fn commit_transaction(&self, tx: Transaction, description: &str) -> JayResult<()> {
+        self.commit_transaction_with_retry(tx, description, |_| Ok(None))
+    }
+
+    /// Rebuild once under the working-copy lock if another process advanced the workspace. Return None to refuse the write.
+    pub(super) fn commit_transaction_with_retry(
+        &self,
+        tx: Transaction,
+        description: &str,
+        retry: impl FnOnce(&Arc<ReadonlyRepo>) -> JayResult<Option<Transaction>>,
+    ) -> JayResult<()> {
         self.debug_assert_write_guarded();
+        #[cfg(test)]
+        if let Some(hook) = BEFORE_PUBLISH.take() {
+            hook(&self.path);
+        }
         let _git_lock = self.lock_git_import_export(tx.repo().store())?;
-        let operation_id = self.publish_transaction(tx, description)?;
+        let operation_id = self.publish_transaction(tx, description, retry)?;
         crate::operation_receipt::record(operation_id);
         Ok(())
     }
 
-    /// Publishes `tx` and checks out the `@` it leaves, returning the operation; the caller holds the Git import/export lock.
+    /// The caller holds the Git import/export lock through publication and checkout.
     pub(super) fn publish_transaction(
         &self,
-        mut tx: Transaction,
+        tx: Transaction,
         description: &str,
+        retry: impl FnOnce(&Arc<ReadonlyRepo>) -> JayResult<Option<Transaction>>,
     ) -> JayResult<String> {
         let context = "sync working copy after transaction";
-        let old_commit = self.working_copy_commit(&self.get_repo())?;
         let mut workspace = load_workspace_internal(&self.path, context)?;
         let repo_loader = workspace.repo_loader().clone();
         // Hold the working-copy lock across publication and checkout so a snapshot cannot restore the pre-mutation files.
         let mut locked_ws = block_on_result(context, workspace.start_working_copy_mutation())?;
-        self.ensure_working_copy_fresh(&mut locked_ws, tx.base_repo().clone())?;
+        let fresh = self.ensure_working_copy_fresh(&mut locked_ws, tx.base_repo().clone())?;
+        // Publishing a transaction based on the pre-snapshot operation would fork the operation log.
+        let mut tx = if fresh.op_id() == tx.base_repo().op_id() {
+            tx
+        } else {
+            self.set_repo(fresh.clone());
+            retry(&fresh)?
+                .ok_or_else(|| JayError::refused(jayjay_i18n::repo::working_copy_changed_retry()))?
+        };
+        let old_commit = self.working_copy_commit(&fresh)?;
         self.keep_working_copy_mutable(&mut tx)?;
         self.sync_colocated_git(&mut tx)?;
         tx.set_workspace_name(&self.workspace_name);
@@ -419,24 +447,114 @@ fn max_new_file_size(settings: &UserSettings) -> JayResult<u64> {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
     use std::sync::mpsc;
     use std::thread;
     use std::time::Duration;
 
+    use jj_lib::transaction::Transaction;
     use jj_test::{init_jj_repo, run_jj_in};
 
     use super::super::Repo;
     use super::super::support::{block_on_result, load_workspace_internal};
-    use super::BEFORE_WORKING_COPY_LOCK;
+    use super::super::test_support::{assert_current_change, open_test_repo};
+    use super::{BEFORE_PUBLISH, BEFORE_WORKING_COPY_LOCK};
+    use crate::types::JayError;
+
+    fn snapshot_external_edit(path: &Path) {
+        fs::write(path.join("concurrent.txt"), "external edit\n").unwrap();
+        run_jj_in(path, &["status"]);
+    }
+
+    #[track_caller]
+    fn assert_snapshot(repo: &Repo, description: &str) {
+        assert_current_change(repo, description);
+        assert_eq!(
+            repo.file_content("@", "concurrent.txt").unwrap(),
+            "external edit\n"
+        );
+        assert_eq!(repo.get_repo().operation().parent_ids().len(), 1);
+    }
+
+    #[test]
+    fn describe_follows_a_concurrent_status_snapshot() {
+        let (_temp, repo) = open_test_repo();
+        BEFORE_PUBLISH.set(Some(snapshot_external_edit));
+        repo.describe("@", "new description").unwrap();
+        assert_snapshot(&repo, "new description");
+
+        let undo = repo.undo_state();
+        assert_eq!(
+            repo.undo(&undo.operation_id).unwrap().as_deref(),
+            Some("describe")
+        );
+        assert_current_change(&repo, "initial change");
+        assert_eq!(
+            fs::read_to_string(repo.path().join("concurrent.txt")).unwrap(),
+            "external edit\n"
+        );
+    }
+
+    #[test]
+    fn describe_does_not_overwrite_a_concurrent_description() {
+        let (_temp, repo) = open_test_repo();
+        BEFORE_PUBLISH.set(Some(|path| {
+            run_jj_in(path, &["describe", "-m", "external description"]);
+        }));
+        assert!(matches!(
+            repo.describe("@", "ours"),
+            Err(JayError::Refused { .. })
+        ));
+        assert_current_change(&repo, "external description");
+    }
+
+    #[test]
+    fn describe_keeps_the_selected_change_when_a_snapshot_rewrites_its_child() {
+        let temp = init_jj_repo();
+        let path = temp.path().join("repo");
+        run_jj_in(&path, &["new", "-m", "child"]);
+        let repo = Repo::open(&path).unwrap();
+        BEFORE_PUBLISH.set(Some(snapshot_external_edit));
+        repo.describe("@-", "edited parent").unwrap();
+
+        assert_eq!(
+            repo.log("@-").unwrap()[0].description.trim(),
+            "edited parent"
+        );
+        assert_snapshot(&repo, "child");
+    }
+
+    #[test]
+    fn prepared_transaction_cannot_publish_over_a_status_snapshot() {
+        let (_temp, repo) = open_test_repo();
+        BEFORE_PUBLISH.set(Some(snapshot_external_edit));
+        assert!(matches!(
+            repo.jj_commit("ours"),
+            Err(JayError::Refused { .. })
+        ));
+        assert_snapshot(&repo, "initial change");
+    }
+
+    fn prepare_file_removal(repo: &Repo) -> Transaction {
+        let base = repo.get_repo();
+        let commit = repo
+            .working_copy_commit(&base)
+            .expect("working-copy commit");
+        let tree = repo
+            .load_parent_tree(&base, &commit, "parent tree")
+            .expect("parent tree");
+        let mut tx = base.start_transaction();
+        repo.rewrite_commit_tree(tx.repo_mut(), &commit, tree, "remove file")
+            .expect("rewrite");
+        tx
+    }
 
     #[test]
     fn transaction_waits_for_working_copy_lock_before_publishing() {
-        let temp_dir = init_jj_repo();
-        let path = temp_dir.path().join("repo");
-        let repo = Repo::open(&path).expect("open repo");
+        let (_temp, repo) = open_test_repo();
+        let path = repo.path();
         let base = repo.get_repo();
-        let mut workspace = load_workspace_internal(&path, "load workspace").expect("workspace");
+        let mut workspace = load_workspace_internal(path, "load workspace").expect("workspace");
         let loader = workspace.repo_loader().clone();
         let locked =
             block_on_result("lock", workspace.start_working_copy_mutation()).expect("lock");
@@ -445,15 +563,7 @@ mod tests {
 
         thread::scope(|scope| {
             let mutation = scope.spawn(|| {
-                let commit = repo
-                    .working_copy_commit(&base)
-                    .expect("working-copy commit");
-                let tree = repo
-                    .load_parent_tree(&base, &commit, "parent tree")
-                    .expect("parent tree");
-                let mut tx = base.start_transaction();
-                repo.rewrite_commit_tree(tx.repo_mut(), &commit, tree, "remove file")
-                    .expect("rewrite");
+                let tx = prepare_file_removal(&repo);
                 started_tx.send(()).unwrap();
                 let _write = repo.write_guard()?;
                 let result = repo.commit_transaction_rebase(tx, "remove file");
@@ -481,11 +591,10 @@ mod tests {
 
     #[test]
     fn refresh_keeps_a_snapshot_that_lands_while_it_waits_for_the_lock() {
-        let temp_dir = init_jj_repo();
-        let repo_path = temp_dir.path().join("repo");
-        let repo = Repo::open(&repo_path).expect("open repo");
+        let (_temp, repo) = open_test_repo();
+        let repo_path = repo.path();
         let mut workspace =
-            load_workspace_internal(&repo_path, "load workspace").expect("load workspace");
+            load_workspace_internal(repo_path, "load workspace").expect("load workspace");
         let repo_loader = workspace.repo_loader().clone();
         let locked_ws = block_on_result("lock", workspace.start_working_copy_mutation())
             .expect("hold the working-copy lock");
@@ -543,16 +652,7 @@ mod tests {
         let (_temp_dir, repo, agent) = repo_with_agent_workspace();
         fs::write(agent.join("agent.txt"), "unsnapshotted\n").unwrap();
         let _write = repo.write_guard().unwrap();
-        let base = repo.get_repo();
-        let commit = repo
-            .working_copy_commit(&base)
-            .expect("working-copy commit");
-        let tree = repo
-            .load_parent_tree(&base, &commit, "parent tree")
-            .expect("parent tree");
-        let mut tx = base.start_transaction();
-        repo.rewrite_commit_tree(tx.repo_mut(), &commit, tree, "remove file")
-            .expect("rewrite");
+        let tx = prepare_file_removal(&repo);
 
         fs::write(agent.join("late.txt"), "written mid-transaction\n").expect("write late edit");
         repo.commit_transaction_rebase(tx, "remove file")
