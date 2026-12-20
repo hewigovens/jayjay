@@ -64,6 +64,11 @@ pub fn pick_merge_hunk(
         .find(|hunk| hunk.index == pick.index)
         .ok_or_else(|| JayError::internal(format!("no conflict hunk {}", pick.index + 1)))?;
     if result_with_picks(original, hunks, picks) != result {
+        if pick.source == MergeHunkChoice::Reset {
+            return Err(JayError::internal(
+                "Cannot reset a hunk after editing the result manually",
+            ));
+        }
         return hunk.use_source(result, pick.source);
     }
     let mut picks = picks.to_vec();
@@ -91,6 +96,7 @@ fn result_with_picks(original: &str, hunks: &[MergeEditorHunk], picks: &[MergeHu
 
 fn side(hunk: &MergeEditorHunk, source: MergeHunkChoice) -> Cow<'_, str> {
     match source {
+        MergeHunkChoice::Reset => Cow::Borrowed(&hunk.raw),
         MergeHunkChoice::Left => Cow::Borrowed(&hunk.left),
         MergeHunkChoice::Base => Cow::Borrowed(&hunk.base),
         MergeHunkChoice::Right => Cow::Borrowed(&hunk.right),
@@ -345,6 +351,14 @@ mod tests {
             pick(0, MergeHunkChoice::Left),
             pick(1, MergeHunkChoice::Right),
         ];
+        let reset = pick(0, MergeHunkChoice::Reset);
+        assert_eq!(
+            pick_merge_hunk(&original, &hunks, &picks, &both, reset).unwrap(),
+            format!("top\n{one}middle\ntwo right\n")
+        );
+        assert!(
+            pick_merge_hunk(&original, &hunks, &picks, &format!("edited {both}"), reset).is_err()
+        );
         let switched = pick_merge_hunk(
             &original,
             &hunks,

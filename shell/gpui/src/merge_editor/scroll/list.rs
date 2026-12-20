@@ -5,6 +5,7 @@ use gpui::{Pixels, ScrollHandle, point, px};
 #[derive(Default)]
 pub(crate) struct MergeHunkListScroll {
     pub(crate) handle: ScrollHandle,
+    pub(crate) filtered: Option<Vec<u32>>,
     last_offset: Pixels,
     pending_reveal: Option<u32>,
 }
@@ -24,7 +25,11 @@ impl MergeHunkListScroll {
             return true;
         };
         let viewport = self.handle.bounds();
-        let Some(card) = self.handle.bounds_for_item(hunk as usize) else {
+        let index = match &self.filtered {
+            Some(ids) => ids.partition_point(|id| *id < hunk).min(ids.len() - 1),
+            None => hunk as usize,
+        };
+        let Some(card) = self.handle.bounds_for_item(index) else {
             return false;
         };
         if viewport.size.height <= px(0.) {
@@ -62,7 +67,11 @@ impl MergeHunkListScroll {
                 })
             })
             .collect::<Vec<_>>();
-        nearest_card(&cards, f32::from(viewport.size.height) / 2.).map(|index| index as u32)
+        let index = nearest_card(&cards, f32::from(viewport.size.height) / 2.)?;
+        match &self.filtered {
+            Some(ids) => ids.get(index).copied(),
+            None => Some(index as u32),
+        }
     }
 }
 

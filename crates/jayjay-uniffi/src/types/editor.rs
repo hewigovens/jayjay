@@ -10,6 +10,7 @@ pub struct ConflictEditorData {
     pub is_working_copy: bool,
     pub change_id: String,
     pub conflict_id: String,
+    pub inherited_from: Option<core::ShortId>,
     pub left: core::ConflictSide,
     pub base: core::ConflictSide,
     pub right: core::ConflictSide,
@@ -35,6 +36,7 @@ pub enum MergeHunkChoice {
     Right,
     LeftThenRight,
     RightThenLeft,
+    Reset,
 }
 
 #[uniffi::remote(Enum)]

@@ -307,6 +307,10 @@ struct ChangeDetailView: View {
                         completion: completion
                     )
                 },
+                onRevealParent: { parentRevision in
+                    conflictEditor = nil
+                    actions?.revealParent(parentRevision, of: detailRevision)
+                },
                 onDone: { conflictEditor = nil }
             )
             .appEnvironment(appSettings)

@@ -29,6 +29,7 @@ final class ExternalMergeSession: MergeEditingSession {
     /// Stored because the editor reads it several times per render and a marker scan walks the whole result.
     private(set) var unresolvedCount = 0
     var picks: [UInt32: MergeHunkChoice] = [:]
+    var editedByHand = false
     var highlights: MergeEditorHighlights?
     private(set) var isTextMerge = false
     var isLoading = true

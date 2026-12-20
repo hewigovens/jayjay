@@ -15,7 +15,7 @@ use jj_lib::settings::UserSettings;
 
 use super::Repo;
 use crate::file_display::{MAX_DIFF_BYTES, bytes_to_display};
-use crate::repo::support::{block_on, block_on_result};
+use crate::repo::support::{block_on, block_on_result, short_change_id, short_commit_id};
 use crate::types::*;
 
 pub(super) use self::content::materialized_conflict_supports_editor;
@@ -112,6 +112,20 @@ impl Repo {
             &format!("read conflict {path}"),
             tree.path_value(repo_path.as_ref()),
         )?;
+        let inherited_from = commit.parent_ids().iter().find_map(|id| {
+            let parent = repo.store().get_commit(id).ok()?;
+            if !parent.has_conflict() {
+                return None;
+            }
+            let previous = block_on(parent.tree().path_value(repo_path.as_ref())).ok()?;
+            if previous != value {
+                return None;
+            }
+            Some(match Self::change_version(repo.as_ref(), &parent).ok()? {
+                ChangeVersion::Unique => short_change_id(repo.as_ref(), &parent),
+                _ => short_commit_id(repo.as_ref(), &parent),
+            })
+        });
         let materialized = block_on_result(
             &format!("materialize conflict {path}"),
             materialize_tree_value(repo.store(), repo_path.as_ref(), value, tree.labels()),
@@ -142,12 +156,18 @@ impl Repo {
         };
 
         let side = |content, label, base| {
-            labels::side(&repo, display_conflict_term(content, total_bytes), label, base)
+            labels::side(
+                &repo,
+                display_conflict_term(content, total_bytes),
+                label,
+                base,
+            )
         };
         Ok(ConflictEditorData {
             path: path.to_owned(),
             is_working_copy,
             change_id: encode_reverse_hex(commit.change_id().as_bytes()),
+            inherited_from,
             conflict_id: conflict_fingerprint(&file.unsimplified_ids),
             left: side(file.contents.get_add(0), file.labels.get_add(0), false),
             base: side(file.contents.get_remove(0), file.labels.get_remove(0), true),

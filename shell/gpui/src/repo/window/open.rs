@@ -214,12 +214,12 @@ pub(crate) fn activate_repo_window(path: &Path, cx: &mut App) -> bool {
 pub(crate) fn reveal_in_repo_window(
     path: &Path,
     head_change_id: String,
-    select_commit_id: String,
+    select_revision: String,
     cx: &mut App,
 ) {
     open_repo_window_then(
         path.to_path_buf(),
-        |view, cx| view.reveal_ancestors(head_change_id, select_commit_id, cx),
+        |view, cx| view.reveal_ancestors(head_change_id, select_revision, cx),
         cx,
     );
 }

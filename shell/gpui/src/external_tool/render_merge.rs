@@ -9,8 +9,7 @@ use crate::app::key_caps::KeyCaps;
 use crate::app::theme::{Theme, ui_size};
 use crate::merge_editor::scroll::MergeSynchronized as _;
 use crate::merge_editor::{
-    merge_base_toggle, merge_hunk_action_links, merge_hunk_card, merge_result_mode_button,
-    merge_source_panel, merge_source_row,
+    HunkCards, merge_base_toggle, merge_result_mode_button, merge_source_panel, merge_source_row,
 };
 use crate::ui::primitives::button;
 
@@ -87,39 +86,17 @@ impl ExternalToolWindow {
             .flex_col()
             .flex_1()
             .min_h_0()
-            .child(
-                div()
-                    .debug_selector(|| "external-sources".to_owned())
-                    .flex()
-                    .items_center()
-                    .gap(ui_size(8.))
-                    .h(px(t.scaled_control_height(36., 12.)))
-                    .px(ui_size(12.))
-                    .bg(rgb(t.header_bg))
-                    .border_b_1()
-                    .border_color(rgb(t.border))
-                    .child(
-                        div()
-                            .text_size(ui_size(12.))
-                            .font_weight(gpui::FontWeight::SEMIBOLD)
-                            .child(jayjay_i18n::repo::sources()),
-                    )
-                    .child(
-                        div()
-                            .text_size(ui_size(11.))
-                            .text_color(rgb(t.fg_dim))
-                            .child(jayjay_i18n::repo::use_a_complete_side_as_the()),
-                    )
-                    .child(div().flex_1())
-                    .child(
-                        merge_base_toggle("external-base-toggle", self.show_merge_base, t)
-                            .on_click(cx.listener(|view, _, window, cx| {
-                                view.toggle_merge_base(window, cx);
-                            })),
-                    ),
-            )
+            .child(self.sources_header(t, cx))
             .child(source_row)
-            .child(result_header(t, cx, path, has_hunks, raw, result_label))
+            .child(result_header(
+                t,
+                cx,
+                path,
+                has_hunks,
+                raw,
+                self.merge.hunk_list.filtered.is_some(),
+                result_label,
+            ))
             .child(if raw {
                 // Keep the editor mounted while a rehighlight is pending: unmounting the focused TextArea drops keystrokes and routes Escape to the window.
                 div()
@@ -138,6 +115,39 @@ impl ExternalToolWindow {
             .into_any_element()
     }
 
+    fn sources_header(&self, t: &Theme, cx: &mut Context<Self>) -> gpui::Div {
+        div()
+            .debug_selector(|| "external-sources".to_owned())
+            .flex()
+            .items_center()
+            .gap(ui_size(8.))
+            .h(px(t.scaled_control_height(36., 12.)))
+            .px(ui_size(12.))
+            .bg(rgb(t.header_bg))
+            .border_b_1()
+            .border_color(rgb(t.border))
+            .child(
+                div()
+                    .text_size(ui_size(12.))
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .child(jayjay_i18n::repo::sources()),
+            )
+            .child(
+                div()
+                    .text_size(ui_size(11.))
+                    .text_color(rgb(t.fg_dim))
+                    .child(jayjay_i18n::repo::use_a_complete_side_as_the()),
+            )
+            .child(div().flex_1())
+            .child(
+                merge_base_toggle("external-base-toggle", self.show_merge_base, t).on_click(
+                    cx.listener(|view, _, window, cx| {
+                        view.toggle_merge_base(window, cx);
+                    }),
+                ),
+            )
+    }
+
     fn hunk_list(&mut self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
         let ExternalToolState::Merge {
             session, result, ..
@@ -146,33 +156,14 @@ impl ExternalToolWindow {
             return div().into_any_element();
         };
         let result_text = result.read(cx).text();
-        let cards = session
-            .hunks
-            .iter()
-            .zip(&session.hunk_diffs)
-            .enumerate()
-            .map(|(index, (hunk, unified))| {
-                let unresolved = hunk.is_unresolved(&result_text);
-                let actions = merge_hunk_action_links(
-                    None, "external", index, hunk, unresolved, t, cx,
-                )
-                .map(|(source, mut action)| {
-                    if unresolved {
-                        action = action.on_click(cx.listener(move |view, _, window, cx| {
-                            // The card selects on click; without this the parent would undo the advance.
-                            cx.stop_propagation();
-                            view.use_merge_hunk(index, source, window, cx);
-                        }));
-                    }
-                    action.into_any_element()
-                });
-                merge_hunk_card(None, hunk, unified, unresolved, actions, t).on_click(
-                    cx.listener(move |view, _, window, cx| {
-                        view.select_merge_hunk(index, window, cx)
-                    }),
-                )
-            })
-            .collect::<Vec<_>>();
+        let cards = HunkCards {
+            sync: &self.merge,
+            data: None,
+            hunks: &session.hunks,
+            diffs: &session.hunk_diffs,
+            result: &result_text,
+        }
+        .render(t, cx, Self::select_merge_hunk, Self::use_merge_hunk);
         self.merge_hunk_list("external-hunks-scroll", cards, cx)
             .on_action(cx.listener(|view, _: &MergeUseLeftHunk, window, cx| {
                 view.use_selected_merge_hunk(MergeHunkChoice::Left, window, cx);
@@ -196,6 +187,7 @@ fn result_header(
     path: String,
     has_hunks: bool,
     raw: bool,
+    filtered: bool,
     result_label: String,
 ) -> gpui::Div {
     div()
@@ -225,6 +217,31 @@ fn result_header(
                 .on_click(cx.listener(|view, _, window, cx| {
                     view.set_merge_result_raw(true, window, cx);
                 }))
+        }))
+        .children((!raw).then(|| {
+            merge_result_mode_button(
+                "external-unresolved-only",
+                jayjay_i18n::merge::unresolved_only(),
+                filtered,
+                t,
+            )
+            .on_click(cx.listener(|view, _, window, cx| {
+                let ExternalToolState::Merge {
+                    session, result, ..
+                } = &view.state
+                else {
+                    return;
+                };
+                let target = view.merge.toggle_filter(
+                    &session.hunks,
+                    &result.read(cx).text(),
+                    view.selected_merge_hunk,
+                );
+                cx.on_next_frame(window, move |view, window, cx| {
+                    view.select_merge_hunk(target, window, cx)
+                });
+                cx.notify();
+            }))
         }))
         .child(
             div()

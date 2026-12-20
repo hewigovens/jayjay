@@ -250,6 +250,8 @@ enum AID {
         static let editorModal = "conflict.editor.modal"
         static let editorSave = "conflict.editor.save"
         static let editorCancel = "conflict.editor.cancel"
+        static let unresolvedOnly = "conflict.editor.unresolved-only"
+        static let inheritedFrom = "conflict.editor.inherited-from"
         static let editorHunks = "conflict.editor.hunks"
         static let editorRaw = "conflict.editor.raw"
         static let editorHunkList = "conflict.editor.hunkList"

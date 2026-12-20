@@ -10,6 +10,13 @@ extension MergeEditorView {
                     .jayjayFont(12, weight: .semibold)
                 if hasHunkView {
                     resultModePicker
+                    if session.resultMode == .hunks {
+                        Toggle(Localized.Merge.unresolvedOnly, isOn: $unresolvedOnly)
+                            .toggleStyle(.checkbox)
+                            .controlSize(.small)
+                            .disabled(unresolvedHunks.isEmpty)
+                            .accessibilityIdentifier(AID.Conflict.unresolvedOnly)
+                    }
                     if let prompt = session.agentPrompt {
                         CopyIconButton(value: prompt, help: Localized.Merge.copyPrompt, label: Localized.Merge.copyPrompt)
                     }
@@ -26,9 +33,10 @@ extension MergeEditorView {
             Divider()
             if session.resultMode == .hunks, hasHunkView {
                 MergeHunkList(
-                    highlights: session.highlights?.hunks ?? [],
+                    highlights: visibleHunks,
                     result: session.result,
                     picks: session.picks,
+                    canRevisePicks: !session.editedByHand,
                     selectedHunk: $selectedHunk,
                     scroll: scroll,
                     sideName: session.sideName,
@@ -80,7 +88,7 @@ extension MergeEditorView {
     }
 
     private var unresolvedHunks: [MergeHunkHighlights] {
-        (session.highlights?.hunks ?? []).filter { mergeHunkIsUnresolved(result: session.result, hunk: $0.hunk) }
+        (session.highlights?.hunks ?? []).filter { session.picks[$0.id] == nil && mergeHunkIsUnresolved(result: session.result, hunk: $0.hunk) }
     }
 
     func updateScrollPresentation() {
@@ -91,9 +99,17 @@ extension MergeEditorView {
         scroll.reveal(hunk: selectedHunk)
     }
 
-    private func ensureHunkSelection() {
-        if !(session.highlights?.hunks.contains(where: { $0.id == selectedHunk }) ?? false) {
-            selectedHunk = unresolvedHunks.first?.id
+    private var visibleHunks: [MergeHunkHighlights] {
+        let unresolved = unresolvedHunks
+        return unresolvedOnly && !unresolved.isEmpty ? unresolved : session.highlights?.hunks ?? []
+    }
+
+    func ensureHunkSelection() {
+        let unresolved = unresolvedHunks
+        if unresolved.isEmpty { unresolvedOnly = false }
+        let visible = unresolvedOnly ? unresolved : session.highlights?.hunks ?? []
+        if !visible.contains(where: { $0.id == selectedHunk }) {
+            selectedHunk = unresolved.first?.id
         }
     }
 
@@ -107,6 +123,10 @@ extension MergeEditorView {
 
     func useHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkChoice) {
         guard session.useHunkSource(hunk, source, undoManager: undoManager) else { return }
+        if source == .reset {
+            selectedHunk = hunk.index
+            return
+        }
         let remaining = unresolvedHunks
         selectedHunk = remaining.first(where: { $0.id > hunk.index })?.id
             ?? remaining.first(where: { $0.id != hunk.index })?.id

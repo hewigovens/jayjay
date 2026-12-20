@@ -58,3 +58,6 @@ merge-copy-prompt = 複製給代理程式的提示詞
 merge-revert-destination = 還原目標
 merge-revert-parents = 要還原的修訂的父修訂
 merge-squashed = 正在合併的變更
+merge-reset-hunk = 重設
+merge-unresolved-only = 僅顯示未解決
+merge-inherited-from = 繼承自 { $parent }

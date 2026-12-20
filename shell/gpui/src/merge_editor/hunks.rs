@@ -1,10 +1,11 @@
 use gpui::{
-    AnyElement, App, Div, InteractiveElement, IntoElement, ParentElement, Role, ScrollHandle,
-    SharedString, Stateful, StatefulInteractiveElement, Styled, div, px, rgb,
+    AnyElement, App, Context, Div, InteractiveElement, IntoElement, ParentElement, Role,
+    ScrollHandle, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px, rgb,
 };
 use jayjay_core::diff::{DiffLine, DiffSpanStyle, FileDiff};
 use jayjay_core::{ConflictEditorData, MergeEditorHunk, MergeHunkChoice, MergeHunkSource};
 
+use super::scroll::MergeSync;
 use crate::app::actions::{MergeUseLeftHunk, MergeUseRightHunk};
 use crate::app::fonts::CodeText as _;
 use crate::app::key_caps::KeyCaps;
@@ -51,15 +52,79 @@ fn merge_side_name(data: Option<&ConflictEditorData>, source: MergeHunkSource) -
     data.map_or_else(|| source.label(), |data| data.side_name(source))
 }
 
-pub(crate) fn merge_hunk_action_links(
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HunkStatus {
+    Unresolved,
+    Picked,
+    Edited,
+}
+
+pub(crate) struct HunkCards<'a> {
+    pub(crate) sync: &'a MergeSync,
+    pub(crate) data: Option<&'a ConflictEditorData>,
+    pub(crate) hunks: &'a [MergeEditorHunk],
+    pub(crate) diffs: &'a [FileDiff],
+    pub(crate) result: &'a str,
+}
+
+impl HunkCards<'_> {
+    pub(crate) fn render<V: 'static>(
+        self,
+        t: &Theme,
+        cx: &mut Context<V>,
+        select: fn(&mut V, usize, &mut Window, &mut Context<V>),
+        pick: fn(&mut V, usize, MergeHunkChoice, &mut Window, &mut Context<V>),
+    ) -> Vec<Stateful<Div>> {
+        let prefix = if self.data.is_some() {
+            "conflict"
+        } else {
+            "external"
+        };
+        self.hunks
+            .iter()
+            .zip(self.diffs)
+            .enumerate()
+            .filter(|(_, (hunk, _))| {
+                self.sync
+                    .hunk_list
+                    .filtered
+                    .as_ref()
+                    .is_none_or(|ids| ids.binary_search(&hunk.index).is_ok())
+            })
+            .map(|(index, (hunk, diff))| {
+                let status = self.sync.status(hunk, self.result);
+                let unresolved = status == HunkStatus::Unresolved;
+                let actions = merge_hunk_action_links(
+                    self.data, prefix, index, hunk, status, t, cx,
+                )
+                .map(|(source, mut action)| {
+                    if unresolved || source == MergeHunkChoice::Reset {
+                        action = action.on_click(cx.listener(move |view, _, window, cx| {
+                            // The card selects on click; without this the parent would undo the advance.
+                            cx.stop_propagation();
+                            pick(view, index, source, window, cx);
+                        }));
+                    }
+                    action.into_any_element()
+                });
+                merge_hunk_card(self.data, hunk, diff, unresolved, actions, t).on_click(
+                    cx.listener(move |view, _, window, cx| select(view, index, window, cx)),
+                )
+            })
+            .collect()
+    }
+}
+
+fn merge_hunk_action_links(
     data: Option<&ConflictEditorData>,
     id_prefix: &'static str,
     index: usize,
     hunk: &MergeEditorHunk,
-    enabled: bool,
+    status: HunkStatus,
     t: &Theme,
     cx: &App,
 ) -> impl Iterator<Item = (MergeHunkChoice, Stateful<Div>)> + use<> {
+    let enabled = status == HunkStatus::Unresolved;
     let shortcut = |action: &dyn gpui::Action| format!("  {}", KeyCaps::label(action, cx));
     let action = |choice, label: String, help: String| {
         (
@@ -122,7 +187,23 @@ pub(crate) fn merge_hunk_action_links(
             )
         })
     });
-    singles.into_iter().chain(both.into_iter().flatten())
+    let reset = (status == HunkStatus::Picked).then(|| {
+        let label = jayjay_i18n::merge::reset_hunk();
+        (
+            MergeHunkChoice::Reset,
+            merge_hunk_action_link(
+                format!("{id_prefix}-hunk-{index}-Reset"),
+                label.clone(),
+                label,
+                true,
+                t,
+            ),
+        )
+    });
+    singles
+        .into_iter()
+        .chain(both.into_iter().flatten())
+        .chain(reset)
 }
 
 pub(crate) fn merge_hunk_list_container(
@@ -147,7 +228,7 @@ pub(crate) fn merge_hunk_list_container(
         .children(cards)
 }
 
-pub(crate) fn merge_hunk_card(
+fn merge_hunk_card(
     data: Option<&ConflictEditorData>,
     hunk: &MergeEditorHunk,
     unified: &FileDiff,

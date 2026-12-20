@@ -8,6 +8,7 @@ use jayjay_core::external_tools::conflict_marker_count;
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, ui_size};
 use crate::merge_editor::{merge_base_toggle, merge_source_panel, merge_source_row};
+use crate::repo::window::compact_id;
 use crate::ui::icons::{glyph, icon};
 use crate::ui::overlay::overlay_layer;
 use crate::ui::primitives::{Enabled as _, HelpTag, button};
@@ -56,6 +57,7 @@ pub(crate) fn conflict_editor_overlay(
             save.on_click(cx.listener(|view, _, _, cx| view.save_conflict_editor(cx)))
         });
 
+    let can_leave = !state.saving && result_text == data.result;
     let panel = div()
         .key_context("ConflictEditor")
         .flex()
@@ -103,6 +105,7 @@ pub(crate) fn conflict_editor_overlay(
                         ),
                 )
                 .child(div().flex_1())
+                .children(inherited_link(data, can_leave, t, cx))
                 .child(
                     div()
                         .text_size(ui_size(11.))
@@ -136,6 +139,30 @@ pub(crate) fn conflict_editor_overlay(
         .p(ui_size(16.))
         .child(panel)
         .into_any_element()
+}
+
+fn inherited_link(
+    data: &jayjay_core::ConflictEditorData,
+    enabled: bool,
+    t: &Theme,
+    cx: &mut Context<RepoWindow>,
+) -> Option<impl IntoElement + use<>> {
+    let parent = data.inherited_from.as_ref()?;
+    let id = parent.id.clone();
+    Some(
+        button(
+            "conflict-inherited",
+            jayjay_i18n::merge::inherited_from(&compact_id(parent)),
+            t,
+            false,
+        )
+        .debug_selector(|| "conflict-inherited".to_owned())
+        .enabled(enabled, |button| {
+            button.on_click(cx.listener(move |view, _, _, cx| {
+                view.reveal_conflict_parent(&id, cx);
+            }))
+        }),
+    )
 }
 
 fn sources_section(

@@ -58,3 +58,6 @@ merge-copy-prompt = エージェント用プロンプトをコピー
 merge-revert-destination = 取り消しの適用先
 merge-revert-parents = 取り消すリビジョンの親
 merge-squashed = スカッシュする変更
+merge-reset-hunk = リセット
+merge-unresolved-only = 未解決のみ
+merge-inherited-from = { $parent } から引き継いだ競合

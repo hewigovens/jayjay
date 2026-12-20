@@ -66,6 +66,21 @@ final class ConflictResolutionScene: SceneBase {
         let hunkMode = app.element(AID.Conflict.editorHunks)
         hunkMode.click()
         XCTAssertTrue(result.waitForNonExistence(timeout: 5), "Raw editor did not switch back to hunks")
+        let filter = app.element(AID.Conflict.unresolvedOnly)
+        let first = app.element(AID.Conflict.hunkCard(0))
+        clickCenter(app.buttons[AID.Conflict.hunkUse(0, "left")])
+        clickCenter(filter)
+        XCTAssertTrue(first.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.element(AID.Conflict.hunkCard(1)).exists)
+        capture(app.windows.firstMatch, name: "merge-unresolved-only")
+        clickCenter(filter)
+        let hunks = app.scrollViews[AID.Conflict.editorHunkList]
+        hunks.scroll(byDeltaX: 0, deltaY: 800)
+        let reset = app.buttons[AID.Conflict.hunkUse(0, "reset")]
+        XCTAssertTrue(reset.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        capture(app.windows.firstMatch, name: "merge-reset")
+        clickCenter(reset)
+        XCTAssertTrue(app.buttons[AID.Conflict.hunkUse(0, "left")].isEnabled)
         let both = app.element(AID.Conflict.hunkUse(0, "both"))
         clickCenter(both, timeout: 5, message: "Expected both-side ordering menu")
         let featureFirst = app.menuItems.matching(

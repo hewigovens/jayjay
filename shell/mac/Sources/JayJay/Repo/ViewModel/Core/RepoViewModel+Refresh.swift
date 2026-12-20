@@ -106,6 +106,14 @@ extension RepoViewModel {
         return changes.first { $0.commitId.id == commitId }?.selectionRevision
     }
 
+    func revealParent(_ parentRevision: String, of revision: String) {
+        if let parent = changes.first(where: { $0.matchesRevision(parentRevision) }) {
+            revealInGraph(parent.selectionRevision)
+        } else {
+            revealAncestors(of: revision, selecting: parentRevision)
+        }
+    }
+
     func revealInGraph(_ revision: String) {
         dagRevealRequest = DAGRevealRequest(changeId: revision)
         select(changeId: revision)
