@@ -83,10 +83,16 @@ impl RepoViewModel {
             None => self.selected_changes.clear(),
         }
         self.loading.files = self.files.is_none();
+        self.loading.detail_avatars.clear();
 
         if let Some(change) = self.graph.changes.get(ix).cloned() {
-            for person in std::iter::once(&change.author).chain(&change.co_authors) {
-                self.ensure_avatar(person.email.clone(), cx);
+            self.loading
+                .detail_avatars
+                .push(self.author_avatar_task(&change, cx));
+            for person in &change.co_authors {
+                self.loading
+                    .detail_avatars
+                    .push(self.avatar_task(person.email.clone(), None, cx));
             }
             self.refresh_pr_info(&change, cx);
         }
@@ -576,6 +582,7 @@ impl RepoViewModel {
     }
 
     pub(super) fn clear_detail_state(&mut self) {
+        self.loading.detail_avatars.clear();
         self.loading.diff_gen = self.loading.diff_gen.wrapping_add(1);
         self.selected_file_ix = None;
         self.files = None;
@@ -587,5 +594,30 @@ impl RepoViewModel {
         self.stats.per_file = Arc::default();
         self.loading.files = false;
         self.loading.diff = false;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use gpui::{AppContext, TestAppContext};
+
+    use super::RepoViewModel;
+
+    #[gpui::test]
+    fn clearing_detail_cancels_queued_avatars(cx: &mut TestAppContext) {
+        let ran = Rc::new(Cell::new(false));
+        let model = cx.new(|_| RepoViewModel::opening(Default::default()));
+        model.update(cx, |vm, cx| {
+            let ran = ran.clone();
+            vm.loading
+                .detail_avatars
+                .push(cx.spawn(async move |_, _| ran.set(true)));
+            vm.clear_detail_state();
+        });
+        cx.run_until_parked();
+        assert!(!ran.get());
     }
 }

@@ -1,31 +1,39 @@
-use gpui::Context;
+use gpui::{AppContext, Context, Task};
+use jayjay_core::{AvatarCache, ChangeInfo};
 
 use super::super::RepoViewModel;
 
 impl RepoViewModel {
-    pub(crate) fn ensure_avatar(&mut self, email: String, cx: &mut Context<Self>) {
-        if email.trim().is_empty() {
-            return;
-        }
-        if self.avatar_in_flight.contains(&email) {
-            return;
-        }
-        if let Some(path) = crate::ui::avatar::cache_path(&email)
-            && path.exists()
-        {
-            return;
-        }
-        self.avatar_in_flight.insert(email.clone());
-        let email_for_remove = email.clone();
-        Self::background_update(
+    pub(crate) fn author_avatar_task(
+        &self,
+        change: &ChangeInfo,
+        cx: &mut Context<Self>,
+    ) -> Task<()> {
+        self.avatar_task(
+            change.author.email.clone(),
+            Some(change.commit_id.id.clone()),
             cx,
-            async move {
-                crate::ui::avatar::fetch_blocking(&email);
-            },
-            move |vm, (), cx| {
-                vm.avatar_in_flight.remove(&email_for_remove);
-                cx.notify();
-            },
-        );
+        )
+    }
+
+    pub(crate) fn avatar_task(
+        &self,
+        email: String,
+        commit: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> Task<()> {
+        if email.trim().is_empty() {
+            return Task::ready(());
+        }
+        let repo = self.repo.clone();
+        cx.spawn(async move |this, cx| {
+            cx.background_spawn(async move {
+                if let Some(cache) = AvatarCache::new(&email) {
+                    cache.load(repo.as_deref(), commit.as_deref()).await;
+                }
+            })
+            .await;
+            let _ = this.update(cx, |_, cx| cx.notify());
+        })
     }
 }

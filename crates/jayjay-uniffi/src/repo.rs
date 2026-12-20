@@ -4,13 +4,13 @@ use std::sync::Arc;
 use jayjay_core::overview::OverviewSnapshot;
 use jayjay_core::repositories::FetchTimeStore;
 use jayjay_core::{
-    AnnotationLine, BisectState, BisectVerdict, BookmarkInfo, ChangeDetail, ChangeInfo, CliStatus,
-    CloneRequest, ConflictEditorData, DiffEditDestination, DiffEditFileSelection, DiffExcerpt,
-    DiffHunk, DiffProjectionMode, DiffStats, EvologEntry, EvologRow, FetchResult, FileDiffStats,
-    FileEditorData, FixSummary, GraphEntry, InsertPosition, JjCommand, JjCommandResult,
-    MutationEffect, PrInfo, PullRequestImportPreview, RebaseMode, RecentOperations,
-    RecentRevsetStore, Repo, RevsetPreset, Stack, StackedPrResult, SubmitStackLayer, SyncToken,
-    ToolsConfig, UndoState, WorkspaceInfo, WorkspacePresence,
+    AnnotationLine, AvatarCache, BisectState, BisectVerdict, BookmarkInfo, ChangeDetail,
+    ChangeInfo, CliStatus, CloneRequest, ConflictEditorData, DiffEditDestination,
+    DiffEditFileSelection, DiffExcerpt, DiffHunk, DiffProjectionMode, DiffStats, EvologEntry,
+    EvologRow, FetchResult, FileDiffStats, FileEditorData, FixSummary, GraphEntry, InsertPosition,
+    JjCommand, JjCommandResult, MutationEffect, PrInfo, PullRequestImportPreview, RebaseMode,
+    RecentOperations, RecentRevsetStore, Repo, RevsetPreset, Stack, StackedPrResult,
+    SubmitStackLayer, SyncToken, ToolsConfig, UndoState, WorkspaceInfo, WorkspacePresence,
     diff::{self, FileDiff, ReviewFileSnapshot},
     review_display_group_map_from_hunk, review_snapshot_from_hunk,
 };
@@ -134,6 +134,18 @@ fn recent_revsets_remember(repository_path: String, revset: String) -> Vec<Strin
 #[uniffi::export]
 fn recent_revsets_forget(repository_path: String, revset: String) -> Vec<String> {
     RecentRevsetStore::load().forget(Path::new(&repository_path), &revset)
+}
+
+#[uniffi::export]
+fn load_avatar(
+    repo: Option<Arc<JayJayRepo>>,
+    commit: Option<String>,
+    email: &str,
+) -> Option<String> {
+    AvatarCache::new(email)?
+        .load_blocking(repo.as_ref().map(|repo| &repo.inner), commit.as_deref())?
+        .to_str()
+        .map(str::to_owned)
 }
 
 #[uniffi::export]

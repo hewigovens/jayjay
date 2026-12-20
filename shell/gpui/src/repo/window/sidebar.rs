@@ -170,7 +170,7 @@ fn change_list(
     let list = uniform_list(
         "changes",
         row_count,
-        cx.processor(move |this, range: std::ops::Range<usize>, _window, cx| {
+        cx.processor(move |this, range: std::ops::Range<usize>, window, cx| {
             let t = t_clone.clone();
             let is_pane_active = this.active_pane() == ActivePane::Sidebar;
             let (
@@ -216,6 +216,11 @@ fn change_list(
                         selected == Some(ix)
                     };
                     let change = changes_for_processor[ix].clone();
+                    let key = SharedString::from(format!("avatar-{}", change.commit_id.id));
+                    window.use_keyed_state(key, cx, |_, cx| {
+                        this.vm
+                            .update(cx, |vm, cx| vm.author_avatar_task(&change, cx))
+                    });
                     let is_compare_source = compare_source_change_id.as_deref()
                         == Some(change.change_id.as_str())
                         && (!has_multiple_selection || is_selected_change);

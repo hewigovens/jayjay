@@ -32,6 +32,7 @@ struct DAGRow: View {
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.jayjayTypography) var typography
     @Environment(\.appThemes) var appThemes
+    var repo: JayJayRepo?
     let viewModel: DAGRowViewModel
     var actions: (any DAGActions & BookmarkActions & TagActions)?
     var onRequest: ((DAGRequest) -> Void)?
@@ -89,7 +90,7 @@ struct DAGRow: View {
                 .fixedSize(horizontal: true, vertical: false)
                 .help(Localized.Repo.commitNamed(id: change.commitId.id))
                 .accessibilityLabel(Localized.Repo.commitLabel(id: change.commitId.compact))
-                CommitAvatar(author: change.author, size: 14)
+                CommitAvatar(author: change.author, repo: repo, commit: change.commitId.id, size: 14)
                 Text(change.author.name)
                 Text(change.isRoot ? Localized.Repo.rootChange : Date.relativeLabel(millis: change.committedAtMillis)).foregroundStyle(.secondary)
             }

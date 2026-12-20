@@ -124,9 +124,14 @@ extension ChangeDetailView {
         .lineLimit(1)
     }
 
+    private func avatar(for person: CommitAuthor) -> some View {
+        let commit = person == detail.info.author ? detail.info.commitId.id : nil
+        return CommitAvatar(author: person, repo: repo, commit: commit, size: 14)
+    }
+
     private func person(_ person: CommitAuthor) -> some View {
         HStack(spacing: 5) {
-            CommitAvatar(author: person, size: 14)
+            avatar(for: person)
             Text(person.name)
                 .jayjayFont(11)
             Text("<\(person.email)>")
@@ -144,7 +149,7 @@ extension ChangeDetailView {
         return HStack(spacing: 5) {
             HStack(spacing: -4) {
                 ForEach(Array(people.prefix(3).enumerated()), id: \.offset) { index, person in
-                    CommitAvatar(author: person, size: 14)
+                    avatar(for: person)
                         .background(Circle().fill(.background).padding(-1.5))
                         .zIndex(Double(-index))
                 }

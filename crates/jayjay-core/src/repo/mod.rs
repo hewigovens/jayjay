@@ -1,5 +1,6 @@
 mod ai;
 mod annotate;
+mod avatar_cache;
 mod bisect;
 mod bookmarks;
 mod cache;
@@ -53,6 +54,8 @@ pub(crate) mod workspace_path;
 mod write_lock;
 
 pub use ai::{AiProvider, DiffExcerpt};
+pub use avatar_cache::AvatarCache;
+pub(crate) use avatar_cache::AvatarLookups;
 pub use bisect::compose_bisect_range;
 pub use clone::CloneRequest;
 pub use command_process::SyncToken;

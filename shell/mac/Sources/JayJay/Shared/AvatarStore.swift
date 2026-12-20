@@ -1,71 +1,46 @@
 import AppKit
-import JayJayCore
+import Observation
 
-/// Process-wide decoded-image cache (thread-safe) so scrolling never re-decodes or flashes.
-private let avatarMemoryCache: NSCache<NSString, NSImage> = {
-    let cache = NSCache<NSString, NSImage>()
-    cache.countLimit = 512
-    return cache
-}()
+/// Mounted rows share upgrades even when another commit supplied the GitHub identity.
+@MainActor @Observable
+final class AvatarStore {
+    private static let stores: NSCache<NSString, AvatarStore> = {
+        let cache = NSCache<NSString, AvatarStore>()
+        cache.countLimit = 512
+        return cache
+    }()
 
-/// Loads and caches author avatars under the app's native cache directory, shared with GPUI, with an in-memory cache and per-email fetch dedupe.
-/// URL resolution lives in `AvatarStore+URL.swift`.
-actor AvatarStore {
-    static let shared = AvatarStore()
-    private var inFlight: [String: Task<NSImage?, Never>] = [:]
-
-    /// Synchronous in-memory hit, used to seed a view with no load flash.
-    static func cachedImage(key: String) -> NSImage? {
-        avatarMemoryCache.object(forKey: key as NSString)
+    static func shared(key: String) -> AvatarStore {
+        if let store = stores.object(forKey: key as NSString) { return store }
+        let store = AvatarStore()
+        stores.setObject(store, forKey: key as NSString)
+        return store
     }
 
-    func image(for email: String, pixelSize: Int) async -> NSImage? {
-        guard !email.isEmpty else { return nil }
-        let k = avatarCacheKey(email: email)
-        if let cached = avatarMemoryCache.object(forKey: k as NSString) {
-            return cached
-        }
-        if let existing = inFlight[k] {
-            return await existing.value
-        }
+    private(set) var image: NSImage?
+    @ObservationIgnored private var path: String?
+    @ObservationIgnored private var pending: Task<Void, Never>?
 
-        let task = Task<NSImage?, Never> { await Self.fetch(email: email, key: k, pixelSize: pixelSize) }
-        inFlight[k] = task
-        let image = await task.value
-        inFlight[k] = nil
-        return image
-    }
-
-    private static func fetch(email: String, key: String, pixelSize: Int) async -> NSImage? {
-        guard let fileURL = diskURL(key) else { return nil }
-        if let data = try? Data(contentsOf: fileURL), let image = NSImage(data: data) {
-            avatarMemoryCache.setObject(image, forKey: key as NSString)
-            return image
+    func load(_ resolve: @escaping @Sendable () -> String?) async {
+        // Queue candidates without blocking Swift's executor or letting a late fallback replace a photo.
+        let task = Task { [pending] in
+            await pending?.value
+            guard !Task.isCancelled else { return }
+            let previous = path
+            let result = await Task.detached(priority: .utility) { () -> (String, NSImage)? in
+                guard let path = resolve(), path != previous, let image = NSImage(contentsOfFile: path) else { return nil }
+                return (path, image)
+            }.value
+            if let result {
+                path = result.0
+                image = result.1
+            }
         }
-        let imageURL: URL? = switch avatarSource(email: email, pixelSize: UInt32(pixelSize)) {
-            case let .url(url)?: URL(string: url)
-            case let .gitHubBot(id)?: await botAvatarURL(id: id, pixelSize: pixelSize)
-            case let .gitLabUser(username)?: await gitlabAvatarURL(username: username, pixelSize: pixelSize)
-            case nil: nil
+        pending = task
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
         }
-        guard let imageURL,
-              let (data, response) = try? await URLSession.shared.data(from: imageURL),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let image = NSImage(data: data)
-        else { return nil }
-
-        try? FileManager.default.createDirectory(
-            at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true
-        )
-        try? data.write(to: fileURL)
-        avatarMemoryCache.setObject(image, forKey: key as NSString)
-        return image
-    }
-
-    static func diskURL(_ key: String, fileManager: FileManager = .default) -> URL? {
-        fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("dev.hewig.jayjay", isDirectory: true)
-            .appendingPathComponent("avatars", isDirectory: true)
-            .appendingPathComponent("\(key).png")
     }
 }

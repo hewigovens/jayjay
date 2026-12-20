@@ -11,7 +11,6 @@ use jayjay_core::{
     TagInfo, UndoState, WorkspaceInfo, default_revset_depth, default_revset_preset,
 };
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -186,7 +185,6 @@ impl RepoViewModel {
             vocabulary,
             detail_mode: DetailMode::Diff,
             annotation: None,
-            avatar_in_flight: HashSet::new(),
             pr_info: None,
             pr_host_name: pr_host_name.map(SharedString::from),
             upload_title: None,
@@ -250,7 +248,6 @@ impl RepoViewModel {
             vocabulary: RevsetVocabulary::default(),
             detail_mode: DetailMode::Diff,
             annotation: None,
-            avatar_in_flight: HashSet::new(),
             pr_info: None,
             pr_host_name: None,
             upload_title: None,

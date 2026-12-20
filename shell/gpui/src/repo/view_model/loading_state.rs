@@ -1,3 +1,5 @@
+use gpui::Task;
+
 /// An op-heads event only owes a check: jj may have written the operation we are already loaded at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PendingRefresh {
@@ -7,6 +9,7 @@ pub enum PendingRefresh {
 
 #[derive(Default)]
 pub struct LoadingState {
+    pub(super) detail_avatars: Vec<Task<()>>,
     pub(crate) files: bool,
     pub diff: bool,
     pub(crate) annotate: bool,

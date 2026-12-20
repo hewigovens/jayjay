@@ -1,5 +1,5 @@
 use super::backend::{Backend, match_backend};
-use crate::repo::{CoreReviewDiffProvider, ReviewDiffSource};
+use crate::repo::{AvatarLookups, CoreReviewDiffProvider, ReviewDiffSource};
 use crate::ssh::{ConnectionState, HostPlatform};
 use crate::*;
 use jayjay_review::ReviewStore;
@@ -7,11 +7,13 @@ use std::path::{Path, PathBuf};
 
 pub struct Repo {
     pub(super) backend: Backend,
+    pub(crate) avatars: AvatarLookups,
 }
 impl Repo {
     pub fn open(path: &Path) -> JayResult<Self> {
         Ok(Self {
             backend: Backend::open(path)?,
+            avatars: AvatarLookups::default(),
         })
     }
     pub fn path(&self) -> &Path {

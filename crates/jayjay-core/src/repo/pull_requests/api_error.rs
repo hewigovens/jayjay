@@ -1,4 +1,5 @@
 use std::fmt;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use jayjay_network::{NetError, Response};
 use serde::Deserialize;
@@ -10,6 +11,7 @@ use crate::repo::hosted_repo::RepoHost;
 #[derive(Debug)]
 pub(crate) struct ApiError {
     status: Option<u16>,
+    rate_limit_delay: Option<Duration>,
     message: String,
 }
 
@@ -59,7 +61,7 @@ pub(super) fn decode_response<T: DeserializeOwned>(
 ) -> Result<T, ApiError> {
     let response = response
         .error_for_status()
-        .map_err(|response| ApiError::from_response(&response))?;
+        .map_err(|response| ApiError::from_response(&response, host))?;
     response
         .json()
         .map_err(|_| ApiError::unexpected(&response, host))
@@ -69,6 +71,7 @@ impl ApiError {
     pub(crate) fn new(status: Option<u16>, message: impl Into<String>) -> Self {
         Self {
             status,
+            rate_limit_delay: None,
             message: message.into(),
         }
     }
@@ -77,30 +80,79 @@ impl ApiError {
         self.status
     }
 
-    pub(crate) fn from_response(response: &Response) -> Self {
+    pub(crate) fn rate_limit_delay(&self) -> Option<Duration> {
+        self.rate_limit_delay
+    }
+
+    pub(crate) fn from_response(response: &Response, host: RepoHost) -> Self {
         let message = serde_json::from_slice::<ErrorBody>(&response.body)
             .map(|body| body.text())
             .unwrap_or_default();
         Self {
             status: Some(response.status),
+            rate_limit_delay: if host == RepoHost::GitHub {
+                github_rate_limit_delay(response, &message)
+            } else {
+                response.rate_limit_delay()
+            },
             message,
         }
     }
 
     fn unexpected(response: &Response, host: RepoHost) -> Self {
-        Self {
-            status: Some(response.status),
-            message: format!("unexpected response from {}", host.display_name()),
-        }
+        Self::new(
+            Some(response.status),
+            format!("unexpected response from {}", host.display_name()),
+        )
     }
+}
+
+fn github_rate_limit_delay(response: &Response, message: &str) -> Option<Duration> {
+    if !matches!(response.status, 403 | 429) {
+        return None;
+    }
+    let header = |name: &str| {
+        response
+            .headers
+            .iter()
+            .find(|h| h.name.eq_ignore_ascii_case(name))
+            .and_then(|h| h.value.parse::<u64>().ok())
+    };
+    let retry = response.retry_after();
+    let exhausted = header("x-ratelimit-remaining") == Some(0);
+    if response.status == 403
+        && !exhausted
+        && retry.is_none()
+        && !message.to_ascii_lowercase().contains("rate limit")
+    {
+        return None;
+    }
+    let reset = if exhausted {
+        header("x-ratelimit-reset").map(|epoch| {
+            epoch.saturating_sub(
+                SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_secs(),
+            )
+        })
+    } else {
+        None
+    };
+    if response.status == 429 && reset.is_none() {
+        return response.rate_limit_delay();
+    }
+    Some(
+        retry
+            .max(reset.map(Duration::from_secs))
+            .unwrap_or(Duration::from_secs(60))
+            .max(Duration::from_secs(1)),
+    )
 }
 
 impl From<NetError> for ApiError {
     fn from(error: NetError) -> Self {
-        Self {
-            status: None,
-            message: error.to_string(),
-        }
+        Self::new(None, error.to_string())
     }
 }
 
@@ -124,10 +176,29 @@ impl fmt::Display for ApiError {
 
 #[cfg(test)]
 mod tests {
+    use jayjay_network::Header;
+
     use super::*;
 
+    #[test]
+    fn github_quota_headers_only_classify_github_forbidden_responses() {
+        let mut response = Response::new(403, "");
+        response
+            .headers
+            .push(Header::new("X-RateLimit-Remaining", "0"));
+        response.headers.push(Header::new("X-RateLimit-Reset", "1"));
+        assert_eq!(
+            ApiError::from_response(&response, RepoHost::GitHub).rate_limit_delay(),
+            Some(Duration::from_secs(1))
+        );
+        assert_eq!(
+            ApiError::from_response(&response, RepoHost::GitLab).rate_limit_delay(),
+            None
+        );
+    }
+
     fn error(status: u16, body: &str) -> String {
-        ApiError::from_response(&Response::new(status, body)).to_string()
+        ApiError::from_response(&Response::new(status, body), RepoHost::GitHub).to_string()
     }
 
     #[test]

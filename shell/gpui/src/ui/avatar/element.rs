@@ -2,17 +2,14 @@
 
 use gpui::{AnyElement, IntoElement, ParentElement, SharedString, Styled, div, rgb};
 
-use jayjay_core::{CommitAuthor, avatar};
+use jayjay_core::{AvatarCache, CommitAuthor, avatar};
 
-use super::cache::cache_path;
 use crate::app::theme::ui_size;
 use crate::ui::scoped_image::ScopedImage;
 
 /// Circular avatar: the cached image if present, else a colored monogram (never hits the network).
 pub fn element(author: &CommitAuthor, size: f32) -> AnyElement {
-    if let Some(path) = cache_path(&author.email)
-        && path.exists()
-    {
+    if let Some(path) = AvatarCache::new(&author.email).and_then(|cache| cache.cached_path()) {
         return ScopedImage::new(path, |image| {
             image.w(ui_size(size)).h(ui_size(size)).rounded_full()
         })

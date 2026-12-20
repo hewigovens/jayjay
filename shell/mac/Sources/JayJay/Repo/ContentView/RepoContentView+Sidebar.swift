@@ -24,7 +24,8 @@ extension RepoContentView {
             .frame(minHeight: PaneLayout.headerHeight)
             Divider()
             if let versions = viewModel.workspaces.first(where: \.isCurrent)?.divergentVersionsRevset,
-               versions != viewModel.revset {
+               versions != viewModel.revset
+            {
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.triangle.branch").foregroundStyle(.orange)
                     Text(Localized.Repo.workingCopyDiverged).jayjayFont(11)
@@ -41,6 +42,7 @@ extension RepoContentView {
                 Divider()
             }
             DAGView(
+                repo: viewModel.repo,
                 entries: viewModel.graphEntries,
                 layout: viewModel.dagLayout,
                 capabilities: viewModel.selectionCapabilities,

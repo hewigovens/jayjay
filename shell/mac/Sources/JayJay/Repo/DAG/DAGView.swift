@@ -4,6 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct DAGView: View {
+    let repo: JayJayRepo?
     let entries: [GraphEntry]
     let layout: DAGLayout
     let capabilities: DAGSelectionCapabilities
@@ -37,6 +38,7 @@ struct DAGView: View {
     @Environment(MoveToChangeCoordinator.self) private var moveCoordinator: MoveToChangeCoordinator?
 
     init(
+        repo: JayJayRepo? = nil,
         entries: [GraphEntry],
         layout: DAGLayout,
         capabilities: DAGSelectionCapabilities,
@@ -59,6 +61,7 @@ struct DAGView: View {
         bisect: BisectState? = nil,
         selectionGraph: DagSelectionGraph? = nil
     ) {
+        self.repo = repo
         self.entries = entries
         self.layout = layout
         self.capabilities = capabilities
@@ -120,6 +123,7 @@ struct DAGView: View {
                                     bookmarkPreviewText: bookmarkPreviewText(for: entry.change)
                                 )
                                 DAGRow(
+                                    repo: repo,
                                     viewModel: rowViewModel,
                                     actions: actions,
                                     onRequest: onRequest,

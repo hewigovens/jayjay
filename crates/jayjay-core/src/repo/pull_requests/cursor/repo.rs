@@ -52,6 +52,7 @@ mod tests {
     use jayjay_network::Response;
 
     use super::*;
+    use crate::repo::hosted_repo::RepoHost;
 
     fn base(json: &str) -> Result<String, String> {
         serde_json::from_str::<OriginRepo>(json)
@@ -78,12 +79,12 @@ mod tests {
             r#"{"code":9,"message":"Origin pull requests are not available for GitHub-mirrored repos; got mirrorStatus=\"inbound\"."}"#,
         );
         assert_eq!(
-            create_failure_message(&ApiError::from_response(&mirror)),
+            create_failure_message(&ApiError::from_response(&mirror, RepoHost::Cursor)),
             GITHUB_MIRROR_BLOCK
         );
         let missing = Response::new(400, r#"{"code":3,"message":"ref \"x\" does not exist"}"#);
         assert_eq!(
-            create_failure_message(&ApiError::from_response(&missing)),
+            create_failure_message(&ApiError::from_response(&missing, RepoHost::Cursor)),
             "HTTP 400: ref \"x\" does not exist"
         );
     }
