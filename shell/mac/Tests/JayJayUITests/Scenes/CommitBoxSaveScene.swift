@@ -57,7 +57,10 @@ final class CommitBoxSaveScene: SceneBase {
             "Save should describe @ without creating a new working-copy change"
         )
 
-        app.buttons[AID.Detail.editDescription].click()
+        rows.element(boundBy: 1).click()
+        rows.element(boundBy: 0).rightClick()
+        app.windows.menuItems["Describe…"].click()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5), "Describe… did not open the working-copy description sheet")
         editor.click()
         app.typeKey("a", modifierFlags: .command)
         let finalMessage = "committed from the description sheet"

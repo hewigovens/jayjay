@@ -61,8 +61,9 @@ impl ChangeCommand {
             Self::Edit | Self::RebaseOntoTrunk | Self::Fix | Self::Absorb | Self::Abandon => {
                 mutable
             }
-            // The working copy is described from its commit box or its header, and moving its changes onto itself does nothing.
-            Self::Describe | Self::MoveChangesToWorkingCopy => mutable && !change.is_working_copy,
+            Self::Describe => change.edits_description_in_header(),
+            // Moving the working copy's changes onto itself does nothing.
+            Self::MoveChangesToWorkingCopy => mutable && !change.is_working_copy,
             // An undescribed working copy is committed from the commit box, which asks for the message.
             Self::Commit => {
                 mutable && change.is_working_copy && !change.description.trim().is_empty()
@@ -166,9 +167,13 @@ mod tests {
     }
 
     #[test]
-    fn the_working_copy_is_neither_described_nor_moved_onto_itself() {
+    fn the_working_copy_is_described_once_it_has_a_description_and_never_moved_onto_itself() {
         let working_copy = change(|change| change.is_working_copy = true);
         assert!(!ChangeCommand::Describe.is_available(&working_copy));
+        assert!(ChangeCommand::Describe.is_available(&change(|change| {
+            change.is_working_copy = true;
+            change.description = "message\n".to_owned();
+        })));
         assert!(!ChangeCommand::MoveChangesToWorkingCopy.is_available(&working_copy));
         assert!(ChangeCommand::Edit.is_available(&working_copy));
         assert!(ChangeCommand::SquashIntoParent.is_available(&working_copy));
