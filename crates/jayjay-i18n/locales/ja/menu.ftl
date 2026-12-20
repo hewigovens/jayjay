@@ -60,6 +60,7 @@ menu-rebase-onto-trunk = トランクにリベース
 menu-compare-divergent-version = 分岐したバージョンを比較
 menu-compare-divergent-versions = 分岐したバージョンを比較
 menu-compare-with-selected = 選択中のものと比較
+menu-compare-with-parent = 親と比較
 menu-diff-bookmark = ブックマークの差分
 menu-rebase-selected-onto-this = 選択中のものをここにリベース
 menu-squash-selected-into-this = 選択中のものをここにスカッシュ

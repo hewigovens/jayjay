@@ -328,6 +328,65 @@ fn divergent_compare_uses_commit_ids_for_one_or_several_siblings(cx: &mut TestAp
 }
 
 #[gpui::test]
+fn compare_with_parent_diffs_a_merge_against_the_chosen_parent(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    run_jj_in(&fixture.path, &["new", "@--", "-m", "side"]);
+    std::fs::write(fixture.path.join("side.txt"), "side\n").expect("write side.txt");
+    run_jj_in(&fixture.path, &["new", "visible_heads()", "-m", "merge"]);
+    let (view, cx) = open_fixture(&fixture, cx);
+
+    let (merge, action) = view.read_with(cx, |view, cx| {
+        let changes = &view.view_model().read(cx).graph.changes;
+        let merge = changes
+            .iter()
+            .find(|change| change.is_working_copy)
+            .expect("merge working copy");
+        let linear = changes
+            .iter()
+            .find(|change| change.parents.len() == 1)
+            .expect("linear change");
+        let has_item = |change| {
+            view.build_change_menu(change, cx)
+                .iter()
+                .any(|item| item.label.as_ref() == "Compare with Parent")
+        };
+        assert!(!has_item(linear));
+        let menu = view.build_change_menu(merge, cx);
+        let choices = menu_item(&menu, "Compare with Parent")
+            .submenu_items()
+            .expect("parent submenu");
+        assert_eq!(choices.len(), 2);
+        (merge.clone(), choices[1].action.clone())
+    });
+    view.update_in(cx, |view, _, cx| view.dispatch_context_action(action, cx));
+    settle_visual(cx);
+
+    assert_compare(&view, cx, &merge.parents[1], merge.selection_revision());
+    view.read_with(cx, |view, cx| {
+        let files = view.view_model().read(cx).files.as_ref();
+        assert!(files.is_some_and(|files| !files.is_empty()));
+    });
+
+    run_jj_in(
+        &fixture.path,
+        &["new", "root()", "--no-edit", "-m", "unrelated"],
+    );
+    view.update(cx, |view, cx| {
+        view.view_model()
+            .update(cx, |vm, cx| vm.handle_operation_change(cx));
+    });
+    settle_visual(cx);
+    assert_compare(&view, cx, &merge.parents[1], merge.selection_revision());
+
+    view.update(cx, |view, cx| {
+        view.view_model()
+            .update(cx, |vm, cx| vm.reverse_compare(cx));
+    });
+    settle_visual(cx);
+    assert_compare(&view, cx, merge.selection_revision(), &merge.parents[1]);
+}
+
+#[gpui::test]
 fn background_refresh_keeps_a_multi_selection_and_compare_until_a_member_is_rewritten(
     cx: &mut TestAppContext,
 ) {

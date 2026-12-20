@@ -127,7 +127,9 @@ extension RepoViewModel {
         }
         guard selectedChangeIds.allSatisfy(isIntact) else { return false }
         guard let comparison, comparison.display?.isCombinedSelection != true else { return true }
-        return isIntact(comparison.fromRevision) && isIntact(comparison.toId)
+        // A listed parent is a commit id, which cannot move unseen the way a revset can.
+        let isListedParent = { (revision: String) in refreshed.contains { $0.parents.contains(revision) } }
+        return [comparison.fromRevision, comparison.toId].allSatisfy { isIntact($0) || isListedParent($0) }
     }
 
     func compareWith(from: String, to: String) {

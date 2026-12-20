@@ -272,12 +272,21 @@ impl RepoViewModel {
                     })
                 })
         };
+        // A listed parent is a commit id, which cannot move unseen the way a revset can.
+        let is_listed_parent = |revision: &str| {
+            self.graph
+                .changes
+                .iter()
+                .any(|now| now.parents.iter().any(|parent| parent == revision))
+        };
         (self.compare.is_some() || self.has_multiple_change_selection())
             && self.selected_changes.selected.iter().all(|rev| intact(rev))
             // A combined diff is built from the selected commits; any other revset (bookmark, fork point) can move unseen.
             && self.compare.as_ref().is_none_or(|compare| {
                 compare.display.is_combined_selection
-                    || (intact(&compare.from_rev) && intact(&compare.to_rev))
+                    || [&compare.from_rev, &compare.to_rev]
+                        .into_iter()
+                        .all(|end| intact(end) || is_listed_parent(end))
             })
     }
 

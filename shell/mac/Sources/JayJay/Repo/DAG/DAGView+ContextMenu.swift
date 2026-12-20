@@ -89,6 +89,7 @@ extension DAGView {
         }
 
         divergentCompareSection(entry: entry, rev: rev, viewModel: viewModel)
+        parentCompareSection(entry: entry, viewModel: viewModel)
         selectionActionsSection(entry: entry, rev: rev, viewModel: viewModel)
 
         Divider()
@@ -218,6 +219,24 @@ extension DAGView {
                         systemImage: "arrow.left.arrow.right.square"
                     )
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func parentCompareSection(entry: GraphEntry, viewModel: DAGViewModel) -> some View {
+        let merge = entry.change
+        if merge.parents.count > 1 {
+            if !merge.isDivergent {
+                Divider()
+            }
+            Menu {
+                let loaded = [merge] + merge.parents.compactMap { viewModel.change(for: $0) }
+                ForEach(JayJayCore.parentCompares(merge: merge, changes: loaded), id: \.state.fromRev) { choice in
+                    Button(choice.label) { actions?.compareWith(from: choice.state.fromRev, to: choice.state.toRev) }
+                }
+            } label: {
+                Label(Localized.Menu.compareWithParent, systemImage: "arrow.left.arrow.right")
             }
         }
     }

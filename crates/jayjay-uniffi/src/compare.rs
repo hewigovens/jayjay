@@ -1,5 +1,7 @@
 use jayjay_core::ChangeInfo;
-use jayjay_core::compare::{BookmarkDiffRequest, CompareDisplay, CompareState, RevsetEndpoint};
+use jayjay_core::compare::{
+    BookmarkDiffRequest, CompareDisplay, CompareState, ParentCompare, RevsetEndpoint,
+};
 
 /// `BookmarkInfo` only crosses the boundary in the desktop profile.
 #[cfg(feature = "desktop")]
@@ -31,6 +33,11 @@ fn compare_display(from_rev: String, to_rev: String, changes: Vec<ChangeInfo>) -
 #[uniffi::export]
 fn combined_compare_state(changes: Vec<ChangeInfo>) -> Option<CompareState> {
     CompareState::combined(&changes)
+}
+
+#[uniffi::export]
+fn parent_compares(merge: ChangeInfo, changes: Vec<ChangeInfo>) -> Vec<ParentCompare> {
+    ParentCompare::choices(&merge, &changes)
 }
 
 #[uniffi::export]

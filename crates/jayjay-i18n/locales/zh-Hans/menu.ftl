@@ -60,6 +60,7 @@ menu-rebase-onto-trunk = 变基到主干
 menu-compare-divergent-version = 比较分叉版本
 menu-compare-divergent-versions = 比较分叉版本
 menu-compare-with-selected = 与所选内容比较
+menu-compare-with-parent = 与父变更比较
 menu-diff-bookmark = 比较书签差异
 menu-rebase-selected-onto-this = 将所选变基到此
 menu-squash-selected-into-this = 将所选压缩到此

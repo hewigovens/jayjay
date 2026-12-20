@@ -61,6 +61,18 @@ impl CompareState {
         state
     }
 
+    /// No source change, so reversing swaps the two revisions instead of resolving change ids.
+    pub(super) fn from_parent(parent: &str, merge: &ChangeInfo, changes: &[ChangeInfo]) -> Self {
+        let to_rev = merge.selection_revision().to_owned();
+        Self {
+            display: CompareDisplay::for_revsets(parent, &to_rev, changes),
+            from_rev: parent.to_owned(),
+            source_change_id: None,
+            target_change_id: Some(to_rev.clone()),
+            to_rev,
+        }
+    }
+
     pub fn combined(changes: &[ChangeInfo]) -> Option<Self> {
         let newest = changes.first()?;
         let oldest = changes.last()?;

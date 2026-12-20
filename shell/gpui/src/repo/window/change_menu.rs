@@ -274,7 +274,13 @@ impl RepoWindow {
         items: &mut Vec<ContextMenuItem>,
     ) {
         let rev = change.selection_revision().to_owned();
-        let (bookmark_diff, selected_rev, compare_with_selected, divergent_compares) = {
+        let (
+            bookmark_diff,
+            selected_rev,
+            compare_with_selected,
+            divergent_compares,
+            parent_compares,
+        ) = {
             let vm = self.vm.read(cx);
             let selected = if vm.has_multiple_change_selection() {
                 None
@@ -293,9 +299,14 @@ impl RepoWindow {
                 }),
                 selected_other.map(|selected| compare::CompareState::between(selected, change)),
                 divergent_compares(&vm.graph.changes, change),
+                compare::ParentCompare::choices(change, &vm.graph.changes),
             )
         };
-        if change.is_divergent || bookmark_diff.is_some() || selected_rev.is_some() {
+        if change.is_divergent
+            || !parent_compares.is_empty()
+            || bookmark_diff.is_some()
+            || selected_rev.is_some()
+        {
             items.push(ContextMenuItem::separator());
         }
         if change.is_divergent {
@@ -312,19 +323,17 @@ impl RepoWindow {
                 ContextAction::ShowCompare(divergent_compares[0].1.clone()),
             ));
         } else if !divergent_compares.is_empty() {
-            items.push(ContextMenuItem::submenu(
+            items.push(compare_submenu(
                 jayjay_i18n::menu::compare_divergent_versions(),
-                glyph::ARROWS_LEFT_RIGHT,
-                divergent_compares
+                divergent_compares,
+            ));
+        }
+        if !parent_compares.is_empty() {
+            items.push(compare_submenu(
+                jayjay_i18n::menu::compare_with_parent(),
+                parent_compares
                     .into_iter()
-                    .map(|(label, compare)| {
-                        ContextMenuItem::new(
-                            label,
-                            glyph::ARROWS_LEFT_RIGHT,
-                            ContextAction::ShowCompare(compare),
-                        )
-                    })
-                    .collect(),
+                    .map(|choice| (choice.label, choice.state)),
             ));
         }
         if let Some(compare) = compare_with_selected {
@@ -504,6 +513,26 @@ impl RepoWindow {
         }
     }
 }
+fn compare_submenu(
+    title: String,
+    choices: impl IntoIterator<Item = (String, compare::CompareState)>,
+) -> ContextMenuItem {
+    ContextMenuItem::submenu(
+        title,
+        glyph::ARROWS_LEFT_RIGHT,
+        choices
+            .into_iter()
+            .map(|(label, compare)| {
+                ContextMenuItem::new(
+                    label,
+                    glyph::ARROWS_LEFT_RIGHT,
+                    ContextAction::ShowCompare(compare),
+                )
+            })
+            .collect(),
+    )
+}
+
 fn divergent_compares(
     changes: &[ChangeInfo],
     change: &ChangeInfo,

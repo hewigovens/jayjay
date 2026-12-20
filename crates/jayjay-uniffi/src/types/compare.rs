@@ -1,4 +1,6 @@
-use jayjay_core::compare::{BookmarkDiffRequest, CompareDisplay, CompareState, RevsetEndpoint};
+use jayjay_core::compare::{
+    BookmarkDiffRequest, CompareDisplay, CompareState, ParentCompare, RevsetEndpoint,
+};
 
 #[uniffi::remote(Record)]
 pub struct RevsetEndpoint {
@@ -21,6 +23,12 @@ pub struct CompareState {
     pub source_change_id: Option<String>,
     pub target_change_id: Option<String>,
     pub display: CompareDisplay,
+}
+
+#[uniffi::remote(Record)]
+pub struct ParentCompare {
+    pub label: String,
+    pub state: CompareState,
 }
 
 #[uniffi::remote(Record)]

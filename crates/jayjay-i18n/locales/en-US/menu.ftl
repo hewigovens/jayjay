@@ -60,6 +60,7 @@ menu-rebase-onto-trunk = Rebase onto Trunk
 menu-compare-divergent-version = Compare Divergent Version
 menu-compare-divergent-versions = Compare Divergent Versions
 menu-compare-with-selected = Compare with Selected
+menu-compare-with-parent = Compare with Parent
 menu-diff-bookmark = Diff Bookmark
 menu-rebase-selected-onto-this = Rebase Selected onto This
 menu-squash-selected-into-this = Squash Selected into This

@@ -1,3 +1,5 @@
+use crate::Abbreviate;
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct CommitAuthor {
     pub name: String,
@@ -159,6 +161,21 @@ impl ChangeInfo {
             return "@".to_owned();
         }
         self.change_id.prefix(ShortId::LABEL_CHARS)
+    }
+
+    /// The first bookmark and first description line, shortened for a menu entry.
+    pub fn menu_summary(&self) -> String {
+        let mut parts = Vec::new();
+        if let Some(bookmark) = self.bookmarks.first().filter(|name| !name.is_empty()) {
+            parts.push(bookmark.abbreviated(24));
+        }
+        let description = self.description.lines().next().unwrap_or("").trim();
+        parts.push(if description.is_empty() {
+            jayjay_i18n::repo::no_description_placeholder()
+        } else {
+            description.abbreviated(40)
+        });
+        parts.join(" · ")
     }
 }
 

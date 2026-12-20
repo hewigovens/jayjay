@@ -60,6 +60,7 @@ menu-rebase-onto-trunk = 重定基底到主幹
 menu-compare-divergent-version = 比較分歧版本
 menu-compare-divergent-versions = 比較分歧版本
 menu-compare-with-selected = 與所選項目比較
+menu-compare-with-parent = 與父變更比較
 menu-diff-bookmark = 比較書籤差異
 menu-rebase-selected-onto-this = 將所選項目重定基底到此
 menu-squash-selected-into-this = 將所選項目壓縮到此

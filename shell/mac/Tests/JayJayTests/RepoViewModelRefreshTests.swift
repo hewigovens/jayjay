@@ -292,6 +292,25 @@ final class RepoViewModelRefreshTests: RepoViewModelTestCase {
         XCTAssertNil(viewModel.comparison)
     }
 
+    func testBackgroundRefreshKeepsACompareAgainstAParentOutsideTheGraph() async throws {
+        let viewModel = try XCTUnwrap(viewModel)
+        try runJj(["new", "root()", "-m", "side"], in: viewModel.repoPath)
+        try runJj(["new", "@", "root()+ ~ @", "-m", "merge"], in: viewModel.repoPath)
+        viewModel.revsetFilter = RevsetFilterState(revset: "@", previous: nil, recent: [])
+        viewModel.refresh()
+        try await waitUntil("the refresh finishes") { !viewModel.isRefreshingInFlight }
+        let merge = try XCTUnwrap(viewModel.changes.first)
+        let parent = try XCTUnwrap(merge.parents.first)
+        viewModel.compareWith(from: parent, to: merge.selectionRevision)
+        try await waitUntil("the compare loads") { viewModel.selectedChange?.info.commitId.id == merge.commitId.id }
+        let comparison = viewModel.comparison
+
+        try runJj(["new", "root()", "--no-edit", "-m", "unrelated"], in: viewModel.repoPath)
+        viewModel.handleOperationChange()
+        try await waitUntil("the background refresh finishes") { !viewModel.isRefreshingInFlight }
+        XCTAssertEqual(viewModel.comparison, comparison)
+    }
+
     func testBackgroundRefreshDropsACompareAgainstABookmark() async throws {
         let viewModel = try XCTUnwrap(viewModel)
         let root = URL(fileURLWithPath: viewModel.repoPath)

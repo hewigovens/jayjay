@@ -1,4 +1,4 @@
-use crate::{Abbreviate, ChangeInfo};
+use crate::ChangeInfo;
 
 #[derive(Debug, Clone)]
 pub struct MergeParentChoice {
@@ -24,18 +24,12 @@ impl MergeParentChoice {
                 } else {
                     &change.change_id
                 };
-                let mut parts = vec![id.prefix(8.max(id.short_len as usize))];
-                if let Some(bookmark) = change.bookmarks.first().filter(|name| !name.is_empty()) {
-                    parts.push(bookmark.abbreviated(24));
-                }
-                let description = change.description.lines().next().unwrap_or("").trim();
-                parts.push(if description.is_empty() {
-                    jayjay_i18n::repo::no_description_placeholder()
-                } else {
-                    description.abbreviated(40)
-                });
                 Self {
-                    label: parts.join(" · "),
+                    label: format!(
+                        "{} · {}",
+                        id.prefix(8.max(id.short_len as usize)),
+                        change.menu_summary()
+                    ),
                     parents,
                 }
             })
