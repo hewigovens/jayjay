@@ -38,6 +38,8 @@ mod review_notes;
 mod review_prune;
 mod review_snapshot;
 mod revset_vocabulary;
+#[cfg(test)]
+mod runner_tests;
 mod set_parents;
 mod stacked_pr;
 mod state_symlinks;

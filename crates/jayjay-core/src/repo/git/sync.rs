@@ -310,7 +310,7 @@ impl Repo {
             }
         }
         sync.check()?;
-        if tx.repo().has_changes() {
+        if block_on_result("check transaction changes", tx.repo_mut().has_changes())? {
             self.commit_transaction_rebase(tx, "clean up merged bookmarks")?;
         }
         Ok((

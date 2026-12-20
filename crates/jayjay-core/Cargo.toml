@@ -37,6 +37,7 @@ repository = [
     "jayjay-network/json",
     "dep:jayjay-review",
     "dep:jiff",
+    "dep:jj-frontend",
     "dep:jj-lib",
     "dep:keyring-core",
     "dep:apple-native-keyring-store",
@@ -76,7 +77,7 @@ hotpath = ["dep:hotpath", "hotpath/hotpath", "jj-diff/hotpath"]
 hotpath-alloc = ["hotpath", "hotpath/hotpath-alloc"]
 
 [dependencies]
-jj-local-working-copy = { version = "0.48.0", optional = true }
+jj-local-working-copy = { git = "https://github.com/jj-vcs/jj.git", branch = "main", optional = true }
 jj-server-proto = { path = "../jj-server-proto", optional = true }
 prost = { version = "0.14", optional = true }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync"], optional = true }
@@ -92,6 +93,7 @@ icu_decimal = { workspace = true }
 base64 = { workspace = true, optional = true }
 hotpath = { workspace = true, optional = true }
 clap = { workspace = true, optional = true }
+jj-frontend = { git = "https://github.com/jj-vcs/jj.git", branch = "main", optional = true, features = ["git"] }
 jj-lib = { workspace = true, optional = true }
 gix = { workspace = true, optional = true }
 gix-url = { workspace = true, optional = true }
@@ -140,6 +142,7 @@ harness = false
 required-features = ["repository"]
 
 [dev-dependencies]
+async-trait.workspace = true
 filetime = "0.2"
 jayjay-network = { path = "../jayjay-network", features = ["mock"] }
 jj-test = { path = "../jj-test" }

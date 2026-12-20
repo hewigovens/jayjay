@@ -59,7 +59,7 @@ impl Repo {
             context,
             jj_lib::git::import_head(tx.repo_mut(), &self.workspace_name, &self.path),
         )?;
-        if !tx.repo().has_changes() {
+        if !block_on_result("check transaction changes", tx.repo_mut().has_changes())? {
             return Ok(());
         }
         let head = tx.repo().view().git_head(&self.workspace_name);
@@ -95,7 +95,7 @@ impl Repo {
         if !stats.failed_ref_names.is_empty() {
             log::warn!("git refs jj cannot import: {:?}", stats.failed_ref_names);
         }
-        if !tx.repo().has_changes() {
+        if !block_on_result("check transaction changes", tx.repo_mut().has_changes())? {
             return Ok(());
         }
         let immutable = self.resolve_revset(&repo, "immutable()")?;

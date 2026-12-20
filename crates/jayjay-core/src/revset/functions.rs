@@ -38,7 +38,6 @@ pub(super) const FUNCTIONS: &[(&str, Arguments)] = &[
     ("connected", Arguments::Required),
     ("descendants", Arguments::Required),
     ("description", Arguments::Required),
-    ("diff_contains", Arguments::Required),
     ("diff_lines", Arguments::Required),
     ("diff_lines_added", Arguments::Required),
     ("diff_lines_removed", Arguments::Required),

@@ -4,10 +4,11 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 use futures::StreamExt as _;
+use jj_frontend::runner::SnapshotConfig;
 use jj_lib::commit::Commit;
 use jj_lib::config::ConfigGetResultExt as _;
 use jj_lib::fileset::{self, FilesetDiagnostics, FilesetParseContext};
-use jj_lib::matchers::{EverythingMatcher, FilesMatcher, Matcher, NothingMatcher};
+use jj_lib::matchers::{EverythingMatcher, FilesMatcher, Matcher};
 use jj_lib::merged_tree::MergedTree;
 use jj_lib::merged_tree_builder::MergedTreeBuilder;
 use jj_lib::object_id::ObjectId as _;
@@ -16,7 +17,7 @@ use jj_lib::repo::{ReadonlyRepo, Repo as _};
 use jj_lib::repo_path::RepoPathBuf;
 use jj_lib::settings::{HumanByteSize, UserSettings};
 use jj_lib::transaction::Transaction;
-use jj_lib::working_copy::{SnapshotOptions, SnapshotStats};
+use jj_lib::working_copy::SnapshotStats;
 use jj_lib::workspace::{LockedWorkspace, WorkingCopyFreshness, Workspace};
 
 use super::Repo;
@@ -320,14 +321,13 @@ impl Repo {
         locked_ws: &mut LockedWorkspace<'_>,
         context: &str,
     ) -> JayResult<(MergedTree, SnapshotStats)> {
-        let start_tracking_matcher = self.auto_track_matcher(repo)?;
-        let options = SnapshotOptions {
+        let config = SnapshotConfig {
+            auto_tracking_matcher: self.auto_track_matcher(repo)?,
             base_ignores: base_git_ignores(repo, &self.path)?,
-            progress: None,
-            start_tracking_matcher: &*start_tracking_matcher,
-            force_tracking_matcher: &NothingMatcher,
             max_new_file_size: max_new_file_size(repo.settings())?,
+            git_import_options: None,
         };
+        let options = config.snapshot_options();
         block_on_result(context, locked_ws.locked_wc().snapshot(&options))
     }
 

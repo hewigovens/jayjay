@@ -286,7 +286,7 @@ impl Repo {
             "rebase",
             jj_lib::rewrite::move_commits(tx.repo_mut(), &location, &options),
         )?;
-        if tx.repo().has_changes() {
+        if block_on_result("check transaction changes", tx.repo_mut().has_changes())? {
             self.commit_transaction_rebase(tx, "rebase")?;
         }
         Ok(match stats.rebased_commits.get(followed.id()) {

@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use jj_lib::workspace::{DefaultWorkspaceLoaderFactory, WorkspaceLoaderFactory as _};
 
 pub(crate) fn is_server_repo(repo: &Path) -> bool {
-    jj_lib::store_factories::read_commit_backend_type(repo)
+    jj_lib::store_factories::read_store_type("commit", repo.join("store/type"))
         .is_ok_and(|kind| kind.trim() == "jj_server")
 }
 

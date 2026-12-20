@@ -639,19 +639,26 @@ fn raster_previews_fit_without_covering_the_header(cx: &mut TestAppContext) {
 #[gpui::test]
 fn copied_or_renamed_image_compares_only_when_its_bytes_changed(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
-    let write = |name: &str, color: [u8; 3]| {
-        image::RgbImage::from_pixel(40, 30, image::Rgb(color))
-            .save(fixture.path.join(name))
-            .expect("write image");
+    // BMP is uncompressed, so recoloring a few rows leaves the file similar enough to count as a copy.
+    let write = |name: &str, color: [u8; 3], recolored_rows: u32| {
+        image::RgbImage::from_fn(40, 30, |_, y| {
+            image::Rgb(if y < recolored_rows {
+                [20, 40, 200]
+            } else {
+                color
+            })
+        })
+        .save(fixture.path.join(name))
+        .expect("write image");
     };
-    write("logo.png", [200, 40, 20]);
-    write("mark.png", [20, 200, 40]);
+    write("logo.bmp", [200, 40, 20], 0);
+    write("mark.bmp", [20, 200, 40], 0);
     run_jj_in(&fixture.path, &["new"]);
-    write("logo.png", [20, 40, 200]);
-    write("logo-copy.png", [20, 40, 200]);
+    write("logo.bmp", [200, 40, 20], 5);
+    write("logo-copy.bmp", [200, 40, 20], 5);
     fs::rename(
-        fixture.path.join("mark.png"),
-        fixture.path.join("mark-moved.png"),
+        fixture.path.join("mark.bmp"),
+        fixture.path.join("mark-moved.bmp"),
     )
     .expect("rename");
     run_jj_in(&fixture.path, &["st"]);
@@ -663,8 +670,8 @@ fn copied_or_renamed_image_compares_only_when_its_bytes_changed(cx: &mut TestApp
     cx.simulate_resize(size(px(1200.), px(800.)));
     settle_visual(cx);
     for (file, expected, compares) in [
-        ("logo-copy.png", HunkType::Copied, true),
-        ("mark-moved.png", HunkType::Renamed, false),
+        ("logo-copy.bmp", HunkType::Copied, true),
+        ("mark-moved.bmp", HunkType::Renamed, false),
     ] {
         select_file(&view, file, cx);
         cx.update(|window, cx| window.simulate_next_frame(cx));

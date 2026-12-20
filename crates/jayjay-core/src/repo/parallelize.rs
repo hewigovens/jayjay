@@ -72,7 +72,7 @@ impl Repo {
                 }),
         )?;
         // `1 | 3` with `2` outside the set rewrites nothing; report it instead of recording an empty operation.
-        if !tx.repo().has_changes() {
+        if !block_on_result("check transaction changes", tx.repo_mut().has_changes())? {
             return Ok(MutationEffect::Unchanged);
         }
         self.commit_transaction_rebase(tx, &format!("parallelize {} commits", targets.len()))?;

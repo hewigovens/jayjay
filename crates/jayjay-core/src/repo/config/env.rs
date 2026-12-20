@@ -7,7 +7,7 @@ use jj_lib::config::{
 };
 use jj_lib::secure_config::{SecureConfig, metadata_path, read_metadata};
 use jj_lib::settings::UserSettings;
-use jj_lib::store_factories::read_commit_backend_type;
+use jj_lib::store_factories::read_store_type;
 use jj_lib::workspace::WorkspaceLoader;
 
 use super::super::platform;
@@ -142,7 +142,7 @@ impl ConfigEnv {
         }
         config.add_layer(self.env_overrides_layer());
 
-        let commit_backend_name = read_commit_backend_type(&repo_path).ok();
+        let commit_backend_name = read_store_type("commit", repo_path.join("store/type")).ok();
         let context = ConfigResolutionContext {
             home_dir: self.home_dir.as_deref(),
             repo_path: Some(&repo_path),

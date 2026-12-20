@@ -36,7 +36,7 @@ impl Repo {
             "fix changes",
             fix_files(ids, &EverythingMatcher, false, tx.repo_mut(), &mut fixer),
         )?;
-        if tx.repo().has_changes() {
+        if block_on_result("check transaction changes", tx.repo_mut().has_changes())? {
             self.commit_transaction_rebase(
                 tx,
                 &format!("fixed {} changes", summary.num_fixed_commits),
