@@ -7,6 +7,11 @@
   <meta name="description"
     content="Why use Jujutsu instead of Git? Learn the jj mental model and eight essential Git-to-jj commands, with links to the official docs and a brief introduction to JayJay.">
   <link rel="canonical" href="https://jayjay.hewig.dev/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="en" href="https://jayjay.hewig.dev/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="ja" href="https://jayjay.hewig.dev/ja/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="zh-Hans" href="https://jayjay.hewig.dev/zh-hans/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="zh-Hant" href="https://jayjay.hewig.dev/zh-hant/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="x-default" href="https://jayjay.hewig.dev/blog/why-jj-git-cheatsheet.html">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="JayJay">
   <meta property="og:url" content="https://jayjay.hewig.dev/blog/why-jj-git-cheatsheet.html">
@@ -15,7 +20,7 @@
     content="Why use Jujutsu instead of Git? Learn the jj mental model and eight essential Git-to-jj commands, with links to the official docs and a brief introduction to JayJay.">
   <meta property="og:image" content="https://jayjay.hewig.dev/imgs/home.png">
   <meta property="article:published_time" content="2026-09-12">
-  <meta property="article:modified_time" content="2026-09-13">
+  <meta property="article:modified_time" content="2026-12-22">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -23,7 +28,7 @@
     "headline": "Why jj? A Jujutsu cheatsheet for Git users",
     "description": "Why use Jujutsu instead of Git? Learn the jj mental model and eight essential Git-to-jj commands, with links to the official docs and a brief introduction to JayJay.",
     "datePublished": "2026-09-12",
-    "dateModified": "2026-09-13",
+    "dateModified": "2026-12-22",
     "inLanguage": "en",
     "mainEntityOfPage": "https://jayjay.hewig.dev/blog/why-jj-git-cheatsheet.html",
     "url": "https://jayjay.hewig.dev/blog/why-jj-git-cheatsheet.html",
@@ -91,7 +96,14 @@
     <h1>Why jj? A Jujutsu cheatsheet for Git users</h1>
     <p>Keep your Git remotes. Make unfinished work easier to manage.</p>
     <p class="post-meta">By <a href="https://github.com/hewigovens">hewigovens</a> · <time datetime="2026-09-12">12
-        September 2026</time></p>
+        September 2026</time>
+      <span class="post-langs" role="group" aria-label="Language">
+        <span aria-current="page">English</span>
+        <a href="../ja/blog/why-jj-git-cheatsheet.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../zh-hans/blog/why-jj-git-cheatsheet.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../zh-hant/blog/why-jj-git-cheatsheet.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+      </span>
+    </p>
   </header>
   <main class="guide-container">
     <div class="guide-layout">
@@ -137,9 +149,10 @@
           <p>The benefit is largest when you revise work often: small reviewable changes, stacked work, or frequent
             interruptions. You can keep each attempt as a change, compare it, and decide what belongs in the final
             result.</p>
-          <p>jj was not designed specifically for AI or coding agents. Its <a href="https://github.com/jj-vcs/jj">design
-              grew out of everyday version control problems</a>, but those same properties make it a good fit for
-            agents: automatic snapshots preserve attempts, editable changes let them reorganize work, and the
+          <p>jj was not designed specifically for AI or coding agents. Its <a
+              href="https://docs.jj-vcs.dev/latest/technical/core-tenets/">design grew out of everyday version control
+              problems</a>, but <a href="jj-for-coding-agents.html">those same properties make it a good fit for
+              agents</a>: automatic snapshots preserve attempts, editable changes let them reorganize work, and the
             operation log makes mistakes easier to inspect and undo. I see a parallel with Rust: its
             <a href="https://doc.rust-lang.org/book/ch00-00-introduction.html">type system and compiler diagnostics</a>
             give an agent concrete feedback to work from, even though the language was designed for people.
@@ -270,8 +283,8 @@ jj edit &lt;feature-change-id&gt;</code></pre>
             want to start from the current change’s parent instead. Plain <code>jj new</code> starts on top of your
             existing work, so its files still include that work.</p>
           <p>For simultaneous work, including separate coding agents, give each task its own workspace and change.
-            Separate directories keep their file edits apart; jj history does not prevent two processes from overwriting
-            the same working files.</p>
+            Separate directories keep their file edits apart; see <a href="jj-for-coding-agents.html">Using jj with
+              coding agents</a> for the full multi-workspace, concurrency, and review workflow.</p>
         </section>
         <section class="g" id="tradeoffs">
           <h2>Limits and tradeoffs <a href="#tradeoffs" aria-label="Link to Limits and tradeoffs">#</a></h2>
@@ -292,15 +305,19 @@ jj edit &lt;feature-change-id&gt;</code></pre>
         </section>
         <section class="g" id="jayjay">
           <h2>JayJay, briefly <a href="#jayjay" aria-label="Link to JayJay, briefly">#</a></h2>
-          <p><a href="../index.html">JayJay</a> is a native GUI for Jujutsu on macOS and Linux (beta), with a change
-            graph, diffs, and tools for splitting changes and resolving conflicts. Its command palette runs
+          <p><a href="../index.html">JayJay</a> is a native GUI for Jujutsu on macOS, Linux, and Windows (beta), with a
+            change graph, side-by-side diffs, rebase-resilient review marks and agent-readable notes, a multi-workspace
+            Repo Overview, and tools for splitting changes and resolving conflicts. Its command palette runs
             non-interactive jj commands in the open repository using either the <code>jj</code> or <code>!</code>
-            prefix: <code>jj log -r @</code> and <code>!log -r @</code> run the same command. <a
-              href="../index.html#install">Try JayJay</a> or read the <a href="../guide.html">workflow guide</a>.</p>
+            prefix: <code>jj log -r @</code> and <code>!log -r @</code> run the same command. You can also try the same
+            review engine on any public GitHub PR in the browser at <a href="https://diff.hewig.dev">JayJay Diff</a>, <a
+              href="../index.html#install">install JayJay</a>, or read the <a href="../guide.html">workflow guide</a>.</p>
         </section>
         <section class="g" id="further-reading">
           <h2>Further reading <a href="#further-reading" aria-label="Link to Further reading">#</a></h2>
           <ul>
+            <li><a href="jj-for-coding-agents.html">Using jj with coding agents</a> — parallel workspaces, lock-free
+              concurrency, and reviewing agent diffs in JayJay.</li>
             <li><a href="https://docs.jj-vcs.dev/latest/tutorial/">Jujutsu tutorial</a> — a walkthrough of the core
               workflow.</li>
             <li><a href="https://docs.jj-vcs.dev/latest/git-experts/">Jujutsu for Git experts</a> — a closer look at the

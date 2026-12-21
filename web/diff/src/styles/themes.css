@@ -1,11 +1,13 @@
-:where(.jayjay-review) .diff-theme-picker {
-  width: min(25rem, calc(100vw - 32px));
+:where(.jayjay-review) :is(.diff-theme-picker, .open-app-dialog) {
   padding: 20px;
 }
-:where(.jayjay-review) :is(.diff-theme-picker, .jj-shortcuts) {
+:where(.jayjay-review) .diff-theme-picker {
+  width: min(25rem, calc(100vw - 32px));
+}
+:where(.jayjay-review) :is(.diff-theme-picker, .open-app-dialog, .jj-shortcuts) {
   background: var(--popover);
 }
-.diff-theme-picker .appearance-options {
+:is(.diff-theme-picker, .open-app-dialog) .appearance-options {
   display: flex;
   gap: 3px;
   padding: 3px;
@@ -154,4 +156,95 @@
 
 .diff-theme-picker .font-settings {
   padding-top: 12px;
+}
+
+.open-app-dialog {
+  width: min(28rem, calc(100vw - 32px));
+}
+.open-app-dialog .open-app-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.open-app-heading img {
+  display: block;
+  flex: none;
+}
+.open-app-detail {
+  margin: 8px 0 0;
+  color: var(--jj-muted);
+  font-size: calc(13px * var(--jj-interface-scale, 1));
+  line-height: 1.5;
+}
+.open-app-section {
+  margin-top: 16px;
+}
+.open-app-section h3 {
+  margin: 0 0 8px;
+  color: var(--jj-muted);
+  font-size: calc(12px * var(--jj-interface-scale, 1));
+  font-weight: 600;
+}
+.open-app-dialog .appearance-options {
+  margin-bottom: 10px;
+}
+.open-app-cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 10px;
+  border: 1px solid var(--jj-border);
+  border-radius: 8px;
+  background: var(--popover-inset);
+}
+.open-app-cmd code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  color: var(--jj-ink);
+  font: calc(12px * var(--jj-interface-scale, 1)) var(--jj-mono);
+  white-space: nowrap;
+}
+.open-app-copy {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--jj-border);
+  border-radius: 6px;
+  background: var(--popover);
+  color: var(--jj-muted);
+  cursor: pointer;
+}
+.open-app-copy:hover {
+  border-color: var(--jj-faint);
+  color: var(--jj-ink);
+}
+.open-app-copied,
+.open-app-copied:hover {
+  color: var(--jj-reviewed-ink);
+}
+.open-app-copy:focus-visible,
+.open-app-more:focus-visible {
+  outline: 2px solid var(--jj-accent);
+  outline-offset: 2px;
+}
+.open-app-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+.open-app-more {
+  color: var(--jj-accent);
+  font-size: calc(13px * var(--jj-interface-scale, 1));
+  font-weight: 500;
+  text-decoration: none;
+}
+.open-app-more:hover {
+  text-decoration: underline;
 }

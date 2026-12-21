@@ -27,7 +27,9 @@ import { useSiteSetting } from "../../hooks/useSiteSetting";
 import { GitHubIcon, RefreshIcon } from "../icons";
 import { SignInPanel } from "../sign-in/SignInPanel";
 import { AccountMenu } from "./AccountMenu";
+import { CopyLinkButton } from "./CopyLinkButton";
 import { DiffThemePicker } from "./DiffThemePicker";
+import { OpenInAppButton } from "./OpenInAppButton";
 import { PullStatus } from "./PullStatus";
 import { ShareNotesButton } from "./ShareNotesButton";
 import { StackPicker } from "./StackPicker";
@@ -146,6 +148,8 @@ export function PullReview({
             </a>
           </div>
           <div className="pull-app-actions">
+            <CopyLinkButton labels={labels} pull={pull} />
+            <OpenInAppButton labels={labels} pull={pull} />
             <DiffThemePicker labels={labels} themes={themes} select={selectTheme} />
             <ToolButton
               label={labels.shortcuts}

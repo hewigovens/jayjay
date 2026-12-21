@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+
+<head>
+  <meta charset="UTF-8">
+  <title>配合编程智能体使用 jj — JayJay</title>
+  <meta name="description"
+    content="为什么 Jujutsu (jj) 特别适合 Claude Code、Codex 与多智能体并行开发：独立工作区、无锁并发模型、操作日志安全回退，以及在 JayJay 里闭环评审改动。">
+  <link rel="canonical" href="https://jayjay.hewig.dev/zh-hans/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="en" href="https://jayjay.hewig.dev/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="ja" href="https://jayjay.hewig.dev/ja/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="zh-Hans" href="https://jayjay.hewig.dev/zh-hans/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="zh-Hant" href="https://jayjay.hewig.dev/zh-hant/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="x-default" href="https://jayjay.hewig.dev/blog/jj-for-coding-agents.html">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="JayJay">
+  <meta property="og:url" content="https://jayjay.hewig.dev/zh-hans/blog/jj-for-coding-agents.html">
+  <meta property="og:title" content="配合编程智能体使用 jj">
+  <meta property="og:description"
+    content="为什么 Jujutsu (jj) 特别适合 Claude Code、Codex 与多智能体并行开发：独立工作区、无锁并发模型、操作日志安全回退，以及在 JayJay 里闭环评审改动。">
+  <meta property="og:image" content="https://jayjay.hewig.dev/imgs/home.png">
+  <meta property="article:published_time" content="2026-12-22">
+  <meta property="article:modified_time" content="2026-12-22">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "配合编程智能体使用 jj",
+    "description": "为什么 Jujutsu (jj) 特别适合 Claude Code、Codex 与多智能体并行开发：独立工作区、无锁并发模型、操作日志安全回退，以及在 JayJay 里闭环评审改动。",
+    "datePublished": "2026-12-22",
+    "dateModified": "2026-12-22",
+    "inLanguage": "zh-Hans",
+    "mainEntityOfPage": "https://jayjay.hewig.dev/zh-hans/blog/jj-for-coding-agents.html",
+    "url": "https://jayjay.hewig.dev/zh-hans/blog/jj-for-coding-agents.html",
+    "image": "https://jayjay.hewig.dev/imgs/home.png",
+    "author": {
+      "@type": "Person",
+      "name": "hewigovens",
+      "url": "https://github.com/hewigovens"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "JayJay",
+      "url": "https://jayjay.hewig.dev/zh-hans/"
+    }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NQHG7QR6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="hewigovens">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="../../js/theme.js"></script>
+  <link rel="stylesheet" href="../../css/help-common.css">
+  <link rel="stylesheet" href="../../css/guide.css">
+  <link rel="stylesheet" href="../../css/blog.css">
+</head>
+
+<body class="guide-page blog-page cjk">
+  <nav class="site-nav">
+    <div class="wrap nav">
+      <a class="brand" href="../"><img src="../../icon.svg" alt=""> JayJay</a>
+      <div class="nav-right">
+        <div class="nav-links">
+          <a href="../#features">功能</a>
+          <a href="../#shortcuts">快捷键</a>
+          <a href="../#install">安装</a>
+          <a href="../#faq">FAQ</a>
+          <a hreflang="en" href="../../blog/" class="active">博客</a>
+          <a hreflang="en" href="../../guide.html">指南</a>
+          <a href="https://diff.hewig.dev">JayJay Diff</a>
+          <a class="nav-gh" href="https://github.com/hewigovens/jayjay"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+        </div>
+        <button class="theme-btn" aria-label="切换主题"><span class="theme-icon"></span></button>
+        <a class="nav-dl" href="https://github.com/hewigovens/jayjay/releases/latest" data-install="../#install">下载</a>
+      </div>
+    </div>
+  </nav>
+  <header class="guide-container g-head">
+    <div class="sec-label"><a hreflang="en" href="../../blog/">博客</a></div>
+    <h1>配合编程智能体使用 jj</h1>
+    <p>独立工作区、无锁并发模型，以及多轮修改后依然不丢进度的代码评审工作流。</p>
+    <p class="post-meta">
+      作者 <a href="https://github.com/hewigovens">hewigovens</a> · <time datetime="2026-12-22">2026 年 12 月 22 日</time>
+      <span class="post-langs" role="group" aria-label="语言">
+        <a href="../../blog/jj-for-coding-agents.html" lang="en" hreflang="en">English</a>
+        <a href="../../ja/blog/jj-for-coding-agents.html" lang="ja" hreflang="ja">日本語</a>
+        <span aria-current="page">简体中文</span>
+        <a href="../../zh-hant/blog/jj-for-coding-agents.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+      </span>
+    </p>
+  </header>
+  <main class="guide-container">
+    <div class="guide-layout">
+      <nav class="toc" aria-label="目录">
+        <h2>目录</h2>
+        <ol>
+          <li><a href="#workspaces">给每个智能体分配独立的工作区</a></li>
+          <li><a href="#concurrency">面向多智能体的无锁并发模型</a></li>
+          <li><a href="#recovery">跨多轮修改的真正安全网</a></li>
+          <li><a href="#agent-rules">写进 AGENTS.md 的实用规则</a></li>
+          <li><a href="#review-loop">用 JayJay 闭环评审智能体改动</a></li>
+          <li><a href="#limits">jj 解决不了的事</a></li>
+          <li><a href="#further-reading">延伸阅读</a></li>
+        </ol>
+      </nav>
+      <article class="guide-content">
+        <section class="g intro">
+          <p>开始用 Claude Code、Codex 或其他编程智能体后，版本控制里最让人头疼的事情会立刻变化：智能体几分钟就能改出几百行代码，在多轮对话里反复重写同一批文件，而且经常需要同时并行跑好几个不相关的任务。</p>
+          <p>Jujutsu（<strong>jj</strong>）并不是为 AI 设计的——它的<a href="https://docs.jj-vcs.dev/latest/technical/core-tenets/">核心设计原则</a>来自日常版本控制里的真实痛点——但恰恰是这些选择与编程智能体的工作方式高度契合。如果你还不熟悉 jj，可以先看<a href="why-jj-git-cheatsheet.html">面向 Git 用户的 jj 速查表</a>；这篇文章聚焦如何把 jj 和并行编程智能体真正用顺手。</p>
+        </section>
+        <section class="g" id="workspaces">
+          <h2>给每个智能体分配独立的工作区 <a href="#workspaces"
+              aria-label="给每个智能体分配独立的工作区的链接">#</a></h2>
+          <p>无论用什么版本控制工具，两个进程同时改同一个目录下的文件都一定会互相覆写。在 jj 里，给智能体开一个独立的兄弟工作区只要一条命令：</p>
+          <pre tabindex="0"><code>jj workspace add --name agent-search -r main@origin ../agent-search
+# 让编程智能体在 ../agent-search 里干活，你自己继续在当前目录开发。
+jj log
+jj workspace forget agent-search</code></pre>
+          <p>每个工作区都有自己独立的工作目录和工作副本变更，但底层共享同一张仓库提交图。和 Git worktree 不同，jj 没有“同一个分支不能同时在两个目录检出”的限制——你不需要在启动智能体前绞尽脑汁起一堆临时分支名，还可以让两个智能体分别尝试不同方案，直接在 <code>jj log</code> 里对比结果后再决定保留哪一个。</p>
+        </section>
+        <section class="g" id="concurrency">
+          <h2>面向多智能体的无锁并发模型 <a href="#concurrency"
+              aria-label="面向多智能体的无锁并发模型的链接">#</a></h2>
+          <p>当多个智能体通过 Git worktree 或后台工具共享同一个仓库时，经常会撞上 <code>.git/index.lock</code> 或引用锁报错：其中一个进程中途失败，留下半截任务让你手动重试，甚至还得清理残留的锁文件。</p>
+          <p>jj 的<a href="https://docs.jj-vcs.dev/latest/technical/concurrency/">并发模型</a>从设计上就不同。它的操作日志是仅追加、无锁的：来自不同工作区的并发操作会被各自记录下来，仓库视图自动合并。哪怕两个操作真的同时改到了同一个变更或书签，jj 也不会直接报错中断或悄悄丢掉其中一方，而是以清晰可见的分叉变更或书签冲突保留下来，方便你事后检查并从容解决。</p>
+          <p>不过仍有一条边界需要注意：在<strong>同一个</strong>工作区内要串行执行 jj 命令，避免两个并发快照争抢同一个工作目录而产生分叉提交。只要各自待在独立的工作区里，多个智能体就能安心并行。</p>
+        </section>
+        <section class="g" id="recovery">
+          <h2>跨多轮修改的真正安全网 <a href="#recovery"
+              aria-label="跨多轮修改的真正安全网的链接">#</a></h2>
+          <p>智能体经常进三步、偏一步：顺手改坏了别的文件、重整提交时漏了改动，或者把变基弄乱。在 jj 里，自动快照意味着在你来得及手动提交之前，前面的状态就已经存好了：</p>
+          <pre tabindex="0"><code>jj evolog -r &lt;change-id&gt;    # 追踪一个变更在多轮对话里的每次演化
+jj op log                   # 查看所有仓库级操作记录
+jj undo                     # 撤销最近一次本地操作</code></pre>
+          <p>由于变更在每次编辑和变基后都会保持同一个稳定的变更 ID，你可以用 <code>jj evolog</code> 回看智能体每一轮的修改轨迹；后一轮改坏了就恢复到之前的快照，或者直接丢弃整次尝试，完全不影响手头其他工作。</p>
+        </section>
+        <section class="g" id="agent-rules">
+          <h2>写进 <code>AGENTS.md</code> 的实用规则 <a href="#agent-rules"
+              aria-label="写进 AGENTS.md 的实用规则的链接">#</a></h2>
+          <p>即便 jj 的容错率很高，如果不提前写进仓库规范（<code>AGENTS.md</code> 或 <code>CLAUDE.md</code>），智能体依然会踩到几个固定坑。下面是我们在 JayJay 自己仓库里落地的规则：</p>
+          <ul>
+            <li><strong>没必要就别触发快照。</strong> 像 <code>jj st</code>、<code>jj log</code>、<code>jj diff</code> 这类看似只读的命令，默认都会对工作副本做快照。让智能体直接读文件，不要每次改完都习惯性跑一遍 <code>jj st</code>；只读查询（尤其是共享同一份检出的只读子智能体）一律加上 <code>--ignore-working-copy</code>：</li>
+          </ul>
+          <pre tabindex="0"><code>jj --ignore-working-copy workspace list
+jj --ignore-working-copy log --limit 10
+jj --ignore-working-copy op log --limit 5
+jj --ignore-working-copy log -r 'divergent()'</code></pre>
+          <ul>
+            <li><strong>同一工作区内串行跑 jj，跨工作区再并行。</strong> 在同一个工作区里同时运行两个会触发快照的 <code>jj</code> 命令，会在 <code>@</code> 上竞态并产生分叉提交（divergent commit）。一批编辑完成后快照一次就够了，收尾前顺手检查一下 <code>divergent()</code>。</li>
+            <li><strong>临时文件放在工作区目录之外。</strong> jj 默认自动跟踪新文件，如果智能体把临时日志、测试目录或缓存写进了仓库目录里，下一次快照就会把它们全部收进变更。</li>
+            <li><strong>写操作保持非交互且避免截断管道。</strong> 给 <code>jj describe</code>、<code>jj commit</code> 和 <code>jj squash</code> 一律带上 <code>-m</code>（或 <code>--use-destination-message</code>），防止弹出编辑器把智能体卡死。任务结束时用 <code>jj describe</code> 而不是 <code>jj commit</code>，避免多留一个空变更；也不要把带写入的 <code>jj</code> 命令通过管道接给 <code>head</code>（SIGPIPE 可能在操作落盘前杀掉进程）。</li>
+            <li><strong>用兄弟 jj 工作区，别用 Git worktree。</strong> 在与 Git 共存的仓库里，明确要求智能体用 <code>jj workspace add</code> 而不是 <code>git worktree</code> 或隐藏目录 worktree；同时保持每个工作区的构建产物目录独立（比如不要跨并行工作区强行共用 <code>CARGO_TARGET_DIR</code>），避免编译锁争用。</li>
+          </ul>
+        </section>
+        <section class="g" id="review-loop">
+          <h2>用 JayJay 闭环评审智能体改动 <a href="#review-loop"
+              aria-label="用 JayJay 闭环评审智能体改动的链接">#</a></h2>
+          <p>当智能体让“写代码”变得很便宜，“读代码并确认改动没问题”就成了真正的瓶颈。只要一次改动超过几个文件，在终端里翻长 diff、再把行号复制到聊天框里让智能体改，体验就会迅速崩掉。</p>
+          <p><a href="../">JayJay</a> 就是围绕这套“人机闭环评审”打造的原生 jj 客户端，支持 macOS、Linux 与 Windows（测试版）：</p>
+          <ul>
+            <li><strong>变基后依然有效的评审标记。</strong> 给智能体的变更开启评审模式，按文件或单个差异块打上“已评审”标记。每个差异块都按内容和上下文生成指纹，智能体按意见修改或变基后，只有真正变动过的差异块会重新回到待评审状态。</li>
+            <li><strong>智能体可直接读取并解决的行级备注。</strong> 直接在 diff 的具体代码行上写评审备注，然后让 Claude Code 或 Codex 去处理。通过 <code>jayjay review</code> CLI 或 <code>jayjay mcp</code> 服务器，智能体会读取未解决的备注、改好代码，并把备注标记为已解决。</li>
+            <li><strong>大改动的智能体预筛选。</strong> 面对大范围重构时，可以让智能体先替机械性文件（重命名、锁文件、生成代码）打上带 Agent 徽章的标记，让你把注意力集中在核心逻辑和风险点上。</li>
+            <li><strong>多工作区总览（Repo Overview）。</strong> 在一个窗口里看清所有工作区和进行中的改动，包括每个正在干活的智能体工作区。</li>
+          </ul>
+          <p>通过技能或 MCP 服务器即可把智能体接入 JayJay 的评审流程：</p>
+          <pre tabindex="0"><code>npx skills add hewigovens/jayjay --skill jayjay
+claude mcp add --scope user jayjay -- jayjay mcp</code></pre>
+          <p>如果想先零安装体验同一套变基不丢进度的评审引擎，直接打开 <a href="https://diff.hewig.dev">JayJay Diff</a>，把任意公开 GitHub PR 链接里的 <code>github.com</code> 换成 <code>diff.hewig.dev</code> 就能在浏览器里试用。</p>
+        </section>
+        <section class="g" id="limits">
+          <h2>jj 解决不了的事 <a href="#limits"
+              aria-label="jj 解决不了的事的链接">#</a></h2>
+          <p><strong>jj 隔离的是历史，不是进程。</strong> 两个智能体指向同一个目录依然会互相覆写文件和构建缓存。并行运行智能体时，务必各自使用独立的兄弟工作区。</p>
+          <p><strong>恢复只覆盖本地操作。</strong> <code>jj undo</code> 撤销的是本地仓库操作，无法撤回已经推送到远程的内容，也无法撤销仓库之外的副作用。让智能体停留在本地变更上，人眼确认后再推送更稳妥。</p>
+          <p><strong>质量把关依然要靠测试和人。</strong> 好用的版本控制能让智能体产出的改动更容易检查、整理和拆成小 PR，但它不能替代跑测试，也不能替代你自己读一遍 diff。</p>
+        </section>
+        <section class="g" id="further-reading">
+          <h2>延伸阅读 <a href="#further-reading" aria-label="延伸阅读的链接">#</a></h2>
+          <ul>
+            <li><a href="why-jj-git-cheatsheet.html">为什么用 jj？面向 Git 用户的 Jujutsu 速查表</a> — 核心心智模型与 8 个必备命令。</li>
+            <li><a hreflang="en" href="../../blog/introducing-jayjay.html">JayJay: a native jj client, and review tools for working with agents（英文）</a> — 打造 JayJay 与 JayJay Diff 的初衷。</li>
+            <li><a href="https://docs.jj-vcs.dev/latest/technical/concurrency/">Jujutsu 并发模型（英文）</a> — 操作日志如何无锁合并并发操作。</li>
+            <li><a hreflang="en" href="../../guide.html">JayJay 工作流指南（英文）</a> — 工作区、评审模式、MCP 与堆叠 PR。</li>
+          </ul>
+        </section>
+        <a class="backtop" href="#">↑ 返回顶部</a>
+      </article>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap foot">
+      <p class="spons">喜欢 JayJay？欢迎<a href="https://github.com/hewigovens/jayjay" aria-label="在 GitHub 上加星">★ 在 GitHub 上加星</a>或<a href="https://github.com/sponsors/hewigovens">♥ 赞助</a></p>
+      <div class="foot-links">
+        <a href="../">首页</a>
+        <a hreflang="en" href="../../blog/">博客</a>
+        <a hreflang="en" href="../../guide.html">指南</a>
+        <a hreflang="en" href="../../tutorial/">视频教程</a>
+        <a href="https://diff.hewig.dev">JayJay Diff</a>
+        <a href="https://github.com/hewigovens/jayjay">GitHub</a>
+        <a href="https://github.com/hewigovens/jayjay/releases">发布记录</a>
+        <a href="https://github.com/hewigovens/jayjay/issues">支持</a>
+        <a href="https://discord.gg/ekknRNkVrT">Discord</a>
+        <a hreflang="en" href="../../privacy.html">隐私政策</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../../js/platform.js" defer></script>
+</body>
+
+</html>

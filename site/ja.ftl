@@ -444,8 +444,17 @@ space = スペース
 # Click
 click = クリック
 
-# Articles are in English.
-articles-are-in-english = 記事は英語です。
+# Using jj with coding agents
+using-jj-with-coding-agents = コーディングエージェントと jj を使う
+
+# Parallel workspaces, lock-free concurrency, operation-log recovery, and reviewing agent diffs in JayJay.
+parallel-workspaces-lock-free-concurrency = 独立ワークスペース、ロック不要の並行操作、操作ログによる復旧、JayJay でのレビュー手順。
+
+# Why jj? A Jujutsu cheatsheet for Git users
+why-jj-a-jujutsu-cheatsheet = なぜ jj なのか？ Git ユーザーのための Jujutsu チートシート
+
+# Editable history, stable change IDs, and eight essential commands to get started with jj.
+editable-history-stable-change-ids = 編集できる履歴、変わらないチェンジ ID、jj を始めるための基本コマンド 8 選。
 
 # JayJay Diff
 jayjay-diff = JayJay Diff

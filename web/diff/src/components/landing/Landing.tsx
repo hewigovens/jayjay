@@ -1,7 +1,8 @@
-import { useRef, useState, type ClipboardEvent, type DragEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { HideReviewedIcon, TreeIcon } from "@jayjay/review-web/react";
 import type { Labels } from "@jayjay/review-web/types";
 import { ArrowIcon, GitHubIcon, StackIcon, SyncIcon } from "../icons";
+import { bookmarkletHref } from "../../github/appCommands";
 import {
   parseReviewRef,
   reviewName,
@@ -36,7 +37,15 @@ export function Landing({
   const suggestion = rejected && threeDotComparison(rejected.input);
   const [patchError, setPatchError] = useState<PatchError["code"]>();
   const [dropping, setDropping] = useState(false);
+  const [bookmarkletHint, setBookmarkletHint] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
+  const bookmarklet = useRef<HTMLAnchorElement>(null);
+  const host = location.host || "diff.hewig.dev";
+
+  // Set through the DOM so React does not warn on a bookmarklet's `javascript:` href.
+  useEffect(() => {
+    bookmarklet.current?.setAttribute("href", bookmarkletHref(location.origin));
+  }, []);
 
   async function openPatch(text: string, title: string, name?: string) {
     try {
@@ -153,6 +162,36 @@ export function Landing({
               </p>
             )}
           </div>
+        )}
+        <div className="landing-shortcut">
+          <div className="landing-shortcut-main">
+            <p className="landing-shortcut-label">{labels.pullUrlTrick}</p>
+            <div className="landing-swap">
+              <span className="landing-host-old">github.com</span>
+              <span aria-hidden="true">→</span>
+              <span className="landing-host-target">
+                <span className="landing-host-new">{host}</span>
+                <span className="landing-host-path">/owner/repo/pull/123</span>
+              </span>
+            </div>
+          </div>
+          <a
+            ref={bookmarklet}
+            className="landing-bookmarklet"
+            href="#bookmarklet"
+            title={labels.pullBookmarkletHint}
+            onClick={(event) => {
+              event.preventDefault();
+              setBookmarkletHint((shown) => !shown);
+            }}
+          >
+            {labels.pullBookmarklet}
+          </a>
+        </div>
+        {bookmarkletHint && (
+          <p className="landing-bookmarklet-hint" role="status">
+            {labels.pullBookmarkletHint}
+          </p>
         )}
         <p className="landing-patch">
           <button type="button" onClick={() => picker.current?.click()}>

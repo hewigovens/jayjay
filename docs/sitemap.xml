@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://jayjay.hewig.dev/</loc>
-    <lastmod>2026-09-13</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -26,9 +26,33 @@
   </url>
   <url>
     <loc>https://jayjay.hewig.dev/blog/</loc>
-    <lastmod>2026-11-16</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://jayjay.hewig.dev/blog/jj-for-coding-agents.html</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://jayjay.hewig.dev/ja/blog/jj-for-coding-agents.html</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://jayjay.hewig.dev/zh-hans/blog/jj-for-coding-agents.html</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://jayjay.hewig.dev/zh-hant/blog/jj-for-coding-agents.html</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://jayjay.hewig.dev/blog/origin-code-storage-deltadb.html</loc>
@@ -38,25 +62,43 @@
   </url>
   <url>
     <loc>https://jayjay.hewig.dev/blog/why-jj-git-cheatsheet.html</loc>
-    <lastmod>2026-09-13</lastmod>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://jayjay.hewig.dev/ja/blog/why-jj-git-cheatsheet.html</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://jayjay.hewig.dev/zh-hans/blog/why-jj-git-cheatsheet.html</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://jayjay.hewig.dev/zh-hant/blog/why-jj-git-cheatsheet.html</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://jayjay.hewig.dev/ja/</loc>
-    <lastmod>2026-10-30</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://jayjay.hewig.dev/zh-hans/</loc>
-    <lastmod>2026-10-30</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://jayjay.hewig.dev/zh-hant/</loc>
-    <lastmod>2026-10-30</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>

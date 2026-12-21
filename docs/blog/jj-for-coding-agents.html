@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Using jj with coding agents — JayJay</title>
+  <meta name="description"
+    content="Why Jujutsu (jj) fits Claude Code, Codex, and parallel coding agents: isolated workspaces, lock-free concurrency, operation-log recovery, and rebase-resilient code review in JayJay.">
+  <link rel="canonical" href="https://jayjay.hewig.dev/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="en" href="https://jayjay.hewig.dev/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="ja" href="https://jayjay.hewig.dev/ja/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="zh-Hans" href="https://jayjay.hewig.dev/zh-hans/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="zh-Hant" href="https://jayjay.hewig.dev/zh-hant/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="x-default" href="https://jayjay.hewig.dev/blog/jj-for-coding-agents.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="JayJay">
+  <meta property="og:url" content="https://jayjay.hewig.dev/blog/jj-for-coding-agents.html">
+  <meta property="og:title" content="Using jj with coding agents">
+  <meta property="og:description"
+    content="Why Jujutsu (jj) fits Claude Code, Codex, and parallel coding agents: isolated workspaces, lock-free concurrency, operation-log recovery, and rebase-resilient code review in JayJay.">
+  <meta property="og:image" content="https://jayjay.hewig.dev/imgs/home.png">
+  <meta property="article:published_time" content="2026-12-22">
+  <meta property="article:modified_time" content="2026-12-22">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "Using jj with coding agents",
+    "description": "Why Jujutsu (jj) fits Claude Code, Codex, and parallel coding agents: isolated workspaces, lock-free concurrency, operation-log recovery, and rebase-resilient code review in JayJay.",
+    "datePublished": "2026-12-22",
+    "dateModified": "2026-12-22",
+    "inLanguage": "en",
+    "mainEntityOfPage": "https://jayjay.hewig.dev/blog/jj-for-coding-agents.html",
+    "url": "https://jayjay.hewig.dev/blog/jj-for-coding-agents.html",
+    "image": "https://jayjay.hewig.dev/imgs/home.png",
+    "author": {
+      "@type": "Person",
+      "name": "hewigovens",
+      "url": "https://github.com/hewigovens"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "JayJay",
+      "url": "https://jayjay.hewig.dev/"
+    }
+  }
+  </script>
+  <!-- site:head -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NQHG7QR6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="hewigovens">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="../js/theme.js"></script>
+  <link rel="stylesheet" href="../css/help-common.css">
+  <link rel="stylesheet" href="../css/guide.css">
+  <link rel="stylesheet" href="../css/blog.css">
+  <!-- /site:head -->
+</head>
+
+<body class="guide-page blog-page">
+  <!-- site:nav -->
+  <nav class="site-nav">
+    <div class="wrap nav">
+      <a class="brand" href="../"><img src="../icon.svg" alt=""> JayJay</a>
+      <div class="nav-right">
+        <div class="nav-links">
+          <a href="../#features">Features</a>
+          <a href="../#shortcuts">Shortcuts</a>
+          <a href="../#install">Install</a>
+          <a href="../#faq">FAQ</a>
+          <a href="../blog/" class="active">Blog</a>
+          <a href="../guide.html">Guide</a>
+          <a href="https://diff.hewig.dev">JayJay Diff</a>
+          <a class="nav-gh" href="https://github.com/hewigovens/jayjay"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+        </div>
+        <button class="theme-btn" aria-label="Toggle theme"><span class="theme-icon"></span></button>
+        <a class="nav-dl" href="https://github.com/hewigovens/jayjay/releases/latest" data-install="../#install">Download</a>
+      </div>
+    </div>
+  </nav>
+  <!-- /site:nav -->
+  <header class="guide-container g-head">
+    <div class="sec-label"><a href="index.html">Blog</a></div>
+    <h1>Using jj with coding agents</h1>
+    <p>Parallel workspaces, lock-free concurrency, and a review loop that survives every agent turn.</p>
+    <p class="post-meta">By <a href="https://github.com/hewigovens">hewigovens</a> · <time datetime="2026-12-22">22
+        December 2026</time>
+      <span class="post-langs" role="group" aria-label="Language">
+        <span aria-current="page">English</span>
+        <a href="../ja/blog/jj-for-coding-agents.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../zh-hans/blog/jj-for-coding-agents.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../zh-hant/blog/jj-for-coding-agents.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+      </span>
+    </p>
+  </header>
+  <main class="guide-container">
+    <div class="guide-layout">
+      <nav class="toc" aria-label="Contents">
+        <h2>Contents</h2>
+        <ol>
+          <li><a href="#workspaces">Isolate each agent in its own workspace</a></li>
+          <li><a href="#concurrency">Lock-free concurrency across agents</a></li>
+          <li><a href="#recovery">A real safety net across turns</a></li>
+          <li><a href="#agent-rules">Practical rules for your AGENTS.md</a></li>
+          <li><a href="#review-loop">Close the review loop with JayJay</a></li>
+          <li><a href="#limits">What jj does not solve on its own</a></li>
+          <li><a href="#further-reading">Further reading</a></li>
+        </ol>
+      </nav>
+      <article class="guide-content">
+        <section class="g intro">
+          <p>Running Claude Code, Codex, or another coding agent changes what hurts in version control. Agents write
+            hundreds of lines in minutes, revise the same files across several turns, and frequently run in parallel on
+            unrelated tasks.</p>
+          <p>Jujutsu (<strong>jj</strong>) was not designed for AI—its <a
+              href="https://docs.jj-vcs.dev/latest/technical/core-tenets/">core tenets</a> grew out of everyday version
+            control friction—yet those exact choices line up with how coding agents work. If you are new to jj, start
+            with the <a href="why-jj-git-cheatsheet.html">Git to jj cheatsheet</a> first; this post covers the workflow
+            that makes parallel agents practical.</p>
+        </section>
+        <section class="g" id="workspaces">
+          <h2>Isolate each agent in its own workspace <a href="#workspaces"
+              aria-label="Link to Isolate each agent in its own workspace">#</a></h2>
+          <p>Two processes editing files in the same directory will still overwrite each other regardless of your VCS.
+            In jj, giving each agent a sibling workspace takes one command:</p>
+          <pre tabindex="0"><code>jj workspace add --name agent-search -r main@origin ../agent-search
+# Point your coding agent at ../agent-search while you keep working here.
+jj log
+jj workspace forget agent-search</code></pre>
+          <p>Every workspace gets its own working-copy directory and working-copy change while sharing one repository
+            graph. Unlike Git worktrees, jj has no rule forbidding two workspaces from starting on the same branch—you
+            do not have to invent throwaway branch names before an agent starts, and you can compare two agents’
+            attempts side by side in <code>jj log</code> before deciding what to keep.</p>
+        </section>
+        <section class="g" id="concurrency">
+          <h2>Lock-free concurrency across agents <a href="#concurrency"
+              aria-label="Link to Lock-free concurrency across agents">#</a></h2>
+          <p>When several agents share a Git repository through worktrees or background tools, they often collide on
+            <code>.git/index.lock</code> or ref locks: one process fails mid-flight and leaves you retrying commands or
+            cleaning up stale lock files.</p>
+          <p>jj handles <a href="https://docs.jj-vcs.dev/latest/technical/concurrency/">concurrency differently</a>. Its
+            operation log is append-only and lock-free: concurrent operations from separate workspaces are each recorded
+            and their repository views merge automatically. If two operations genuinely touch the same change or
+            bookmark, jj does not abort or silently drop one side—it records an explicit divergent change or bookmark
+            conflict that you can inspect and resolve calmly.</p>
+          <p>One boundary still applies: serialize jj commands inside a <em>single</em> workspace, since two concurrent
+            snapshots of the same working directory can race and create divergent working-copy commits. Across separate
+            workspaces, parallel agents run freely.</p>
+        </section>
+        <section class="g" id="recovery">
+          <h2>A real safety net across turns <a href="#recovery"
+              aria-label="Link to A real safety net across turns">#</a></h2>
+          <p>Agents routinely take three steps forward and one step sideways—over-editing a file, rewriting a commit
+            wrongly, or breaking a rebase. In jj, automatic snapshots mean earlier states are already recorded before
+            you remember to commit:</p>
+          <pre tabindex="0"><code>jj evolog -r &lt;change-id&gt;    # Trace every revision of a change across agent turns.
+jj op log                   # Inspect every repository operation.
+jj undo                     # Reverse the latest local operation.</code></pre>
+          <p>Because a change keeps its stable change ID through every edit and rebase, you can follow an agent’s entire
+            iteration history in <code>jj evolog</code>, restore an earlier snapshot if a later turn regressed, or
+            abandon the whole attempt without touching the rest of your stack.</p>
+        </section>
+        <section class="g" id="agent-rules">
+          <h2>Practical rules for your <code>AGENTS.md</code> <a href="#agent-rules"
+              aria-label="Link to Practical rules for your AGENTS.md">#</a></h2>
+          <p>Even with jj’s forgiving model, agents hit a few predictable footguns unless you spell them out in your
+            repository instructions (<code>AGENTS.md</code> or <code>CLAUDE.md</code>). These are the rules we use in
+            JayJay itself:</p>
+          <ul>
+            <li><strong>Do not snapshot unless you mean to.</strong> Commands like <code>jj st</code>,
+              <code>jj log</code>, and <code>jj diff</code> snapshot the working copy by default. Have agents read files
+              directly instead of ritual-running <code>jj st</code> after every edit, and use
+              <code>--ignore-working-copy</code> for read-only checks (especially in read-only subagents sharing the
+              same checkout):</li>
+          </ul>
+          <pre tabindex="0"><code>jj --ignore-working-copy workspace list
+jj --ignore-working-copy log --limit 10
+jj --ignore-working-copy op log --limit 5
+jj --ignore-working-copy log -r 'divergent()'</code></pre>
+          <ul>
+            <li><strong>Serialize jj commands per workspace; parallelize across workspaces.</strong> Two snapshotting
+              <code>jj</code> calls running concurrently in the same workspace race on <code>@</code> and create
+              divergent commits. One snapshot after a batch of edits is enough; check <code>divergent()</code> before
+              wrapping up.</li>
+            <li><strong>Keep scratch files outside the workspace tree.</strong> Because jj auto-tracks new files,
+              temporary logs, fixtures, or test scratch directories inside the checkout get swept into the next snapshot
+              unless ignored or placed outside the repo.</li>
+            <li><strong>Keep mutating commands non-interactive and pipe-safe.</strong> Always pass <code>-m</code> (or
+              <code>--use-destination-message</code>) to <code>jj describe</code>, <code>jj commit</code>, and
+              <code>jj squash</code> so jj never hangs waiting on an editor. Prefer <code>jj describe</code> over
+              <code>jj commit</code> at task end so you do not leave an extra empty change behind, and never pipe a
+              mutating <code>jj</code> command into <code>head</code> (a SIGPIPE can abort persistence after output is
+              printed).</li>
+            <li><strong>Use sibling jj workspaces, not Git worktrees.</strong> In a colocated repo, tell agents to use
+              <code>jj workspace add</code> rather than <code>git worktree</code> or hidden worktrees, and keep each
+              workspace’s build output (such as Cargo’s <code>target/</code>) isolated so parallel builds do not contend
+              on directory locks.</li>
+          </ul>
+        </section>
+        <section class="g" id="review-loop">
+          <h2>Close the review loop with JayJay <a href="#review-loop"
+              aria-label="Link to Close the review loop with JayJay">#</a></h2>
+          <p>Once agents make writing code cheap, reading and verifying what they changed becomes the bottleneck. Pasting
+            diffs or line numbers back into a chat prompt breaks down as soon as a change spans more than a few files.</p>
+          <p><a href="../index.html">JayJay</a> is built around this human-in-the-loop review cycle on macOS, Linux, and
+            Windows (beta):</p>
+          <ul>
+            <li><strong>Rebase-resilient review marks.</strong> Turn on review mode for an agent’s change and mark files
+              or individual hunks as reviewed. Each hunk is fingerprinted by content and surrounding context, so when
+              the agent applies fixes or rebases, only the hunks that actually changed come back unreviewed.</li>
+            <li><strong>Line-anchored notes the agent can read and resolve.</strong> Leave review notes on specific diff
+              lines, then ask Claude Code or Codex to address them. Through the <code>jayjay review</code> CLI or the
+              <code>jayjay mcp</code> server, the agent reads open notes, edits the code, and marks each note resolved.</li>
+            <li><strong>Agent pre-triage for large diffs.</strong> On wide refactors, an agent can pre-mark mechanical
+              files (renames, lockfiles, generated code) with an Agent badge so your attention goes straight to logic
+              and risk.</li>
+            <li><strong>Repo Overview for parallel lanes.</strong> See every workspace and mutable lane of work in one
+              window, including each active agent workspace.</li>
+          </ul>
+          <p>Give your agent access to JayJay’s review workflow with the skill or MCP server:</p>
+          <pre tabindex="0"><code>npx skills add hewigovens/jayjay --skill jayjay
+claude mcp add --scope user jayjay -- jayjay mcp</code></pre>
+          <p>If you want to try the same rebase-resilient review engine without installing anything first, open any
+            public GitHub pull request in the browser at <a href="https://diff.hewig.dev">JayJay Diff</a>—just swap
+            <code>github.com</code> for <code>diff.hewig.dev</code> in the URL.</p>
+        </section>
+        <section class="g" id="limits">
+          <h2>What jj does not solve on its own <a href="#limits"
+              aria-label="Link to What jj does not solve on its own">#</a></h2>
+          <p><strong>jj isolates history, not processes.</strong> Two agents pointed at the same directory will still
+            clobber each other’s files and build caches. Always give each concurrent agent its own sibling workspace.</p>
+          <p><strong>Recovery is local.</strong> <code>jj undo</code> reverses local repository operations; it cannot
+            retract a push or undo side effects outside the repo. Keep agents on local changes and review before
+            pushing.</p>
+          <p><strong>Verification still belongs to tests and humans.</strong> Clean version control makes agent output
+            safe to inspect, reshape, and split into small PRs—it does not replace running the test suite or reading the
+            diff.</p>
+        </section>
+        <section class="g" id="further-reading">
+          <h2>Further reading <a href="#further-reading" aria-label="Link to Further reading">#</a></h2>
+          <ul>
+            <li><a href="why-jj-git-cheatsheet.html">Why jj? A Jujutsu cheatsheet for Git users</a> — the mental model
+              and eight essential commands.</li>
+            <li><a href="introducing-jayjay.html">JayJay: a native jj client, and review tools for working with agents</a>
+              — the design behind JayJay and JayJay Diff.</li>
+            <li><a href="https://docs.jj-vcs.dev/latest/technical/concurrency/">Jujutsu concurrency model</a> — how the
+              operation log merges concurrent edits without locks.</li>
+            <li><a href="../guide.html">JayJay workflow guide</a> — workspaces, review mode, MCP, and stacked PRs.</li>
+          </ul>
+        </section>
+        <a class="backtop" href="#">↑ Back to top</a>
+      </article>
+    </div>
+  </main>
+  <!-- site:footer -->
+  <footer>
+    <div class="wrap foot">
+      <p class="spons">Enjoy JayJay? <a href="https://github.com/hewigovens/jayjay" aria-label="Star it on GitHub">★ it on GitHub</a> or <a href="https://github.com/sponsors/hewigovens">♥ Sponsor</a></p>
+      <div class="foot-links">
+        <a href="../">Home</a>
+        <a href="../blog/">Blog</a>
+        <a href="../guide.html">Guide</a>
+        <a href="../tutorial/">Video tutorial</a>
+        <a href="https://diff.hewig.dev">JayJay Diff</a>
+        <a href="https://github.com/hewigovens/jayjay">GitHub</a>
+        <a href="https://github.com/hewigovens/jayjay/releases">Releases</a>
+        <a href="https://github.com/hewigovens/jayjay/issues">Support</a>
+        <a href="https://discord.gg/ekknRNkVrT">Discord</a>
+        <a href="../privacy.html">Privacy</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../js/platform.js" defer></script>
+  <!-- /site:footer -->
+</body>
+
+</html>

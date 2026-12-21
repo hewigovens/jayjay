@@ -169,6 +169,79 @@
   color: var(--jj-muted);
   font-size: calc(15px * var(--jj-interface-scale, 1));
 }
+.landing-shortcut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-top: 14px;
+  padding: 11px 14px;
+  border: 1px solid color-mix(in srgb, var(--jj-accent) 24%, var(--jj-border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--jj-accent) 6%, var(--jj-page));
+}
+.landing-shortcut-main {
+  min-width: 0;
+}
+.landing-shortcut-label {
+  margin: 0 0 4px;
+  color: var(--jj-muted);
+  font-size: calc(12.5px * var(--jj-interface-scale, 1));
+}
+.landing-swap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font: calc(13px * var(--jj-interface-scale, 1)) var(--landing-mono);
+  overflow-wrap: anywhere;
+}
+.landing-host-old {
+  color: var(--jj-faint);
+  text-decoration: line-through;
+}
+.landing-host-target {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.landing-host-new {
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--jj-accent) 30%, var(--jj-border));
+  border-radius: 6px;
+  background: var(--jj-page);
+  color: var(--jj-accent);
+  font-weight: 600;
+}
+.landing-host-path {
+  color: var(--jj-muted);
+}
+.landing-bookmarklet {
+  flex: none;
+  padding: 5px 10px;
+  border: 1px dashed var(--jj-accent);
+  border-radius: 7px;
+  background: var(--jj-page);
+  color: var(--jj-ink);
+  font-size: calc(12.5px * var(--jj-interface-scale, 1));
+  font-weight: 500;
+  cursor: grab;
+}
+.landing-bookmarklet:hover {
+  border-style: solid;
+  color: var(--jj-accent);
+}
+.landing-bookmarklet:focus-visible {
+  outline: 2px solid var(--jj-accent);
+  outline-offset: 2px;
+}
+.landing-bookmarklet-hint {
+  margin: 8px 0 0;
+  color: var(--jj-muted);
+  font-size: calc(13px * var(--jj-interface-scale, 1));
+}
 .landing-patch a,
 .landing-patch button {
   color: var(--jj-ink);

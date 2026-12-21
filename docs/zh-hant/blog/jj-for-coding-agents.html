@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+  <meta charset="UTF-8">
+  <title>搭配 AI 代理程式使用 jj — JayJay</title>
+  <meta name="description"
+    content="為什麼 Jujutsu (jj) 特別適合 Claude Code、Codex 與多代理程式平行開發：獨立工作區、無鎖並行模型、操作記錄安全回復，以及在 JayJay 裡閉環審查改動。">
+  <link rel="canonical" href="https://jayjay.hewig.dev/zh-hant/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="en" href="https://jayjay.hewig.dev/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="ja" href="https://jayjay.hewig.dev/ja/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="zh-Hans" href="https://jayjay.hewig.dev/zh-hans/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="zh-Hant" href="https://jayjay.hewig.dev/zh-hant/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="x-default" href="https://jayjay.hewig.dev/blog/jj-for-coding-agents.html">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:site_name" content="JayJay">
+  <meta property="og:url" content="https://jayjay.hewig.dev/zh-hant/blog/jj-for-coding-agents.html">
+  <meta property="og:title" content="搭配 AI 代理程式使用 jj">
+  <meta property="og:description"
+    content="為什麼 Jujutsu (jj) 特別適合 Claude Code、Codex 與多代理程式平行開發：獨立工作區、無鎖並行模型、操作記錄安全回復，以及在 JayJay 裡閉環審查改動。">
+  <meta property="og:image" content="https://jayjay.hewig.dev/imgs/home.png">
+  <meta property="article:published_time" content="2026-12-22">
+  <meta property="article:modified_time" content="2026-12-22">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "搭配 AI 代理程式使用 jj",
+    "description": "為什麼 Jujutsu (jj) 特別適合 Claude Code、Codex 與多代理程式平行開發：獨立工作區、無鎖並行模型、操作記錄安全回復，以及在 JayJay 裡閉環審查改動。",
+    "datePublished": "2026-12-22",
+    "dateModified": "2026-12-22",
+    "inLanguage": "zh-Hant",
+    "mainEntityOfPage": "https://jayjay.hewig.dev/zh-hant/blog/jj-for-coding-agents.html",
+    "url": "https://jayjay.hewig.dev/zh-hant/blog/jj-for-coding-agents.html",
+    "image": "https://jayjay.hewig.dev/imgs/home.png",
+    "author": {
+      "@type": "Person",
+      "name": "hewigovens",
+      "url": "https://github.com/hewigovens"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "JayJay",
+      "url": "https://jayjay.hewig.dev/zh-hant/"
+    }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NQHG7QR6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="hewigovens">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="../../js/theme.js"></script>
+  <link rel="stylesheet" href="../../css/help-common.css">
+  <link rel="stylesheet" href="../../css/guide.css">
+  <link rel="stylesheet" href="../../css/blog.css">
+</head>
+
+<body class="guide-page blog-page cjk">
+  <nav class="site-nav">
+    <div class="wrap nav">
+      <a class="brand" href="../"><img src="../../icon.svg" alt=""> JayJay</a>
+      <div class="nav-right">
+        <div class="nav-links">
+          <a href="../#features">功能</a>
+          <a href="../#shortcuts">快捷鍵</a>
+          <a href="../#install">安裝</a>
+          <a href="../#faq">FAQ</a>
+          <a hreflang="en" href="../../blog/" class="active">部落格</a>
+          <a hreflang="en" href="../../guide.html">指南</a>
+          <a href="https://diff.hewig.dev">JayJay Diff</a>
+          <a class="nav-gh" href="https://github.com/hewigovens/jayjay"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+        </div>
+        <button class="theme-btn" aria-label="切換主題"><span class="theme-icon"></span></button>
+        <a class="nav-dl" href="https://github.com/hewigovens/jayjay/releases/latest" data-install="../#install">下載</a>
+      </div>
+    </div>
+  </nav>
+  <header class="guide-container g-head">
+    <div class="sec-label"><a hreflang="en" href="../../blog/">部落格</a></div>
+    <h1>搭配 AI 代理程式使用 jj</h1>
+    <p>獨立工作區、無鎖並行模型，以及多輪修改後依然不遺失進度的程式碼審查工作流程。</p>
+    <p class="post-meta">
+      作者 <a href="https://github.com/hewigovens">hewigovens</a> · <time datetime="2026-12-22">2026 年 12 月 22 日</time>
+      <span class="post-langs" role="group" aria-label="語言">
+        <a href="../../blog/jj-for-coding-agents.html" lang="en" hreflang="en">English</a>
+        <a href="../../ja/blog/jj-for-coding-agents.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../../zh-hans/blog/jj-for-coding-agents.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <span aria-current="page">繁體中文</span>
+      </span>
+    </p>
+  </header>
+  <main class="guide-container">
+    <div class="guide-layout">
+      <nav class="toc" aria-label="目錄">
+        <h2>目錄</h2>
+        <ol>
+          <li><a href="#workspaces">替每個代理程式建立獨立的工作區</a></li>
+          <li><a href="#concurrency">面向多代理程式的無鎖並行模型</a></li>
+          <li><a href="#recovery">跨多輪修改的真正安全網</a></li>
+          <li><a href="#agent-rules">寫進 AGENTS.md 的實用規則</a></li>
+          <li><a href="#review-loop">用 JayJay 閉環審查代理程式改動</a></li>
+          <li><a href="#limits">jj 解決不了的事</a></li>
+          <li><a href="#further-reading">延伸閱讀</a></li>
+        </ol>
+      </nav>
+      <article class="guide-content">
+        <section class="g intro">
+          <p>開始使用 Claude Code、Codex 或其他 AI 代理程式後，版本控制裡最讓人頭痛的地方會跟著改變：代理程式幾分鐘就能寫出數百行程式碼、在多輪對話裡反覆改寫同一批檔案，而且常常同時平行跑多個不相關的任務。</p>
+          <p>Jujutsu（<strong>jj</strong>）並不是為 AI 設計的——它的<a href="https://docs.jj-vcs.dev/latest/technical/core-tenets/">核心設計原則</a>源自日常版本控制的實際痛點——但恰恰是這些選擇與 AI 代理程式的工作方式高度契合。如果你剛接觸 jj，可以先看<a href="why-jj-git-cheatsheet.html">給 Git 使用者的 jj 速查表</a>；這篇文章聚焦在如何把 jj 和平行運作的代理程式真正用順手。</p>
+        </section>
+        <section class="g" id="workspaces">
+          <h2>替每個代理程式建立獨立的工作區 <a href="#workspaces"
+              aria-label="替每個代理程式建立獨立的工作區的連結">#</a></h2>
+          <p>不管用哪一套版本控制工具，兩個處理程序同時修改同一個目錄下的檔案都一定會互相覆寫。在 jj 裡，替代理程式開一個獨立的兄弟工作區只要一行指令：</p>
+          <pre tabindex="0"><code>jj workspace add --name agent-search -r main@origin ../agent-search
+# 讓 AI 代理程式在 ../agent-search 裡作業，你自己繼續在目前目錄開發。
+jj log
+jj workspace forget agent-search</code></pre>
+          <p>每個工作區都有獨立的工作目錄與工作副本變更，底層則共用同一張儲存庫提交圖。和 Git worktree 不同，jj 沒有「同一個分支不能在兩個目錄同時簽出」的限制——你不必在啟動代理程式前先想一堆臨時分支名，也能讓兩個代理程式分別嘗試不同做法，直接在 <code>jj log</code> 裡比較結果再決定留下哪一個。</p>
+        </section>
+        <section class="g" id="concurrency">
+          <h2>面向多代理程式的無鎖並行模型 <a href="#concurrency"
+              aria-label="面向多代理程式的無鎖並行模型的連結">#</a></h2>
+          <p>當多個代理程式透過 Git worktree 或背景工具共用同一個儲存庫時，經常會撞上 <code>.git/index.lock</code> 或參照鎖定錯誤：其中一個處理程序做到一半失敗，留下一堆殘局要你手動重試，甚至還得清理殘留的鎖定檔。</p>
+          <p>jj 的<a href="https://docs.jj-vcs.dev/latest/technical/concurrency/">並行模型</a>從根本上不同。它的操作記錄採僅附加、無鎖設計：來自不同工作區的並行操作會各自寫入並自動合併儲存庫視圖。就算兩個操作真的同時改到同一個變更或書籤，jj 也不會直接中斷失敗或默默丟掉其中一方，而是以清楚可見的分歧變更或書籤衝突保留下來，讓你事後從容檢查與解決。</p>
+          <p>但仍有一條界線要注意：在<strong>同一個</strong>工作區內要依序執行 jj 指令，避免兩個並行快照同時拍同一個工作目錄而產生分歧提交。只要各自待在獨立的工作區裡，多個代理程式就能放心平行運作。</p>
+        </section>
+        <section class="g" id="recovery">
+          <h2>跨多輪修改的真正安全網 <a href="#recovery"
+              aria-label="跨多輪修改的真正安全網的連結">#</a></h2>
+          <p>代理程式經常進三步、偏一步：順手改壞別的檔案、整理提交時漏掉修改，或把重定基底弄亂。在 jj 裡，自動快照代表在你來得及手動提交之前，先前的狀態就已經記錄下來了：</p>
+          <pre tabindex="0"><code>jj evolog -r &lt;change-id&gt;    # 追蹤一個變更在多輪對話裡的每次演進
+jj op log                   # 檢視所有儲存庫層級的操作記錄
+jj undo                     # 還原最近一次本機操作</code></pre>
+          <p>因為變更在每次編輯與重定基底後都會保有穩定的變更 ID，你可以用 <code>jj evolog</code> 回看代理程式每一輪的修改軌跡；後一輪改壞了就恢復到先前的快照，或直接捨棄整次嘗試，完全不影響其他進行中的工作。</p>
+        </section>
+        <section class="g" id="agent-rules">
+          <h2>寫進 <code>AGENTS.md</code> 的實用規則 <a href="#agent-rules"
+              aria-label="寫進 AGENTS.md 的實用規則的連結">#</a></h2>
+          <p>就算 jj 容錯率很高，如果不先寫進儲存庫規範（<code>AGENTS.md</code> 或 <code>CLAUDE.md</code>），代理程式還是會踩到幾個常見地雷。以下是我們在 JayJay 自己儲存庫裡實際使用的規則：</p>
+          <ul>
+            <li><strong>沒必要就不要觸發快照。</strong> 像 <code>jj st</code>、<code>jj log</code>、<code>jj diff</code> 這些看似唯讀的指令，預設都會對工作副本做快照。讓代理程式直接讀檔，不要每次修改完都習慣性跑 <code>jj st</code>；唯讀查詢（特別是共用同一份簽出的唯讀子代理程式）一律加上 <code>--ignore-working-copy</code>：</li>
+          </ul>
+          <pre tabindex="0"><code>jj --ignore-working-copy workspace list
+jj --ignore-working-copy log --limit 10
+jj --ignore-working-copy op log --limit 5
+jj --ignore-working-copy log -r 'divergent()'</code></pre>
+          <ul>
+            <li><strong>同一工作區內依序跑 jj，跨工作區再平行。</strong> 在同一個工作區裡同時執行兩個會觸發快照的 <code>jj</code> 指令，會在 <code>@</code> 上競爭並產生分歧提交（divergent commit）。一批編輯完成後快照一次就夠了，收尾前順手檢查一下 <code>divergent()</code>。</li>
+            <li><strong>暫存檔放在工作區目錄之外。</strong> jj 預設自動追蹤新檔案，如果代理程式把暫存記錄、測試資料或快取寫進儲存庫目錄裡，下一次快照就會把它們全部收進變更中。</li>
+            <li><strong>寫入指令保持非互動且避免截斷管線。</strong> 執行 <code>jj describe</code>、<code>jj commit</code> 與 <code>jj squash</code> 時一律帶上 <code>-m</code>（或 <code>--use-destination-message</code>），避免開啟編輯器讓代理程式卡住。任務結束時用 <code>jj describe</code> 而非 <code>jj commit</code>，免得多留一個空變更；也不要把會修改狀態的 <code>jj</code> 指令透過管線導向 <code>head</code>（SIGPIPE 可能在操作寫入完成前終止處理程序）。</li>
+            <li><strong>使用兄弟 jj 工作區，別用 Git worktree。</strong> 在與 Git 共存的儲存庫中，明確要求代理程式使用 <code>jj workspace add</code> 而非 <code>git worktree</code> 或隱藏目錄 worktree；同時讓每個工作區的建置輸出目錄各自獨立（例如不要跨平行工作區強行共用 <code>CARGO_TARGET_DIR</code>），避免編譯鎖定衝突。</li>
+          </ul>
+        </section>
+        <section class="g" id="review-loop">
+          <h2>用 JayJay 閉環審查代理程式改動 <a href="#review-loop"
+              aria-label="用 JayJay 閉環審查代理程式改動的連結">#</a></h2>
+          <p>當代理程式讓「寫程式碼」變得很便宜，「讀程式碼並確認改動沒問題」就成了真正的瓶頸。只要一次修改超過幾個檔案，在終端機裡翻長 diff、再把行號貼回對話框讓代理程式修，流程很快就會卡住。</p>
+          <p><a href="../">JayJay</a> 就是圍繞這套「人機閉環審查」打造的原生 jj 用戶端，支援 macOS、Linux 與 Windows（測試版）：</p>
+          <ul>
+            <li><strong>重定基底後依然有效的審查標記。</strong> 對代理程式的變更開啟審查模式，逐檔或逐一差異區塊標記為已審查。每個差異區塊都會依內容與周邊上下文產生指紋，代理程式修改或重定基底後，只有真正變動過的區塊會重新回到待審查狀態。</li>
+            <li><strong>代理程式可直接讀取並處理的行級備註。</strong> 直接在 diff 的特定程式碼行上留審查備註，再交給 Claude Code 或 Codex 處理。透過 <code>jayjay review</code> CLI 或 <code>jayjay mcp</code> 伺服器，代理程式會讀取未解決的備註、修改程式碼，並把備註標記為已解決。</li>
+            <li><strong>大改動的代理程式預先分類。</strong> 面對大規模重構時，可以讓代理程式先替機械性檔案（重新命名、鎖定檔、產生碼）加上帶 Agent 徽章的標記，讓你把注意力留在核心邏輯與風險上。</li>
+            <li><strong>多工作區總覽（Repo Overview）。</strong> 在單一視窗裡看清所有工作區與進行中的改動，包含每個正在作業的代理程式工作區。</li>
+          </ul>
+          <p>透過技能或 MCP 伺服器就能讓代理程式接入 JayJay 的審查流程：</p>
+          <pre tabindex="0"><code>npx skills add hewigovens/jayjay --skill jayjay
+claude mcp add --scope user jayjay -- jayjay mcp</code></pre>
+          <p>如果想先免安裝體驗同一套重定基底不遺失進度的審查引擎，直接前往 <a href="https://diff.hewig.dev">JayJay Diff</a>，把任一公開 GitHub PR 網址中的 <code>github.com</code> 換成 <code>diff.hewig.dev</code> 就能在瀏覽器裡試用。</p>
+        </section>
+        <section class="g" id="limits">
+          <h2>jj 解決不了的事 <a href="#limits"
+              aria-label="jj 解決不了的事的連結">#</a></h2>
+          <p><strong>jj 隔離的是歷史，不是處理程序。</strong> 兩個代理程式指向同一個目錄依然會互相覆寫檔案和建置快取。平行執行代理程式時，務必各自使用獨立的兄弟工作區。</p>
+          <p><strong>回復只涵蓋本機操作。</strong> <code>jj undo</code> 還原的是本機儲存庫操作，無法撤回已推送到遠端的內容，也無法還原儲存庫以外的副作用。讓代理程式維持在本機變更上，經人眼確認後再推送最保險。</p>
+          <p><strong>品質把關仍須仰賴測試與人。</strong> 順手的版本控制讓代理程式的產出更容易檢視、整理並拆成小 PR，但它無法取代執行測試，也無法取代你自己讀一遍 diff。</p>
+        </section>
+        <section class="g" id="further-reading">
+          <h2>延伸閱讀 <a href="#further-reading" aria-label="延伸閱讀的連結">#</a></h2>
+          <ul>
+            <li><a href="why-jj-git-cheatsheet.html">為什麼用 jj？給 Git 使用者的 Jujutsu 速查表</a> — 核心心智模型與 8 個必備指令。</li>
+            <li><a hreflang="en" href="../../blog/introducing-jayjay.html">JayJay: a native jj client, and review tools for working with agents（英文）</a> — 打造 JayJay 與 JayJay Diff 的初衷。</li>
+            <li><a href="https://docs.jj-vcs.dev/latest/technical/concurrency/">Jujutsu 並行模型（英文）</a> — 操作記錄如何無鎖合併並行編輯。</li>
+            <li><a hreflang="en" href="../../guide.html">JayJay 工作流程指南（英文）</a> — 工作區、審查模式、MCP 與堆疊 PR。</li>
+          </ul>
+        </section>
+        <a class="backtop" href="#">↑ 回到頂端</a>
+      </article>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap foot">
+      <p class="spons">喜歡 JayJay？歡迎<a href="https://github.com/hewigovens/jayjay" aria-label="在 GitHub 上加星">★ 在 GitHub 上加星</a>或<a href="https://github.com/sponsors/hewigovens">♥ 贊助</a></p>
+      <div class="foot-links">
+        <a href="../">首頁</a>
+        <a hreflang="en" href="../../blog/">部落格</a>
+        <a hreflang="en" href="../../guide.html">指南</a>
+        <a hreflang="en" href="../../tutorial/">影片教學</a>
+        <a href="https://diff.hewig.dev">JayJay Diff</a>
+        <a href="https://github.com/hewigovens/jayjay">GitHub</a>
+        <a href="https://github.com/hewigovens/jayjay/releases">發布記錄</a>
+        <a href="https://github.com/hewigovens/jayjay/issues">支援</a>
+        <a href="https://discord.gg/ekknRNkVrT">Discord</a>
+        <a hreflang="en" href="../../privacy.html">隱私權政策</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../../js/platform.js" defer></script>
+</body>
+
+</html>

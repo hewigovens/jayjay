@@ -10,7 +10,8 @@ pub(super) fn labels(languages: &str) -> Value {
             .chain(ImageDiffMode::ALL.map(|mode| (mode.id(), mode.label())))
             .chain(review_labels())
             .chain(file_list_labels())
-            .chain(pull_labels())
+            .chain(pull_landing_labels())
+            .chain(pull_review_labels())
             .map(|(key, value)| (key.to_owned(), Value::String(value)))
             .chain(error_labels())
             .collect::<Map<_, _>>(),
@@ -190,8 +191,8 @@ fn file_list_labels() -> Vec<(&'static str, String)> {
     ]
 }
 
-/// Strings for `web/diff`, the GitHub pull request viewer.
-fn pull_labels() -> Vec<(&'static str, String)> {
+/// Landing page strings for `web/diff`, the GitHub pull request viewer.
+fn pull_landing_labels() -> Vec<(&'static str, String)> {
     vec![
         ("pullHeading", jayjay_i18n::web::pull_heading()),
         ("pullLedeLead", jayjay_i18n::web::pull_lede_lead()),
@@ -213,6 +214,12 @@ fn pull_labels() -> Vec<(&'static str, String)> {
             "pullExtensionDetail",
             jayjay_i18n::web::pull_extension_detail(),
         ),
+        ("pullUrlTrick", jayjay_i18n::web::pull_url_trick()),
+        ("pullBookmarklet", jayjay_i18n::web::pull_bookmarklet()),
+        (
+            "pullBookmarkletHint",
+            jayjay_i18n::web::pull_bookmarklet_hint(),
+        ),
         ("pullInvalid", jayjay_i18n::web::pull_invalid()),
         ("pullUnsupported", jayjay_i18n::web::pull_unsupported()),
         ("pullSupported", jayjay_i18n::web::pull_supported()),
@@ -223,27 +230,6 @@ fn pull_labels() -> Vec<(&'static str, String)> {
         ("patchError.invalid", jayjay_i18n::web::pull_patch_invalid()),
         ("patchError.series", jayjay_i18n::web::pull_patch_series()),
         ("patchError.large", jayjay_i18n::web::pull_patch_large()),
-        ("pullOnGitHub", jayjay_i18n::web::pull_on_github()),
-        ("pullSignIn", jayjay_i18n::web::pull_sign_in()),
-        ("pullDeviceCode", jayjay_i18n::web::pull_device_code()),
-        ("pullCopyOpen", jayjay_i18n::web::pull_copy_open()),
-        ("pullWaiting", jayjay_i18n::web::pull_waiting()),
-        ("pullSignInFailed", jayjay_i18n::web::pull_sign_in_failed()),
-        ("pullAccount", jayjay_i18n::web::pull_account()),
-        ("pullSignOut", jayjay_i18n::web::pull_sign_out()),
-        (
-            "pullError.unauthorized",
-            jayjay_i18n::web::pull_unauthorized(),
-        ),
-        ("pullRefresh", jayjay_i18n::web::pull_refresh()),
-        ("pullShareNotes", jayjay_i18n::web::pull_share_notes()),
-        ("pullShareCopied", jayjay_i18n::web::pull_share_copied()),
-        ("pullShareLink", jayjay_i18n::web::pull_share_link()),
-        (
-            "pullShareCopyFailed",
-            jayjay_i18n::web::pull_share_copy_failed(),
-        ),
-        ("pullShareFailed", jayjay_i18n::web::pull_share_failed()),
         ("pullSamples", jayjay_i18n::web::pull_samples()),
         ("pullHow", jayjay_i18n::web::pull_how()),
         ("pullHowMove", jayjay_i18n::web::pull_how_move()),
@@ -269,6 +255,58 @@ fn pull_labels() -> Vec<(&'static str, String)> {
         ("pullSource", jayjay_i18n::web::pull_source()),
         ("pullFooterLead", jayjay_i18n::web::pull_footer_lead()),
         ("pullFooter", jayjay_i18n::web::pull_footer()),
+    ]
+}
+
+/// Active pull-request review strings for `web/diff`.
+fn pull_review_labels() -> Vec<(&'static str, String)> {
+    vec![
+        ("pullCopyDiffLink", jayjay_i18n::web::pull_copy_diff_link()),
+        (
+            "pullDiffLinkCopied",
+            jayjay_i18n::web::pull_diff_link_copied(),
+        ),
+        ("pullOpenInApp", jayjay_i18n::web::pull_open_in_app()),
+        (
+            "pullOpenInAppDetail",
+            jayjay_i18n::web::pull_open_in_app_detail(),
+        ),
+        (
+            "pullOpenInAppCheckout",
+            jayjay_i18n::web::pull_open_in_app_checkout(),
+        ),
+        (
+            "pullOpenInAppInstall",
+            jayjay_i18n::web::pull_open_in_app_install(),
+        ),
+        (
+            "pullOpenInAppMore",
+            jayjay_i18n::web::pull_open_in_app_more(),
+        ),
+        ("pullCopyCommand", jayjay_i18n::web::pull_copy_command()),
+        ("pullCopied", jayjay_i18n::web::pull_copied()),
+        ("pullPlatform", jayjay_i18n::web::pull_platform()),
+        ("pullOnGitHub", jayjay_i18n::web::pull_on_github()),
+        ("pullSignIn", jayjay_i18n::web::pull_sign_in()),
+        ("pullDeviceCode", jayjay_i18n::web::pull_device_code()),
+        ("pullCopyOpen", jayjay_i18n::web::pull_copy_open()),
+        ("pullWaiting", jayjay_i18n::web::pull_waiting()),
+        ("pullSignInFailed", jayjay_i18n::web::pull_sign_in_failed()),
+        ("pullAccount", jayjay_i18n::web::pull_account()),
+        ("pullSignOut", jayjay_i18n::web::pull_sign_out()),
+        (
+            "pullError.unauthorized",
+            jayjay_i18n::web::pull_unauthorized(),
+        ),
+        ("pullRefresh", jayjay_i18n::web::pull_refresh()),
+        ("pullShareNotes", jayjay_i18n::web::pull_share_notes()),
+        ("pullShareCopied", jayjay_i18n::web::pull_share_copied()),
+        ("pullShareLink", jayjay_i18n::web::pull_share_link()),
+        (
+            "pullShareCopyFailed",
+            jayjay_i18n::web::pull_share_copy_failed(),
+        ),
+        ("pullShareFailed", jayjay_i18n::web::pull_share_failed()),
         ("pullCommits", jayjay_i18n::web::pull_commits()),
         ("pullAllCommits", jayjay_i18n::web::pull_all_commits()),
         ("pullStack", jayjay_i18n::web::pull_stack()),

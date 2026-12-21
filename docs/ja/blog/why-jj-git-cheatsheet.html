@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <title>なぜ jj なのか？ Git ユーザーのための Jujutsu チートシート — JayJay</title>
+  <meta name="description"
+    content="Git の代わりに Jujutsu (jj) を使う理由は？ jj のメンタルモデルと Git から移行するための基本コマンド 8 選を、公式ドキュメントへのリンクと JayJay の紹介とともに解説します。">
+  <link rel="canonical" href="https://jayjay.hewig.dev/ja/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="en" href="https://jayjay.hewig.dev/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="ja" href="https://jayjay.hewig.dev/ja/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="zh-Hans" href="https://jayjay.hewig.dev/zh-hans/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="zh-Hant" href="https://jayjay.hewig.dev/zh-hant/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="x-default" href="https://jayjay.hewig.dev/blog/why-jj-git-cheatsheet.html">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:site_name" content="JayJay">
+  <meta property="og:url" content="https://jayjay.hewig.dev/ja/blog/why-jj-git-cheatsheet.html">
+  <meta property="og:title" content="なぜ jj なのか？ Git ユーザーのための Jujutsu チートシート">
+  <meta property="og:description"
+    content="Git の代わりに Jujutsu (jj) を使う理由は？ jj のメンタルモデルと Git から移行するための基本コマンド 8 選を、公式ドキュメントへのリンクと JayJay の紹介とともに解説します。">
+  <meta property="og:image" content="https://jayjay.hewig.dev/imgs/home.png">
+  <meta property="article:published_time" content="2026-09-12">
+  <meta property="article:modified_time" content="2026-12-22">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "なぜ jj なのか？ Git ユーザーのための Jujutsu チートシート",
+    "description": "Git の代わりに Jujutsu (jj) を使う理由は？ jj のメンタルモデルと Git から移行するための基本コマンド 8 選を、公式ドキュメントへのリンクと JayJay の紹介とともに解説します。",
+    "datePublished": "2026-09-12",
+    "dateModified": "2026-12-22",
+    "inLanguage": "ja",
+    "mainEntityOfPage": "https://jayjay.hewig.dev/ja/blog/why-jj-git-cheatsheet.html",
+    "url": "https://jayjay.hewig.dev/ja/blog/why-jj-git-cheatsheet.html",
+    "image": "https://jayjay.hewig.dev/imgs/home.png",
+    "author": {
+      "@type": "Person",
+      "name": "hewigovens",
+      "url": "https://github.com/hewigovens"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "JayJay",
+      "url": "https://jayjay.hewig.dev/ja/"
+    }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NQHG7QR6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="hewigovens">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="../../js/theme.js"></script>
+  <link rel="stylesheet" href="../../css/help-common.css">
+  <link rel="stylesheet" href="../../css/guide.css">
+  <link rel="stylesheet" href="../../css/blog.css">
+</head>
+
+<body class="guide-page blog-page cjk">
+  <nav class="site-nav">
+    <div class="wrap nav">
+      <a class="brand" href="../"><img src="../../icon.svg" alt=""> JayJay</a>
+      <div class="nav-right">
+        <div class="nav-links">
+          <a href="../#features">機能</a>
+          <a href="../#shortcuts">ショートカット</a>
+          <a href="../#install">インストール</a>
+          <a href="../#faq">FAQ</a>
+          <a hreflang="en" href="../../blog/" class="active">ブログ</a>
+          <a hreflang="en" href="../../guide.html">ガイド</a>
+          <a href="https://diff.hewig.dev">JayJay Diff</a>
+          <a class="nav-gh" href="https://github.com/hewigovens/jayjay"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+        </div>
+        <button class="theme-btn" aria-label="テーマを切り替え"><span class="theme-icon"></span></button>
+        <a class="nav-dl" href="https://github.com/hewigovens/jayjay/releases/latest" data-install="../#install">ダウンロード</a>
+      </div>
+    </div>
+  </nav>
+  <header class="guide-container g-head">
+    <div class="sec-label"><a hreflang="en" href="../../blog/">ブログ</a></div>
+    <h1>なぜ jj なのか？ Git ユーザーのための Jujutsu チートシート</h1>
+    <p>既存の Git リモートはそのままに、作りかけの作業をもっと扱いやすく。</p>
+    <p class="post-meta">
+      <a href="https://github.com/hewigovens">hewigovens</a> · <time datetime="2026-09-12">2026年9月12日</time>
+      <span class="post-langs" role="group" aria-label="言語">
+        <a href="../../blog/why-jj-git-cheatsheet.html" lang="en" hreflang="en">English</a>
+        <span aria-current="page">日本語</span>
+        <a href="../../zh-hans/blog/why-jj-git-cheatsheet.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../../zh-hant/blog/why-jj-git-cheatsheet.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+      </span>
+    </p>
+  </header>
+  <main class="guide-container">
+    <div class="guide-layout">
+      <nav class="toc" aria-label="目次">
+        <h2>目次</h2>
+        <ol>
+          <li><a href="#why-jj">なぜ Git ではなく jj を使うのか？</a></li>
+          <li><a href="#mental-model">Jujutsu (jj) とは？</a></li>
+          <li><a href="#first-workflow">はじめての jj ワークフロー</a></li>
+          <li><a href="#git-cheatsheet">Git → jj チートシート</a></li>
+          <li><a href="#switching-tasks">stash なしでタスクを切り替える</a></li>
+          <li><a href="#tradeoffs">制約とトレードオフ</a></li>
+          <li><a href="#jayjay">JayJay について</a></li>
+          <li><a href="#further-reading">さらに学ぶ</a></li>
+        </ol>
+      </nav>
+      <article class="guide-content">
+        <section class="g intro">
+          <p><a href="https://docs.jj-vcs.dev/latest/">Jujutsu</a>（通称 <strong>jj</strong>）は、Git と互換性のあるバージョン管理システムです。作業コピーの自動スナップショット、直接編集できるチェンジ、そしてローカル操作を取り消せる操作ログを備えています。チームメンバーが Git を使い続けていても、既存の Git リモートや GitHub のプルリクエストとそのまま連携できます。</p>
+          <p>jj の良さが際立つのは、作業がまだ形になっていく途中です。前のコミットに入れるべき修正に気づいたとき、関係のない 2 つの変更を分けたいとき、あるいは変更が残ったまま別のタスクに割り込まれたとき。jj はこうした日々の細かなやり直しをぐっと楽にしてくれます。</p>
+          <p>この記事では、jj を試す価値がある理由を紹介したうえで、実用的な <a href="#git-cheatsheet">Git → jj チートシート</a>と、そのまま手を動かせる<a href="#first-workflow">はじめてのワークフロー</a>をまとめました。</p>
+        </section>
+        <section class="g" id="why-jj">
+          <h2>なぜ Git ではなく jj を使うのか？ <a href="#why-jj" aria-label="なぜ Git ではなく jj を使うのか？へのリンク">#</a></h2>
+          <p>リファクタリング、その上に乗る新機能、そしてテストという小さなスタックを想像してみてください。テストを書いている途中で、最初のリファクタリングにミスがあることに気づきました。jj なら、その前のチェンジをそのまま編集でき、子孫のチェンジは自動でリベースされます。あるいは今のチェンジで修正を書き、<code>jj squash --into &lt;change&gt;</code> でリファクタリングのチェンジへ流し込むこともできます。</p>
+          <p>こうなると、作業の習慣そのものが変わります。問題を理解しているうちにコードを書き、解決策が見えたところで履歴を整える、という進め方が現実的になるのです。チェンジを分割したりハンクを移動したりするために、ステージングエリアを行き来したり、対話的リベースのスクリプトを書いたりする必要はありません。</p>
+          <p>履歴をいじることへの心理的なハードルも下がります。<code>jj op log</code> がリポジトリへの操作を記録しており、<code>jj undo</code> で直前の操作を取り消せるからです。ローカルでのリベースに失敗しても、確認して元に戻せます。ただしこれはローカルでの復旧に限られ、プッシュを取り消したり、jj が一度も記録していないファイルを復元したりはできません。境界については公式の<a href="https://docs.jj-vcs.dev/latest/operation-log/">操作ログのドキュメント</a>に詳しく書かれています。</p>
+          <p>恩恵がもっとも大きいのは、作業を何度も練り直す場面です。レビューしやすい小さな変更を積むとき、スタック構成で開発するとき、あるいは割り込みが多いとき。試行錯誤をそれぞれチェンジとして残し、見比べながら最終的な形を決められます。</p>
+          <p>jj は AI やコーディングエージェントのために作られたわけではありません。その<a href="https://docs.jj-vcs.dev/latest/technical/core-tenets/">設計は日常のバージョン管理の課題から生まれたもの</a>ですが、<a href="jj-for-coding-agents.html">まさに同じ特性がエージェントとも好相性です</a>。自動スナップショットが試行を失わず、編集可能なチェンジで作業を整理でき、操作ログのおかげで失敗を確認して取り消せます。これは Rust と似ています。Rust の<a href="https://doc.rust-lang.org/book/ch00-00-introduction.html">型システムとコンパイラの診断メッセージ</a>は人間のために設計されましたが、結果としてエージェントにとっても具体的なフィードバック源になっています。そして jj 自身も <a href="https://docs.jj-vcs.dev/latest/technical/architecture/">Rust で書かれています</a>。</p>
+        </section>
+        <section class="g" id="mental-model">
+          <h2>Jujutsu (jj) とは？ <a href="#mental-model" aria-label="Jujutsu (jj) とは？へのリンク">#</a></h2>
+          <ul>
+            <li><strong>ステージングエリアがない。</strong> ほとんどの jj コマンドは、保存した編集を作業コピーのコミット <code>@</code> に自動でスナップショットします。新しいファイルも、無視ルールや設定に従いつつデフォルトで追跡されます。</li>
+            <li><strong>チェンジ ID が変わらない。</strong> チェンジを編集したり、説明を書き換えたり、リベースしたりしても、<a href="https://docs.jj-vcs.dev/latest/glossary/#change-id">チェンジ ID</a> はそのまま保たれます。Git ではコミットを書き換えるたびにハッシュが変わりますが、jj でもコミットハッシュは変わる一方、チェンジ ID が同じ同一性を保ち続けます。過去の書き換え可能なチェンジを編集すると、jj はその子孫を自動でリベースします。</li>
+            <li><strong>ブックマークは作業に名前を付けるためのもの。</strong> リモート上の Git ブランチに対応します。最初は名前を付けずに作業を始め、公開したいチェンジが決まってからブックマークを移動すれば十分です。</li>
+            <li><strong>競合はチェンジの中に記録される。</strong> リベースはグラフ内に競合を残したまま完了できます。「リベースを続行（continue）」する状態に縛られず、あとから落ち着いて競合を解決できます。</li>
+          </ul>
+          <p>詳しい解説は公式の <a href="https://docs.jj-vcs.dev/latest/git-comparison/">Jujutsu と Git の比較</a>を参照してください。</p>
+        </section>
+        <section class="g" id="first-workflow">
+          <h2>はじめての jj ワークフロー <a href="#first-workflow" aria-label="はじめての jj ワークフローへのリンク">#</a></h2>
+          <p>以下の例は <strong>jj 0.45.1</strong> のデフォルト設定を前提としています。山括弧のプレースホルダーは自分の環境に合わせて置き換えてください。リモート名は <code>origin</code>、メインブランチは <code>main</code> とします。先に公式の <a href="https://docs.jj-vcs.dev/latest/install-and-setup/">jj インストールガイド</a>で導入しておきましょう。</p>
+          <p>新規クローンから始めます。</p>
+          <pre tabindex="0"><code>jj git clone &lt;repo-url&gt; project
+cd project
+jj new main@origin -m &quot;Add search&quot;
+# ファイルを編集して保存します。
+jj diff
+jj new</code></pre>
+          <p>最後の <code>jj new</code> により、空の子チェンジが <code>@</code> になります。「Add search」はその親である <code>@-</code> になりました。共有する準備ができたら、次のようにプッシュします。</p>
+          <pre tabindex="0"><code>jj bookmark set add-search -r @-
+jj git push --remote origin --bookmark add-search</code></pre>
+          <p>GitHub などのホスティング側からは、<code>add-search</code> という普通の Git ブランチとして見えます。そのまま通常通りプルリクエストを作成してください。さらに作業を続けて後のチェンジを公開したいときは、ブックマークを前へ進めてからもう一度プッシュします。ブックマークの上にある空の作業コピーはローカルに残ります。</p>
+          <p>既存の Git チェックアウトで jj を試すには、そのディレクトリで <code>jj git init --colocate</code> を実行します。Git と jj が同じ Git リポジトリを共有します。特に Git のインデックスに依存するワークフローを使っている場合は、両者のコマンドを混ぜる前に <a href="https://docs.jj-vcs.dev/latest/git-compatibility/">Git 互換性ガイド</a>を読んでおくのがおすすめです。</p>
+        </section>
+        <section class="g" id="git-cheatsheet">
+          <h2>Git → jj チートシート <a href="#git-cheatsheet" aria-label="Git → jj チートシートへのリンク">#</a></h2>
+          <p>まずはこの 8 つのコマンドから始めてみてください。リベース、チェリーピック、タグ、復旧などを含む完全な対応表は、公式の <a href="https://docs.jj-vcs.dev/latest/git-command-table/">Git to Jujutsu コマンド対応表</a>にあります。</p>
+          <div class="table-scroll" role="region" aria-label="Git から jj への基本コマンド対応表" tabindex="0">
+            <table class="kbd-table command-table">
+              <thead>
+                <tr>
+                  <th scope="col">やりたいこと</th>
+                  <th scope="col">Git</th>
+                  <th scope="col">jj</th>
+                  <th scope="col">押さえておくポイント</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>現在の作業を確認する</td>
+                  <td><code>git status</code></td>
+                  <td><code>jj st</code></td>
+                  <td>作業コピーの変更ファイルと親を表示します。</td>
+                </tr>
+                <tr>
+                  <td>現在の差分を見る</td>
+                  <td><code>git diff HEAD</code></td>
+                  <td><code>jj diff</code></td>
+                  <td>親チェンジに対する現在のチェンジ全体の差分です。</td>
+                </tr>
+                <tr>
+                  <td>main から作業を始める</td>
+                  <td><code>git switch -c feature origin/main</code></td>
+                  <td><code>jj new main@origin</code></td>
+                  <td>新しいチェンジを作成します。ブックマークは後からで構いません。</td>
+                </tr>
+                <tr>
+                  <td>区切って次のチェンジへ進む</td>
+                  <td><code>git commit -a -m &quot;message&quot;</code></td>
+                  <td><code>jj commit -m &quot;message&quot;</code></td>
+                  <td>jj は条件に合う新規ファイルもデフォルトで自動追跡します。</td>
+                </tr>
+                <tr>
+                  <td>一部だけを選んでコミットする</td>
+                  <td><code>git add -p; git commit</code></td>
+                  <td><code>jj split</code></td>
+                  <td>選んだ部分を 1 つのチェンジにし、残りを別のチェンジに分けます。</td>
+                </tr>
+                <tr>
+                  <td>修正を親チェンジに取り込む</td>
+                  <td><code>git commit --amend -a</code></td>
+                  <td><code>jj squash</code></td>
+                  <td>現在の差分を親へ移します。<code>-i</code> でハンクごとに選択できます。</td>
+                </tr>
+                <tr>
+                  <td>作業をいったん脇に置く</td>
+                  <td><code>git stash</code></td>
+                  <td><code>jj new @-</code></td>
+                  <td>親が 1 つのチェンジなら、同じ親から兄弟チェンジを新しく作ります。</td>
+                </tr>
+                <tr>
+                  <td>名前付きの作業をプッシュする</td>
+                  <td><code>git push origin feature</code></td>
+                  <td><code>jj git push --remote origin --bookmark feature</code></td>
+                  <td>そのブックマークと必要な祖先チェンジをまとめてプッシュします。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p><code>jj describe -m "message"</code> は現在のチェンジの説明を設定し、そのまま編集を続けます。<code>jj new</code> は子チェンジを開始します。チェンジを探すときは <code>jj log</code>、インストール済みバージョンのオプションを確認したいときは <code>jj help &lt;command&gt;</code> を使ってください。</p>
+        </section>
+        <section class="g" id="switching-tasks">
+          <h2>stash なしでタスクを切り替える <a href="#switching-tasks"
+              aria-label="stash なしでタスクを切り替えるへのリンク">#</a></h2>
+          <p>機能の実装途中で、関係のない小さな修正が飛び込んできたとします。あとで見つけられるように今のチェンジへ説明を付けたら、そのまま main から新しいチェンジを始めましょう。</p>
+          <pre tabindex="0"><code>jj describe -m &quot;WIP: search filters&quot;
+jj new main@origin -m &quot;Fix a typo&quot;
+# 修正を編集して保存します。
+jj log
+jj edit &lt;feature-change-id&gt;</code></pre>
+          <p>作りかけの機能はグラフの中にそのまま残っており、戻ればファイルも元通り復元されます。main ではなく現在のチェンジの親から始めたいときは <code>jj new @-</code> を使います。引数なしの <code>jj new</code> は今の作業の上に積むため、既存の編集内容も含まれた状態になります。</p>
+          <p>複数のコーディングエージェントを同時に動かすような並行作業では、タスクごとに別のワークスペースとチェンジを割り当ててください。複数ワークスペース、ロック不要の並行操作、JayJay を使ったレビューの回し方は<a href="jj-for-coding-agents.html">コーディングエージェントと jj を使う</a>に詳しくまとめています。</p>
+        </section>
+        <section class="g" id="tradeoffs">
+          <h2>制約とトレードオフ <a href="#tradeoffs" aria-label="制約とトレードオフへのリンク">#</a></h2>
+          <p><strong>プッシュ済みでも自動では変更不可（immutable）にならない。</strong> jj が保護するのは設定されたリビジョン群（通常は trunk やタグとその祖先）です。プッシュ済みの機能チェンジであっても書き換え可能なままの場合があります。共有済みの作業を書き換えるときはチームと連携してください。詳しくは <a
+              href="https://docs.jj-vcs.dev/latest/config/#set-of-immutable-commits">immutable commits の設定</a>を参照してください。</p>
+          <p><strong>記録された競合も、最終的には解決が必要。</strong> jj ならすべてを解決する前に作業を整理できますが、最終的にはビルドが通りテストに合格する必要があります。通常のプッシュでは、競合が残ったチェンジはデフォルトで拒否されます。</p>
+          <p><strong>Git 互換性には限界がある。</strong> jj 0.45.1 はサブモジュールの完全なワークフローを備えていません。サブモジュールに強く依存するリポジトリでは、その操作に Git が必要になります。また、Git のステージングインデックスを前提とする Git フックや周辺ツールも事前確認が必要です。まずは小さなリポジトリで試し、<a
+              href="https://docs.jj-vcs.dev/latest/git-compatibility/">サポートされている Git 機能</a>を確認しておきましょう。</p>
+          <p>履歴を書き換える機会がほとんどなく、今の Git ワークフローがすでにシンプルに回っているなら、得られるメリットは限定的かもしれません。jj が真価を発揮するのは、作りかけの作業を整理し続けること自体が仕事の大きな部分を占めるときです。</p>
+        </section>
+        <section class="g" id="jayjay">
+          <h2>JayJay について <a href="#jayjay" aria-label="JayJay についてへのリンク">#</a></h2>
+          <p><a href="../">JayJay</a> は macOS、Linux、Windows（ベータ版）向けの Jujutsu ネイティブ GUI です。チェンジグラフ、左右並べての差分表示、リベース後も残るレビューマークとエージェント連携メモ、複数ワークスペースを一覧できる Repo Overview、そしてチェンジ分割や競合解決ツールを備えています。コマンドパレットでは <code>jj</code> または <code>!</code> プレフィックスで非対話の jj コマンドを実行できます（<code>jj log -r @</code> と <code>!log -r @</code> は同じコマンドを実行します）。公開 GitHub PR ならインストール不要の <a href="https://diff.hewig.dev">JayJay Diff</a> で同じレビューエンジンをブラウザから試せます。<a
+              href="../#install">JayJay をインストール</a>するか、<a hreflang="en" href="../../guide.html">ワークフローガイド（英語）</a>をご覧ください。</p>
+        </section>
+        <section class="g" id="further-reading">
+          <h2>さらに学ぶ <a href="#further-reading" aria-label="さらに学ぶへのリンク">#</a></h2>
+          <ul>
+            <li><a href="jj-for-coding-agents.html">コーディングエージェントと jj を使う</a> — 複数ワークスペース、ロック不要の並行操作、JayJay でのレビュー手順。</li>
+            <li><a href="https://docs.jj-vcs.dev/latest/tutorial/">Jujutsu チュートリアル（英語）</a> — 基本ワークフローのウォークスルー。</li>
+            <li><a href="https://docs.jj-vcs.dev/latest/git-experts/">Git エキスパートのための Jujutsu（英語）</a> — Git バックエンドの仕組みを詳しく解説。</li>
+            <li><a hreflang="en" href="../../guide.html">JayJay ガイド（英語）</a> — アプリ内でのチェンジ、差分、ブックマーク、競合解決の使い方。</li>
+          </ul>
+        </section>
+        <a class="backtop" href="#">↑ ページの先頭へ</a>
+      </article>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap foot">
+      <p class="spons">JayJay が気に入ったら、<a href="https://github.com/hewigovens/jayjay" aria-label="GitHub でスター">★ GitHub でスター</a>や<a href="https://github.com/sponsors/hewigovens">♥ スポンサー</a>で応援してください</p>
+      <div class="foot-links">
+        <a href="../">ホーム</a>
+        <a hreflang="en" href="../../blog/">ブログ</a>
+        <a hreflang="en" href="../../guide.html">ガイド</a>
+        <a hreflang="en" href="../../tutorial/">動画チュートリアル</a>
+        <a href="https://diff.hewig.dev">JayJay Diff</a>
+        <a href="https://github.com/hewigovens/jayjay">GitHub</a>
+        <a href="https://github.com/hewigovens/jayjay/releases">リリース</a>
+        <a href="https://github.com/hewigovens/jayjay/issues">サポート</a>
+        <a href="https://discord.gg/ekknRNkVrT">Discord</a>
+        <a hreflang="en" href="../../privacy.html">プライバシー</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../../js/platform.js" defer></script>
+</body>
+
+</html>

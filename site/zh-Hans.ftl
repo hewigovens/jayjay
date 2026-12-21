@@ -94,7 +94,7 @@ every-snapshot-of-a-change-over = 变更的每一个快照都按时间排好，�
 undo-anything = 什么都能撤销
 
 # Also in the app
-also-in-the-app = 还有这些功能
+also-in-the-app = 更多功能
 
 # Lane-based DAG
 lane-based-dag = 分道 DAG 图
@@ -142,7 +142,7 @@ run-any-jj-operation-from-the = 所有操作，键盘直达
 fuzzy-search-any-operation-in-the = 在命令面板里模糊搜索任意操作，输入 <code>help split</code> 了解功能，或加 <code>!</code> 前缀直接运行 jj 命令并查看输出。
 
 # Install and open a repo
-install-and-open-a-repo = 装好，打开仓库，就能开始
+install-and-open-a-repo = 安装并打开仓库
 
 # macOS
 macos = macOS
@@ -444,8 +444,17 @@ space = 空格
 # Click
 click = 点击
 
-# Articles are in English.
-articles-are-in-english = 文章为英文。
+# Using jj with coding agents
+using-jj-with-coding-agents = 配合编程智能体使用 jj
+
+# Parallel workspaces, lock-free concurrency, operation-log recovery, and reviewing agent diffs in JayJay.
+parallel-workspaces-lock-free-concurrency = 独立工作区、无锁并发模型、操作日志安全回退，以及在 JayJay 里闭环评审智能体改动。
+
+# Why jj? A Jujutsu cheatsheet for Git users
+why-jj-a-jujutsu-cheatsheet = 为什么用 jj？面向 Git 用户的 Jujutsu 速查表
+
+# Editable history, stable change IDs, and eight essential commands to get started with jj.
+editable-history-stable-change-ids = 可变历史、稳定的变更 ID，以及快速上手 jj 的八个核心命令。
 
 # JayJay Diff
 jayjay-diff = JayJay Diff

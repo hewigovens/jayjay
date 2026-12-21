@@ -97,9 +97,28 @@ function render(lang, strings) {
     .replace(/((?:og|twitter):(?:title|description|image:alt)" content=")([^"]*)/g, (m, o, x) => o + attr(x))
     .replace(/"description": ("JayJay is a native GUI.*"),/, (m, x) => `"description": ${scriptString(t(JSON.parse(x)))},`);
 
+  let englishPosts = false;
+  const formatDate = (iso) => {
+    const [, y, mo, d] = iso;
+    return lang === 'ja' ? `${y}年${Number(mo)}月${Number(d)}日` : `${y} 年 ${Number(mo)} 月 ${Number(d)} 日`;
+  };
   page = page
     .replace(/<div class="lang-menu"[\s\S]*?<\/div>/, stash)
-    .replace(/<a class="post-card"[\s\S]*?<\/a>/g, m => stash(m.replace('<a class="post-card"', '<a class="post-card" lang="en"')))
+    .replace(/<a class="post-card" href="([^"]+)"[\s\S]*?<\/a>/g, (m, href) => {
+      if (fs.existsSync(path.join(docs, dir, href))) {
+        return stash(
+          m
+            .replace(`href="${href}"`, `href="./${href}"`)
+            .replace(/<time([^>]*)>[^<]*<\/time>/, (mt, attrs) => {
+              const iso = attrs.match(/datetime="(\d{4})-(\d{2})-(\d{2})"/);
+              return iso ? `<time${attrs}>${formatDate(iso)}</time>` : mt;
+            })
+            .replace(/(<(h3|p)\b[^>]*>)([\s\S]*?)(<\/\2>)/g, (_, open, _tag, x, close) => open + t(x) + close),
+        );
+      }
+      englishPosts = true;
+      return stash(m.replace('<a class="post-card"', '<a class="post-card" lang="en"'));
+    })
     .replace(/<summary>(.*?)<\/summary>(\s*)<p>(.*?)<\/p>/g, (m, q, gap, a) => {
       faq.push([plain(t(q)), plain(t(a))]);
       return `<summary>${stash(t(q))}</summary>${gap}<p>${stash(t(a))}</p>`;
@@ -116,13 +135,13 @@ function render(lang, strings) {
       const [, at, text] = step.match(/^([\d.]+ )?(.*)$/);
       return (at ?? '') + attr(text);
     }).join('|')}"`)
-    .replace(/(\s*<div class="posts">)/, m => `\n      <p class="sec-sub">${t('Articles are in English.')}</p>${m}`)
+    .replace(/(\s*<div class="posts">)/, m => (englishPosts ? `\n      <p class="sec-sub">${t('Articles are in English.')}</p>${m}` : m))
     .replace(/@@(\d+)@@/g, (m, i) => stashed[i])
     .replace(/"mainEntity": \[[\s\S]*?\n    \]/, () => {
       const entries = faq.map(([q, a]) => `      { "@type": "Question", "name": ${scriptString(q)}, "acceptedAnswer": { "@type": "Answer", "text": ${scriptString(a)} } }`);
       return `"mainEntity": [\n${entries.join(',\n')}\n    ]`;
     })
-    .replace(/\b(href|src|poster)="(?!https?:|#|\.\.\/)([^"]+)"/g, (m, name, target) => `${name}="../${target}"`)
+    .replace(/\b(href|src|poster)="(?!https?:|#|\.\.\/|\.\/)([^"]+)"/g, (m, name, target) => `${name}="../${target}"`)
     .replace(/\bsrcset="([^"]+)"/g, (m, x) => `srcset="${x.replace(/(^|, )/g, '$1../')}"`)
     .replace(/href="\.\.\/(guide\.html|blog\/|tutorial\/|privacy\.html)/g, (m, target) => `hreflang="en" href="../${target}`);
 

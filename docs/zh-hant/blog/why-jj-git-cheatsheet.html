@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+  <meta charset="UTF-8">
+  <title>為什麼用 jj？給 Git 使用者的 Jujutsu 速查表 — JayJay</title>
+  <meta name="description"
+    content="為什麼用 Jujutsu 取代 Git？了解 jj 的心智模型與 8 個核心 Git 到 jj 指令對照，附官方文件連結與 JayJay 簡介。">
+  <link rel="canonical" href="https://jayjay.hewig.dev/zh-hant/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="en" href="https://jayjay.hewig.dev/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="ja" href="https://jayjay.hewig.dev/ja/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="zh-Hans" href="https://jayjay.hewig.dev/zh-hans/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="zh-Hant" href="https://jayjay.hewig.dev/zh-hant/blog/why-jj-git-cheatsheet.html">
+  <link rel="alternate" hreflang="x-default" href="https://jayjay.hewig.dev/blog/why-jj-git-cheatsheet.html">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:site_name" content="JayJay">
+  <meta property="og:url" content="https://jayjay.hewig.dev/zh-hant/blog/why-jj-git-cheatsheet.html">
+  <meta property="og:title" content="為什麼用 jj？給 Git 使用者的 Jujutsu 速查表">
+  <meta property="og:description"
+    content="為什麼用 Jujutsu 取代 Git？了解 jj 的心智模型與 8 個核心 Git 到 jj 指令對照，附官方文件連結與 JayJay 簡介。">
+  <meta property="og:image" content="https://jayjay.hewig.dev/imgs/home.png">
+  <meta property="article:published_time" content="2026-09-12">
+  <meta property="article:modified_time" content="2026-12-22">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "為什麼用 jj？給 Git 使用者的 Jujutsu 速查表",
+    "description": "為什麼用 Jujutsu 取代 Git？了解 jj 的心智模型與 8 個核心 Git 到 jj 指令對照，附官方文件連結與 JayJay 簡介。",
+    "datePublished": "2026-09-12",
+    "dateModified": "2026-12-22",
+    "inLanguage": "zh-Hant",
+    "mainEntityOfPage": "https://jayjay.hewig.dev/zh-hant/blog/why-jj-git-cheatsheet.html",
+    "url": "https://jayjay.hewig.dev/zh-hant/blog/why-jj-git-cheatsheet.html",
+    "image": "https://jayjay.hewig.dev/imgs/home.png",
+    "author": {
+      "@type": "Person",
+      "name": "hewigovens",
+      "url": "https://github.com/hewigovens"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "JayJay",
+      "url": "https://jayjay.hewig.dev/zh-hant/"
+    }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NQHG7QR6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="hewigovens">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="../../js/theme.js"></script>
+  <link rel="stylesheet" href="../../css/help-common.css">
+  <link rel="stylesheet" href="../../css/guide.css">
+  <link rel="stylesheet" href="../../css/blog.css">
+</head>
+
+<body class="guide-page blog-page cjk">
+  <nav class="site-nav">
+    <div class="wrap nav">
+      <a class="brand" href="../"><img src="../../icon.svg" alt=""> JayJay</a>
+      <div class="nav-right">
+        <div class="nav-links">
+          <a href="../#features">功能</a>
+          <a href="../#shortcuts">快捷鍵</a>
+          <a href="../#install">安裝</a>
+          <a href="../#faq">FAQ</a>
+          <a hreflang="en" href="../../blog/" class="active">部落格</a>
+          <a hreflang="en" href="../../guide.html">指南</a>
+          <a href="https://diff.hewig.dev">JayJay Diff</a>
+          <a class="nav-gh" href="https://github.com/hewigovens/jayjay"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+        </div>
+        <button class="theme-btn" aria-label="切換主題"><span class="theme-icon"></span></button>
+        <a class="nav-dl" href="https://github.com/hewigovens/jayjay/releases/latest" data-install="../#install">下載</a>
+      </div>
+    </div>
+  </nav>
+  <header class="guide-container g-head">
+    <div class="sec-label"><a hreflang="en" href="../../blog/">部落格</a></div>
+    <h1>為什麼用 jj？給 Git 使用者的 Jujutsu 速查表</h1>
+    <p>繼續使用現有的 Git 遠端儲存庫，讓尚未完成的工作更好管理。</p>
+    <p class="post-meta">
+      作者 <a href="https://github.com/hewigovens">hewigovens</a> · <time datetime="2026-09-12">2026 年 9 月 12 日</time>
+      <span class="post-langs" role="group" aria-label="語言">
+        <a href="../../blog/why-jj-git-cheatsheet.html" lang="en" hreflang="en">English</a>
+        <a href="../../ja/blog/why-jj-git-cheatsheet.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../../zh-hans/blog/why-jj-git-cheatsheet.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <span aria-current="page">繁體中文</span>
+      </span>
+    </p>
+  </header>
+  <main class="guide-container">
+    <div class="guide-layout">
+      <nav class="toc" aria-label="目錄">
+        <h2>目錄</h2>
+        <ol>
+          <li><a href="#why-jj">為什麼用 jj 而不是 Git？</a></li>
+          <li><a href="#mental-model">什麼是 Jujutsu (jj)？</a></li>
+          <li><a href="#first-workflow">你的第一個 jj 工作流程</a></li>
+          <li><a href="#git-cheatsheet">Git 到 jj 速查表</a></li>
+          <li><a href="#switching-tasks">不用 stash 也能切換任務</a></li>
+          <li><a href="#tradeoffs">限制與取捨</a></li>
+          <li><a href="#jayjay">簡單介紹一下 JayJay</a></li>
+          <li><a href="#further-reading">延伸閱讀</a></li>
+        </ol>
+      </nav>
+      <article class="guide-content">
+        <section class="g intro">
+          <p><a href="https://docs.jj-vcs.dev/latest/">Jujutsu</a>（通常簡稱為 <strong>jj</strong>）是一個相容 Git 的版本控制系統，具備自動快照工作副本、可直接編輯的變更，以及能還原本機儲存庫操作的操作記錄。你可以直接搭配現有的 Git 遠端與 GitHub Pull Request 使用，團隊成員照樣可以繼續用 Git。</p>
+          <p>它的魅力在工作還沒定型時最明顯：某個修正本來應該放進更早的提交裡、兩處不相關的修改需要分開，或寫到一半突然被新任務打斷。jj 讓這些日常調整順手得多。</p>
+          <p>下面會說明為什麼值得試試 jj，並附上一份實用的 <a href="#git-cheatsheet">Git 到 jj 速查表</a>，以及一套可以直接動手做的<a href="#first-workflow">入門工作流程</a>。</p>
+        </section>
+        <section class="g" id="why-jj">
+          <h2>為什麼用 jj 而不是 Git？ <a href="#why-jj" aria-label="為什麼用 jj 而不是 Git？的連結">#</a></h2>
+          <p>想像你正在做一連串遞進的改動：先重構，再基於重構開發新功能，最後補測試。寫測試時，你發現前面的重構有個錯誤。在 jj 裡，你可以直接回去編輯那個較早的變更，後面的所有變更都會自動重定基底；或者先在目前變更裡改好，再用 <code>jj squash --into &lt;change&gt;</code> 把修正合進重構那個變更裡。</p>
+          <p>這讓另一種工作習慣變得可行：理解問題時專心寫程式碼，看清解法後再整理歷史。分割一個變更或移動一個差異區塊，不再需要來回操作暫存區，也不用寫互動式重定基底腳本。</p>
+          <p>調整歷史也沒那麼有壓力了。<code>jj op log</code> 會記錄儲存庫的每次操作，<code>jj undo</code> 可以還原最近一次操作。本機重定基底出錯時，隨時都能檢視並回復。不過這屬於本機復原：還原無法撤回已經推送的內容，也無法救回 jj 從未記錄過的檔案。邊界細節可參考官方的<a href="https://docs.jj-vcs.dev/latest/operation-log/">操作記錄文件</a>。</p>
+          <p>當你需要頻繁修整作品時，這種好處最大：維持小而容易審查的變更、拆分一連串相依的 PR（Stacked PR），或經常被其他工作打斷。你可以把每次嘗試都保留成一個變更，互相比對後再決定最終要留下什麼。</p>
+          <p>jj 並不是專為 AI 或 AI 代理程式設計的。它的<a href="https://docs.jj-vcs.dev/latest/technical/core-tenets/">設計源自日常版本控制的實際問題</a>，<a href="jj-for-coding-agents.html">但恰恰是這些特性讓它和代理程式非常契合</a>：自動快照能保留每次嘗試，可編輯變更方便整理成果，操作記錄則讓失誤更容易排查與還原。這讓我想到 Rust：它的<a href="https://doc.rust-lang.org/book/ch00-00-introduction.html">型別系統與編譯器診斷訊息</a>原本是為人設計的，卻也給了代理程式具體可靠的回饋。jj 本身也是<a href="https://docs.jj-vcs.dev/latest/technical/architecture/">用 Rust 寫的</a>。</p>
+        </section>
+        <section class="g" id="mental-model">
+          <h2>什麼是 Jujutsu (jj)？ <a href="#mental-model" aria-label="什麼是 Jujutsu (jj)？的連結">#</a></h2>
+          <ul>
+            <li><strong>沒有暫存區。</strong> 大多數 jj 指令會自動把你儲存的修改快照到工作副本提交 <code>@</code> 中。在忽略規則與設定允許下，新檔案預設會自動追蹤。</li>
+            <li><strong>變更 ID 維持穩定。</strong> 編輯、修改描述或重定基底一個變更，都會保留它的<a href="https://docs.jj-vcs.dev/latest/glossary/#change-id">變更 ID</a>。Git 用雜湊值辨識提交，改寫就會變；jj 的提交雜湊值同樣會變，但變更 ID 會維持同一個身分。修改較早的可變變更時，jj 會自動替它的後代重定基底。</li>
+            <li><strong>書籤用來為工作命名。</strong> 它們對應遠端上的 Git 分支。你可以先不建書籤直接動工，等要發布時再把書籤移到那個變更上。</li>
+            <li><strong>衝突會記錄在變更裡。</strong> 重定基底即使遇到衝突也能先完成，並把結果留在圖中。你可以稍後再從容解決，不必卡在等待繼續重定基底的狀態。</li>
+          </ul>
+          <p>完整說明請閱讀官方的 <a href="https://docs.jj-vcs.dev/latest/git-comparison/">Jujutsu 與 Git 比較指南</a>。</p>
+        </section>
+        <section class="g" id="first-workflow">
+          <h2>你的第一個 jj 工作流程 <a href="#first-workflow" aria-label="你的第一個 jj 工作流程的連結">#</a></h2>
+          <p>以下範例針對 <strong>jj 0.45.1</strong> 的預設行為。請把尖括號裡的預留位置換成你的實際值；這裡假設遠端名稱為 <code>origin</code>，主分支為 <code>main</code>。開始前請先依照官方的 <a href="https://docs.jj-vcs.dev/latest/install-and-setup/">jj 安裝指南</a>完成安裝。</p>
+          <p>從全新複製一個儲存庫開始：</p>
+          <pre tabindex="0"><code>jj git clone &lt;repo-url&gt; project
+cd project
+jj new main@origin -m &quot;Add search&quot;
+# 編輯並儲存檔案。
+jj diff
+jj new</code></pre>
+          <p>最後的 <code>jj new</code> 會帶你進入一個空的子變更 <code>@</code>，「Add search」現在位於它的父變更 <code>@-</code>。準備好分享這個變更時：</p>
+          <pre tabindex="0"><code>jj bookmark set add-search -r @-
+jj git push --remote origin --bookmark add-search</code></pre>
+          <p>程式碼託管平台看到的是一個普通的 Git 分支 <code>add-search</code>，照常開啟 Pull Request 即可。如果之後繼續開發並想發布後續變更，只要把書籤往前移再推送一次；書籤上方那個空的工作副本會留在本機。</p>
+          <p>如果想在既有的 Git 儲存庫試用 jj，在該目錄執行 <code>jj git init --colocate</code> 即可，Git 和 jj 會共用同一個 Git 儲存庫。如果你的流程很依賴 Git 索引（index），混用兩者指令前建議先閱讀<a href="https://docs.jj-vcs.dev/latest/git-compatibility/">相容性指南</a>。</p>
+        </section>
+        <section class="g" id="git-cheatsheet">
+          <h2>Git 到 jj 速查表 <a href="#git-cheatsheet" aria-label="Git 到 jj 速查表的連結">#</a></h2>
+          <p>先從這八個指令開始就夠了。包含重定基底、挑選提交（cherry-pick）、標籤與復原在內的完整參考，請見官方的 <a href="https://docs.jj-vcs.dev/latest/git-command-table/">Git 到 Jujutsu 指令對照表</a>。</p>
+          <div class="table-scroll" role="region" aria-label="常用 Git 到 jj 指令對照表" tabindex="0">
+            <table class="kbd-table command-table">
+              <thead>
+                <tr>
+                  <th scope="col">意圖</th>
+                  <th scope="col">Git</th>
+                  <th scope="col">jj</th>
+                  <th scope="col">重點說明</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>查看目前工作狀態</td>
+                  <td><code>git status</code></td>
+                  <td><code>jj st</code></td>
+                  <td>顯示工作副本中的變更檔案與父變更。</td>
+                </tr>
+                <tr>
+                  <td>查看目前差異</td>
+                  <td><code>git diff HEAD</code></td>
+                  <td><code>jj diff</code></td>
+                  <td>目前變更相對於父變更的完整差異。</td>
+                </tr>
+                <tr>
+                  <td>從 main 開始新工作</td>
+                  <td><code>git switch -c feature origin/main</code></td>
+                  <td><code>jj new main@origin</code></td>
+                  <td>建立新變更；書籤可以之後再加。</td>
+                </tr>
+                <tr>
+                  <td>完成目前並開始下一個變更</td>
+                  <td><code>git commit -a -m &quot;message&quot;</code></td>
+                  <td><code>jj commit -m &quot;message&quot;</code></td>
+                  <td>jj 預設也會自動追蹤符合條件的新檔案。</td>
+                </tr>
+                <tr>
+                  <td>只提交其中一部分修改</td>
+                  <td><code>git add -p; git commit</code></td>
+                  <td><code>jj split</code></td>
+                  <td>把選取的部分拆進一個變更，其餘留在另一個變更。</td>
+                </tr>
+                <tr>
+                  <td>把修正合入父變更</td>
+                  <td><code>git commit --amend -a</code></td>
+                  <td><code>jj squash</code></td>
+                  <td>把目前差異移進父變更；加 <code>-i</code> 可逐塊挑選。</td>
+                </tr>
+                <tr>
+                  <td>把目前工作先放一邊</td>
+                  <td><code>git stash</code></td>
+                  <td><code>jj new @-</code></td>
+                  <td>針對單父變更，從原本的父變更開出平行的兄弟變更。</td>
+                </tr>
+                <tr>
+                  <td>推送指定書籤的變更</td>
+                  <td><code>git push origin feature</code></td>
+                  <td><code>jj git push --remote origin --bookmark feature</code></td>
+                  <td>推送該書籤及其所需的祖先變更。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p><code>jj describe -m "message"</code> 會設定目前變更的描述並繼續留在其中編輯；<code>jj new</code> 會開啟一個子變更。用 <code>jj log</code> 尋找變更，用 <code>jj help &lt;command&gt;</code> 查看已安裝版本的參數選項。</p>
+        </section>
+        <section class="g" id="switching-tasks">
+          <h2>不用 stash 也能切換任務 <a href="#switching-tasks"
+              aria-label="不用 stash 也能切換任務的連結">#</a></h2>
+          <p>功能做到一半，突然來了一個不相關的小修正。先幫目前的功能寫個描述方便待會找回來，再直接從 main 開一個新變更：</p>
+          <pre tabindex="0"><code>jj describe -m &quot;WIP: search filters&quot;
+jj new main@origin -m &quot;Fix a typo&quot;
+# 編輯並儲存修正。
+jj log
+jj edit &lt;feature-change-id&gt;</code></pre>
+          <p>那個做到一半的功能依然穩穩留在圖裡，切回去就會還原所有檔案。如果想從目前變更的父變更開始，改用 <code>jj new @-</code>；不帶參數的 <code>jj new</code> 會在現有改動之上繼續疊加，因此檔案仍會包含目前的修改。</p>
+          <p>如果要同時推進多項工作（包括執行多個 AI 代理程式），請替每個任務建立獨立的工作區（workspace）與變更。關於多工作區隔離、無鎖並行模型，以及搭配 JayJay 審查代理程式改動的完整工作流程，請見<a href="jj-for-coding-agents.html">搭配 AI 代理程式使用 jj</a>。</p>
+        </section>
+        <section class="g" id="tradeoffs">
+          <h2>限制與取捨 <a href="#tradeoffs" aria-label="限制與取捨的連結">#</a></h2>
+          <p><strong>已推送不代表自動不可變（immutable）。</strong> jj 保護的是設定好的一組修訂，通常包含主幹、標籤及其祖先。已推送的功能變更仍可能是可變的。改寫共享工作時請與團隊協調，詳見 <a
+              href="https://docs.jj-vcs.dev/latest/config/#set-of-immutable-commits">immutable commits 設定文件</a>。</p>
+          <p><strong>記錄下來的衝突最終仍須解決。</strong> jj 讓你先整理好工作再一併解衝突，但最終成果還是得能建置並通過測試。預設情況下，一般推送會拒絕含有衝突的變更。</p>
+          <p><strong>Git 相容性有其界線。</strong> jj 0.45.1 尚未提供完整的子模組（submodule）工作流程，重度依賴子模組的儲存庫在相關操作上仍需使用 Git。依賴暫存區索引的 Git hook 和工具也需要先檢查。建議從小型儲存庫試起，並閱讀<a
+              href="https://docs.jj-vcs.dev/latest/git-compatibility/">支援的 Git 功能清單</a>。</p>
+          <p>如果你很少改寫歷史，而且目前的 Git 工作流程已經很單純，切換帶來的好處可能比較有限。但當管理尚未完成的工作本身就佔了日常開發一大塊時間時，jj 的優勢就會非常明顯。</p>
+        </section>
+        <section class="g" id="jayjay">
+          <h2>簡單介紹一下 JayJay <a href="#jayjay" aria-label="簡單介紹一下 JayJay 的連結">#</a></h2>
+          <p><a href="../">JayJay</a> 是面向 macOS、Linux 與 Windows（測試版）的 Jujutsu 原生圖形用戶端，提供變更圖、並排差異檢視、重定基底後依然有效的審查標記與可供代理程式讀取的備註、多工作區總覽（Repo Overview），以及分割變更與解決衝突的工具。它的指令面板能在開啟的儲存庫裡，直接用 <code>jj</code> 或 <code>!</code> 前綴執行非互動式 jj 指令：<code>jj log -r @</code> 和 <code>!log -r @</code> 會執行相同的指令。對於公開的 GitHub PR，你也可以直接在瀏覽器透過 <a href="https://diff.hewig.dev">JayJay Diff</a> 體驗同一套審查引擎，或<a
+              href="../#install">安裝 JayJay</a>、閱讀<a hreflang="en" href="../../guide.html">工作流程指南（英文）</a>。</p>
+        </section>
+        <section class="g" id="further-reading">
+          <h2>延伸閱讀 <a href="#further-reading" aria-label="延伸閱讀的連結">#</a></h2>
+          <ul>
+            <li><a href="jj-for-coding-agents.html">搭配 AI 代理程式使用 jj</a> — 獨立工作區、無鎖並行模型，以及用 JayJay 閉環審查代理程式改動。</li>
+            <li><a href="https://docs.jj-vcs.dev/latest/tutorial/">Jujutsu 官方教學（英文）</a> — 核心工作流程完整導覽。</li>
+            <li><a href="https://docs.jj-vcs.dev/latest/git-experts/">給 Git 專家的 Jujutsu（英文）</a> — 深入認識 Git 後端運作方式。</li>
+            <li><a hreflang="en" href="../../guide.html">JayJay 指南（英文）</a> — 在 App 中使用變更、差異、書籤與衝突解決。</li>
+          </ul>
+        </section>
+        <a class="backtop" href="#">↑ 回到頂端</a>
+      </article>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap foot">
+      <p class="spons">喜歡 JayJay？歡迎<a href="https://github.com/hewigovens/jayjay" aria-label="在 GitHub 上加星">★ 在 GitHub 上加星</a>或<a href="https://github.com/sponsors/hewigovens">♥ 贊助</a></p>
+      <div class="foot-links">
+        <a href="../">首頁</a>
+        <a hreflang="en" href="../../blog/">部落格</a>
+        <a hreflang="en" href="../../guide.html">指南</a>
+        <a hreflang="en" href="../../tutorial/">影片教學</a>
+        <a href="https://diff.hewig.dev">JayJay Diff</a>
+        <a href="https://github.com/hewigovens/jayjay">GitHub</a>
+        <a href="https://github.com/hewigovens/jayjay/releases">發布記錄</a>
+        <a href="https://github.com/hewigovens/jayjay/issues">支援</a>
+        <a href="https://discord.gg/ekknRNkVrT">Discord</a>
+        <a hreflang="en" href="../../privacy.html">隱私權政策</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../../js/platform.js" defer></script>
+</body>
+
+</html>

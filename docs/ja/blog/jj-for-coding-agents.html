@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <title>コーディングエージェントと jj を使う — JayJay</title>
+  <meta name="description"
+    content="Claude Code や Codex のようなコーディングエージェントに Jujutsu (jj) が合う理由。独立ワークスペース、ロック不要の並行操作、操作ログによる復旧、JayJay でのレビュー手順を解説します。">
+  <link rel="canonical" href="https://jayjay.hewig.dev/ja/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="en" href="https://jayjay.hewig.dev/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="ja" href="https://jayjay.hewig.dev/ja/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="zh-Hans" href="https://jayjay.hewig.dev/zh-hans/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="zh-Hant" href="https://jayjay.hewig.dev/zh-hant/blog/jj-for-coding-agents.html">
+  <link rel="alternate" hreflang="x-default" href="https://jayjay.hewig.dev/blog/jj-for-coding-agents.html">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:site_name" content="JayJay">
+  <meta property="og:url" content="https://jayjay.hewig.dev/ja/blog/jj-for-coding-agents.html">
+  <meta property="og:title" content="コーディングエージェントと jj を使う">
+  <meta property="og:description"
+    content="Claude Code や Codex のようなコーディングエージェントに Jujutsu (jj) が合う理由。独立ワークスペース、ロック不要の並行操作、操作ログによる復旧、JayJay でのレビュー手順を解説します。">
+  <meta property="og:image" content="https://jayjay.hewig.dev/imgs/home.png">
+  <meta property="article:published_time" content="2026-12-22">
+  <meta property="article:modified_time" content="2026-12-22">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "コーディングエージェントと jj を使う",
+    "description": "Claude Code や Codex のようなコーディングエージェントに Jujutsu (jj) が合う理由。独立ワークスペース、ロック不要の並行操作、操作ログによる復旧、JayJay でのレビュー手順を解説します。",
+    "datePublished": "2026-12-22",
+    "dateModified": "2026-12-22",
+    "inLanguage": "ja",
+    "mainEntityOfPage": "https://jayjay.hewig.dev/ja/blog/jj-for-coding-agents.html",
+    "url": "https://jayjay.hewig.dev/ja/blog/jj-for-coding-agents.html",
+    "image": "https://jayjay.hewig.dev/imgs/home.png",
+    "author": {
+      "@type": "Person",
+      "name": "hewigovens",
+      "url": "https://github.com/hewigovens"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "JayJay",
+      "url": "https://jayjay.hewig.dev/ja/"
+    }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NQHG7QR6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="hewigovens">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="../../js/theme.js"></script>
+  <link rel="stylesheet" href="../../css/help-common.css">
+  <link rel="stylesheet" href="../../css/guide.css">
+  <link rel="stylesheet" href="../../css/blog.css">
+</head>
+
+<body class="guide-page blog-page cjk">
+  <nav class="site-nav">
+    <div class="wrap nav">
+      <a class="brand" href="../"><img src="../../icon.svg" alt=""> JayJay</a>
+      <div class="nav-right">
+        <div class="nav-links">
+          <a href="../#features">機能</a>
+          <a href="../#shortcuts">ショートカット</a>
+          <a href="../#install">インストール</a>
+          <a href="../#faq">FAQ</a>
+          <a hreflang="en" href="../../blog/" class="active">ブログ</a>
+          <a hreflang="en" href="../../guide.html">ガイド</a>
+          <a href="https://diff.hewig.dev">JayJay Diff</a>
+          <a class="nav-gh" href="https://github.com/hewigovens/jayjay"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+        </div>
+        <button class="theme-btn" aria-label="テーマを切り替え"><span class="theme-icon"></span></button>
+        <a class="nav-dl" href="https://github.com/hewigovens/jayjay/releases/latest" data-install="../#install">ダウンロード</a>
+      </div>
+    </div>
+  </nav>
+  <header class="guide-container g-head">
+    <div class="sec-label"><a hreflang="en" href="../../blog/">ブログ</a></div>
+    <h1>コーディングエージェントと jj を使う</h1>
+    <p>独立ワークスペース、ロック不要の並行操作、そして編集後も崩れないレビューの回し方。</p>
+    <p class="post-meta">
+      <a href="https://github.com/hewigovens">hewigovens</a> · <time datetime="2026-12-22">2026年12月22日</time>
+      <span class="post-langs" role="group" aria-label="言語">
+        <a href="../../blog/jj-for-coding-agents.html" lang="en" hreflang="en">English</a>
+        <span aria-current="page">日本語</span>
+        <a href="../../zh-hans/blog/jj-for-coding-agents.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../../zh-hant/blog/jj-for-coding-agents.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+      </span>
+    </p>
+  </header>
+  <main class="guide-container">
+    <div class="guide-layout">
+      <nav class="toc" aria-label="目次">
+        <h2>目次</h2>
+        <ol>
+          <li><a href="#workspaces">エージェントごとにワークスペースを分ける</a></li>
+          <li><a href="#concurrency">ロック不要の並行操作モデル</a></li>
+          <li><a href="#recovery">複数ターンにまたがる安全網</a></li>
+          <li><a href="#agent-rules">AGENTS.md に書いておきたい実践ルール</a></li>
+          <li><a href="#review-loop">JayJay でレビューのループを閉じる</a></li>
+          <li><a href="#limits">jj だけでは解決しないこと</a></li>
+          <li><a href="#further-reading">さらに学ぶ</a></li>
+        </ol>
+      </nav>
+      <article class="guide-content">
+        <section class="g intro">
+          <p>Claude Code や Codex のようなコーディングエージェントを使い始めると、バージョン管理でつまずくポイントが変わってきます。エージェントは数分で何百行もの差分を書き、何ターンにもわたって同じファイルを書き換え、別々のタスクを同時並行で走らせがちです。</p>
+          <p>Jujutsu（<strong>jj</strong>）は AI のために作られたツールではありません。その<a href="https://docs.jj-vcs.dev/latest/technical/core-tenets/">設計原則（core tenets）</a>は日常のバージョン管理の課題から生まれたものですが、まさにその設計がエージェントの振る舞いとかみ合います。jj が初めての方は先に <a href="why-jj-git-cheatsheet.html">Git ユーザーのための jj チートシート</a>をご覧ください。この記事では、並行稼働するエージェントを安全に扱うための実践ワークフローをまとめます。</p>
+        </section>
+        <section class="g" id="workspaces">
+          <h2>エージェントごとにワークスペースを分ける <a href="#workspaces"
+              aria-label="エージェントごとにワークスペースを分けるへのリンク">#</a></h2>
+          <p>どんなバージョン管理システムを使っていても、2 つのプロセスが同じディレクトリを編集すれば互いにファイルを上書きしてしまいます。jj なら、エージェント専用の兄弟ワークスペースをコマンド 1 つで作れます。</p>
+          <pre tabindex="0"><code>jj workspace add --name agent-search -r main@origin ../agent-search
+# 自分は今のディレクトリで作業しつつ、エージェントには ../agent-search を任せる。
+jj log
+jj workspace forget agent-search</code></pre>
+          <p>各ワークスペースには独立した作業ディレクトリと作業コピーのチェンジが割り当てられつつ、リポジトリのグラフは 1 つに共有されます。Git の worktree のように「同じブランチを 2 か所でチェックアウトできない」という制約がないため、使い捨てのブランチ名を毎回ひねり出す必要もありません。複数のエージェントに別アプローチを試させ、<code>jj log</code> で見比べてから採用するものを選べます。</p>
+        </section>
+        <section class="g" id="concurrency">
+          <h2>ロック不要の並行操作モデル <a href="#concurrency"
+              aria-label="ロック不要の並行操作モデルへのリンク">#</a></h2>
+          <p>Git で worktree やバックグラウンドツール越しに複数エージェントが同じリポジトリを触ると、<code>.git/index.lock</code> や ref のロックでぶつかりがちです。片方が途中で失敗し、コマンドの再実行や残ったロックファイルの掃除を強いられます。</p>
+          <p>jj の<a href="https://docs.jj-vcs.dev/latest/technical/concurrency/">並行性モデル</a>は仕組みが違います。操作ログは追記専用・ロック不要で設計されており、別々のワークスペースから同時に行われた操作をすべて記録し、リポジトリの状態を自動でマージします。同じチェンジやブックマークを本当に同時に書き換えてしまった場合も、エラーで中断したり片方を黙って消したりせず、あとから確認・解決できる明示的な分岐や競合として残します。</p>
+          <p>ただし境界が 1 つあります。<strong>同じワークスペース内</strong>での jj コマンドは並列実行しないでください。同じ作業ディレクトリのスナップショットが競合すると、作業コピーのコミットが分岐してしまいます。別々のワークスペース間であれば、複数エージェントを自由に並行稼働させられます。</p>
+        </section>
+        <section class="g" id="recovery">
+          <h2>複数ターンにまたがる安全網 <a href="#recovery"
+              aria-label="複数ターンにまたがる安全網へのリンク">#</a></h2>
+          <p>エージェントは順調に進んだかと思うと、急に脱線することがよくあります。ファイルを書き換えすぎたり、リベースを崩したりしても、jj の自動スナップショットのおかげで途中の状態が記録されています。</p>
+          <pre tabindex="0"><code>jj evolog -r &lt;change-id&gt;    # ターンごとのチェンジの変遷をたどる
+jj op log                   # リポジトリへの全操作を確認する
+jj undo                     # 直前のローカル操作を取り消す</code></pre>
+          <p>チェンジ ID は編集やリベースを経ても変わらないため、<code>jj evolog</code> でエージェントの試行錯誤をそのまま追跡できます。あとのターンで劣化したら前のスナップショットへ戻すことも、ほかの作業に影響させずその試行だけ破棄することも簡単です。</p>
+        </section>
+        <section class="g" id="agent-rules">
+          <h2><code>AGENTS.md</code> に書いておきたい実践ルール <a href="#agent-rules"
+              aria-label="AGENTS.md に書いておきたい実践ルールへのリンク">#</a></h2>
+          <p>jj のモデルがいかに扱いやすくても、リポジトリの指示書（<code>AGENTS.md</code> や <code>CLAUDE.md</code>）に書いておかないとエージェントが踏みやすい落とし穴がいくつかあります。JayJay 自身の開発で使っているルールを紹介します。</p>
+          <ul>
+            <li><strong>必要なとき以外はスナップショットしない。</strong> <code>jj st</code>、<code>jj log</code>、<code>jj diff</code> のような一見読み取り専用に見えるコマンドも、デフォルトでは作業コピーをスナップショットします。編集のたびに儀式のように <code>jj st</code> を叩くのではなくファイルを直接読み、読み取り確認（特に同じチェックアウトを共有するサブエージェント）では <code>--ignore-working-copy</code> を付けます。</li>
+          </ul>
+          <pre tabindex="0"><code>jj --ignore-working-copy workspace list
+jj --ignore-working-copy log --limit 10
+jj --ignore-working-copy op log --limit 5
+jj --ignore-working-copy log -r 'divergent()'</code></pre>
+          <ul>
+            <li><strong>1 つのワークスペース内では jj コマンドを直列実行する。</strong> 同じワークスペースでスナップショットを伴う <code>jj</code> コマンドを 2 つ同時に走らせると、<code>@</code> で競合して分岐コミット（divergent commit）が発生します。まとまった編集のあとに 1 回スナップショットすれば十分です。作業の最後には <code>divergent()</code> を確認しましょう。</li>
+            <li><strong>一時ファイルはワークスペースの外に置く。</strong> jj は新規ファイルを自動追跡するため、チェックアウト内に置いた一時ログやテスト用フィクスチャは次のスナップショットにそのまま取り込まれてしまいます。</li>
+            <li><strong>変更系コマンドは非対話・パイプ安全に実行する。</strong> <code>jj describe</code>、<code>jj commit</code>、<code>jj squash</code> には必ず <code>-m</code>（または <code>--use-destination-message</code>）を渡し、エディタ待ちでハングするのを防ぎます。タスク完了時は空のチェンジを増やさないよう <code>jj commit</code> より <code>jj describe</code> を使い、変更を伴う <code>jj</code> コマンドを <code>head</code> にパイプしないでください（SIGPIPE で操作の永続化前に終了することがあります）。</li>
+            <li><strong>Git worktree ではなく兄弟の jj ワークスペースを使う。</strong> Git と同居するリポジトリでは、<code>git worktree</code> や隠し worktree ではなく <code>jj workspace add</code> を使うよう明記します。あわせてビルド出力（Cargo の <code>target/</code> など）もワークスペースごとに分離し、並行ビルドのロック競合を避けます。</li>
+          </ul>
+        </section>
+        <section class="g" id="review-loop">
+          <h2>JayJay でレビューのループを閉じる <a href="#review-loop"
+              aria-label="JayJay でレビューのループを閉じるへのリンク">#</a></h2>
+          <p>エージェントのおかげでコードを書くコストは下がりましたが、変更を読んで確かめるコストは下がっていません。数ファイルを超える差分をターミナルで追い、行番号をチャットに貼り直すやり方はすぐ限界が来ます。</p>
+          <p><a href="../">JayJay</a> は、この人間とエージェントのレビュー循環を軸に作られた macOS / Linux / Windows（ベータ版）向けのネイティブ jj クライアントです。</p>
+          <ul>
+            <li><strong>リベース後も残るレビューマーク。</strong> エージェントのチェンジでレビューモードをオンにし、ファイルやハンク単位でレビュー済みを付けられます。各ハンクは内容と周辺コンテキストから識別されるため、エージェントが修正やリベースを行っても、本当に変わったハンクだけが未レビューに戻ります。</li>
+            <li><strong>エージェントが読んで解決できる行メモ。</strong> 差分の具体的な行にレビューメモを残し、Claude Code や Codex に修正を任せられます。エージェントは <code>jayjay review</code> CLI や <code>jayjay mcp</code> サーバー経由で未解決のメモを読み取り、コードを直してメモを解決済みにします。</li>
+            <li><strong>大きな差分の事前トリアージ。</strong> 規模の大きなリファクタリングでは、リネームや生成ファイルなど機械的な変更にエージェントが事前にマーク（Agent バッジ付き）を付け、人間はロジックやリスク箇所に集中できます。</li>
+            <li><strong>複数レーンを一望する Repo Overview。</strong> 稼働中のエージェント用ワークスペースを含め、進行中の作業を 1 つのウィンドウで俯瞰できます。</li>
+          </ul>
+          <p>スキルまたは MCP サーバーを登録すれば、エージェントから JayJay のレビュー機能をそのまま使えます。</p>
+          <pre tabindex="0"><code>npx skills add hewigovens/jayjay --skill jayjay
+claude mcp add --scope user jayjay -- jayjay mcp</code></pre>
+          <p>まずはインストールせずに試してみたい場合は、公開 GitHub PR の URL で <code>github.com</code> を <code>diff.hewig.dev</code> に書き換えて <a href="https://diff.hewig.dev">JayJay Diff</a> を開いてみてください。同じリベース耐性のあるレビューエンジンをブラウザだけで体験できます。</p>
+        </section>
+        <section class="g" id="limits">
+          <h2>jj だけでは解決しないこと <a href="#limits"
+              aria-label="jj だけでは解決しないことへのリンク">#</a></h2>
+          <p><strong>履歴は分離できても、プロセスまでは分離できない。</strong> 同じディレクトリに 2 つのエージェントを向ければ、ファイルやビルドキャッシュは普通に衝突します。並行稼働するエージェントには必ず別々のワークスペースを割り当ててください。</p>
+          <p><strong>復旧できるのはローカル操作まで。</strong> <code>jj undo</code> が戻せるのはローカルリポジトリの操作だけで、すでにプッシュした履歴の撤回やリポジトリ外の副作用までは戻せません。エージェントはローカルのチェンジ上で動かし、人間がレビューしてからプッシュするのが安全です。</p>
+          <p><strong>品質の担保はテストと人間の仕事。</strong> 扱いやすいバージョン管理があればエージェントの成果物を安全に確認し、小さな PR へ分割しやすくなりますが、テストの実行や差分を読む工程そのものを省略できるわけではありません。</p>
+        </section>
+        <section class="g" id="further-reading">
+          <h2>さらに学ぶ <a href="#further-reading" aria-label="さらに学ぶへのリンク">#</a></h2>
+          <ul>
+            <li><a href="why-jj-git-cheatsheet.html">なぜ jj なのか？ Git ユーザーのための Jujutsu チートシート</a> — メンタルモデルと基本コマンド 8 選。</li>
+            <li><a hreflang="en" href="../../blog/introducing-jayjay.html">JayJay: a native jj client, and review tools for working with agents（英語）</a> — JayJay と JayJay Diff を作った背景。</li>
+            <li><a href="https://docs.jj-vcs.dev/latest/technical/concurrency/">Jujutsu の並行性モデル（英語）</a> — ロックなしで並行編集を統合する操作ログの仕組み。</li>
+            <li><a hreflang="en" href="../../guide.html">JayJay ワークフローガイド（英語）</a> — ワークスペース、レビューモード、MCP、スタック PR の使い方。</li>
+          </ul>
+        </section>
+        <a class="backtop" href="#">↑ ページの先頭へ</a>
+      </article>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap foot">
+      <p class="spons">JayJay が気に入ったら、<a href="https://github.com/hewigovens/jayjay" aria-label="GitHub でスター">★ GitHub でスター</a>や<a href="https://github.com/sponsors/hewigovens">♥ スポンサー</a>で応援してください</p>
+      <div class="foot-links">
+        <a href="../">ホーム</a>
+        <a hreflang="en" href="../../blog/">ブログ</a>
+        <a hreflang="en" href="../../guide.html">ガイド</a>
+        <a hreflang="en" href="../../tutorial/">動画チュートリアル</a>
+        <a href="https://diff.hewig.dev">JayJay Diff</a>
+        <a href="https://github.com/hewigovens/jayjay">GitHub</a>
+        <a href="https://github.com/hewigovens/jayjay/releases">リリース</a>
+        <a href="https://github.com/hewigovens/jayjay/issues">サポート</a>
+        <a href="https://discord.gg/ekknRNkVrT">Discord</a>
+        <a hreflang="en" href="../../privacy.html">プライバシー</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../../js/platform.js" defer></script>
+</body>
+
+</html>

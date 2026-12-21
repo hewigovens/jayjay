@@ -72,6 +72,15 @@ export const ClosedIcon = ({ size }: IconProps) => (
 export const ArrowIcon = ({ size }: IconProps) => (
   <Icon size={size} d="M2.5 8h11M9 3.5 13.5 8 9 12.5" />
 );
+export const LinkIcon = ({ size }: IconProps) => (
+  <Icon
+    size={size}
+    d="M6.5 9.5a3 3 0 0 0 4.24 0l2.12-2.12a3 3 0 0 0-4.24-4.24L7.4 4.36M9.5 6.5a3 3 0 0 0-4.24 0L3.14 8.62a3 3 0 0 0 4.24 4.24l1.22-1.22"
+  />
+);
+export const CopyIcon = ({ size }: IconProps) => (
+  <Icon size={size} d="M5.5 5.5h7v8h-7v-8ZM3.5 10.5h-1v-8h7v1" />
+);
 export const ThemeIcon = ({ size }: IconProps) => (
   <Icon
     size={size}

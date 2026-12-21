@@ -4,7 +4,7 @@ Load this file when changing the public site at [jayjay.hewig.dev](https://jayja
 
 ## Scope
 
-- `docs/index.html` is the landing page and FAQ (`/#faq`). `docs/ja/`, `docs/zh-hans/`, and `docs/zh-hant/` are its generated translations; they share `docs/css/landing.css` and the scripts. The guide, blog, and privacy page stay English, and translated pages label links to them as English.
+- `docs/index.html` is the landing page and FAQ (`/#faq`). `docs/ja/index.html`, `docs/zh-hans/index.html`, and `docs/zh-hant/index.html` are its generated translations; they share `docs/css/landing.css` and the scripts. The guide, privacy page, and untranslated blog posts stay English, and translated landing pages label links to them as English; localized blog posts under `docs/<locale>/blog/*.html` carry localized chrome maintained alongside `scripts/site-chrome.mjs` and are linked directly from matching landing-page blog cards when present.
 - `docs/guide.html` is the public workflow guide and user-doc source of truth; `UserGuide.md` only points to it.
 - `docs/blog/` contains the blog index and posts.
 - `docs/tutorial/` is the English video watch page; it reuses `landing.css` and lists each clip as a `VideoObject`. Update its clip URLs, posters, and durations when a take is republished.

@@ -175,6 +175,34 @@
   gap: 8px;
   margin-left: auto;
 }
+.pull-link-copied,
+.pull-link-copied:hover {
+  color: var(--jj-reviewed-ink);
+}
+.pull-app-bar .open-app-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 28px;
+  gap: 6px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--jj-accent) 28%, transparent);
+  background: color-mix(in srgb, var(--jj-accent) 8%, transparent);
+  color: var(--jj-accent);
+  font-size: calc(12px * var(--jj-interface-scale, 1));
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pull-app-bar .open-app-trigger:hover {
+  background: color-mix(in srgb, var(--jj-accent) 15%, transparent);
+  color: var(--jj-accent);
+}
+.pull-app-bar .open-app-trigger img {
+  display: block;
+  flex: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .pull-app-lead {
     transition: none;
@@ -203,6 +231,15 @@
   .pull-app-bar .jj-tool {
     min-width: 40px;
     min-height: 40px;
+  }
+  .pull-app-bar .open-app-trigger {
+    height: auto;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+  }
+  .pull-app-bar .open-app-label {
+    display: none;
   }
 }
 
