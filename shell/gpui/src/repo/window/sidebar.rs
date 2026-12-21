@@ -144,6 +144,28 @@ pub(super) fn sidebar(
     col.into_any_element()
 }
 
+impl RepoWindow {
+    fn ensure_author_avatar(
+        &self,
+        change: &jayjay_core::ChangeInfo,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let remote = self
+            .vm
+            .read(cx)
+            .loading
+            .avatar_remote
+            .as_deref()
+            .unwrap_or_default();
+        let key = SharedString::from(format!("avatar-{remote}-{}", change.commit_id.id));
+        window.use_keyed_state(key, cx, |_, cx| {
+            self.vm
+                .update(cx, |vm, cx| vm.author_avatar_task(change, cx))
+        });
+    }
+}
+
 fn change_list(
     view: &RepoWindow,
     t: &Theme,
@@ -216,11 +238,7 @@ fn change_list(
                         selected == Some(ix)
                     };
                     let change = changes_for_processor[ix].clone();
-                    let key = SharedString::from(format!("avatar-{}", change.commit_id.id));
-                    window.use_keyed_state(key, cx, |_, cx| {
-                        this.vm
-                            .update(cx, |vm, cx| vm.author_avatar_task(&change, cx))
-                    });
+                    this.ensure_author_avatar(&change, window, cx);
                     let is_compare_source = compare_source_change_id.as_deref()
                         == Some(change.selection_revision())
                         && (!has_multiple_selection || is_selected_change);

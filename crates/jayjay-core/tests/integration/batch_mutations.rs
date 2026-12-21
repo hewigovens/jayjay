@@ -56,7 +56,7 @@ fn abandon_many_targets_a_divergent_working_copy_after_cli_snapshot() {
         .find(|change| change.is_working_copy)
         .expect("working copy");
     assert!(
-        working_copy.is_divergent,
+        working_copy.is_divergent(),
         "fixture working copy must be divergent"
     );
     let sibling = changes

@@ -217,7 +217,7 @@ pub(crate) fn change_header(
         .graph
         .changes
         .iter()
-        .filter(|candidate| candidate.change_id.id == change.change_id.id)
+        .filter(|candidate| !candidate.is_hidden() && candidate.change_id.id == change.change_id.id)
         .count();
     let stats = vm.stats.change.clone();
     let compare = vm.compare.clone();

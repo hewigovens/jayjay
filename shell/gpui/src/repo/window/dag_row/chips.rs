@@ -80,7 +80,7 @@ fn dag_chips(change: &ChangeInfo, state: &ChipState) -> Vec<DagChip> {
     if change.has_conflict {
         chips.push(DagChip::Conflict);
     }
-    if change.is_divergent {
+    if change.is_divergent() {
         chips.push(DagChip::Divergent);
     }
     chips.extend((0..change.bookmarks.len()).map(DagChip::Bookmark));

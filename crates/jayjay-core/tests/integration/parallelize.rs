@@ -119,7 +119,7 @@ fn parallelize_keeps_the_working_copy_on_disk_after_rewriting_it() {
         .expect("snapshot the follow-up edit");
     let snapshot = repo.log("@").expect("log @")[0].clone();
     assert_eq!(snapshot.change_id.id, working_copy.change_id.id);
-    assert!(!snapshot.is_divergent);
+    assert!(!snapshot.is_divergent());
     assert_eq!(
         repo.file_content("@", "after.txt").expect("read after.txt"),
         "after\n"

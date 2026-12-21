@@ -181,7 +181,7 @@ fn rebasing_a_divergent_sibling_keeps_that_sibling_selected(cx: &mut TestAppCont
     );
     let (view, cx) = open_fixture(&fixture, cx);
     let source = change_with_subject(&view, cx, "add hello (alt)");
-    assert!(source.is_divergent, "fixture must be divergent");
+    assert!(source.is_divergent(), "fixture must be divergent");
     let target_commit_id = change_with_subject(&view, cx, "side").commit_id.id;
 
     drag_between(

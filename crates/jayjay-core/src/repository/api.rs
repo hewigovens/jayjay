@@ -131,6 +131,11 @@ macro_rules! api {
         pub(crate) fn dispatch(repo: &crate::repo::Repo, method: &str, args: Vec<Value>, sync_token: &SyncToken) -> JayResult<Value> {
             let mut args = args.into_iter();
             match method {
+                "repository_context" if args.len() == 0 => {
+                    let mut value = serde_json::to_value(repo.repository_context()?).map_err(JayError::internal)?;
+                    crate::ssh::wire_paths(&mut value);
+                    Ok(value)
+                }
                 $(stringify!($name) => {
                     $(let $arg: owned_type!($kind) = serde_json::from_value(args.next().ok_or_else(|| JayError::refused("Missing SSH argument."))?).map_err(JayError::internal)?;
                     let $arg = host_arg!($kind, $arg);)*
@@ -152,7 +157,6 @@ macro_rules! api {
 
 api! {
     fallible {
-        @paths fn repository_context() -> RepositoryContext;
         fn run_jj_command(command: Text) -> JjCommandResult;
         fn refresh_working_copy() -> ();
         fn snapshot_operation() -> String;

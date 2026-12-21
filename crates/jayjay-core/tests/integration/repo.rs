@@ -36,6 +36,33 @@ fn hidden_remote_version_of_a_rewritten_bookmark_is_its_own_read_only_row() {
 }
 
 #[test]
+fn hidden_remote_predecessor_of_divergent_change_is_not_divergent_in_log_or_detail() {
+    let (_dir, repo_path, _bare) = repo_with_remote("origin");
+    run_jj_in(&repo_path, &["describe", "-m", "pushed"]);
+    run_jj_in(&repo_path, &["bookmark", "create", "feature", "-r", "@"]);
+    run_jj_in(&repo_path, &["git", "push", "-b", "feature"]);
+    let base_op = current_op_id(&repo_path);
+    run_jj_in(&repo_path, &["describe", "-m", "left"]);
+    run_jj_in(
+        &repo_path,
+        &["--at-op", &base_op, "describe", "-m", "right"],
+    );
+
+    let repo = Repo::open(&repo_path).expect("open repo");
+    let changes = repo
+        .log("divergent() | feature@origin")
+        .expect("load divergent versions and hidden remote predecessor");
+    let left = change_by_description(&changes, "left");
+    let right = change_by_description(&changes, "right");
+    let hidden = change_by_description(&changes, "pushed");
+
+    assert!(left.is_divergent() && right.is_divergent());
+    assert!(hidden.is_hidden() && !hidden.is_divergent());
+    let detail = repo.show_summary(&hidden.commit_id).unwrap();
+    assert!(detail.info.is_hidden() && !detail.info.is_divergent());
+}
+
+#[test]
 fn show_summary_marks_divergent_revision_loaded_by_commit_id() {
     let temp_dir = init_jj_repo();
     let repo_path = temp_dir.path().join("repo");
@@ -60,7 +87,7 @@ fn show_summary_marks_divergent_revision_loaded_by_commit_id() {
     let changes = repo.log("all()").expect("load log");
     let divergent = changes
         .iter()
-        .find(|change| change.is_divergent)
+        .find(|change| change.is_divergent())
         .unwrap_or_else(|| {
             panic!(
                 "missing divergent changes: {:?}",
@@ -70,13 +97,13 @@ fn show_summary_marks_divergent_revision_loaded_by_commit_id() {
                         change.change_id.as_str(),
                         change.commit_id.as_str(),
                         change.description.as_str(),
-                        change.is_divergent,
+                        change.is_divergent(),
                     ))
                     .collect::<Vec<_>>()
             )
         });
     assert!(
-        divergent.is_divergent,
+        divergent.is_divergent(),
         "log entries should mark duplicate change ids as divergent"
     );
 
@@ -84,7 +111,7 @@ fn show_summary_marks_divergent_revision_loaded_by_commit_id() {
         .show_summary(&divergent.commit_id)
         .expect("show divergent summary by commit id");
     assert!(
-        detail.info.is_divergent,
+        detail.info.is_divergent(),
         "detail loaded by commit id should preserve divergent status"
     );
 }
@@ -174,7 +201,7 @@ fn show_summary_reports_immutable_change() {
         detail.info.is_immutable,
         "detail metadata must preserve the graph's immutability policy"
     );
-    assert!(!detail.info.is_divergent);
+    assert!(!detail.info.is_divergent());
 }
 
 #[test]

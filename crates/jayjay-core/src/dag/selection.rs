@@ -62,7 +62,7 @@ impl SelectionGraph {
                     .collect(),
                 parent_commit_ids: entry.change.parents.clone(),
                 is_immutable: entry.change.is_immutable,
-                is_hidden: entry.change.is_hidden,
+                is_hidden: entry.change.is_hidden(),
                 lane: layout.lane(&entry.change.commit_id.id),
             })
             .collect();
@@ -242,6 +242,7 @@ impl SelectionGraph {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ChangeVersion;
     use crate::mock::graph_entry;
 
     fn graph(entries: &[GraphEntry]) -> SelectionGraph {
@@ -265,7 +266,7 @@ mod tests {
     #[test]
     fn a_hidden_version_is_neither_a_merge_parent_nor_a_rebase_destination() {
         let mut entries = fixture();
-        entries[1].change.is_hidden = true;
+        entries[1].change.version = ChangeVersion::Hidden;
         let graph = graph(&entries);
 
         let with_hidden = graph.state(&["d".to_owned(), "x".to_owned()]);

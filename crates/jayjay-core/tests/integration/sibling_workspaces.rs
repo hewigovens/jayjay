@@ -213,8 +213,8 @@ fn update_workspace_keeps_a_stale_siblings_edits_in_a_visible_divergent_version(
         "the rewrite is checked out"
     );
     assert!(stale_workspaces(&siblings.main_repo()).is_empty());
-    assert!(agent.log("@").unwrap()[0].is_divergent);
-    assert!(agent.log_graph("@").unwrap()[0].change.is_divergent);
+    assert!(agent.log("@").unwrap()[0].is_divergent());
+    assert!(agent.log_graph("@").unwrap()[0].change.is_divergent());
     let revset = agent
         .workspace_list()
         .unwrap()
@@ -224,7 +224,7 @@ fn update_workspace_keeps_a_stale_siblings_edits_in_a_visible_divergent_version(
         .expect("Show Versions target");
     let versions = agent.log(&revset).expect("list recovered versions");
     assert_eq!(versions.len(), 2);
-    assert!(versions.iter().all(|change| change.is_divergent));
+    assert!(versions.iter().all(|change| change.is_divergent()));
     let edited = versions
         .iter()
         .find(|change| !change.is_working_copy)

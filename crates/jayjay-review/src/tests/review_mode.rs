@@ -1,4 +1,4 @@
-use jayjay_primitives::{ChangeInfo, CommitAuthor, NewChangeEligibility, ShortId};
+use jayjay_primitives::{ChangeInfo, ChangeVersion, CommitAuthor, NewChangeEligibility, ShortId};
 
 use super::*;
 
@@ -18,8 +18,7 @@ fn change(change_id: &str) -> ChangeInfo {
         has_conflict: false,
         is_empty: false,
         is_immutable: false,
-        is_divergent: false,
-        is_hidden: false,
+        version: ChangeVersion::Unique,
         has_immutable_parent: false,
         new_change: NewChangeEligibility {
             on_top: true,

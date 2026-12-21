@@ -9,6 +9,7 @@ pub enum PendingRefresh {
 
 #[derive(Default)]
 pub struct LoadingState {
+    pub(crate) avatar_remote: Option<String>,
     pub(super) detail_avatars: Vec<Task<()>>,
     pub(crate) files: bool,
     pub diff: bool,

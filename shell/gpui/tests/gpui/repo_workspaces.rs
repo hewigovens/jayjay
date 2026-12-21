@@ -373,7 +373,7 @@ fn update_workspace_offers_both_versions_even_when_the_filter_hides_them(cx: &mu
     view.read_with(cx, |view, cx| {
         let vm = view.view_model().read(cx);
         assert_eq!(vm.graph.changes.len(), 2);
-        assert!(vm.graph.changes.iter().all(|change| change.is_divergent));
+        assert!(vm.graph.changes.iter().all(|change| change.is_divergent()));
     });
     assert!(cx.debug_bounds("sidebar-show-versions").is_none());
 }

@@ -7,7 +7,7 @@ final class ScriptRepositoryTests: RepoViewModelTestCase {
     func testSelectionExportsChangeIdentityInsteadOfRevisionExpressions() throws {
         let model = try XCTUnwrap(viewModel)
         let repository = ScriptRepository(viewModel: model)
-        let first = mockChangeInfo(changeId: "first", commitId: "commit-a", isDivergent: true)
+        let first = mockChangeInfo(changeId: "first", commitId: "commit-a", version: .divergent)
         let second = mockChangeInfo(changeId: "second", commitId: "commit-b")
         model.setGraph([first, second].map { GraphEntry(change: $0, edges: []) })
         model.selectedChangeIds = [second.selectionRevision, first.selectionRevision, first.changeId.id]

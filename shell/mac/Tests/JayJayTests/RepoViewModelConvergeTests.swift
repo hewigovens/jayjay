@@ -69,6 +69,16 @@ final class RepoViewModelConvergeTests: RepoViewModelTestCase {
         XCTAssertNil(viewModel.takePendingConflictEditor(commitId: successor))
     }
 
+    func testDivergentCountExcludesHiddenPredecessor() throws {
+        let viewModel = try XCTUnwrap(viewModel)
+        viewModel.setGraph(["left", "right", "remote"].map { commit in
+            GraphEntry(change: mockChangeInfo(
+                changeId: "shared", commitId: commit, version: commit == "remote" ? .hidden : .divergent
+            ), edges: [])
+        })
+        XCTAssertEqual(viewModel.divergentVersionCount(of: "shared"), 2)
+    }
+
     private func jj(_ viewModel: RepoViewModel, _ arguments: String...) throws {
         let process = Process()
         process.executableURL = try URL(fileURLWithPath: XCTUnwrap(findBinary(name: "jj")))

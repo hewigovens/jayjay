@@ -383,7 +383,10 @@ fn diffedit_remove_from_source_follows_a_divergent_working_copy_rewritten_by_the
         .into_iter()
         .find(|change| change.is_working_copy)
         .expect("working copy in log");
-    assert!(stale.is_divergent, "fixture working copy must be divergent");
+    assert!(
+        stale.is_divergent(),
+        "fixture working copy must be divergent"
+    );
     let selection = whole_file_selection(&repo, &stale.commit_id.id, "hello.txt");
     let hello = selection.new_content.as_deref().expect("hello.txt content");
     fs::write(repo_path.join("hello.txt"), hello).expect("match disk to the working copy");

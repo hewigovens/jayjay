@@ -1092,7 +1092,7 @@ fn bookmark_picker_deletes_a_bookmark_on_a_divergent_change(cx: &mut TestAppCont
             .find(|change| change.bookmarks.iter().any(|b| b == "doomed"))
             .expect("doomed bookmark target");
         assert!(
-            target.is_divergent,
+            target.is_divergent(),
             "fixture must bookmark a divergent change"
         );
     });
@@ -1180,7 +1180,7 @@ fn bookmark_picker_selects_the_divergent_version_its_bookmark_names(cx: &mut Tes
         view.read_with(repo_cx, |view, cx| {
             let vm = view.view_model().read(cx);
             let selected = vm.selected_change().expect("a selected change");
-            assert!(selected.is_divergent);
+            assert!(selected.is_divergent());
             assert_eq!(selected.commit_id.id, bookmark_commit(&fixture, name));
         });
     }

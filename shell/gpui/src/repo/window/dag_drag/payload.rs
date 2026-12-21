@@ -140,7 +140,7 @@ impl DagDrag {
     }
 
     pub(crate) fn can_drop_on(&self, change: &ChangeInfo) -> bool {
-        if change.is_hidden {
+        if change.is_hidden() {
             return false;
         }
         match self {

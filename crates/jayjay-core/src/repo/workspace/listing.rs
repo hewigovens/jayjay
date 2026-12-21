@@ -56,8 +56,9 @@ impl Repo {
                 }
             };
             let change_id = short_change_id(repo.as_ref(), &commit);
-            let divergent_versions_revset =
-                Self::is_divergent(repo, &commit)?.then(|| format!("change_id({})", change_id.id));
+            let divergent_versions_revset = (Self::change_version(repo, &commit)?
+                == ChangeVersion::Divergent)
+                .then(|| format!("change_id({})", change_id.id));
             workspaces.push(WorkspaceInfo {
                 name: name.as_str().to_owned(),
                 path: path.to_string_lossy().into_owned(),

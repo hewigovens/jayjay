@@ -7,7 +7,7 @@ pub(super) fn validate_stack_changes(changes: &[ChangeInfo]) -> JayResult<()> {
                 message: "The stack contains an immutable change.".to_owned(),
             });
         }
-        if change.is_divergent {
+        if change.is_divergent() {
             return Err(JayError::Internal {
                 message: "The stack contains a divergent change. Resolve the divergence (abandon the duplicate) before submitting."
                     .to_owned(),

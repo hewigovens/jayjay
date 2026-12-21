@@ -9,7 +9,7 @@ final class DAGRefChipTests: XCTestCase {
             workspaces: ["review"],
             isWorkingCopy: true,
             hasConflict: true,
-            isDivergent: true
+            version: .divergent
         )
 
         XCTAssertEqual(DAGRefChip.chips(for: change), [

@@ -14,7 +14,7 @@ impl GraphCounts {
         let mut divergent = HashSet::new();
         let mut conflicted = 0;
         for change in changes {
-            if change.is_divergent {
+            if change.is_divergent() {
                 divergent.insert(change.change_id.id.as_str());
             }
             if change.has_conflict {
@@ -31,11 +31,16 @@ impl GraphCounts {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ChangeVersion;
     use crate::mock::change_info;
 
     fn change(change_id: &str, divergent: bool, conflict: bool) -> ChangeInfo {
         let mut change = change_info(change_id, "commit");
-        change.is_divergent = divergent;
+        change.version = if divergent {
+            ChangeVersion::Divergent
+        } else {
+            ChangeVersion::Unique
+        };
         change.has_conflict = conflict;
         change
     }

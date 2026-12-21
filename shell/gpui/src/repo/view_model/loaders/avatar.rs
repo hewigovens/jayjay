@@ -4,6 +4,18 @@ use jayjay_core::{AvatarCache, ChangeInfo};
 use super::super::RepoViewModel;
 
 impl RepoViewModel {
+    pub(crate) fn load_detail_avatars(&mut self, change: &ChangeInfo, cx: &mut Context<Self>) {
+        self.loading.detail_avatars.clear();
+        self.loading
+            .detail_avatars
+            .push(self.author_avatar_task(change, cx));
+        for person in &change.co_authors {
+            self.loading
+                .detail_avatars
+                .push(self.avatar_task(person.email.clone(), None, cx));
+        }
+    }
+
     pub(crate) fn author_avatar_task(
         &self,
         change: &ChangeInfo,

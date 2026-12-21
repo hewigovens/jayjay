@@ -86,7 +86,7 @@ fn change_list_divergent_badge_filters_to_divergent_changes(cx: &mut TestAppCont
         let vm = view.view_model().read(cx);
         assert_eq!(vm.revset(), "divergent()");
         assert_eq!(vm.graph.changes.len(), 2);
-        assert!(vm.graph.changes.iter().all(|change| change.is_divergent));
+        assert!(vm.graph.changes.iter().all(|change| change.is_divergent()));
     });
 }
 

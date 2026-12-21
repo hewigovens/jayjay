@@ -8,6 +8,7 @@ struct RepoRefreshContext {
     let trunkName: String
     let prHostName: String?
     let hasWebRemote: Bool
+    let avatarRemote: String?
     let uploadTitle: String?
     let gerritUpdateTitle: String?
     let fixUnavailableReason: String?
@@ -25,6 +26,7 @@ struct RepoRefreshContext {
         workspaces = context.workspaces
         trunkName = context.trunkName
         prHostName = context.prHostName
+        avatarRemote = context.githubRemote
         hasWebRemote = context.hasWebRemote
         uploadTitle = context.uploadTitle
         gerritUpdateTitle = context.gerritUpdateTitle
@@ -52,6 +54,7 @@ extension RepoViewModel {
         }
         trunkName = context.trunkName
         prHostName = context.prHostName
+        avatarRemote = context.avatarRemote
         hasWebRemote = context.hasWebRemote
         uploadTitle = context.uploadTitle
         gerritUpdateTitle = context.gerritUpdateTitle

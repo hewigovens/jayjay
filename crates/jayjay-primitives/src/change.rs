@@ -89,6 +89,43 @@ impl PartialEq<String> for ShortId {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(from = "VersionFlags", into = "VersionFlags")]
+pub enum ChangeVersion {
+    Unique,
+    Divergent,
+    Hidden,
+}
+
+// Older SSH helpers use two flags and may report a hidden predecessor as divergent.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct VersionFlags {
+    is_divergent: bool,
+    #[serde(default)]
+    is_hidden: bool,
+}
+
+impl From<VersionFlags> for ChangeVersion {
+    fn from(flags: VersionFlags) -> Self {
+        if flags.is_hidden {
+            Self::Hidden
+        } else if flags.is_divergent {
+            Self::Divergent
+        } else {
+            Self::Unique
+        }
+    }
+}
+
+impl From<ChangeVersion> for VersionFlags {
+    fn from(version: ChangeVersion) -> Self {
+        Self {
+            is_divergent: version == ChangeVersion::Divergent,
+            is_hidden: version == ChangeVersion::Hidden,
+        }
+    }
+}
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ChangeInfo {
     pub change_id: ShortId,
@@ -108,10 +145,8 @@ pub struct ChangeInfo {
     pub has_conflict: bool,
     pub is_empty: bool,
     pub is_immutable: bool,
-    pub is_divergent: bool,
-    /// A hidden version of its change, such as the remote position of a bookmark rewritten locally.
-    #[serde(default)]
-    pub is_hidden: bool,
+    #[serde(flatten)]
+    pub version: ChangeVersion,
     /// Whether the first parent, the one squashing folds into, is immutable.
     #[serde(default)]
     pub has_immutable_parent: bool,
@@ -119,6 +154,14 @@ pub struct ChangeInfo {
 }
 
 impl ChangeInfo {
+    pub fn is_divergent(&self) -> bool {
+        self.version == ChangeVersion::Divergent
+    }
+
+    pub fn is_hidden(&self) -> bool {
+        self.version == ChangeVersion::Hidden
+    }
+
     pub fn is_root(&self) -> bool {
         self.parents.is_empty()
             && !self.commit_id.id.is_empty()
@@ -127,7 +170,7 @@ impl ChangeInfo {
 
     /// Divergent siblings and hidden versions share a change id, so only the commit id names one of them.
     pub fn selection_id(&self) -> &ShortId {
-        if self.is_divergent || self.is_hidden {
+        if self.version != ChangeVersion::Unique {
             &self.commit_id
         } else {
             &self.change_id
@@ -140,7 +183,7 @@ impl ChangeInfo {
 
     /// A hidden version never answers to its change id, which names the visible one.
     pub fn matches_revision(&self, rev: &str) -> bool {
-        self.commit_id.id == rev || (!self.is_hidden && self.change_id.id == rev)
+        self.commit_id.id == rev || (!self.is_hidden() && self.change_id.id == rev)
     }
 
     /// An undescribed working copy is described in its commit box instead.
@@ -150,7 +193,7 @@ impl ChangeInfo {
 
     /// Review marks are keyed by change id, so a divergent change other than @ cannot carry them unambiguously.
     pub fn accepts_review_marks(&self) -> bool {
-        !self.is_immutable && (self.is_working_copy || !self.is_divergent)
+        !self.is_immutable && (self.is_working_copy || !self.is_divergent())
     }
 
     /// "Alice", "Alice and Bob", or "Alice and 2 others", as GitHub credits a commit.
@@ -276,8 +319,7 @@ mod change_info_tests {
             has_conflict: false,
             is_empty: false,
             is_immutable: false,
-            is_divergent: false,
-            is_hidden: false,
+            version: ChangeVersion::Unique,
             has_immutable_parent: false,
             new_change: NewChangeEligibility {
                 on_top: true,
@@ -292,14 +334,28 @@ mod change_info_tests {
         let mut change = change("change-id");
         assert_eq!(change.selection_revision(), "change-id");
 
-        change.is_divergent = true;
+        change.version = ChangeVersion::Divergent;
         assert_eq!(change.selection_revision(), "change-id-commit");
 
-        change.is_divergent = false;
-        change.is_hidden = true;
+        change.version = ChangeVersion::Hidden;
         assert_eq!(change.selection_revision(), "change-id-commit");
         assert!(change.matches_revision("change-id-commit"));
         assert!(!change.matches_revision("change-id"));
+    }
+
+    #[test]
+    fn older_helpers_can_omit_visibility_or_report_both_flags() {
+        let mut change = change("shared");
+        change.version = ChangeVersion::Divergent;
+        let mut wire = serde_json::to_value(change).unwrap();
+        wire.as_object_mut().unwrap().remove("is_hidden");
+        let visible: ChangeInfo = serde_json::from_value(wire.clone()).unwrap();
+        assert!(visible.is_divergent());
+        wire["is_hidden"] = true.into();
+        let hidden: ChangeInfo = serde_json::from_value(wire).unwrap();
+        assert!(hidden.is_hidden());
+        assert!(!hidden.is_divergent());
+        assert!(!hidden.matches_revision("shared"));
     }
 
     #[test]

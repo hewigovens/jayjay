@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::harness::*;
 use gpui::{Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext};
-use jayjay_core::ChangeInfo;
+use jayjay_core::{ChangeInfo, ChangeVersion};
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::repo::view_model::RepoViewModel;
 use jayjay_gpui::repo::window::context_menu::{ContextAction, ContextMenuItem};
@@ -151,7 +151,7 @@ fn the_hidden_remote_version_of_a_change_only_compares(cx: &mut TestAppContext) 
         let changes = &view.view_model().read(cx).graph.changes;
         changes
             .iter()
-            .position(|change| change.is_hidden)
+            .position(|change| change.is_hidden())
             .expect("hidden row")
     });
     view.update_in(cx, |view, _, cx| view.select_change(1 - hidden, cx));
@@ -536,7 +536,7 @@ fn make_divergent(view: &Entity<RepoWindow>, cx: &mut VisualTestContext, rows: &
             for &row in rows {
                 edit_change(vm, row, |change| {
                     change.change_id = shared.clone();
-                    change.is_divergent = true;
+                    change.version = ChangeVersion::Divergent;
                 });
             }
         });

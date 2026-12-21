@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use futures::lock::Mutex as AsyncMutex;
@@ -15,18 +15,23 @@ static RATE_LIMIT: RateLimit = RateLimit::new();
 
 #[derive(Default)]
 pub(crate) struct AvatarLookups {
-    github: OnceLock<Option<Api>>,
+    pub(crate) remote: Option<String>,
+    pub(super) github: Option<Api>,
     authors: Mutex<HashMap<String, Arc<AsyncMutex<Author>>>>,
 }
 
 impl AvatarLookups {
-    pub(super) fn github(&self, remote: impl FnOnce() -> Option<String>) -> Option<&Api> {
-        self.github
-            .get_or_init(|| {
-                let remote = HostedRepo::parse(&remote()?)?;
-                (remote.host == RepoHost::GitHub).then(|| Api::for_remote(&remote))
-            })
-            .as_ref()
+    pub(crate) fn new(remote: Option<String>) -> Self {
+        let github = remote
+            .as_deref()
+            .and_then(HostedRepo::parse)
+            .filter(|repo| repo.host == RepoHost::GitHub)
+            .map(|repo| Api::for_remote(&repo));
+        Self {
+            remote,
+            github,
+            ..Self::default()
+        }
     }
 
     // Serialize through the disk write. A waiting row can reuse the photo or try its own SHA.
@@ -105,7 +110,11 @@ impl Author {
 mod tests {
     use jayjay_network::{Header, MockFetch, Response};
 
+    use jj_test::{init_jj_repo, run_git};
+
     use super::*;
+    use crate::Repo;
+    use crate::repo::support::block_on;
 
     #[test]
     fn rate_limits_pause_other_authors_but_repository_permissions_do_not() {
@@ -131,17 +140,52 @@ mod tests {
     }
 
     #[test]
-    fn non_github_remote_is_resolved_once_per_session() {
-        let session = AvatarLookups::default();
-        assert!(
-            session
-                .github(|| Some("https://gitlab.com/o/r".into()))
-                .is_none()
+    fn refreshing_an_open_repo_tracks_added_changed_and_removed_github_remotes() {
+        let dir = init_jj_repo();
+        let path = dir.path().join("repo");
+        let repo = Repo::open(&path).unwrap();
+        let refresh = || {
+            repo.refresh_working_copy().unwrap();
+            repo.repository_context().unwrap();
+            repo.avatars.lock().unwrap().clone()
+        };
+        assert!(refresh().github.is_none());
+        run_git(
+            &path,
+            &[
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/a/project.git",
+            ],
         );
-        assert!(
-            session
-                .github(|| panic!("repeated remote discovery"))
-                .is_none()
+        let first = refresh();
+        assert_eq!(
+            first.github.as_ref().unwrap().repo_path("commits"),
+            "repos/a/project/commits"
         );
+        block_on(first.with_author("alice".into(), |author| author.unlinked = true));
+        assert!(block_on(
+            refresh().with_author("alice".into(), |author| author.unlinked)
+        ));
+        run_git(
+            &path,
+            &[
+                "remote",
+                "set-url",
+                "origin",
+                "https://github.com/b/project.git",
+            ],
+        );
+        let changed = refresh();
+        assert!(!block_on(
+            changed.with_author("alice".into(), |author| author.unlinked)
+        ));
+        assert_eq!(
+            changed.github.as_ref().unwrap().repo_path("commits"),
+            "repos/b/project/commits"
+        );
+        run_git(&path, &["remote", "remove", "origin"]);
+        assert!(refresh().github.is_none());
     }
 }

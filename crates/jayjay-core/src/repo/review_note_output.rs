@@ -95,7 +95,7 @@ pub fn resolve_review_note(repo: &Path, revision: &str, id: &str) -> JayResult<S
 
 pub(super) fn ensure_reviewable(info: &ChangeInfo, revision: &str) -> JayResult<()> {
     // A hidden commit id still resolves, and its marks would land on the version of the change that replaced it.
-    if info.is_hidden {
+    if info.is_hidden() {
         return Err(JayError::review(format!(
             "{revision} is a hidden commit; name the change it belongs to"
         )));

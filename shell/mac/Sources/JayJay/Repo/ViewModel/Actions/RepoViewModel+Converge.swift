@@ -71,7 +71,7 @@ extension RepoViewModel {
     }
 
     func divergentVersionCount(of changeId: String) -> Int {
-        changes.count { $0.changeId.id == changeId }
+        changes.count { !$0.isHidden && $0.changeId.id == changeId }
     }
 }
 

@@ -2,10 +2,15 @@ import AppKit
 import JayJayCore
 import SwiftUI
 
+extension EnvironmentValues {
+    @Entry var avatarRemote: String?
+}
+
 /// A circular author avatar: the cached image when available, else a stable
 /// colored monogram. Reads the in-memory cache synchronously so a known avatar
 /// never flashes a placeholder while scrolling.
 struct CommitAvatar: View {
+    @Environment(\.avatarRemote) private var avatarRemote
     let email: String
     let repo: JayJayRepo?
     let commit: String?
@@ -29,7 +34,7 @@ struct CommitAvatar: View {
     var body: some View {
         content
             .frame(width: size, height: size)
-            .task(id: cacheKey + (commit ?? "")) {
+            .task(id: [cacheKey, commit, avatarRemote]) {
                 guard !email.isEmpty else { return }
                 await store.load { [repo, commit, email] in
                     loadAvatar(repo: repo, commit: commit, email: email)

@@ -60,7 +60,7 @@ fn divergent_change_preloads_uncached_files_for_select_all(cx: &mut TestAppConte
     let (paths, uncached_path) = view.update_in(cx, |view, _, cx| {
         let vm = view.view_model().read(cx);
         let selected = vm.selected_change().expect("selected change");
-        assert!(selected.is_divergent, "fixture change must be divergent");
+        assert!(selected.is_divergent(), "fixture change must be divergent");
         let selected_path = vm.selected_hunk().expect("selected file").path.clone();
         let hunks = vm.files.as_ref().expect("files loaded");
         let paths = hunks

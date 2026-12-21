@@ -2,7 +2,8 @@ use crate::harness::*;
 use gpui::TestAppContext;
 use jayjay_core::Repo;
 use jayjay_gpui::app::actions::NewBookmark;
-use jj_test::{LinearFixture, current_op_id, run_jj_in};
+use jayjay_gpui::repo::window::context_menu::ContextAction;
+use jj_test::{LinearFixture, current_op_id, repo_with_remote, run_jj_in};
 
 const MENU_LABEL: &str = "Resolve Divergent Change…";
 
@@ -32,7 +33,7 @@ fn resolving_a_divergent_change_reloads_a_stale_plan_then_converges(cx: &mut Tes
     let (view, cx) = open_focused(&fixture, cx);
 
     let left = change_with_subject(&view, cx, "left");
-    assert!(left.is_divergent);
+    assert!(left.is_divergent());
     let change_id = left.change_id.id.clone();
     let action = view.read_with(cx, |view, cx| {
         view.build_change_menu(&left, cx)
@@ -115,7 +116,7 @@ fn converging_conflicting_contents_opens_the_merge_editor(cx: &mut TestAppContex
     });
     settle_visual(cx);
     let tune = change_with_subject(&view, cx, "Tune settings");
-    assert!(tune.is_divergent);
+    assert!(tune.is_divergent());
     let ix = view.read_with(cx, |view, cx| {
         let vm = view.view_model().read(cx);
         vm.graph
@@ -135,7 +136,7 @@ fn converging_conflicting_contents_opens_the_merge_editor(cx: &mut TestAppContex
         let vm = view.view_model().read(cx);
         assert!(vm.error.is_none(), "{:?}", vm.error);
         assert_ne!(vm.revset(), "divergent()");
-        assert!(!vm.selected_change().unwrap().is_divergent);
+        assert!(!vm.selected_change().unwrap().is_divergent());
         assert_eq!(vm.selected_hunk().unwrap().path, "settings.txt");
         assert!(view.conflict_editor_active());
     });
@@ -159,4 +160,97 @@ fn a_shortcut_cannot_replace_an_open_converge_sheet(cx: &mut TestAppContext) {
 
     assert!(cx.debug_bounds("converge-sheet").is_some());
     view.read_with(cx, |view, _| assert!(!view.has_text_modal()));
+}
+
+#[gpui::test]
+fn hidden_remote_predecessor_is_excluded_from_convergence_and_divergent_compare(
+    cx: &mut TestAppContext,
+) {
+    let (_dir, path, _bare) = repo_with_remote("origin");
+    run_jj_in(&path, &["describe", "-m", "pushed"]);
+    run_jj_in(&path, &["bookmark", "create", "feature", "-r", "@"]);
+    run_jj_in(&path, &["git", "push", "-b", "feature"]);
+    let base_op = current_op_id(&path);
+    run_jj_in(&path, &["describe", "-m", "left"]);
+    run_jj_in(&path, &["--at-op", &base_op, "describe", "-m", "right"]);
+    run_jj_in(&path, &["status"]);
+
+    let (view, cx) = open_repo(path, cx);
+    view.update(cx, |view, cx| {
+        view.view_model().update(cx, |vm, cx| {
+            vm.apply_revset("divergent() | feature@origin", cx)
+        });
+    });
+    settle_visual(cx);
+
+    let left = change_with_subject(&view, cx, "left");
+    let right = change_with_subject(&view, cx, "right");
+    let hidden = change_with_subject(&view, cx, "pushed");
+    let (left_ix, hidden_ix) = view.read_with(cx, |view, cx| {
+        let vm = view.view_model().read(cx);
+        let pos = |commit_id: &str| {
+            vm.graph
+                .changes
+                .iter()
+                .position(|change| change.commit_id.id == commit_id)
+                .unwrap()
+        };
+        (pos(&left.commit_id.id), pos(&hidden.commit_id.id))
+    });
+
+    view.update_in(cx, |view, _, cx| view.select_change(hidden_ix, cx));
+    settle_visual(cx);
+    assert!(cx.debug_bounds("divergent-bar").is_none());
+    assert!(cx.debug_bounds("divergent-resolve").is_none());
+
+    view.read_with(cx, |view, cx| {
+        let menu = view.build_change_menu(&left, cx);
+        assert!(menu.iter().any(|item| item.label == MENU_LABEL));
+        let divergent_compare = menu
+            .iter()
+            .find(|item| item.label.as_ref() == "Compare Divergent Version")
+            .expect("visible divergent row compares with its visible sibling");
+        match &divergent_compare.action {
+            ContextAction::ShowCompare(compare) => {
+                assert_eq!(compare.from_rev, right.commit_id.id);
+                assert_eq!(compare.to_rev, left.commit_id.id);
+            }
+            _ => panic!("expected ShowCompare for divergent sibling"),
+        }
+    });
+
+    view.update_in(cx, |view, _, cx| view.select_change(left_ix, cx));
+    settle_visual(cx);
+    assert!(cx.debug_bounds("divergent-bar").is_some());
+    assert!(cx.debug_bounds("divergent-resolve").is_some());
+
+    let compare_action = view.read_with(cx, |view, cx| {
+        let menu = view.build_change_menu(&hidden, cx);
+        assert!(!menu.iter().any(|item| item.label == MENU_LABEL));
+        assert!(!menu.iter().any(|item| {
+            matches!(
+                item.label.as_ref(),
+                "Compare Divergent Version" | "Compare Divergent Versions"
+            )
+        }));
+        let selected_compare = menu
+            .iter()
+            .find(|item| item.label.as_ref() == "Compare with Selected")
+            .expect("hidden row preserves ordinary compare with selected");
+        selected_compare.action.clone()
+    });
+    view.update_in(cx, |view, _, cx| {
+        view.dispatch_context_action(compare_action, cx)
+    });
+    settle_visual(cx);
+    view.read_with(cx, |view, cx| {
+        let compare = view
+            .view_model()
+            .read(cx)
+            .compare
+            .as_ref()
+            .expect("compare");
+        assert_eq!(compare.from_rev, left.commit_id.id);
+        assert_eq!(compare.to_rev, hidden.commit_id.id);
+    });
 }

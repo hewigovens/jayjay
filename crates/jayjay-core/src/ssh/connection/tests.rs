@@ -189,6 +189,31 @@ fn real_ssh_disconnect_reports_uncertainty_and_reconnect_reads_persisted_changes
     reconnected.close();
 }
 
+fn assert_remote_context(repo: &crate::Repo, directory: &Path) {
+    jj_test::run_git(
+        &directory.join("repo"),
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/example/project.git",
+        ],
+    );
+    repo.refresh_working_copy().unwrap();
+    let context = repo.repository_context().unwrap();
+    assert_eq!(
+        repo.avatars.lock().unwrap().remote.as_deref(),
+        Some("https://github.com/example/project")
+    );
+    assert!(
+        context
+            .workspaces
+            .unwrap()
+            .iter()
+            .all(|w| w.path.starts_with("ssh://fixture/"))
+    );
+}
+
 #[test]
 #[ignore = "requires a locally runnable sshd and a built jayjay-ssh binary"]
 fn real_ssh_facade_deploys_helper_and_reconnects_shared_workspaces() {
@@ -207,14 +232,7 @@ fn real_ssh_facade_deploys_helper_and_reconnects_shared_workspaces() {
         std::fs::write(directory.join("repo/polled.txt"), "remote edit").unwrap();
         assert!(repo.poll_remote_changes().unwrap());
         assert!(!repo.poll_remote_changes().unwrap());
-        let context = repo.repository_context().unwrap();
-        assert!(
-            context
-                .workspaces
-                .unwrap()
-                .iter()
-                .all(|w| w.path.starts_with("ssh://fixture/"))
-        );
+        assert_remote_context(&repo, &directory);
         let sibling = directory.join("workspace with spaces");
         let sibling_location = location.qualify(sibling.to_str().unwrap());
         let message = repo

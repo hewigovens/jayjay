@@ -41,6 +41,9 @@ impl Response {
 fn validate_web_urls(method: &str, value: &Value) -> JayResult<()> {
     match method {
         "pull_request_open_url" => validate_web_url(value, false),
+        "repository_context" if !value["github_remote"].is_null() => {
+            validate_web_url(&value["github_remote"], false)
+        }
         "remote_web_url" if !value.is_null() => validate_web_url(value, false),
         "pull_request_info" if !value.is_null() => validate_web_url(&value["url"], false),
         "submit_stack" => {
@@ -125,6 +128,7 @@ mod tests {
             for (method, value) in [
                 ("pull_request_open_url", json!(target)),
                 ("remote_web_url", json!(target)),
+                ("repository_context", json!({"github_remote": target})),
                 ("pull_request_info", json!({"url": target})),
                 (
                     "submit_stack",
@@ -152,6 +156,7 @@ mod tests {
             for (method, value) in [
                 ("pull_request_open_url", json!(target)),
                 ("remote_web_url", json!(target)),
+                ("repository_context", json!({"github_remote": target})),
                 ("pull_request_info", json!({"url": target})),
                 (
                     "submit_stack",

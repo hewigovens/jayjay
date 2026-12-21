@@ -1,8 +1,8 @@
 use jayjay_core as core;
 use jayjay_core::dag::{MergeParentChoice, OrderedSelection, SelectionClick, SelectionState};
 use jayjay_core::{
-    ChangeDetail, ChangeInfo, CommitAuthor, EdgeType, EvologEntry, EvologRow, GraphEdge,
-    GraphEntry, OpLogEntry, RecentOperations, ShortId, UndoState,
+    ChangeDetail, ChangeInfo, ChangeVersion, CommitAuthor, EdgeType, EvologEntry, EvologRow,
+    GraphEdge, GraphEntry, OpLogEntry, RecentOperations, ShortId, UndoState,
 };
 
 #[uniffi::remote(Record)]
@@ -33,6 +33,13 @@ pub struct CommitAuthor {
     pub timestamp_millis: i64,
 }
 
+#[uniffi::remote(Enum)]
+pub enum ChangeVersion {
+    Unique,
+    Divergent,
+    Hidden,
+}
+
 #[uniffi::remote(Record)]
 pub struct ChangeInfo {
     pub change_id: core::ShortId,
@@ -49,8 +56,7 @@ pub struct ChangeInfo {
     pub has_conflict: bool,
     pub is_empty: bool,
     pub is_immutable: bool,
-    pub is_divergent: bool,
-    pub is_hidden: bool,
+    pub version: core::ChangeVersion,
     pub has_immutable_parent: bool,
     pub new_change: core::NewChangeEligibility,
 }

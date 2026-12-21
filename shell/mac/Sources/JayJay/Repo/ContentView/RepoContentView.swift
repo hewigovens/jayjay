@@ -48,6 +48,7 @@ struct RepoContentView: View {
         contentLayout
             .frame(minWidth: 800, minHeight: 500)
             .environment(diffCommands)
+            .environment(\.avatarRemote, viewModel.avatarRemote)
             .onAppear {
                 sidebarWidth = settings.sidebarWidth
                 menuCoordinator.onAction = { action in

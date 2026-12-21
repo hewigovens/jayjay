@@ -69,7 +69,7 @@ impl RepoWindow {
                     vm.graph
                         .changes
                         .get(index)
-                        .filter(|change| !change.is_hidden)
+                        .filter(|change| !change.is_hidden())
                         .map(|change| change.commit_id.id.clone())
                 })
                 .collect()
@@ -293,7 +293,7 @@ impl RepoWindow {
             (
                 selected.and_then(|base| compare::BookmarkDiffRequest::between(base, change)),
                 selected_other
-                    .filter(|selected| !selected.is_hidden && !change.is_hidden)
+                    .filter(|selected| !selected.is_hidden() && !change.is_hidden())
                     .map(|selected| {
                         (
                             selected.selection_revision().to_owned(),
@@ -305,14 +305,14 @@ impl RepoWindow {
                 compare::ParentCompare::choices(change, &vm.graph.changes),
             )
         };
-        if change.is_divergent
+        if change.is_divergent()
             || !parent_compares.is_empty()
             || bookmark_diff.is_some()
             || compare_with_selected.is_some()
         {
             items.push(ContextMenuItem::separator());
         }
-        if change.is_divergent {
+        if change.is_divergent() {
             items.push(ContextMenuItem::new(
                 jayjay_i18n::converge::menu(),
                 glyph::GIT_MERGE,
@@ -494,7 +494,7 @@ impl RepoWindow {
             ));
             items.push(ContextMenuItem::separator());
         }
-        if !change.is_hidden {
+        if !change.is_hidden() {
             items.push(ContextMenuItem::new(
                 jayjay_i18n::menu::bisect_from_here_ellipsis(),
                 glyph::ARROWS_LEFT_RIGHT,
@@ -518,7 +518,7 @@ impl RepoWindow {
         }
         if available(ChangeCommand::Abandon) {
             items.push(ContextMenuItem::separator());
-            let label = if change.is_divergent {
+            let label = if change.is_divergent() {
                 jayjay_i18n::menu::abandon_resolve_divergence()
             } else {
                 ChangeCommand::Abandon.title()
@@ -555,13 +555,14 @@ fn divergent_compares(
     changes: &[ChangeInfo],
     change: &ChangeInfo,
 ) -> Vec<(String, compare::CompareState)> {
-    if !change.is_divergent {
+    if !change.is_divergent() {
         return Vec::new();
     }
     changes
         .iter()
         .filter(|sibling| {
-            sibling.change_id.id == change.change_id.id
+            !sibling.is_hidden()
+                && sibling.change_id.id == change.change_id.id
                 && sibling.commit_id.id != change.commit_id.id
         })
         .map(|sibling| {

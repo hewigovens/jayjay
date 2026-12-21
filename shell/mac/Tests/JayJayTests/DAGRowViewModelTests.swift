@@ -229,7 +229,7 @@ final class DAGRowViewModelTests: XCTestCase {
             commitId: "selected-commit",
             description: "feat-x",
             isImmutable: false,
-            isDivergent: true
+            version: .divergent
         )
 
         let viewModel = DAGRowViewModel(
@@ -254,7 +254,7 @@ final class DAGRowViewModelTests: XCTestCase {
             commitId: "selected-commit",
             description: "feat-x",
             isImmutable: false,
-            isDivergent: true
+            version: .divergent
         )
 
         let viewModel = DAGRowViewModel(
@@ -437,7 +437,7 @@ final class DAGRowViewModelTests: XCTestCase {
 
     private func makeEntry(
         changeId: String, commitId: String, description: String, isImmutable: Bool,
-        isDivergent: Bool = false,
+        version: ChangeVersion = .unique,
         parents: [String] = []
     ) -> GraphEntry {
         GraphEntry(
@@ -447,7 +447,7 @@ final class DAGRowViewModelTests: XCTestCase {
                 description: description,
                 parents: parents,
                 isImmutable: isImmutable,
-                isDivergent: isDivergent
+                version: version
             ),
             edges: parents.map { GraphEdge(target: $0, edgeType: .direct) }
         )

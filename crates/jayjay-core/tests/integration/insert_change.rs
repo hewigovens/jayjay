@@ -87,7 +87,10 @@ fn insert_follows_a_working_copy_rewritten_by_the_snapshot() {
         .into_iter()
         .find(|change| change.is_working_copy)
         .expect("working copy in log");
-    assert!(stale.is_divergent, "fixture working copy must be divergent");
+    assert!(
+        stale.is_divergent(),
+        "fixture working copy must be divergent"
+    );
     fs::write(repo_path.join("work.txt"), "fresh edit\n").expect("write unsnapshotted edit");
 
     repo.new_change_inserted(&stale.commit_id.id, InsertPosition::Before, "prereq")

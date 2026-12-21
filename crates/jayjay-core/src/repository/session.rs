@@ -4,16 +4,17 @@ use crate::ssh::{ConnectionState, HostPlatform};
 use crate::*;
 use jayjay_review::ReviewStore;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 pub struct Repo {
     pub(super) backend: Backend,
-    pub(crate) avatars: AvatarLookups,
+    pub(crate) avatars: Mutex<Arc<AvatarLookups>>,
 }
 impl Repo {
     pub fn open(path: &Path) -> JayResult<Self> {
         Ok(Self {
             backend: Backend::open(path)?,
-            avatars: AvatarLookups::default(),
+            avatars: Default::default(),
         })
     }
     pub fn path(&self) -> &Path {

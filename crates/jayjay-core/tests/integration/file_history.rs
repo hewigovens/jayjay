@@ -84,11 +84,11 @@ fn interdiff_file_resolves_divergent_commit_id_endpoints_to_their_own_content() 
     let changes = repo.log("all()").expect("load log");
     let left = changes
         .iter()
-        .find(|change| change.is_divergent && change.description.trim() == "left version")
+        .find(|change| change.is_divergent() && change.description.trim() == "left version")
         .expect("left divergent sibling");
     let right = changes
         .iter()
-        .find(|change| change.is_divergent && change.description.trim() == "right fork")
+        .find(|change| change.is_divergent() && change.description.trim() == "right fork")
         .expect("right divergent sibling");
     assert_eq!(left.change_id.id, right.change_id.id);
     assert_ne!(left.commit_id.id, right.commit_id.id);

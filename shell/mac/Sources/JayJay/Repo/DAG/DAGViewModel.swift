@@ -162,7 +162,7 @@ struct DAGViewModel {
         guard change.isDivergent else { return [] }
         return entries
             .map(\.change)
-            .filter { $0.changeId.id == change.changeId.id && $0.commitId.id != change.commitId.id }
+            .filter { !$0.isHidden && $0.changeId.id == change.changeId.id && $0.commitId.id != change.commitId.id }
     }
 
     nonisolated static func selectionDelta(

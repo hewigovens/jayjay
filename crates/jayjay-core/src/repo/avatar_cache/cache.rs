@@ -53,11 +53,16 @@ impl<'a> AvatarCache<'a> {
         let Some(repo) = repo else {
             return self.resolve(&fetch, || None);
         };
-        repo.avatars
+        let avatars = repo
+            .avatars
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        avatars
             .with_author(self.key.clone(), |author| {
                 self.resolve(&fetch, || {
                     let sha = commit?;
-                    let api = repo.avatars.github(|| repo.remote_web_url())?;
+                    let api = avatars.github.as_ref()?;
                     author.lookup(api, sha, self.email)
                 })
             })

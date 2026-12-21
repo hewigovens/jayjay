@@ -60,8 +60,7 @@ extension EvologEntry {
             hasConflict: false,
             isEmpty: false,
             isImmutable: false,
-            isDivergent: false,
-            isHidden: false,
+            version: .unique,
             hasImmutableParent: false,
             newChange: NewChangeEligibility(onTop: false, before: false, after: false)
         )

@@ -84,18 +84,11 @@ impl RepoViewModel {
             None => self.selected_changes.clear(),
         }
         self.loading.files = self.files.is_none();
-        self.loading.detail_avatars.clear();
-
         if let Some(change) = self.graph.changes.get(ix).cloned() {
-            self.loading
-                .detail_avatars
-                .push(self.author_avatar_task(&change, cx));
-            for person in &change.co_authors {
-                self.loading
-                    .detail_avatars
-                    .push(self.avatar_task(person.email.clone(), None, cx));
-            }
+            self.load_detail_avatars(&change, cx);
             self.refresh_pr_info(&change, cx);
+        } else {
+            self.loading.detail_avatars.clear();
         }
 
         let (Some(repo), Some(change)) = (self.repo.clone(), self.graph.changes.get(ix).cloned())

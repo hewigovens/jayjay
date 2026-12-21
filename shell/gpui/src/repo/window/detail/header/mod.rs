@@ -75,7 +75,7 @@ pub(super) fn detail_header(
             cx,
         ))
         .child(metadata_block(&state, expanded, t, cx))
-        .when(change.is_divergent, |header| {
+        .when(change.is_divergent(), |header| {
             header.child(divergent_bar(change, state.divergent_versions, t, cx))
         })
         .into_any_element()

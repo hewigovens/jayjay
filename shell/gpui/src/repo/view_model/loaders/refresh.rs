@@ -170,6 +170,12 @@ impl RepoViewModel {
                     self.graph.workspaces = Arc::new(workspaces);
                 }
                 self.graph.trunk_name = context.trunk_name;
+                if self.loading.avatar_remote != context.github_remote {
+                    self.loading.avatar_remote = context.github_remote;
+                    if let Some(change) = &shown {
+                        self.load_detail_avatars(change, cx);
+                    }
+                }
                 self.pr_host_name = context.pr_host_name.map(SharedString::from);
                 self.upload_title = context.upload_title.map(SharedString::from);
                 self.gerrit_update_title = context.gerrit_update_title.map(SharedString::from);

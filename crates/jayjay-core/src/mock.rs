@@ -2,7 +2,7 @@
 
 use crate::diff_edit::DiffEditFile;
 use crate::types::{
-    BookmarkInfo, ChangeInfo, CommitAuthor, DiffContent, DiffHunk, DiffProjection,
+    BookmarkInfo, ChangeInfo, ChangeVersion, CommitAuthor, DiffContent, DiffHunk, DiffProjection,
     DiffProjectionMode, DiffRenderKind, EdgeType, FileDiffStats, GraphEdge, GraphEntry, HunkType,
     NewChangeEligibility, ShortId,
 };
@@ -23,8 +23,7 @@ pub fn change_info(change_id: &str, commit_id: &str) -> ChangeInfo {
         has_conflict: false,
         is_empty: false,
         is_immutable: false,
-        is_divergent: false,
-        is_hidden: false,
+        version: ChangeVersion::Unique,
         has_immutable_parent: false,
         new_change: NewChangeEligibility {
             on_top: true,

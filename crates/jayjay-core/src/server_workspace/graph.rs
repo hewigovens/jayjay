@@ -9,7 +9,7 @@ use jj_server_proto::op_store::{
 
 use super::{MAX_GRPC_MESSAGE_BYTES, ServerWorkspace};
 use crate::{
-    ChangeInfo, CommitAuthor, EdgeType, GraphEdge, GraphEntry, JayError, JayResult,
+    ChangeInfo, ChangeVersion, CommitAuthor, EdgeType, GraphEdge, GraphEntry, JayError, JayResult,
     NewChangeEligibility, ShortId,
 };
 
@@ -267,8 +267,11 @@ impl ServerGraphEntry for GraphEntry {
                             .get(&commit.parent_commit_ids[0])
                             .is_some_and(|t| *t == commit.root_tree_id),
                 is_immutable: true,
-                is_divergent,
-                is_hidden: false,
+                version: if is_divergent {
+                    ChangeVersion::Divergent
+                } else {
+                    ChangeVersion::Unique
+                },
                 has_immutable_parent: true,
                 new_change: NewChangeEligibility::default(),
             },

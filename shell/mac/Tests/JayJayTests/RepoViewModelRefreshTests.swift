@@ -5,6 +5,20 @@ import XCTest
 
 @MainActor
 final class RepoViewModelRefreshTests: RepoViewModelTestCase {
+    func testAvatarRemoteChangesWithoutReplacingTheSelectedCommit() async throws {
+        let viewModel = try XCTUnwrap(viewModel)
+        viewModel.refresh()
+        try await waitUntil("initial graph") { !viewModel.isRefreshingInFlight }
+        let commit = try XCTUnwrap(viewModel.selectedChange?.info.commitId.id)
+        XCTAssertNil(viewModel.avatarRemote)
+
+        try runJj(["git", "remote", "add", "origin", "https://github.com/example/project.git"], in: viewModel.repoPath)
+        viewModel.refresh()
+        try await waitUntil("remote discovery") { !viewModel.isRefreshingInFlight }
+        XCTAssertEqual(viewModel.avatarRemote, "https://github.com/example/project")
+        XCTAssertEqual(viewModel.selectedChange?.info.commitId.id, commit)
+    }
+
     func testRenameCompletionWaitsForEditingAndRechecksSelection() async throws {
         let viewModel = try XCTUnwrap(viewModel)
         try await snapshotAnEdit(viewModel, file: "editing.txt")

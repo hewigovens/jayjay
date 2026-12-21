@@ -6,9 +6,9 @@ import XCTest
 @MainActor
 final class DAGViewModelTests: XCTestCase {
     func testReturnsSelectedRevisionsInVisibleOrder() {
-        let first = makeEntry(changeId: "first", commitId: "first-commit", isDivergent: false)
-        let middle = makeEntry(changeId: "middle", commitId: "middle-commit", isDivergent: false)
-        let last = makeEntry(changeId: "last", commitId: "last-commit", isDivergent: false)
+        let first = makeEntry(changeId: "first", commitId: "first-commit")
+        let middle = makeEntry(changeId: "middle", commitId: "middle-commit")
+        let last = makeEntry(changeId: "last", commitId: "last-commit")
         let viewModel = makeViewModel(
             entries: [first, middle, last],
             selectedId: "last",
@@ -21,15 +21,15 @@ final class DAGViewModelTests: XCTestCase {
     }
 
     func testSelectionCapabilitiesAnswerByRow() {
-        let base = makeEntry(changeId: "base", commitId: "base-commit", isDivergent: false)
+        let base = makeEntry(changeId: "base", commitId: "base-commit")
         let left = makeEntry(
-            changeId: "left", commitId: "left-commit", parents: ["base-commit"], isDivergent: false
+            changeId: "left", commitId: "left-commit", parents: ["base-commit"], version: .unique
         )
         let right = makeEntry(
-            changeId: "right", commitId: "right-commit", parents: ["base-commit"], isDivergent: false
+            changeId: "right", commitId: "right-commit", parents: ["base-commit"], version: .unique
         )
         let child = makeEntry(
-            changeId: "child", commitId: "child-commit", parents: ["left-commit"], isDivergent: false
+            changeId: "child", commitId: "child-commit", parents: ["left-commit"], version: .unique
         )
         let heads = makeViewModel(
             entries: [child, left, right, base],
@@ -42,8 +42,8 @@ final class DAGViewModelTests: XCTestCase {
     }
 
     func testDivergentSelectionIsIdentifiedByCommitId() {
-        let first = makeEntry(changeId: "shared", commitId: "first", isDivergent: true)
-        let second = makeEntry(changeId: "shared", commitId: "second", isDivergent: true)
+        let first = makeEntry(changeId: "shared", commitId: "first", version: .divergent)
+        let second = makeEntry(changeId: "shared", commitId: "second", version: .divergent)
         let viewModel = makeViewModel(entries: [first, second], selectedId: "first")
 
         XCTAssertEqual(viewModel.selectedRevisions, ["first"])
@@ -51,9 +51,7 @@ final class DAGViewModelTests: XCTestCase {
     }
 
     func testChangeIdNamesTheVisibleVersionWhenAHiddenOneIsListedFirst() {
-        let hidden = GraphEntry(
-            change: mockChangeInfo(changeId: "shared", commitId: "remote", isHidden: true), edges: []
-        )
+        let hidden = makeEntry(changeId: "shared", commitId: "remote", version: .hidden)
         let visible = GraphEntry(change: mockChangeInfo(changeId: "shared", commitId: "local"), edges: [])
         let viewModel = makeViewModel(entries: [hidden, visible], selectedId: "shared")
 
@@ -64,7 +62,7 @@ final class DAGViewModelTests: XCTestCase {
     }
 
     func testCancelsMissingHoverTarget() {
-        let entry = makeEntry(changeId: "present", commitId: "present-commit", isDivergent: false)
+        let entry = makeEntry(changeId: "present", commitId: "present-commit")
         let viewModel = makeViewModel(entries: [entry], selectedId: nil)
 
         XCTAssertTrue(viewModel.shouldCancelRebaseDrag(for: "missing-commit"))
@@ -73,29 +71,30 @@ final class DAGViewModelTests: XCTestCase {
     }
 
     func testDivergentSiblingsReturnsOtherCommitsWithSameChangeId() {
-        let a = makeEntry(changeId: "same", commitId: "commit-a", isDivergent: true)
-        let b = makeEntry(changeId: "same", commitId: "commit-b", isDivergent: true)
-        let other = makeEntry(changeId: "other", commitId: "commit-c", isDivergent: false)
-        let viewModel = makeViewModel(entries: [a, b, other], selectedId: nil)
+        let a = makeEntry(changeId: "same", commitId: "commit-a", version: .divergent)
+        let b = makeEntry(changeId: "same", commitId: "commit-b", version: .divergent)
+        let other = makeEntry(changeId: "other", commitId: "commit-c")
+        let hidden = makeEntry(changeId: "same", commitId: "remote", version: .hidden)
+        let viewModel = makeViewModel(entries: [a, b, hidden, other], selectedId: nil)
 
         XCTAssertEqual(viewModel.divergentSiblings(of: a.change).map(\.commitId.id), ["commit-b"])
     }
 
     func testDivergentSiblingsEmptyForNonDivergentChange() {
-        let solo = makeEntry(changeId: "solo", commitId: "commit-a", isDivergent: false)
+        let solo = makeEntry(changeId: "solo", commitId: "commit-a")
         let viewModel = makeViewModel(entries: [solo], selectedId: nil)
 
         XCTAssertTrue(viewModel.divergentSiblings(of: solo.change).isEmpty)
     }
 
     func testDivergentSiblingLabelUsesShortCommitAndFirstLine() {
-        let change = makeEntry(changeId: "x", commitId: "abcdef1234567890", isDivergent: true).change
+        let change = makeEntry(changeId: "x", commitId: "abcdef1234567890", version: .divergent).change
         XCTAssertEqual(DAGView.divergentSiblingLabel(change), "abcdef12 — entry")
     }
 
     func testMovesSelectionForwardAndBack() {
-        let first = makeEntry(changeId: "first", commitId: "first-commit", isDivergent: false)
-        let second = makeEntry(changeId: "second", commitId: "second-commit", isDivergent: false)
+        let first = makeEntry(changeId: "first", commitId: "first-commit")
+        let second = makeEntry(changeId: "second", commitId: "second-commit")
         let viewModel = makeViewModel(entries: [first, second], selectedId: "first")
 
         XCTAssertEqual(viewModel.selectedChangeId(afterMovingBy: 1), "second")
@@ -103,8 +102,8 @@ final class DAGViewModelTests: XCTestCase {
     }
 
     func testMovesSelectionAcrossDivergentRowsByCommitId() {
-        let first = makeEntry(changeId: "same", commitId: "first-commit", isDivergent: true)
-        let second = makeEntry(changeId: "same", commitId: "second-commit", isDivergent: true)
+        let first = makeEntry(changeId: "same", commitId: "first-commit", version: .divergent)
+        let second = makeEntry(changeId: "same", commitId: "second-commit", version: .divergent)
         let viewModel = makeViewModel(entries: [first, second], selectedId: "first-commit")
 
         XCTAssertEqual(viewModel.selectedChangeId(afterMovingBy: 1), "second-commit")
@@ -112,9 +111,9 @@ final class DAGViewModelTests: XCTestCase {
 
     func testMovesSelectionAlongTheSelectedLane() {
         let entries = [
-            makeEntry(changeId: "mine", commitId: "mine-commit", parents: ["trunk-commit"], isDivergent: false),
-            makeEntry(changeId: "other", commitId: "other-commit", parents: ["trunk-commit"], isDivergent: false),
-            makeEntry(changeId: "trunk", commitId: "trunk-commit", isDivergent: false)
+            makeEntry(changeId: "mine", commitId: "mine-commit", parents: ["trunk-commit"]),
+            makeEntry(changeId: "other", commitId: "other-commit", parents: ["trunk-commit"]),
+            makeEntry(changeId: "trunk", commitId: "trunk-commit")
         ]
         var viewModel = makeViewModel(entries: entries, selectedId: "mine")
         viewModel.selectionGraph = DagSelectionGraph(entries: entries)
@@ -139,8 +138,8 @@ final class DAGViewModelTests: XCTestCase {
     }
 
     func testUsesListEndsWithoutSelection() {
-        let first = makeEntry(changeId: "first", commitId: "first-commit", isDivergent: false)
-        let second = makeEntry(changeId: "second", commitId: "second-commit", isDivergent: false)
+        let first = makeEntry(changeId: "first", commitId: "first-commit")
+        let second = makeEntry(changeId: "second", commitId: "second-commit")
         let viewModel = makeViewModel(entries: [first, second], selectedId: nil)
 
         XCTAssertEqual(viewModel.selectedChangeId(afterMovingBy: 1), "first")
@@ -148,22 +147,22 @@ final class DAGViewModelTests: XCTestCase {
     }
 
     func testUsesCommitIdForDivergentSelection() {
-        let entry = makeEntry(changeId: "change", commitId: "commit", isDivergent: true)
+        let entry = makeEntry(changeId: "change", commitId: "commit", version: .divergent)
         let viewModel = makeViewModel(entries: [entry], selectedId: nil)
 
         XCTAssertEqual(viewModel.selectedRevision(for: "change"), "commit")
     }
 
     func testScrollIdUsesCommitIdForDivergentChange() {
-        let entry = makeEntry(changeId: "change", commitId: "commit", isDivergent: true)
+        let entry = makeEntry(changeId: "change", commitId: "commit", version: .divergent)
         let viewModel = makeViewModel(entries: [entry], selectedId: nil)
 
         XCTAssertEqual(viewModel.scrollId(for: "change"), "commit")
     }
 
     func testBookmarkDiffRequestResolvesTheSelectedChange() {
-        let base = makeEntry(changeId: "base", commitId: "base-commit", bookmarks: ["main"], isDivergent: false)
-        let head = makeEntry(changeId: "head", commitId: "head-commit", bookmarks: ["feature"], isDivergent: false)
+        let base = makeEntry(changeId: "base", commitId: "base-commit", bookmarks: ["main"])
+        let head = makeEntry(changeId: "head", commitId: "head-commit", bookmarks: ["feature"])
         let viewModel = makeViewModel(entries: [base, head], selectedId: "base")
 
         let request = viewModel.bookmarkDiffRequest(from: "base", to: head.change)
@@ -240,7 +239,7 @@ final class DAGViewModelTests: XCTestCase {
         bookmarks: [String] = [],
         tags: [String] = [],
         isImmutable: Bool = false,
-        isDivergent: Bool
+        version: ChangeVersion = .unique
     ) -> GraphEntry {
         GraphEntry(
             change: mockChangeInfo(
@@ -251,7 +250,7 @@ final class DAGViewModelTests: XCTestCase {
                 bookmarks: bookmarks,
                 tags: tags,
                 isImmutable: isImmutable,
-                isDivergent: isDivergent
+                version: version
             ),
             edges: parents.map { GraphEdge(target: $0, edgeType: .direct) }
         )

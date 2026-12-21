@@ -36,12 +36,13 @@ impl MergeParentChoice {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ChangeVersion;
     use crate::mock::graph_entry;
 
     #[test]
     fn choosing_any_parent_preserves_the_remaining_order_and_divergent_identity() {
         let mut changes: Vec<_> = ["a", "b", "c"].map(|id| graph_entry(id, &[]).change).into();
-        changes[1].is_divergent = true;
+        changes[1].version = ChangeVersion::Divergent;
         changes[1].change_id.id = changes[0].change_id.id.clone();
         let choices = MergeParentChoice::for_selection(&changes);
         let a = changes[0].selection_revision();

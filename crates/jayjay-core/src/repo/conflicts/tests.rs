@@ -299,7 +299,7 @@ fn applies_to_a_divergent_working_copy_after_snapshots_rewrite_its_commit() {
 
     let repo = Repo::open(&repo_path).expect("open divergent conflicted repo");
     let working_copy = repo.show("@").expect("show working copy").info;
-    assert!(working_copy.is_divergent, "fixture must be divergent");
+    assert!(working_copy.is_divergent(), "fixture must be divergent");
     let rev = working_copy.commit_id.id;
 
     fs::write(repo_path.join("other.txt"), "first snapshot\n").expect("write first edit");
@@ -343,7 +343,7 @@ fn applies_to_a_descendant_the_snapshot_rebased() {
 
     let changes = repo.log("all()").expect("log after apply");
     assert!(
-        changes.iter().all(|change| !change.is_divergent),
+        changes.iter().all(|change| !change.is_divergent()),
         "the apply must not revive the pre-snapshot parent"
     );
     let resolved = changes

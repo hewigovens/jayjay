@@ -2,7 +2,6 @@ use std::sync::Arc;
 
 use jj_lib::commit::Commit as JjCommit;
 use jj_lib::hex_util::encode_reverse_hex;
-use jj_lib::index::ResolvedChangeTargets;
 use jj_lib::object_id::ObjectId;
 use jj_lib::repo::{ReadonlyRepo, Repo as _};
 
@@ -38,10 +37,8 @@ impl Repo {
             .collect();
         let has_conflict = commit.has_conflict();
         let is_empty = self.commit_emptiness.is_empty(repo, commit);
-        let versions = Self::change_versions(repo, commit)?;
-        let is_hidden = !versions
-            .as_ref()
-            .is_some_and(|versions| versions.has_visible(commit.id()));
+        let version = Self::change_version(repo, commit)?;
+        let is_hidden = version == ChangeVersion::Hidden;
         // Mutations follow a hidden commit to its visible successor, so one started from a hidden row would change another row.
         let is_immutable = is_hidden || immutability.is_immutable(commit.id());
         let has_immutable_parent = commit
@@ -79,26 +76,27 @@ impl Repo {
             has_conflict,
             is_empty,
             is_immutable,
-            is_divergent: versions.is_some_and(|versions| versions.is_divergent()),
-            is_hidden,
+            version,
             has_immutable_parent,
             new_change,
         })
     }
 
     // A revset can hide every other version, including the one that saved local edits during Update Workspace.
-    pub(crate) fn is_divergent(repo: &ReadonlyRepo, commit: &JjCommit) -> JayResult<bool> {
-        Ok(Self::change_versions(repo, commit)?.is_some_and(|versions| versions.is_divergent()))
-    }
-
-    fn change_versions(
+    pub(crate) fn change_version(
         repo: &ReadonlyRepo,
         commit: &JjCommit,
-    ) -> JayResult<Option<ResolvedChangeTargets>> {
-        block_on_result(
+    ) -> JayResult<ChangeVersion> {
+        let versions = block_on_result(
             "resolve change versions",
             repo.resolve_change_id(commit.change_id()),
-        )
+        )?;
+        Ok(match versions {
+            Some(v) if !v.has_visible(commit.id()) => ChangeVersion::Hidden,
+            Some(v) if v.is_divergent() => ChangeVersion::Divergent,
+            Some(_) => ChangeVersion::Unique,
+            None => ChangeVersion::Hidden,
+        })
     }
 
     pub(crate) fn should_include_in_log(
