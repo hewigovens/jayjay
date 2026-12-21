@@ -388,6 +388,13 @@ fn a_commit_that_keeps_the_draft_drops_the_pending_reply(cx: &mut TestAppContext
     click(cx, "edit-description");
 
     view.update_in(cx, |view, _, cx| view.generate_commit_message(cx));
+    // The commit can empty the diff before generation reads it. Stop before the UI applies the reply.
+    while mock.calls() == 0 {
+        assert!(
+            cx.background_executor.tick(),
+            "generation never reached the provider"
+        );
+    }
     start_sheet_commit(cx);
     settle_visual(cx);
 
