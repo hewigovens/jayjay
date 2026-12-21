@@ -19,7 +19,7 @@ impl BookmarkDiffRequest {
         Some(Self {
             base,
             head: head_endpoint,
-            head_change_id: head.change_id.id.clone(),
+            head_change_id: head.selection_revision().to_owned(),
         })
     }
 
@@ -30,7 +30,7 @@ impl BookmarkDiffRequest {
         Some(Self {
             base: RevsetEndpoint::trunk(),
             head: RevsetEndpoint::bookmark(bookmark),
-            head_change_id: head.change_id.id.clone(),
+            head_change_id: head.selection_revision().to_owned(),
         })
     }
 

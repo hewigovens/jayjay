@@ -20,6 +20,12 @@ pub fn can_rebase_onto(
     if source.change.parents == [target_commit_id] {
         return false;
     }
+    if entries
+        .iter()
+        .any(|entry| entry.change.is_hidden && entry.change.commit_id.id == target_commit_id)
+    {
+        return false;
+    }
     !has_ancestor(entries, target_commit_id, source_commit_id)
 }
 
@@ -85,6 +91,15 @@ fn has_ancestor(entries: &[GraphEntry], commit_id: &str, ancestor_id: &str) -> b
 mod tests {
     use super::*;
     use crate::mock::graph_entry;
+
+    #[test]
+    fn a_hidden_version_is_not_a_rebase_destination() {
+        let mut entries = [graph_entry("a", &["c"]), graph_entry("b", &["c"])];
+        assert!(can_rebase_onto(&entries, "a", "b"));
+
+        entries[1].change.is_hidden = true;
+        assert!(!can_rebase_onto(&entries, "a", "b"));
+    }
 
     #[test]
     fn a_change_refuses_itself_its_only_parent_and_its_descendants() {

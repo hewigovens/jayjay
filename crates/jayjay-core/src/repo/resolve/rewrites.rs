@@ -23,6 +23,13 @@ impl Repo {
         self.follow_rewrites(repo, self.resolve_commit(repo, rev)?, rev)
     }
 
+    /// A remote bookmark keeps a hidden commit on screen as its own row, so naming it is not a stale selection to follow.
+    pub(crate) fn is_remote_version(repo: &ReadonlyRepo, commit: &Commit) -> bool {
+        repo.view()
+            .all_remote_bookmarks()
+            .any(|(_, remote_ref)| remote_ref.target.present_adds().any(|id| id == commit.id()))
+    }
+
     // A mutation must not target a hidden commit: a snapshot may have just rewritten the commit the shell selected, so follow the operation log's predecessor records to its visible successor.
     pub(crate) fn follow_rewrites(
         &self,

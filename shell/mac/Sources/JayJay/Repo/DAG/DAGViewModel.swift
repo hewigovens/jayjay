@@ -138,7 +138,8 @@ struct DAGViewModel {
         if cache.changesByRevision == nil {
             var changes: [String: ChangeInfo] = [:]
             for entry in entries {
-                for revision in [entry.change.changeId.id, entry.change.commitId.id] where changes[revision] == nil {
+                for revision in [entry.change.changeId.id, entry.change.commitId.id]
+                    where changes[revision] == nil && entry.change.matchesRevision(revision) {
                     changes[revision] = entry.change
                 }
             }

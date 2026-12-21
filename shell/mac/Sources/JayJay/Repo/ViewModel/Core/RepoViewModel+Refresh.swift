@@ -290,7 +290,7 @@ extension RepoViewModel {
 
         let nextDepth = currentDepth + Self.defaultRevsetPageSize
         let nextRevset = Self.buildDefaultRevset(depth: nextDepth)
-        let previousIds = Set(graphEntries.map(\.change.changeId))
+        let previousIds = Set(graphEntries.map(\.change.commitId.id))
         let preferredRev = selectedChangeId
 
         refreshTask?.cancel()
@@ -306,7 +306,7 @@ extension RepoViewModel {
                 )
                 guard !Task.isCancelled else { return }
 
-                let didGrow = !Set(content.graph.entries.map(\.change.changeId)).isSubset(of: previousIds)
+                let didGrow = !Set(content.graph.entries.map(\.change.commitId.id)).isSubset(of: previousIds)
                 let canLoadMore = didGrow && Self.canLoadMore(
                     revset: nextRevset,
                     loadedCount: content.graph.entries.count

@@ -74,7 +74,7 @@ impl RepoViewModel {
             .graph
             .changes
             .iter()
-            .find(|change| change.change_id.id == rev || change.commit_id.id == rev)
+            .find(|change| change.matches_revision(&rev))
             .map(|change| change.change_id.id.clone())
             .unwrap_or_default();
         self.repo_rewrite_task(

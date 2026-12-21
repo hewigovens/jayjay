@@ -68,7 +68,8 @@ enum BookmarkDragGesturePolicy {
                   previewTargetCommitId ?? hoveredCommitId,
                   drag: drag
               ),
-              let targetEntry = entries.first(where: { $0.change.commitId.id == targetCommitId })
+              let targetEntry = entries.first(where: { $0.change.commitId.id == targetCommitId }),
+              !targetEntry.change.isHidden
         else {
             return nil
         }

@@ -42,7 +42,7 @@ pub fn mark_review_file(
 ) -> JayResult<String> {
     let repo = open_repo(&canonicalize(repo))?;
     let detail = repo.show_summary(revision)?;
-    ensure_reviewable(&repo, &detail.info, revision)?;
+    ensure_reviewable(&detail.info, revision)?;
     let subject = if detail.info.is_working_copy {
         "Working copy changed"
     } else {

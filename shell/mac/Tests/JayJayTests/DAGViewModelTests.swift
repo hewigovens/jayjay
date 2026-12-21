@@ -50,6 +50,19 @@ final class DAGViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.change(for: "shared")?.commitId.id, "first")
     }
 
+    func testChangeIdNamesTheVisibleVersionWhenAHiddenOneIsListedFirst() {
+        let hidden = GraphEntry(
+            change: mockChangeInfo(changeId: "shared", commitId: "remote", isHidden: true), edges: []
+        )
+        let visible = GraphEntry(change: mockChangeInfo(changeId: "shared", commitId: "local"), edges: [])
+        let viewModel = makeViewModel(entries: [hidden, visible], selectedId: "shared")
+
+        XCTAssertEqual(viewModel.change(for: "shared")?.commitId.id, "local")
+        XCTAssertEqual(viewModel.selectedRevision(for: "remote"), "remote")
+        XCTAssertTrue(viewModel.isSelected(visible.change))
+        XCTAssertFalse(viewModel.isSelected(hidden.change))
+    }
+
     func testCancelsMissingHoverTarget() {
         let entry = makeEntry(changeId: "present", commitId: "present-commit", isDivergent: false)
         let viewModel = makeViewModel(entries: [entry], selectedId: nil)

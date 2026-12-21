@@ -184,7 +184,7 @@ impl RepoViewModel {
                     })
                     .or_else(|| {
                         previous_selection.as_ref().and_then(|(change_id, _)| {
-                            changes.iter().position(|c| &c.change_id.id == change_id)
+                            changes.iter().position(|c| c.matches_revision(change_id))
                         })
                     })
                     .or_else(|| changes.iter().position(|c| c.is_working_copy))

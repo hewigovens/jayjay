@@ -268,6 +268,7 @@ impl ServerGraphEntry for GraphEntry {
                             .is_some_and(|t| *t == commit.root_tree_id),
                 is_immutable: true,
                 is_divergent,
+                is_hidden: false,
                 has_immutable_parent: true,
                 new_change: NewChangeEligibility::default(),
             },

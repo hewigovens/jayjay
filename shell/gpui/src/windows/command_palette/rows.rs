@@ -202,6 +202,9 @@ fn revset_row(id: &str, label: String, revset: String) -> DynamicRow {
 }
 
 fn change_rows(change: &ChangeInfo) -> Vec<DynamicRow> {
+    if change.is_hidden {
+        return Vec::new();
+    }
     let rev = change.selection_revision().to_owned();
     let short = change.change_id.prefix(ShortId::LABEL_CHARS);
     let mut rows = vec![change_row(

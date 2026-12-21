@@ -4,7 +4,7 @@ extension ChangeInfo {
     var isRoot: Bool { parents.isEmpty && !commitId.id.isEmpty && commitId.id.allSatisfy { $0 == "0" } }
 
     var selectionRevision: String {
-        isDivergent ? commitId.id : changeId.id
+        isDivergent || isHidden ? commitId.id : changeId.id
     }
 
     /// Mirrors `ChangeInfo::accepts_review_marks` in jayjay-primitives.
@@ -12,7 +12,8 @@ extension ChangeInfo {
         !isImmutable && (isWorkingCopy || !isDivergent)
     }
 
+    /// Mirrors `ChangeInfo::matches_revision` in jayjay-primitives.
     func matchesRevision(_ rev: String) -> Bool {
-        changeId.id == rev || commitId.id == rev
+        commitId.id == rev || (!isHidden && changeId.id == rev)
     }
 }

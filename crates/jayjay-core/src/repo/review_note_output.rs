@@ -37,7 +37,7 @@ pub fn add_review_note(
         return Err(JayError::internal("note body is empty"));
     }
     let repo = open_repo(&canonicalize(repo))?;
-    ensure_reviewable(&repo, &repo.show_summary(revision)?.info, revision)?;
+    ensure_reviewable(&repo.show_summary(revision)?.info, revision)?;
     // The same anchor the GUI would record, so the note shows a marker and bubble there and reconciles Current here.
     let anchor = repo.review_note_anchor(revision, file, side, line)?;
     let mut store = ReviewStore::load();
@@ -93,24 +93,19 @@ pub fn resolve_review_note(repo: &Path, revision: &str, id: &str) -> JayResult<S
     Ok(format!("Resolved review note {id}\n"))
 }
 
-pub(super) fn ensure_reviewable(repo: &Repo, info: &ChangeInfo, revision: &str) -> JayResult<()> {
+pub(super) fn ensure_reviewable(info: &ChangeInfo, revision: &str) -> JayResult<()> {
+    // A hidden commit id still resolves, and its marks would land on the version of the change that replaced it.
+    if info.is_hidden {
+        return Err(JayError::review(format!(
+            "{revision} is a hidden commit; name the change it belongs to"
+        )));
+    }
     if !info.accepts_review_marks() {
         return Err(JayError::review(format!(
             "{revision} is immutable or divergent; review marks and notes need a mutable change with a unique change id"
         )));
     }
-    // A hidden commit id still resolves, and its marks would land on the version of the change that replaced it.
-    let is_current = info.is_working_copy
-        || repo
-            .log(&format!("change_id({})", info.change_id.id))?
-            .iter()
-            .any(|change| change.commit_id.id == info.commit_id.id);
-    if is_current {
-        return Ok(());
-    }
-    Err(JayError::review(format!(
-        "{revision} is a hidden commit; name the change it belongs to"
-    )))
+    Ok(())
 }
 
 pub(super) fn open_repo(path: &Path) -> JayResult<Repo> {

@@ -140,6 +140,9 @@ impl DagDrag {
     }
 
     pub(crate) fn can_drop_on(&self, change: &ChangeInfo) -> bool {
+        if change.is_hidden {
+            return false;
+        }
         match self {
             Self::WorkingCopy => !change.is_working_copy,
             Self::Bookmark { name, conflicted } => {

@@ -12,7 +12,12 @@ impl Repo {
     pub fn evolog(&self, rev: &str) -> JayResult<Vec<EvologEntry>> {
         let repo = self.get_repo();
         // A divergent change is shown by commit id, which a restore hides; start from its successor so the reload includes the new version.
-        let head = self.resolve_current_commit(&repo, rev)?;
+        let commit = self.resolve_commit(&repo, rev)?;
+        let head = if Self::is_remote_version(&repo, &commit) {
+            commit
+        } else {
+            self.follow_rewrites(&repo, commit, rev)?
+        };
         on_worker_stack(|| {
             let mut entries = Vec::new();
             let stream = walk_predecessors(repo.as_ref(), &[head.id().clone()]);

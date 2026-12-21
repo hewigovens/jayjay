@@ -39,6 +39,7 @@ struct Row {
     /// As jj reports them, including parents this page does not show.
     parent_commit_ids: Vec<String>,
     is_immutable: bool,
+    is_hidden: bool,
     lane: usize,
 }
 
@@ -61,6 +62,7 @@ impl SelectionGraph {
                     .collect(),
                 parent_commit_ids: entry.change.parents.clone(),
                 is_immutable: entry.change.is_immutable,
+                is_hidden: entry.change.is_hidden,
                 lane: layout.lane(&entry.change.commit_id.id),
             })
             .collect();
@@ -116,11 +118,16 @@ impl SelectionGraph {
             can_squash: mutable && contiguous,
             can_diff: contiguous && oldest_has_one_parent,
             // Like `jj new`, merge accepts an ancestor of another parent.
-            can_merge: ordered.len() > 1,
+            can_merge: ordered.len() > 1 && ordered.iter().all(|&ix| !self.rows[ix].is_hidden),
             can_parallelize,
             can_fix: all_mutable,
             can_rebase_onto: (0..self.rows.len())
-                .map(|ix| mutable && !selected.contains(&ix) && !descendants.contains(&ix))
+                .map(|ix| {
+                    mutable
+                        && !self.rows[ix].is_hidden
+                        && !selected.contains(&ix)
+                        && !descendants.contains(&ix)
+                })
                 .collect(),
             available_commands: Vec::new(),
         };
@@ -253,6 +260,21 @@ mod tests {
         ];
         entries[5].change.is_immutable = true;
         entries
+    }
+
+    #[test]
+    fn a_hidden_version_is_neither_a_merge_parent_nor_a_rebase_destination() {
+        let mut entries = fixture();
+        entries[1].change.is_hidden = true;
+        let graph = graph(&entries);
+
+        let with_hidden = graph.state(&["d".to_owned(), "x".to_owned()]);
+        assert!(!with_hidden.can_merge);
+
+        let others = graph.state(&["b".to_owned(), "a".to_owned()]);
+        assert!(others.can_merge);
+        assert!(!others.can_rebase_onto[row("x")]);
+        assert!(others.can_rebase_onto[row("i")]);
     }
 
     fn state(selected: &[&str]) -> SelectionState {

@@ -12,7 +12,8 @@ func mockChangeInfo(
     hasConflict: Bool = false,
     isEmpty: Bool = false,
     isImmutable: Bool = false,
-    isDivergent: Bool = false
+    isDivergent: Bool = false,
+    isHidden: Bool = false
 ) -> ChangeInfo {
     ChangeInfo(
         changeId: ShortId(id: changeId, shortLen: 1),
@@ -30,6 +31,7 @@ func mockChangeInfo(
         isEmpty: isEmpty,
         isImmutable: isImmutable,
         isDivergent: isDivergent,
+        isHidden: isHidden,
         hasImmutableParent: false,
         newChange: NewChangeEligibility(onTop: true, before: true, after: true)
     )

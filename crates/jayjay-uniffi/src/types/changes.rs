@@ -50,6 +50,7 @@ pub struct ChangeInfo {
     pub is_empty: bool,
     pub is_immutable: bool,
     pub is_divergent: bool,
+    pub is_hidden: bool,
     pub has_immutable_parent: bool,
     pub new_change: core::NewChangeEligibility,
 }

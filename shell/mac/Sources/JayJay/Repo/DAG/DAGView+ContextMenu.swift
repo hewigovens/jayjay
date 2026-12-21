@@ -54,7 +54,7 @@ extension DAGView {
     @ViewBuilder
     private func bisectBetweenButton(_ viewModel: DAGViewModel) -> some View {
         let selected = viewModel.entries.filter { viewModel.isSelected($0.change) }
-        if selected.count == 2 {
+        if selected.count == 2, !selected.contains(where: \.change.isHidden) {
             let first = selected[0].change.commitId.id
             let second = selected[1].change.commitId.id
             Button { onRequest?(.bisectBetween(first: first, second: second)) } label: {
@@ -71,8 +71,7 @@ extension DAGView {
 
     @ViewBuilder
     private func singleChangeContextMenu(entry: GraphEntry, viewModel: DAGViewModel) -> some View {
-        let rev = entry.change.isDivergent
-            ? entry.change.commitId.id : entry.change.changeId.id
+        let rev = entry.change.selectionRevision
         if entry.change.isWorkingCopy, refreshMode == .updateWorkspace {
             Button { actions?.updateStaleWorkspace() } label: {
                 Label(Localized.Menu.updateWorkspace, systemImage: "exclamationmark.triangle")
@@ -99,24 +98,29 @@ extension DAGView {
             reviewActionsSection(rev: rev)
         }
         Divider()
-        bisectFromButton(entry)
+        if !entry.change.isHidden {
+            bisectFromButton(entry)
+        }
         ForEach(entry.change.tags, id: \.self) { name in
             Menu(Localized.Repo.tagNamed(name: name)) {
                 TagMenuItems(name: name, isOnRemote: remoteTagNames.contains(name), actions: actions, onRequest: onRequest)
             }
         }
-        Button { onRequest?(.showAncestors(changeId: entry.change.changeId.id, commitId: entry.change.commitId.id)) } label: {
+        Button { onRequest?(.showAncestors(changeId: entry.change.selectionRevision, commitId: entry.change.commitId.id)) } label: {
             Label(Localized.Menu.showAncestorsEllipsis, systemImage: "arrow.triangle.branch")
         }
         commandButton(.showEvolution, change: entry.change, available: available)
 
         identifierCopySection(change: entry.change)
-        Menu {
-            ForEach([ChangeCommand.duplicate, .absorb, .revert], id: \.self) { command in
-                commandButton(command, change: entry.change, available: available)
+        let moreActions = [ChangeCommand.duplicate, .absorb, .revert].filter(available.contains)
+        if !moreActions.isEmpty {
+            Menu {
+                ForEach(moreActions, id: \.self) { command in
+                    commandButton(command, change: entry.change, available: available)
+                }
+            } label: {
+                Label(Localized.Menu.moreActions, systemImage: "ellipsis.circle")
             }
-        } label: {
-            Label(Localized.Menu.moreActions, systemImage: "ellipsis.circle")
         }
         if available.contains(.abandon) {
             Divider()
@@ -274,12 +278,14 @@ extension DAGView {
                 }
             }
             // Rebase and squash rewrite the selected change; this row is only the destination.
-            let selectedImmutable = viewModel.change(for: sel)?.isImmutable ?? false
-            if !selectedImmutable {
+            let selected = viewModel.change(for: sel)
+            let selectedImmutable = selected?.isImmutable ?? false
+            let namesHiddenVersion = entry.change.isHidden || selected?.isHidden == true
+            if !selectedImmutable, !namesHiddenVersion {
                 Button {
                     onRequest?(.rebaseCommand(RepoRebaseCommand(
                         sourceRev: selRev,
-                        sourceLabel: viewModel.change(for: sel).map(DAGRebaseGesturePolicy.displayLabel(for:)) ?? selRev,
+                        sourceLabel: selected.map(DAGRebaseGesturePolicy.displayLabel(for:)) ?? selRev,
                         destRev: rev,
                         destLabel: DAGRebaseGesturePolicy.displayLabel(for: entry.change)
                     )))
@@ -295,10 +301,12 @@ extension DAGView {
                     }
                 }
             }
-            Button { actions?.merge(parents: [selRev, rev]) } label: {
-                Label(Localized.Menu.mergeWithSelected, systemImage: "arrow.triangle.merge")
+            if !namesHiddenVersion {
+                Button { actions?.merge(parents: [selRev, rev]) } label: {
+                    Label(Localized.Menu.mergeWithSelected, systemImage: "arrow.triangle.merge")
+                }
+                .help(Localized.Menu.createANewChangeWithBoth)
             }
-            .help(Localized.Menu.createANewChangeWithBoth)
         }
     }
 }

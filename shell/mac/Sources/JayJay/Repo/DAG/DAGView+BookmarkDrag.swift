@@ -48,7 +48,7 @@ extension DAGView {
     }
 
     func bookmarkPreviewText(for change: ChangeInfo) -> String? {
-        guard bookmarkDrag.previewTargetId == change.commitId.id, let drag = bookmarkDrag.state else { return nil }
+        guard bookmarkDrag.previewTargetId == change.commitId.id, !change.isHidden, let drag = bookmarkDrag.state else { return nil }
         if drag.bookmarkName == workingCopyDragLabel {
             // jj refuses to edit an immutable change; say so instead of offering a drop that would do nothing.
             return change.isImmutable ? Localized.Repo.cantMoveHereImmutable : Localized.Repo.moveWorkingCopyHere

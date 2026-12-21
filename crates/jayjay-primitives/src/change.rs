@@ -109,6 +109,9 @@ pub struct ChangeInfo {
     pub is_empty: bool,
     pub is_immutable: bool,
     pub is_divergent: bool,
+    /// A hidden version of its change, such as the remote position of a bookmark rewritten locally.
+    #[serde(default)]
+    pub is_hidden: bool,
     /// Whether the first parent, the one squashing folds into, is immutable.
     #[serde(default)]
     pub has_immutable_parent: bool,
@@ -122,13 +125,22 @@ impl ChangeInfo {
             && self.commit_id.id.bytes().all(|b| b == b'0')
     }
 
-    /// Divergent siblings share a change id, so only the commit id names one of them.
-    pub fn selection_revision(&self) -> &str {
-        if self.is_divergent {
-            &self.commit_id.id
+    /// Divergent siblings and hidden versions share a change id, so only the commit id names one of them.
+    pub fn selection_id(&self) -> &ShortId {
+        if self.is_divergent || self.is_hidden {
+            &self.commit_id
         } else {
-            &self.change_id.id
+            &self.change_id
         }
+    }
+
+    pub fn selection_revision(&self) -> &str {
+        &self.selection_id().id
+    }
+
+    /// A hidden version never answers to its change id, which names the visible one.
+    pub fn matches_revision(&self, rev: &str) -> bool {
+        self.commit_id.id == rev || (!self.is_hidden && self.change_id.id == rev)
     }
 
     /// An undescribed working copy is described in its commit box instead.
@@ -265,6 +277,7 @@ mod change_info_tests {
             is_empty: false,
             is_immutable: false,
             is_divergent: false,
+            is_hidden: false,
             has_immutable_parent: false,
             new_change: NewChangeEligibility {
                 on_top: true,
@@ -275,12 +288,18 @@ mod change_info_tests {
     }
 
     #[test]
-    fn a_change_resolves_by_commit_id_only_when_it_is_divergent() {
+    fn a_change_resolves_by_commit_id_only_when_its_change_id_is_ambiguous() {
         let mut change = change("change-id");
         assert_eq!(change.selection_revision(), "change-id");
 
         change.is_divergent = true;
         assert_eq!(change.selection_revision(), "change-id-commit");
+
+        change.is_divergent = false;
+        change.is_hidden = true;
+        assert_eq!(change.selection_revision(), "change-id-commit");
+        assert!(change.matches_revision("change-id-commit"));
+        assert!(!change.matches_revision("change-id"));
     }
 
     #[test]

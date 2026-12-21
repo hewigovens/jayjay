@@ -75,7 +75,7 @@ impl ChangeCommand {
             | Self::CreateTag
             | Self::ShowEvolution
             | Self::Duplicate
-            | Self::Revert => true,
+            | Self::Revert => !change.is_hidden,
         }
     }
 

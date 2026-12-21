@@ -5,9 +5,9 @@ use gpui::{Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext};
 use jayjay_core::ChangeInfo;
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_gpui::repo::view_model::RepoViewModel;
-use jayjay_gpui::repo::window::context_menu::ContextMenuItem;
+use jayjay_gpui::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use jayjay_gpui::windows::command_palette::CommandPalette;
-use jj_test::{LinearFixture, change_by_description, run_jj_in};
+use jj_test::{LinearFixture, change_by_description, repo_with_remote, run_jj_in};
 
 #[gpui::test]
 fn consecutive_selection_loads_combined_diff_and_topology_gates_batch_menu(
@@ -131,6 +131,66 @@ fn two_revision_selection_falls_back_to_comparing_siblings_or_a_merge(cx: &mut T
             .expect("multi-selection explanation");
         assert!(f32::from(content.size.width) <= 460.);
     }
+}
+
+#[gpui::test]
+fn the_hidden_remote_version_of_a_change_only_compares(cx: &mut TestAppContext) {
+    let (_dir, path, _bare) = repo_with_remote("origin");
+    run_jj_in(&path, &["describe", "-m", "pushed"]);
+    run_jj_in(&path, &["bookmark", "create", "feature", "-r", "@"]);
+    run_jj_in(&path, &["git", "push", "-b", "feature"]);
+    run_jj_in(&path, &["describe", "-m", "rewritten"]);
+    let (view, cx) = open_repo(path, cx);
+    view.update(cx, |view, cx| {
+        view.view_model()
+            .update(cx, |vm, cx| vm.apply_revset("feature | feature@origin", cx));
+    });
+    settle_visual(cx);
+
+    let hidden = view.read_with(cx, |view, cx| {
+        let changes = &view.view_model().read(cx).graph.changes;
+        changes
+            .iter()
+            .position(|change| change.is_hidden)
+            .expect("hidden row")
+    });
+    view.update_in(cx, |view, _, cx| view.select_change(1 - hidden, cx));
+    settle_visual(cx);
+    view.read_with(cx, |view, cx| {
+        let change = &view.view_model().read(cx).graph.changes[hidden];
+        let menu = view.build_change_menu(change, cx);
+        let mutating = flattened(&menu)
+            .filter(|item| {
+                matches!(
+                    item.action,
+                    ContextAction::Change(_)
+                        | ContextAction::CreateBookmark(_)
+                        | ContextAction::CreateTag(_)
+                        | ContextAction::NewChangeOnTop(_)
+                        | ContextAction::OpenEvologFor(_)
+                )
+            })
+            .count();
+        assert_eq!(mutating, 0);
+        assert!(flattened(&menu).any(|item| matches!(item.action, ContextAction::ShowCompare(_))));
+    });
+
+    view.update_in(cx, |view, _, cx| {
+        view.handle_change_row_click(hidden, Modifiers::secondary_key(cx), cx);
+    });
+    settle_visual(cx);
+    let (from, to) = view.read_with(cx, |view, cx| {
+        let compare = view.view_model().read(cx).compare.clone().expect("compare");
+        (compare.from_rev, compare.to_rev)
+    });
+    assert_ne!(from, to);
+
+    view.update(cx, |view, cx| {
+        view.view_model()
+            .update(cx, |vm, cx| vm.reverse_compare(cx));
+    });
+    settle_visual(cx);
+    assert_compare(&view, cx, &to, &from);
 }
 
 #[gpui::test]
@@ -566,6 +626,12 @@ fn select_first_three(view: &Entity<RepoWindow>, cx: &mut VisualTestContext) {
         view.handle_change_row_click(2, Modifiers::shift(), cx);
     });
     settle_visual(cx);
+}
+
+fn flattened(items: &[ContextMenuItem]) -> impl Iterator<Item = &ContextMenuItem> {
+    items
+        .iter()
+        .flat_map(|item| std::iter::once(item).chain(item.submenu_items().into_iter().flatten()))
 }
 
 fn menu_item<'a>(items: &'a [ContextMenuItem], label: &str) -> &'a ContextMenuItem {

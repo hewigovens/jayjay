@@ -42,7 +42,7 @@ impl CompareState {
         Self {
             from_rev: from.selection_revision().to_owned(),
             to_rev: String::new(),
-            source_change_id: Some(from.change_id.id.clone()),
+            source_change_id: Some(from.selection_revision().to_owned()),
             target_change_id: None,
             display: CompareDisplay {
                 title: "Comparing".to_owned(),
@@ -56,7 +56,7 @@ impl CompareState {
     pub fn between(from: &ChangeInfo, to: &ChangeInfo) -> Self {
         let mut state = Self::new(from);
         state.to_rev = to.selection_revision().to_owned();
-        state.target_change_id = Some(to.change_id.id.clone());
+        state.target_change_id = Some(state.to_rev.clone());
         state.display.to = to.label();
         state
     }
@@ -130,10 +130,7 @@ pub fn combined_diff_revsets(revisions: &[String]) -> Option<(String, String)> {
 }
 
 fn revision_label(rev: &str, changes: &[ChangeInfo]) -> String {
-    if let Some(change) = changes
-        .iter()
-        .find(|change| change.change_id.id == rev || change.commit_id.id == rev)
-    {
+    if let Some(change) = changes.iter().find(|change| change.matches_revision(rev)) {
         return change.label();
     }
     if let Some(symbol) = rev

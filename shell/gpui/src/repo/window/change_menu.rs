@@ -69,6 +69,7 @@ impl RepoWindow {
                     vm.graph
                         .changes
                         .get(index)
+                        .filter(|change| !change.is_hidden)
                         .map(|change| change.commit_id.id.clone())
                 })
                 .collect()
@@ -287,16 +288,18 @@ impl RepoWindow {
             } else {
                 vm.selected_change()
             };
-            let selected_other =
-                selected.filter(|selected| selected.change_id.id != change.change_id.id);
+            let selected_other = selected
+                .filter(|selected| selected.selection_revision() != change.selection_revision());
             (
                 selected.and_then(|base| compare::BookmarkDiffRequest::between(base, change)),
-                selected_other.map(|selected| {
-                    (
-                        selected.selection_revision().to_owned(),
-                        selected.is_immutable,
-                    )
-                }),
+                selected_other
+                    .filter(|selected| !selected.is_hidden && !change.is_hidden)
+                    .map(|selected| {
+                        (
+                            selected.selection_revision().to_owned(),
+                            selected.is_immutable,
+                        )
+                    }),
                 selected_other.map(|selected| compare::CompareState::between(selected, change)),
                 divergent_compares(&vm.graph.changes, change),
                 compare::ParentCompare::choices(change, &vm.graph.changes),
@@ -305,7 +308,7 @@ impl RepoWindow {
         if change.is_divergent
             || !parent_compares.is_empty()
             || bookmark_diff.is_some()
-            || selected_rev.is_some()
+            || compare_with_selected.is_some()
         {
             items.push(ContextMenuItem::separator());
         }
@@ -384,16 +387,20 @@ impl RepoWindow {
     fn add_reference_items(&self, change: &ChangeInfo, cx: &App, items: &mut Vec<ContextMenuItem>) {
         let rev = change.selection_revision().to_owned();
         items.push(ContextMenuItem::separator());
-        items.push(ContextMenuItem::new(
-            ChangeCommand::CreateBookmark.title(),
-            glyph::BOOKMARK,
-            ContextAction::CreateBookmark(rev.clone().into()),
-        ));
-        items.push(ContextMenuItem::new(
-            ChangeCommand::CreateTag.title(),
-            glyph::TAG,
-            ContextAction::CreateTag(change.commit_id.id.clone().into()),
-        ));
+        if ChangeCommand::CreateBookmark.is_available(change) {
+            items.push(ContextMenuItem::new(
+                ChangeCommand::CreateBookmark.title(),
+                glyph::BOOKMARK,
+                ContextAction::CreateBookmark(rev.clone().into()),
+            ));
+        }
+        if ChangeCommand::CreateTag.is_available(change) {
+            items.push(ContextMenuItem::new(
+                ChangeCommand::CreateTag.title(),
+                glyph::TAG,
+                ContextAction::CreateTag(change.commit_id.id.clone().into()),
+            ));
+        }
         if !change.is_immutable {
             let vm = self.vm.read(cx);
             if vm.pr_host_name.is_some() {
@@ -430,11 +437,13 @@ impl RepoWindow {
             glyph::GIT_BRANCH,
             ContextAction::ShowAncestors(change.commit_id.id.clone().into()),
         ));
-        items.push(ContextMenuItem::new(
-            ChangeCommand::ShowEvolution.title(),
-            glyph::HISTORY,
-            ContextAction::OpenEvologFor(rev.clone().into()),
-        ));
+        if ChangeCommand::ShowEvolution.is_available(change) {
+            items.push(ContextMenuItem::new(
+                ChangeCommand::ShowEvolution.title(),
+                glyph::HISTORY,
+                ContextAction::OpenEvologFor(rev.clone().into()),
+            ));
+        }
     }
     fn add_more_actions(&self, change: &ChangeInfo, cx: &App, items: &mut Vec<ContextMenuItem>) {
         let rev = change.selection_revision().to_owned();
@@ -455,11 +464,14 @@ impl RepoWindow {
             ContextMenuItem::separator(),
         ]);
 
-        let mut more_actions = vec![ContextMenuItem::new(
-            ChangeCommand::Duplicate.title(),
-            glyph::COPY,
-            change_action(ChangeAction::Duplicate { rev: rev.clone() }),
-        )];
+        let mut more_actions = Vec::new();
+        if available(ChangeCommand::Duplicate) {
+            more_actions.push(ContextMenuItem::new(
+                ChangeCommand::Duplicate.title(),
+                glyph::COPY,
+                change_action(ChangeAction::Duplicate { rev: rev.clone() }),
+            ));
+        }
         if available(ChangeCommand::Absorb) {
             more_actions.push(ContextMenuItem::new(
                 ChangeCommand::Absorb.title(),
@@ -467,24 +479,30 @@ impl RepoWindow {
                 change_action(ChangeAction::Absorb { rev: rev.clone() }),
             ));
         }
-        more_actions.push(ContextMenuItem::new(
-            ChangeCommand::Revert.title(),
-            glyph::HISTORY,
-            change_action(ChangeAction::Revert { rev: rev.clone() }),
-        ));
-        items.push(ContextMenuItem::submenu(
-            jayjay_i18n::menu::more_actions(),
-            glyph::DOT,
-            more_actions,
-        ));
-        items.push(ContextMenuItem::separator());
-        items.push(ContextMenuItem::new(
-            jayjay_i18n::menu::bisect_from_here_ellipsis(),
-            glyph::ARROWS_LEFT_RIGHT,
-            change_action(ChangeAction::BisectFrom {
-                commit_id: change.commit_id.id.clone(),
-            }),
-        ));
+        if available(ChangeCommand::Revert) {
+            more_actions.push(ContextMenuItem::new(
+                ChangeCommand::Revert.title(),
+                glyph::HISTORY,
+                change_action(ChangeAction::Revert { rev: rev.clone() }),
+            ));
+        }
+        if !more_actions.is_empty() {
+            items.push(ContextMenuItem::submenu(
+                jayjay_i18n::menu::more_actions(),
+                glyph::DOT,
+                more_actions,
+            ));
+            items.push(ContextMenuItem::separator());
+        }
+        if !change.is_hidden {
+            items.push(ContextMenuItem::new(
+                jayjay_i18n::menu::bisect_from_here_ellipsis(),
+                glyph::ARROWS_LEFT_RIGHT,
+                change_action(ChangeAction::BisectFrom {
+                    commit_id: change.commit_id.id.clone(),
+                }),
+            ));
+        }
 
         if available(ChangeCommand::Fix) {
             items.push(

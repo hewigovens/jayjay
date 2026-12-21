@@ -26,9 +26,10 @@ impl RepoViewModel {
         // `selected` keeps naming the change whose detail is on screen until the refresh lands.
         let selection = revision
             .and_then(|revision| {
-                self.graph.changes.iter().find(|change| {
-                    change.change_id.id == revision || change.commit_id.id == revision
-                })
+                self.graph
+                    .changes
+                    .iter()
+                    .find(|change| change.matches_revision(revision))
             })
             .map(|change| (change.change_id.id.clone(), change.commit_id.id.clone()));
         self.refresh_preferring(false, selection, cx);
@@ -300,7 +301,7 @@ impl RepoViewModel {
                     self.graph
                         .changes
                         .iter()
-                        .find(|change| change.change_id.id == id)
+                        .find(|change| change.matches_revision(id))
                         .cloned()
                 };
                 change(source_id).zip(change(target_id))
@@ -313,7 +314,7 @@ impl RepoViewModel {
 
         if let Some(request) = compare::BookmarkDiffRequest::between(&target, &source) {
             let mut next = request.compare_state();
-            next.source_change_id = Some(target.change_id.id.clone());
+            next.source_change_id = Some(target.selection_revision().to_owned());
             self.compare_summary(next, cx);
             return;
         }
@@ -331,9 +332,10 @@ impl RepoViewModel {
         self.clear_error();
         self.compare = Some(compare);
         self.selected = target_change_id.and_then(|target_id| {
-            self.graph.changes.iter().position(|change| {
-                change.change_id.id == target_id || change.commit_id.id == target_id
-            })
+            self.graph
+                .changes
+                .iter()
+                .position(|change| change.matches_revision(&target_id))
         });
         if self.selected_changes.len() <= 1 {
             match self.selected.and_then(|ix| self.graph.changes.get(ix)) {

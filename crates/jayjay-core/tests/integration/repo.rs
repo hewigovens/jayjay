@@ -1,13 +1,39 @@
 use std::fs;
 
+use jayjay_core::dag::ChangeCommand;
 use jayjay_core::diff::{ConflictLineKind, compute_file_diff_full};
 use jayjay_core::{
     OpLogEntry, RecentOperations, Repo, ReviewOutputFormat, review_notes_output, workspace_root,
 };
 use jj_test::{
     DestinationPlacement, MoveFixture, change_by_description, changed_paths, current_op_id,
-    find_change, git_stdout, init_jj_repo, run_git, run_jj, run_jj_in,
+    find_change, git_stdout, init_jj_repo, repo_with_remote, run_git, run_jj, run_jj_in,
 };
+
+#[test]
+fn hidden_remote_version_of_a_rewritten_bookmark_is_its_own_read_only_row() {
+    let (_dir, repo_path, _bare) = repo_with_remote("origin");
+    run_jj_in(&repo_path, &["describe", "-m", "pushed"]);
+    run_jj_in(&repo_path, &["bookmark", "create", "feature", "-r", "@"]);
+    run_jj_in(&repo_path, &["git", "push", "-b", "feature"]);
+    run_jj_in(&repo_path, &["describe", "-m", "rewritten"]);
+
+    let repo = Repo::open(&repo_path).expect("open repo");
+    let changes = repo
+        .log("feature | feature@origin")
+        .expect("load both versions");
+    let local = change_by_description(&changes, "rewritten");
+    let remote = change_by_description(&changes, "pushed");
+
+    assert_eq!(local.change_id.id, remote.change_id.id);
+    assert_eq!(local.selection_revision(), local.change_id.id);
+    assert!(!local.is_immutable);
+    assert_eq!(remote.selection_revision(), remote.commit_id.id);
+    assert_eq!(ChangeCommand::available(remote), []);
+
+    let evolog = repo.evolog(remote.selection_revision()).expect("evolog");
+    assert_eq!(evolog[0].commit_id.id, remote.commit_id.id);
+}
 
 #[test]
 fn show_summary_marks_divergent_revision_loaded_by_commit_id() {

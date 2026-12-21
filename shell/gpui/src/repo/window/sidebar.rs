@@ -222,7 +222,7 @@ fn change_list(
                             .update(cx, |vm, cx| vm.author_avatar_task(&change, cx))
                     });
                     let is_compare_source = compare_source_change_id.as_deref()
-                        == Some(change.change_id.as_str())
+                        == Some(change.selection_revision())
                         && (!has_multiple_selection || is_selected_change);
                     let is_selected = is_selected_change && !is_compare_source;
                     let on_click = cx.listener(move |view, event: &ClickEvent, _window, cx| {

@@ -19,6 +19,7 @@ fn change(change_id: &str) -> ChangeInfo {
         is_empty: false,
         is_immutable: false,
         is_divergent: false,
+        is_hidden: false,
         has_immutable_parent: false,
         new_change: NewChangeEligibility {
             on_top: true,

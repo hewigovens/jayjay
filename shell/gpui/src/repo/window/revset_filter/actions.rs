@@ -22,7 +22,7 @@ impl RepoWindow {
             .iter()
             .enumerate()
             .find(|(_, change)| change.commit_id.id == commit_id)
-            .map(|(index, change)| (index, change.change_id.id.clone()))
+            .map(|(index, change)| (index, change.selection_revision().to_owned()))
         else {
             return;
         };

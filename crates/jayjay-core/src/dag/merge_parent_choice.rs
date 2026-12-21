@@ -19,11 +19,7 @@ impl MergeParentChoice {
                 let mut parents = revisions.clone();
                 let first = parents.remove(index);
                 parents.insert(0, first);
-                let id = if change.is_divergent {
-                    &change.commit_id
-                } else {
-                    &change.change_id
-                };
+                let id = change.selection_id();
                 Self {
                     label: format!(
                         "{} · {}",
