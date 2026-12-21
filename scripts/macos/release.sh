@@ -86,7 +86,7 @@ fi
 
 echo "Submitting for notarization with profile ${notary_profile}..."
 xcrun notarytool submit "$zip_path" \
-  --keychain-profile "${notary_profile}" --wait
+  --keychain-profile "${notary_profile}" ${NOTARY_KEYCHAIN:+--keychain "$NOTARY_KEYCHAIN"} --wait
 xcrun stapler staple "$app_path"
 xcrun stapler validate "$app_path"
 bash "${root}/scripts/package-release-zip.sh" "$app_path" \
