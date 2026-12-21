@@ -2,6 +2,7 @@ use std::fs;
 
 use jj_test::{init_jj_repo, run_jj_in};
 
+use crate::repo::test_support::open_test_repo;
 use crate::{JayError, Repo};
 
 #[test]
@@ -19,9 +20,8 @@ fn diff_marks_placeholder_prefixed_regular_text_as_editable() {
 
 #[test]
 fn edits_one_working_copy_file_and_preserves_unrelated_changes() {
-    let temp_dir = init_jj_repo();
-    let repo_path = temp_dir.path().join("repo");
-    let repo = Repo::open(&repo_path).expect("open repo");
+    let (_temp, repo) = open_test_repo();
+    let repo_path = repo.path();
     let editor = repo
         .working_copy_file_editor("hello.txt")
         .expect("load file editor");
@@ -42,9 +42,8 @@ fn edits_one_working_copy_file_and_preserves_unrelated_changes() {
 
 #[test]
 fn rejects_an_edit_when_the_same_file_changed_externally() {
-    let temp_dir = init_jj_repo();
-    let repo_path = temp_dir.path().join("repo");
-    let repo = Repo::open(&repo_path).expect("open repo");
+    let (_temp, repo) = open_test_repo();
+    let repo_path = repo.path();
     let editor = repo
         .working_copy_file_editor("hello.txt")
         .expect("load file editor");
@@ -63,14 +62,13 @@ fn rejects_an_edit_when_the_same_file_changed_externally() {
 
 #[test]
 fn rejects_an_edit_after_switching_the_working_copy_change() {
-    let temp_dir = init_jj_repo();
-    let repo_path = temp_dir.path().join("repo");
-    let repo = Repo::open(&repo_path).expect("open repo");
+    let (_temp, repo) = open_test_repo();
+    let repo_path = repo.path();
     let editor = repo
         .working_copy_file_editor("hello.txt")
         .expect("load file editor");
 
-    run_jj_in(&repo_path, &["new", "@"]);
+    run_jj_in(repo_path, &["new", "@"]);
     let error = repo
         .apply_working_copy_file_editor(&editor, "wrong change\n")
         .expect_err("different working copy should fail");

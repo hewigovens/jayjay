@@ -43,13 +43,12 @@ mod tests {
     use jj_test::{init_jj_repo, run_jj_in};
 
     use crate::repo::Repo;
+    use crate::repo::test_support::{assert_current_change, open_test_repo};
 
     #[test]
     fn a_second_window_waits_for_a_running_mutation_and_builds_on_it() {
-        let temp_dir = init_jj_repo();
-        let repo_path = temp_dir.path().join("repo");
-        let first = Repo::open(&repo_path).expect("open first window");
-        let second = Repo::open(&repo_path).expect("open second window");
+        let (_temp, first) = open_test_repo();
+        let second = Repo::open(first.path()).expect("open second window");
 
         let guard = first.write_guard().expect("lock");
         let (done_tx, done_rx) = mpsc::channel();
@@ -70,10 +69,7 @@ mod tests {
             done_rx.recv().expect("second mutation finishes");
         });
 
-        let heads = second.log("@").expect("log @");
-        assert_eq!(heads.len(), 1);
-        assert_eq!(heads[0].description.trim(), "second");
-        assert!(second.log("divergent()").expect("log divergent").is_empty());
+        assert_current_change(&second, "second");
     }
 
     #[test]

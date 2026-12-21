@@ -566,6 +566,7 @@ repo-restored-files = { $count } 個のファイルを復元しました
 repo-deleted-files = { $count } 個のファイルを削除しました
 repo-abandon-change-named = { $change }「{ $description }」を破棄しますか？
 repo-abandon-change-id = { $change } を破棄しますか？
+repo-working-copy-changed-retry = 作業コピーが変更されました。変更内容を確認してから、もう一度お試しください。
 repo-working-copy-moved-nothing-committed = コミットの前に作業コピーが変わったため、何もコミットしていません。
 repo-drag-to-change = 変更へドラッグ
 repo-no-destination-changes = 他に編集可能な変更はありません

@@ -686,6 +686,7 @@ repo-deleted-files =
     }
 repo-abandon-change-named = Abandon { $change } “{ $description }”?
 repo-abandon-change-id = Abandon { $change }?
+repo-working-copy-changed-retry = The working copy changed. Review the changes and try again.
 repo-working-copy-moved-nothing-committed = The working copy changed before the commit; nothing was committed.
 repo-drag-to-change = Drag to Change
 repo-no-destination-changes = No other mutable changes

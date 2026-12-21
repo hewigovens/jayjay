@@ -5,6 +5,7 @@ use jj_lib::merged_tree::MergedTree;
 use jj_lib::op_store::RefTarget;
 use jj_lib::ref_name::RefName;
 use jj_lib::repo::{MutableRepo, ReadonlyRepo, Repo as _};
+use jj_lib::transaction::Transaction;
 
 use super::Repo;
 use super::support::block_on_result;
@@ -74,23 +75,25 @@ impl Repo {
         self.with_existing_commit_transaction(repo, commit, description, rebase_descendants, update)
     }
 
-    pub(crate) fn rewrite_commit_description(
+    pub(super) fn prepare_describe(
         &self,
-        repo_mut: &mut MutableRepo,
+        repo: &Arc<ReadonlyRepo>,
         commit: &Commit,
+        rev: &str,
         message: &str,
-        context: &str,
-    ) -> JayResult<()> {
-        let write = async {
-            repo_mut
+    ) -> JayResult<Transaction> {
+        self.ensure_commit_mutable(repo, commit, rev)?;
+        let mut tx = repo.start_transaction();
+        block_on_result("describe", async {
+            tx.repo_mut()
                 .rewrite_commit(commit)
                 .await
                 .set_description(message)
                 .write()
                 .await
-        };
-        block_on_result(context, write)?;
-        Ok(())
+        })?;
+        block_on_result("rebase descendants", tx.repo_mut().rebase_descendants())?;
+        Ok(tx)
     }
 
     pub(crate) fn rewrite_commit_tree(

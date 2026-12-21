@@ -183,8 +183,9 @@ impl Repo {
 #[cfg(test)]
 mod tests {
     use jj_lib::object_id::ObjectId as _;
-    use jj_test::init_jj_repo;
 
+    use super::super::support::op_is_ancestor_of;
+    use super::super::test_support::open_test_repo;
     use super::Repo;
 
     fn current_op(repo: &Repo) -> String {
@@ -202,9 +203,7 @@ mod tests {
 
     #[test]
     fn set_repo_rejects_stale_operation() {
-        let temp_dir = init_jj_repo();
-        let repo_path = temp_dir.path().join("repo");
-        let repo = Repo::open(&repo_path).expect("open repo");
+        let (_temp, repo) = open_test_repo();
 
         let stale = repo.get_repo();
         let stale_op = current_op(&repo);
@@ -230,14 +229,10 @@ mod tests {
 
     #[test]
     fn reload_replaces_divergent_in_memory_repo() {
-        let temp_dir = init_jj_repo();
-        let repo_path = temp_dir.path().join("repo");
-        let repo = Repo::open(&repo_path).expect("open repo");
+        let (_temp, repo) = open_test_repo();
         let expected_op = current_op(&repo);
 
-        let other_temp_dir = init_jj_repo();
-        let other_path = other_temp_dir.path().join("repo");
-        let other_repo = Repo::open(&other_path).expect("open other repo");
+        let (_other_temp, other_repo) = open_test_repo();
         other_repo
             .describe("@", "unrelated operation")
             .expect("advance other repo");
@@ -251,11 +246,7 @@ mod tests {
 
     #[test]
     fn op_is_ancestor_of_orders_operations() {
-        use super::super::support::op_is_ancestor_of;
-
-        let temp_dir = init_jj_repo();
-        let repo_path = temp_dir.path().join("repo");
-        let repo = Repo::open(&repo_path).expect("open repo");
+        let (_temp, repo) = open_test_repo();
 
         let base = repo.get_repo();
         repo.describe("@", "forward progress")

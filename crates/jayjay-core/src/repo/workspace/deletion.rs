@@ -155,15 +155,11 @@ impl StagedWorkspace {
 
 #[cfg(test)]
 mod tests {
-    use jj_test::init_jj_repo;
-
-    use super::Repo;
+    use crate::repo::test_support::open_test_repo;
 
     #[test]
     fn staged_workspace_deletion_keeps_a_replacement_at_the_original_path() {
-        let temp_dir = init_jj_repo();
-        let repo_path = temp_dir.path().join("repo");
-        let repo = Repo::open(&repo_path).expect("open repo");
+        let (temp_dir, repo) = open_test_repo();
         let dest = temp_dir.path().join("feature-ws");
         repo.workspace_add(dest.to_str().expect("utf8 dest"), "feature", "")
             .expect("add workspace");
