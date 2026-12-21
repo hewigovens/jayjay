@@ -123,8 +123,8 @@ change-descriptions-drafted-by-codex-claude = Codex、Claude、Apple Intelligenc
 # Your tools
 your-tools = 使い慣れたツール
 
-# VS Code, VSCodium, Zed, Xcode, Vim, Terminal, iTerm2, and Ghostty.
-vs-code-vscodium-zed-xcode-vim = VS Code、VSCodium、Zed、Xcode、Vim、ターミナル、iTerm2、Ghostty。
+# VS Code, VSCodium, Zed, Xcode, Vim, Terminal, iTerm2, Ghostty, Rex, and Tern.
+vs-code-vscodium-zed-xcode-vim = VS Code、VSCodium、Zed、Xcode、Vim、ターミナル、iTerm2、Ghostty、Rex、Tern。
 
 # Git interop
 git-interop = Git との連携

@@ -123,8 +123,8 @@ change-descriptions-drafted-by-codex-claude = 由 Codex、Claude 或 Apple Intel
 # Your tools
 your-tools = 常用工具
 
-# VS Code, VSCodium, Zed, Xcode, Vim, Terminal, iTerm2, and Ghostty.
-vs-code-vscodium-zed-xcode-vim = VS Code、VSCodium、Zed、Xcode、Vim、终端、iTerm2 和 Ghostty。
+# VS Code, VSCodium, Zed, Xcode, Vim, Terminal, iTerm2, Ghostty, Rex, and Tern.
+vs-code-vscodium-zed-xcode-vim = VS Code、VSCodium、Zed、Xcode、Vim、终端、iTerm2、Ghostty、Rex 和 Tern。
 
 # Git interop
 git-interop = Git 互操作

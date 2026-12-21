@@ -1,0 +1,13 @@
+<h2>Review changes</h2>
+<ul>
+  <li>Right-click a merge and choose <strong>Compare with Parent</strong> to see what changed relative to either parent.</li>
+  <li>After a rewrite, a remote bookmark such as <code>feature@origin</code> can still point to the previous version. Select its read-only row to compare it with your local change. That older version no longer triggers a divergence warning.</li>
+  <li>To edit a description you already saved, right-click the working copy and choose <strong>Describe…</strong>.</li>
+</ul>
+
+<h2>Repositories</h2>
+<ul>
+  <li>JayJay can now find GitHub avatars by commit, even when the author uses a different email address. For repositories with a GitHub remote, this may send commit IDs, including unpublished ones, to GitHub. Avatars refresh when you change the remote.</li>
+  <li>Choose Tern as your terminal to open a repository or a terminal editor in a new tab. If Tern is closed, it opens a new window.</li>
+  <li>Saving a description while another process runs <code>jj status</code> could leave two versions of the same change. JayJay now retries the save when it can safely do so.</li>
+</ul>
