@@ -47,6 +47,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if externalToolInvocation == nil, let settings, settings.hasCompletedOnboarding {
+            AppTelemetry.maybePing(enabled: settings.sendsAnonymousStats)
+        }
+    }
+
     func applicationDidUpdate(_ notification: Notification) {
         guard let toolWindow = externalToolWindowController?.window else { return }
         // Suppress stray launch windows without dismissing the tool's confirmation dialogs.
