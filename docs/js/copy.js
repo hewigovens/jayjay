@@ -6,6 +6,7 @@
     let timer = 0;
     button.addEventListener('click', () => {
       navigator.clipboard.writeText(code.textContent).then(() => {
+        button.dispatchEvent(new CustomEvent('commandcopied', { bubbles: true, detail: code.textContent }));
         button.classList.add('done');
         clearTimeout(timer);
         timer = setTimeout(() => button.classList.remove('done'), 1600);

@@ -3,10 +3,10 @@
 
 <head>
   <meta charset="UTF-8">
-  <title>JayJay — Native GUI for Jujutsu (jj) on macOS and Linux</title>
+  <title>JayJay — Native Jujutsu (jj) GUI and agent code review</title>
   <meta name="description"
-    content="JayJay is a native GUI for Jujutsu (jj) on macOS and Linux: fast, keyboard-driven version control with a DAG graph, side-by-side diffs, diff edit, and conflict resolution.">
-  <meta name="keywords" content="jj, jujutsu, jj gui, jujutsu gui, jj client, jujutsu mac, jj macos, jj linux, jujutsu linux, jj gui linux, jujutsu gui linux, appimage, arch linux, version control, vcs, dag, interdiff, evolog, swiftui, gpui, rust">
+    content="Native Jujutsu (jj) GUI for macOS, Linux, and Windows. Review what coding agents write, and keep your place when they rewrite it. Free and source-available.">
+  <meta name="keywords" content="jj, jujutsu, jj gui, jujutsu gui, jj client, jujutsu mac, jj macos, jj linux, jujutsu linux, jj gui linux, jujutsu gui linux, jj gui windows, jj windows, agent code review, appimage, arch linux, version control, vcs, dag, interdiff, evolog, swiftui, gpui, rust">
   <link rel="canonical" href="https://jayjay.hewig.dev/">
   <link rel="alternate" hreflang="en" href="https://jayjay.hewig.dev/">
   <link rel="alternate" hreflang="ja" href="https://jayjay.hewig.dev/ja/">
@@ -17,14 +17,14 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="JayJay">
   <meta property="og:url" content="https://jayjay.hewig.dev/">
-  <meta property="og:title" content="JayJay — Native GUI for Jujutsu (jj) on macOS and Linux">
-  <meta property="og:description" content="A native jj GUI for macOS and Linux. DAG graph, side-by-side diffs, interdiff, diff edit, evolog, conflict resolution. Built in Rust, with SwiftUI on macOS and GPUI on Linux.">
+  <meta property="og:title" content="JayJay — Native Jujutsu (jj) GUI and agent code review">
+  <meta property="og:description" content="A native jj GUI for macOS, Linux, and Windows. Review agent-written changes with marks that survive rebases, then split, rebase, or undo in the same window.">
   <meta property="og:image" content="https://jayjay.hewig.dev/imgs/home.png">
   <meta property="og:image:alt" content="JayJay — DAG graph and side-by-side diff for Jujutsu repos">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="JayJay — Native GUI for Jujutsu (jj) on macOS and Linux">
-  <meta name="twitter:description" content="A native jj GUI for macOS and Linux. DAG graph, side-by-side diffs, interdiff, diff edit, evolog, conflict resolution. Built in Rust, with SwiftUI on macOS and GPUI on Linux.">
+  <meta name="twitter:title" content="JayJay — Native Jujutsu (jj) GUI and agent code review">
+  <meta name="twitter:description" content="A native jj GUI for macOS, Linux, and Windows. Review agent-written changes with marks that survive rebases, then split, rebase, or undo in the same window.">
   <meta name="twitter:image" content="https://jayjay.hewig.dev/imgs/home.png">
 
   <script type="application/ld+json">
@@ -34,8 +34,8 @@
     "name": "JayJay",
     "alternateName": ["JayJay GUI", "jj GUI", "Jujutsu GUI"],
     "applicationCategory": "DeveloperApplication",
-    "operatingSystem": "macOS 26 or later, Linux (x86_64, aarch64)",
-    "description": "JayJay is a native GUI for Jujutsu (jj) version control on macOS and Linux. DAG graph with lane-based fork/merge rendering, unified and side-by-side diffs with tree-sitter syntax highlighting and rich previews for supported formats, interdiff (PR-style revision comparison), diff edit mode (select files/hunks/lines to extract), evolog (change evolution viewer), bookmark diff, file annotate, one-click conflict resolution, AI-generated commit messages, and a command palette. Built with Rust (jj-lib) and SwiftUI.",
+    "operatingSystem": "macOS 26 or later, Linux (x86_64, aarch64), Windows 10 version 1903 or later",
+    "description": "JayJay is a native GUI for Jujutsu (jj) version control on macOS, Linux, and Windows. DAG graph with lane-based fork/merge rendering, unified and side-by-side diffs with tree-sitter syntax highlighting and rich previews for supported formats, interdiff (PR-style revision comparison), diff edit mode (select files/hunks/lines to extract), evolog (change evolution viewer), bookmark diff, file annotate, one-click conflict resolution, AI-generated commit messages, and a command palette. Built with Rust (jj-lib) and SwiftUI.",
     "url": "https://jayjay.hewig.dev/",
     "image": "https://jayjay.hewig.dev/imgs/home.png",
     "screenshot": "https://jayjay.hewig.dev/imgs/home.png",
@@ -52,8 +52,8 @@
     "@context": "https://schema.org",
     "@type": "FAQPage",
     "mainEntity": [
-      { "@type": "Question", "name": "What is JayJay?", "acceptedAnswer": { "@type": "Answer", "text": "JayJay is a native GUI for Jujutsu (jj) on macOS and Linux, the version control system that reimagines the git model with mutable history, changes instead of commits, and bookmarks instead of branches. It is built with Rust (wrapping jj-lib directly, not scraping the CLI) and SwiftUI." } },
-      { "@type": "Question", "name": "Is there a GUI for Jujutsu?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. JayJay is a full-featured native jj GUI for macOS and Linux with DAG visualization, unified and side-by-side diffs with tree-sitter syntax highlighting, interdiff (PR-style revision comparison), diff edit mode, file annotate, one-click conflict resolution, and every common jj operation (squash, split, absorb, revert, merge, duplicate, describe, abandon)." } },
+      { "@type": "Question", "name": "What is JayJay?", "acceptedAnswer": { "@type": "Answer", "text": "JayJay is a native GUI for Jujutsu (jj) on macOS, Linux, and Windows, the version control system that reimagines the git model with mutable history, changes instead of commits, and bookmarks instead of branches. It is built with Rust (wrapping jj-lib directly, not scraping the CLI) and SwiftUI." } },
+      { "@type": "Question", "name": "Is there a GUI for Jujutsu?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. JayJay is a full-featured native jj GUI for macOS, Linux, and Windows with DAG visualization, unified and side-by-side diffs with tree-sitter syntax highlighting, interdiff (PR-style revision comparison), diff edit mode, file annotate, one-click conflict resolution, and every common jj operation (squash, split, absorb, revert, merge, duplicate, describe, abandon)." } },
       { "@type": "Question", "name": "How do I install JayJay on macOS?", "acceptedAnswer": { "@type": "Answer", "text": "Run brew install --cask jayjay, which installs jj too, or download the signed, notarized app from GitHub Releases. JayJay requires macOS 26 or later." } },
       { "@type": "Question", "name": "Does JayJay support interdiff (comparing two revisions)?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Shift-click two revisions in the DAG to compare them PR-style, with the same unified and side-by-side diff views and word-level highlighting, rendering the difference between the two change contents." } },
       { "@type": "Question", "name": "Does JayJay support side-by-side diffs?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Toggle between unified and side-by-side with one click. Both use tree-sitter syntax highlighting and word-level change highlights. Image files render as before/after images, and supported text/data formats can switch between raw diffs and rich previews." } },
@@ -68,12 +68,7 @@
   }
   </script>
   <!-- site:head -->
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NQHG7QR6"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-  </script>
+  <script src="js/analytics.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="author" content="hewigovens">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -129,7 +124,7 @@
     <div class="wrap">
       <img class="hero-icon" src="icon.svg" alt="" width="104" height="104">
       <h1>The native way <br>to drive jj</h1>
-      <p class="lede">A fast, keyboard-friendly client for Jujutsu. The change graph, diffs, splits, and conflicts, in one window.</p>
+      <p class="lede">A fast, keyboard-friendly client for Jujutsu. Review what your agents wrote, then split it, rebase it, or undo it in the same window.</p>
       <div class="cta">
         <a class="btn btn-p" data-os="macos" href="https://github.com/hewigovens/jayjay/releases/download/v0.3.25/JayJay-0.3.25.zip">Download for macOS</a>
         <a class="btn btn-p" data-os="linux" href="https://github.com/hewigovens/jayjay/releases/latest" hidden>Download for Linux</a>
@@ -141,6 +136,7 @@
         <div class="cmd" data-os="linux" hidden><span class="p" aria-hidden="true">$</span><code>curl -fsSL https://jayjay.hewig.dev/install.sh | bash</code><button class="copy" type="button" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>Copy</button></div>
         <p class="meta" data-os="windows" hidden>Windows 10 1903 or later · x64 &amp; arm64 · beta</p>
       </div>
+      <p class="hero-diff"><a class="link" href="https://diff.hewig.dev">Not using jj? Review a GitHub pull request in your browser ›</a></p>
     </div>
     <div class="wrap wide showcase" id="features">
       <div class="workflow-tabs" role="tablist" aria-label="Features" aria-orientation="vertical" hidden>
@@ -219,7 +215,7 @@
     <div class="wrap">
       <div class="pillars">
         <div class="pillar"><h2>Speaks jj</h2><p>Changes, bookmarks, revsets, and mutable history, the way jj intends. No git branches bolted on.</p></div>
-        <div class="pillar"><h2>Native on each platform</h2><p>SwiftUI on macOS and GPUI on Linux, over a shared Rust core that links jj-lib directly. No CLI scraping, no web view.</p></div>
+        <div class="pillar"><h2>Native on each platform</h2><p>SwiftUI on macOS and GPUI on Linux and Windows, over a shared Rust core that links jj-lib directly. No CLI scraping, no web view.</p></div>
         <div class="pillar"><h2>Free to use</h2><p>No subscription and no repository data. Anonymous build and OS stats can be turned off in Settings.</p></div>
       </div>
     </div>
@@ -429,11 +425,11 @@
       <div class="faq-list prose">
         <details>
           <summary>What is JayJay?</summary>
-          <p>A native GUI for <a href="https://github.com/jj-vcs/jj">Jujutsu (jj)</a> on macOS and Linux — the version control system that reimagines the git model with mutable history, changes instead of commits, and bookmarks instead of branches. Built with Rust (wrapping <code>jj-lib</code> directly, no CLI scraping) and SwiftUI.</p>
+          <p>A native GUI for <a href="https://github.com/jj-vcs/jj">Jujutsu (jj)</a> on macOS, Linux, and Windows — the version control system that reimagines the git model with mutable history, changes instead of commits, and bookmarks instead of branches. Built with Rust (wrapping <code>jj-lib</code> directly, no CLI scraping) and SwiftUI.</p>
         </details>
         <details>
           <summary>Is there a GUI for Jujutsu?</summary>
-          <p>Yes — JayJay is a full-featured native jj GUI for macOS and Linux: DAG visualization, unified + side-by-side diffs with tree-sitter highlighting, interdiff, diff edit mode, file annotate, one-click conflict resolution, and every common jj operation (squash, split, absorb, revert, merge, duplicate, describe, abandon) without memorizing flags.</p>
+          <p>Yes — JayJay is a full-featured native jj GUI for macOS, Linux, and Windows: DAG visualization, unified + side-by-side diffs with tree-sitter highlighting, interdiff, diff edit mode, file annotate, one-click conflict resolution, and every common jj operation (squash, split, absorb, revert, merge, duplicate, describe, abandon) without memorizing flags.</p>
         </details>
         <details>
           <summary>How do I install JayJay on macOS?</summary>

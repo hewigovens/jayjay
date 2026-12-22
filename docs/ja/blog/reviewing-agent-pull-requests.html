@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <title>エージェントが書いたプルリクエストを、最初から読み直さずにレビューする — JayJay</title>
+  <meta name="description"
+    content="コーディングエージェントは、人が読み直すより速くプルリクエストを書き換えます。GitHub の公開プルリクエストで、フォースプッシュされても続きから読めるレビューの進め方を紹介します。">
+  <link rel="canonical" href="https://jayjay.hewig.dev/ja/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="en" href="https://jayjay.hewig.dev/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="ja" href="https://jayjay.hewig.dev/ja/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="zh-Hans" href="https://jayjay.hewig.dev/zh-hans/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="zh-Hant" href="https://jayjay.hewig.dev/zh-hant/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="x-default" href="https://jayjay.hewig.dev/blog/reviewing-agent-pull-requests.html">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:site_name" content="JayJay">
+  <meta property="og:url" content="https://jayjay.hewig.dev/ja/blog/reviewing-agent-pull-requests.html">
+  <meta property="og:title" content="エージェントが書いたプルリクエストを、最初から読み直さずにレビューする">
+  <meta property="og:description"
+    content="コーディングエージェントは、人が読み直すより速くプルリクエストを書き換えます。GitHub の公開プルリクエストで、フォースプッシュされても続きから読めるレビューの進め方を紹介します。">
+  <meta property="og:image" content="https://jayjay.hewig.dev/imgs/home.png">
+  <meta property="article:published_time" content="2026-12-23">
+  <meta property="article:modified_time" content="2026-12-23">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "エージェントが書いたプルリクエストを、最初から読み直さずにレビューする",
+    "description": "コーディングエージェントは、人が読み直すより速くプルリクエストを書き換えます。GitHub の公開プルリクエストで、フォースプッシュされても続きから読めるレビューの進め方を紹介します。",
+    "datePublished": "2026-12-23",
+    "dateModified": "2026-12-23",
+    "inLanguage": "ja",
+    "mainEntityOfPage": "https://jayjay.hewig.dev/ja/blog/reviewing-agent-pull-requests.html",
+    "url": "https://jayjay.hewig.dev/ja/blog/reviewing-agent-pull-requests.html",
+    "image": "https://jayjay.hewig.dev/imgs/home.png",
+    "author": {
+      "@type": "Person",
+      "name": "hewigovens",
+      "url": "https://github.com/hewigovens"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "JayJay",
+      "url": "https://jayjay.hewig.dev/ja/"
+    }
+  }
+  </script>
+  <script src="../../js/analytics.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="hewigovens">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="../../js/theme.js"></script>
+  <link rel="stylesheet" href="../../css/help-common.css">
+  <link rel="stylesheet" href="../../css/guide.css">
+  <link rel="stylesheet" href="../../css/blog.css">
+</head>
+
+<body class="guide-page blog-page cjk">
+  <nav class="site-nav">
+    <div class="wrap nav">
+      <a class="brand" href="../"><img src="../../icon.svg" alt=""> JayJay</a>
+      <div class="nav-right">
+        <div class="nav-links">
+          <a href="../#features">機能</a>
+          <a href="../#shortcuts">ショートカット</a>
+          <a href="../#install">インストール</a>
+          <a href="../#faq">FAQ</a>
+          <a hreflang="en" href="../../blog/" class="active">ブログ</a>
+          <a hreflang="en" href="../../guide.html">ガイド</a>
+          <a href="https://diff.hewig.dev">JayJay Diff</a>
+          <a class="nav-gh" href="https://github.com/hewigovens/jayjay"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+        </div>
+        <button class="theme-btn" aria-label="テーマを切り替え"><span class="theme-icon"></span></button>
+        <a class="nav-dl" href="https://github.com/hewigovens/jayjay/releases/latest" data-install="../#install">ダウンロード</a>
+      </div>
+    </div>
+  </nav>
+  <header class="guide-container g-head">
+    <div class="sec-label"><a hreflang="en" href="../../blog/">ブログ</a></div>
+    <h1>エージェントが書いたプルリクエストを、最初から読み直さずにレビューする</h1>
+    <p>エージェントがブランチを書き直したあとの、2 回目、3 回目、4 回目のレビューの進め方。</p>
+    <p class="post-meta">
+      <a href="https://github.com/hewigovens">hewigovens</a> · <time datetime="2026-12-23">2026年12月23日</time>
+      <span class="post-langs" role="group" aria-label="言語">
+        <a href="../../blog/reviewing-agent-pull-requests.html" lang="en" hreflang="en">English</a>
+        <span aria-current="page">日本語</span>
+        <a href="../../zh-hans/blog/reviewing-agent-pull-requests.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <a href="../../zh-hant/blog/reviewing-agent-pull-requests.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+      </span>
+    </p>
+  </header>
+  <main class="guide-container">
+    <div class="guide-layout">
+      <nav class="toc" aria-label="目次">
+        <h2>目次</h2>
+        <ol>
+          <li><a href="#why">時間がかかるのは 2 回目のレビュー</a></li>
+          <li><a href="#order">どこをじっくり読むかを決める</a></li>
+          <li><a href="#marks">読んだところをハンク単位でマークする</a></li>
+          <li><a href="#agent">メモをエージェントに渡す</a></li>
+          <li><a href="#limits">これだけでは解決しないこと</a></li>
+          <li><a href="#local">プルリクエストになる前にレビューする</a></li>
+        </ol>
+      </nav>
+      <article class="guide-content">
+        <section class="g intro">
+          <p>コーディングエージェントのおかげで、プルリクエストを作るのも書き直すのも簡単になりました。でも、読む手間は減っていません。この記事では、エージェントが書いた GitHub のプルリクエストを、プッシュのたびに最初から読み直さずにレビューする手順を紹介します。</p>
+        </section>
+        <section class="g" id="why">
+          <h2>時間がかかるのは 2 回目のレビュー <a href="#why" aria-label="時間がかかるのは 2 回目のレビューへのリンク">#</a></h2>
+          <p>最初に一通り読む手間は、誰でも織り込み済みです。大変なのはその後です。コメントを 3 つ残すと、エージェントは数分で対応し、amend とリベースを済ませたブランチをフォースプッシュしてきます。さて、どこまで読んだでしょうか。</p>
+          <p>GitHub の「表示済み」チェックはファイル単位なので、1 行変わっただけでファイル全体が未読に戻ります。コミットごとに読んでいた場合は、読み終えたコミット自体がなくなっているかもしれません。結局、全部読み直すか、ほかは変わっていないと信じるかのどちらかです。相手がエージェントだと、この選択を 1 時間に何度も迫られます。</p>
+        </section>
+        <section class="g" id="order">
+          <h2>どこをじっくり読むかを決める <a href="#order" aria-label="どこをじっくり読むかを決めるへのリンク">#</a></h2>
+          <p>エージェントはコードもテストも書けますし、自分の差分をレビューすることもできます。ただ、「人が見た」という事実だけは作れません。人が確認することで結果が変わるところに、時間をかけましょう。</p>
+          <ol>
+            <li><strong>意図。</strong>説明を読めば、何をする変更なのか分かりますか。それは頼んだ内容と合っていますか。</li>
+            <li><strong>全体の構成。</strong>コードを読む前に、まずファイルツリーを見ます。構成が正しければ、1 行の間違いは簡単に直せます。逆はそうはいきません。</li>
+            <li><strong>証拠。</strong>修正前は失敗し、修正後は通るテストや、スクリーンショット、計測結果を求めます。差分から推測するより、証拠を確かめるほうが早く済みます。</li>
+            <li><strong>コード。</strong>残った部分をじっくり読みます。ロジック、データの扱い、権限、元に戻しにくい処理などです。</li>
+          </ol>
+        </section>
+        <section class="g" id="marks">
+          <h2>読んだところをハンク単位でマークする <a href="#marks" aria-label="読んだところをハンク単位でマークするへのリンク">#</a></h2>
+          <p><a href="https://diff.hewig.dev">JayJay Diff</a> を使うと、GitHub の公開プルリクエストをブラウザで開けます。インストールもアカウントも要りません。URL の <code>github.com</code> を <code>diff.hewig.dev</code> に書き換えるだけです。よく使うなら、ブラウザ拡張機能を入れておくと書き換えの手間が省けます。</p>
+          <div class="tool-card">
+            <p><b>Open in Diff Viewer</b> GitHub の公開プルリクエストのタイトル横に、ボタンを追加します。Chrome / Edge 対応。</p>
+            <a href="https://chromewebstore.google.com/detail/open-in-diffshub/pgmcdokikomeilbkobgfmlihmilingpl">拡張機能を入手</a>
+          </div>
+          <p>ファイル一覧でレビューモードをオンにし、<kbd>Space</kbd> を押すと、ファイルをレビュー済みにして次の未レビューのファイルへ進みます。ハンク単位でマークすることもできます。レビュー済みのファイルを隠せば、残りの作業だけが一覧に残ります。</p>
+          <p>マークはコミットではなく、ハンクの内容とその前後の行に結び付いています。フォースプッシュのあとに同じ URL を開くと、変わっていないハンクはレビュー済みのままで、変わったハンクだけが未レビューに戻ります。2 回目のレビューで読むのは、そこだけです。</p>
+        </section>
+        <section class="g" id="agent">
+          <h2>メモをエージェントに渡す <a href="#agent" aria-label="メモをエージェントに渡すへのリンク">#</a></h2>
+          <p>直してほしい行にメモを残し、「<strong>メモをエージェントと共有</strong>」を選びます。エージェントが Markdown として読めるリンクが作られるので、コメントをプロンプトに書き写す必要はありません。リンクには、未解決のメモ、メモが引用している行、どのファイルをレビューしたかが含まれます。リンクを知っている人は誰でも、有効期限が切れるまでの 2 時間、その内容を読めます。詳しくは<a hreflang="en" href="../../privacy.html#jayjay-diff">プライバシーのページ（英語）</a>をご覧ください。共有するまで、メモはブラウザの外に出ません。</p>
+          <p>チームで GitHub の「表示済み」チェックを使っているなら、同期をオンにすると、ここでレビューし終えたファイルが GitHub 側にも反映されます。GitHub へのサインインが必要で、レビューした各ファイルの状態が GitHub に送信されます。</p>
+        </section>
+        <section class="g" id="limits">
+          <h2>これだけでは解決しないこと <a href="#limits" aria-label="これだけでは解決しないことへのリンク">#</a></h2>
+          <ul>
+            <li>JayJay Diff で開けるのは公開リポジトリだけで、プルリクエストは変更ファイル 5,000 件までです。非公開のコードは、差分を書き出したファイルを開いてください。解析はブラウザ内で行われ、アップロードされません。</li>
+            <li>マークが示すのは、そのハンクを読んだということだけです。ハンクが正しいことや、別の場所の変更で壊れていないことまでは保証しません。</li>
+            <li>承認の代わりにはなりません。承認とマージは、いつもどおり GitHub で行ってください。</li>
+          </ul>
+        </section>
+        <section class="g" id="local">
+          <h2>プルリクエストになる前にレビューする <a href="#local" aria-label="プルリクエストになる前にレビューするへのリンク">#</a></h2>
+          <p>方向の間違いに気づくなら、ブランチをプッシュする前がいちばんです。<a href="https://jj-vcs.dev">Jujutsu</a> を使っているなら、<a href="../#install">JayJay アプリ</a>で、ローカルの変更にも同じマークとメモを使えます。エージェントに簡単なファイルを先に片付けてもらい、コマンドラインからメモに回答してもらうこともできます。設定方法は「<a href="jj-for-coding-agents.html">コーディングエージェントと jj を使う</a>」にまとめています。</p>
+          <p>jj を使っていない場合は、どのみちレビューしなければならないプルリクエストを 1 つ選んで、<a href="https://diff.hewig.dev">JayJay Diff</a> で開いてみてください。</p>
+        </section>
+        <a class="backtop" href="#">↑ ページの先頭へ</a>
+      </article>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap foot">
+      <p class="spons">JayJay が気に入ったら、<a href="https://github.com/hewigovens/jayjay" aria-label="GitHub でスター">★ GitHub でスター</a>や<a href="https://github.com/sponsors/hewigovens">♥ スポンサー</a>で応援してください</p>
+      <div class="foot-links">
+        <a href="../">ホーム</a>
+        <a hreflang="en" href="../../blog/">ブログ</a>
+        <a hreflang="en" href="../../guide.html">ガイド</a>
+        <a hreflang="en" href="../../tutorial/">動画チュートリアル</a>
+        <a href="https://diff.hewig.dev">JayJay Diff</a>
+        <a href="https://github.com/hewigovens/jayjay">GitHub</a>
+        <a href="https://github.com/hewigovens/jayjay/releases">リリース</a>
+        <a href="https://github.com/hewigovens/jayjay/issues">サポート</a>
+        <a href="https://discord.gg/ekknRNkVrT">Discord</a>
+        <a hreflang="en" href="../../privacy.html">プライバシー</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../../js/platform.js" defer></script>
+</body>
+
+</html>

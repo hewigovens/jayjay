@@ -7,12 +7,7 @@
   <meta name="description" content="What data JayJay, the native GUI for Jujutsu, sends over the network and what stays on your computer.">
   <link rel="canonical" href="https://jayjay.hewig.dev/privacy.html">
   <!-- site:head -->
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NQHG7QR6"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-  </script>
+  <script src="js/analytics.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="author" content="hewigovens">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -53,23 +48,23 @@
   <!-- /site:nav -->
   <header class="guide-container g-head">
     <h1>Privacy Policy</h1>
-    <p>JayJay works on your repositories locally. This page lists everything the app itself sends over the network.</p>
-    <p class="post-meta">Last updated <time datetime="2026-10-22">22 October 2026</time></p>
+    <p>JayJay works on your repositories locally. This page lists everything the app itself sends over the network, and what this website and JayJay Diff collect.</p>
+    <p class="post-meta">Last updated <time datetime="2026-12-23">23 December 2026</time></p>
   </header>
   <main class="guide-container">
     <article class="guide-content">
       <section class="g" id="summary">
         <h2>Summary</h2>
         <ul>
-          <li>JayJay has no accounts and does not collect your code, file names, repository names, commit messages, or commands.</li>
-          <li>It sends anonymous build and OS statistics once a day. You can turn this off in Settings › Data &amp; Privacy.</li>
-          <li>Everything else it sends goes to services you chose to use: your Git remotes, your code forge, avatar services, and AI tools you run.</li>
+          <li>JayJay has no accounts, and its statistics never include your code, file names, repository names, commit messages, or commands.</li>
+          <li>It sends anonymous build and OS statistics about once a day. You can turn this off in Settings › Data &amp; Privacy.</li>
+          <li>Everything else it sends goes to other services: your Git remotes, your code forge, avatar services, and AI tools you run. Avatar lookups can send commit IDs to GitHub; see <a href="#services">Services you use through JayJay</a>.</li>
         </ul>
       </section>
 
       <section class="g" id="statistics">
         <h2>Anonymous usage statistics</h2>
-        <p>At most once per day, JayJay sends a small request to <code>jayjay.hewigovens.workers.dev</code> containing the app version, the platform (macOS or Windows/Linux), the OS name and version, and the CPU architecture. It also sends two random identifiers, derived on your computer from a secret that never leaves it, that change every day and every month. They let us count daily and monthly active installs without a stable ID that could follow you over time.</p>
+        <p>Once per day, retrying if a request fails, JayJay sends a small request to <code>jayjay.hewigovens.workers.dev</code> containing the app version, the platform (macOS or Windows/Linux), the OS name and version, and the CPU architecture. It also sends two random identifiers, derived on your computer from a secret that never leaves it, that change every day and every month. They let us count daily and monthly active installs without a stable ID that could follow you over time.</p>
         <p>The statistics service does not read or store your IP address and receives no repository, file, or command data. Statistics are on by default; turn them off in <strong>Settings › Data &amp; Privacy › Share anonymous build and OS stats</strong> and nothing more is sent. Development builds never send them.</p>
       </section>
 
@@ -89,7 +84,23 @@
         <p>Review marks and notes, settings, the avatar cache, and the statistics secret stay in JayJay's local application folders. You can clear review data from Settings › Data &amp; Privacy.</p>
         <p>Both shells also write a local <code>jayjay.log</code>, rotated after 2 MiB with one previous file retained. Debug mode in Settings › Data &amp; Privacy adds snapshot and graph timings; GPUI also records main-thread stalls. Beta builds enable Debug mode by default unless you have saved a preference. Use Help › Reveal Logs to inspect the file.</p>
         <p>With Debug mode enabled, Help › Send Feedback prepares an email draft with the log attached when Apple Mail is the default mail app on macOS. Other mail apps and GPUI reveal the file for you to attach. Logs can include local paths and error details; review the draft and log before sending them.</p>
-        <p>JayJay does not include crash reporting, advertising, or third-party analytics.</p>
+        <p>The app does not include crash reporting, advertising, or third-party analytics.</p>
+      </section>
+
+      <section class="g" id="website">
+        <h2>This website</h2>
+        <p>The app and this website are separate. The pages on <code>jayjay.hewig.dev</code> use Google Analytics to count visits and learn how people find JayJay. Google receives the page address, the referring site, your approximate location, and your browser, device, and language. We also record scrolling, outbound links and file downloads, which install method you click or copy, and whether you open JayJay Diff.</p>
+        <p>Google Analytics sets cookies to recognize a returning browser. In the European Economic Area, the United Kingdom, and Switzerland these cookies are off, and Google receives only cookieless signals. Advertising cookies and ad personalization are off everywhere. To opt out completely, block <code>googletagmanager.com</code> or use Google's <a href="https://tools.google.com/dlpage/gaoptout">opt-out add-on</a>. Nothing from the website is linked to the app's statistics.</p>
+        <p>Some pages also load fonts from Google Fonts.</p>
+      </section>
+
+      <section class="g" id="jayjay-diff">
+        <h2>JayJay Diff</h2>
+        <p>JayJay Diff at <code>diff.hewig.dev</code> does not use Google Analytics. Your review marks and notes stay in your browser unless you share them or turn on Viewed sync.</p>
+        <ul>
+          <li><strong>Shared notes.</strong> <strong>Share notes with an agent</strong> uploads your open notes, the lines of code they quote, the GitHub address, title or comparison range, and commit ID of what you reviewed, and the path and review status of every file. Anyone with the link can read them. The link stops working and the stored copy expires after 2 hours. You cannot withdraw a link earlier, so do not put secrets in notes you share.</li>
+          <li><strong>Viewed sync.</strong> It is off until you turn it on. It sends which files you have reviewed to GitHub, using your GitHub sign-in.</li>
+        </ul>
       </section>
 
       <section class="g" id="contact">

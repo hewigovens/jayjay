@@ -1,28 +1,31 @@
 ### Landing page translations. The comment above each message is the English text in docs/index.html; just site fails when the two differ.
 
-# JayJay — Native GUI for Jujutsu (jj) on macOS and Linux
-jayjay-native-gui-for-jujutsu-jj = JayJay — Jujutsu (jj) 原生图形客户端（macOS / Linux）
+# JayJay — Native Jujutsu (jj) GUI and agent code review
+native-jujutsu-gui-and-agent-review = JayJay — Jujutsu (jj) 原生图形客户端，评审 AI 编写的代码
 
-# JayJay is a native GUI for Jujutsu (jj) on macOS and Linux: fast, keyboard-driven version control with a DAG graph, side-by-side diffs, diff edit, and conflict resolution.
-jayjay-is-a-native-gui-for = JayJay 是 Jujutsu (jj) 的原生图形客户端，支持 macOS 和 Linux：快速、键盘优先的版本控制工具，提供 DAG 图、并排差异、差异编辑和冲突解决。
+# Native Jujutsu (jj) GUI for macOS, Linux, and Windows. Review what coding agents write, and keep your place when they rewrite it. Free and source-available.
+native-jujutsu-gui-description = Jujutsu (jj) 的原生图形客户端，支持 macOS、Linux 和 Windows。评审 AI 编写的代码，即使代码被重写，也能从上次的位置继续。免费，源码公开。
 
-# jj, jujutsu, jj gui, jujutsu gui, jj client, jujutsu mac, jj macos, jj linux, jujutsu linux, jj gui linux, jujutsu gui linux, appimage, arch linux, version control, vcs, dag, interdiff, evolog, swiftui, gpui, rust
-jj-jujutsu-jj-gui-jujutsu-gui = jj, jujutsu, jj gui, jujutsu gui, jj 客户端, jujutsu 图形界面, 版本控制, macOS, Linux, DAG, 差异, 冲突解决
+# jj, jujutsu, jj gui, jujutsu gui, jj client, jujutsu mac, jj macos, jj linux, jujutsu linux, jj gui linux, jujutsu gui linux, jj gui windows, jj windows, agent code review, appimage, arch linux, version control, vcs, dag, interdiff, evolog, swiftui, gpui, rust
+jj-jujutsu-jj-gui-jujutsu-gui = jj, jujutsu, jj gui, jujutsu gui, jj 客户端, jujutsu 图形界面, 版本控制, macOS, Linux, Windows, 代码评审, DAG, 差异, 冲突解决
 
-# A native jj GUI for macOS and Linux. DAG graph, side-by-side diffs, interdiff, diff edit, evolog, conflict resolution. Built in Rust, with SwiftUI on macOS and GPUI on Linux.
-a-native-jj-gui-for-macos = 适用于 macOS 和 Linux 的原生 jj 图形客户端。DAG 图、并排差异、interdiff、差异编辑、演化日志、冲突解决。使用 Rust 构建，macOS 上为 SwiftUI，Linux 上为 GPUI。
+# A native jj GUI for macOS, Linux, and Windows. Review agent-written changes with marks that survive rebases, then split, rebase, or undo in the same window.
+native-jj-gui-social-description = 适用于 macOS、Linux 和 Windows 的原生 jj 图形客户端。评审智能体写的变更，变基后评审标记依然保留，拆分、变基、撤销都在同一个窗口完成。
 
 # JayJay — DAG graph and side-by-side diff for Jujutsu repos
 jayjay-dag-graph-and-side-by = JayJay — Jujutsu 仓库的 DAG 图和并排差异
 
-# JayJay is a native GUI for Jujutsu (jj) version control on macOS and Linux. DAG graph with lane-based fork/merge rendering, unified and side-by-side diffs with tree-sitter syntax highlighting and rich previews for supported formats, interdiff (PR-style revision comparison), diff edit mode (select files/hunks/lines to extract), evolog (change evolution viewer), bookmark diff, file annotate, one-click conflict resolution, AI-generated commit messages, and a command palette. Built with Rust (jj-lib) and SwiftUI.
-jayjay-is-a-native-gui-for-2 = JayJay 是 Jujutsu (jj) 版本控制的原生图形客户端，支持 macOS 和 Linux。提供基于分道渲染分叉与合并的 DAG 图、带 tree-sitter 语法高亮的统一和并排差异、受支持格式的富预览、interdiff、差异编辑模式、演化日志查看器、书签差异、文件逐行追溯、一键解决冲突、AI 生成说明和命令面板。使用 Rust (jj-lib) 和 SwiftUI 构建。
+# JayJay is a native GUI for Jujutsu (jj) version control on macOS, Linux, and Windows. DAG graph with lane-based fork/merge rendering, unified and side-by-side diffs with tree-sitter syntax highlighting and rich previews for supported formats, interdiff (PR-style revision comparison), diff edit mode (select files/hunks/lines to extract), evolog (change evolution viewer), bookmark diff, file annotate, one-click conflict resolution, AI-generated commit messages, and a command palette. Built with Rust (jj-lib) and SwiftUI.
+jayjay-is-a-native-gui-for-2 = JayJay 是 Jujutsu (jj) 版本控制的原生图形客户端，支持 macOS、Linux 和 Windows。提供基于分道渲染分叉与合并的 DAG 图、带 tree-sitter 语法高亮的统一和并排差异、受支持格式的富预览、interdiff、差异编辑模式、演化日志查看器、书签差异、文件逐行追溯、一键解决冲突、AI 生成说明和命令面板。使用 Rust (jj-lib) 和 SwiftUI 构建。
 
 # The native way <br>to drive jj
 the-native-way-to-drive-jj = 用原生的方式，<br>驾驭 jj
 
-# A fast, keyboard-friendly client for Jujutsu. The change graph, diffs, splits, and conflicts, in one window.
-a-fast-keyboard-friendly-client-for = 为 Jujutsu 打造的快速客户端，键盘操作顺手。变更图、差异、拆分、冲突，一个窗口全搞定。
+# A fast, keyboard-friendly client for Jujutsu. Review what your agents wrote, then split it, rebase it, or undo it in the same window.
+review-what-your-agents-wrote = 为 Jujutsu 打造的快速客户端，键盘操作顺手。评审智能体写的代码，拆分、变基、撤销，一个窗口全搞定。
+
+# <a class="link" href="https://diff.hewig.dev">Not using jj? Review a GitHub pull request in your browser ›</a>
+not-using-jj-review-in-browser = <a class="link" href="https://diff.hewig.dev">不用 jj？也可以直接在浏览器里评审 GitHub Pull Request ›</a>
 
 # Speaks jj
 speaks-jj = 地道的 jj 体验
@@ -33,8 +36,8 @@ changes-bookmarks-revsets-and-mutable-history = 变更、书签、revset、可�
 # Native on each platform
 native-on-each-platform = 每个平台都原生
 
-# SwiftUI on macOS and GPUI on Linux, over a shared Rust core that links jj-lib directly. No CLI scraping, no web view.
-swiftui-on-macos-and-gpui-on = macOS 用 SwiftUI，Linux 用 GPUI，底层是同一个直接链接 jj-lib 的 Rust 核心。不解析命令行输出，也不套 Web 视图。
+# SwiftUI on macOS and GPUI on Linux and Windows, over a shared Rust core that links jj-lib directly. No CLI scraping, no web view.
+swiftui-on-macos-and-gpui-on = macOS 用 SwiftUI，Linux 和 Windows 用 GPUI，底层是同一个直接链接 jj-lib 的 Rust 核心。不解析命令行输出，也不套 Web 视图。
 
 # Free to use
 free-to-use = 完全免费
@@ -195,14 +198,14 @@ common-questions = 常见问题
 # What is JayJay?
 what-is-jayjay = JayJay 是什么？
 
-# A native GUI for <a href="https://github.com/jj-vcs/jj">Jujutsu (jj)</a> on macOS and Linux — the version control system that reimagines the git model with mutable history, changes instead of commits, and bookmarks instead of branches. Built with Rust (wrapping <code>jj-lib</code> directly, no CLI scraping) and SwiftUI.
-a-native-gui-for-jujutsu-jj = <a href="https://github.com/jj-vcs/jj">Jujutsu (jj)</a> 的原生图形客户端，支持 macOS 和 Linux。Jujutsu 是一个重新构想 git 模型的版本控制系统，使用可变历史，用变更取代提交，用书签取代分支。JayJay 使用 Rust（直接封装 <code>jj-lib</code>，不解析 CLI 输出）和 SwiftUI 构建。
+# A native GUI for <a href="https://github.com/jj-vcs/jj">Jujutsu (jj)</a> on macOS, Linux, and Windows — the version control system that reimagines the git model with mutable history, changes instead of commits, and bookmarks instead of branches. Built with Rust (wrapping <code>jj-lib</code> directly, no CLI scraping) and SwiftUI.
+a-native-gui-for-jujutsu-jj = <a href="https://github.com/jj-vcs/jj">Jujutsu (jj)</a> 的原生图形客户端，支持 macOS、Linux 和 Windows。Jujutsu 是一个重新构想 git 模型的版本控制系统，使用可变历史，用变更取代提交，用书签取代分支。JayJay 使用 Rust（直接封装 <code>jj-lib</code>，不解析 CLI 输出）和 SwiftUI 构建。
 
 # Is there a GUI for Jujutsu?
 is-there-a-gui-for-jujutsu = Jujutsu 有图形界面吗？
 
-# Yes — JayJay is a full-featured native jj GUI for macOS and Linux: DAG visualization, unified + side-by-side diffs with tree-sitter highlighting, interdiff, diff edit mode, file annotate, one-click conflict resolution, and every common jj operation (squash, split, absorb, revert, merge, duplicate, describe, abandon) without memorizing flags.
-yes-jayjay-is-a-full-featured = 有。JayJay 是适用于 macOS 和 Linux 的全功能原生 jj 图形客户端：DAG 可视化、带 tree-sitter 高亮的统一和并排差异、interdiff、差异编辑模式、文件逐行追溯、一键解决冲突，以及所有常用 jj 操作（squash、split、absorb、revert、merge、duplicate、describe、abandon），无需记忆命令参数。
+# Yes — JayJay is a full-featured native jj GUI for macOS, Linux, and Windows: DAG visualization, unified + side-by-side diffs with tree-sitter highlighting, interdiff, diff edit mode, file annotate, one-click conflict resolution, and every common jj operation (squash, split, absorb, revert, merge, duplicate, describe, abandon) without memorizing flags.
+yes-jayjay-is-a-full-featured = 有。JayJay 是适用于 macOS、Linux 和 Windows 的全功能原生 jj 图形客户端：DAG 可视化、带 tree-sitter 高亮的统一和并排差异、interdiff、差异编辑模式、文件逐行追溯、一键解决冲突，以及所有常用 jj 操作（squash、split、absorb、revert、merge、duplicate、describe、abandon），无需记忆命令参数。
 
 # How do I install JayJay on macOS?
 how-do-i-install-jayjay-on = 如何在 macOS 上安装 JayJay？

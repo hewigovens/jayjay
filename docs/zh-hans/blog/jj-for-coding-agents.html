@@ -46,12 +46,7 @@
     }
   }
   </script>
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NQHG7QR6"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-  </script>
+  <script src="../../js/analytics.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="author" content="hewigovens">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -179,7 +174,7 @@ jj --ignore-working-copy log -r 'divergent()'</code></pre>
           <p>通过技能或 MCP 服务器即可把智能体接入 JayJay 的评审流程：</p>
           <pre tabindex="0"><code>npx skills add hewigovens/jayjay --skill jayjay
 claude mcp add --scope user jayjay -- jayjay mcp</code></pre>
-          <p>如果想先零安装体验同一套变基不丢进度的评审引擎，直接打开 <a href="https://diff.hewig.dev">JayJay Diff</a>，把任意公开 GitHub PR 链接里的 <code>github.com</code> 换成 <code>diff.hewig.dev</code> 就能在浏览器里试用。</p>
+          <p>如果想先零安装体验同一套变基不丢进度的评审引擎，直接打开 <a href="https://diff.hewig.dev">JayJay Diff</a>，把公开 GitHub PR 链接里的 <code>github.com</code> 换成 <code>diff.hewig.dev</code> 就能在浏览器里试用。</p>
         </section>
         <section class="g" id="limits">
           <h2>jj 解决不了的事 <a href="#limits"
@@ -192,6 +187,7 @@ claude mcp add --scope user jayjay -- jayjay mcp</code></pre>
           <h2>延伸阅读 <a href="#further-reading" aria-label="延伸阅读的链接">#</a></h2>
           <ul>
             <li><a href="why-jj-git-cheatsheet.html">为什么用 jj？面向 Git 用户的 Jujutsu 速查表</a> — 核心心智模型与 8 个必备命令。</li>
+            <li><a href="reviewing-agent-pull-requests.html">评审智能体写的 PR，不必每次从头再看</a> — 分支被强制推送后，也能从上次看到的地方继续评审。</li>
             <li><a hreflang="en" href="../../blog/introducing-jayjay.html">JayJay: a native jj client, and review tools for working with agents（英文）</a> — 打造 JayJay 与 JayJay Diff 的初衷。</li>
             <li><a href="https://docs.jj-vcs.dev/latest/technical/concurrency/">Jujutsu 并发模型（英文）</a> — 操作日志如何无锁合并并发操作。</li>
             <li><a hreflang="en" href="../../guide.html">JayJay 工作流指南（英文）</a> — 工作区、评审模式、MCP 与堆叠 PR。</li>

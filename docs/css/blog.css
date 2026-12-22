@@ -198,3 +198,43 @@
 .blog-page .command-table td:first-child {
   width: 18%;
 }
+
+.tool-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--bg));
+}
+
+.blog-page .tool-card p {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.tool-card b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.blog-page .guide-content .tool-card a {
+  padding: 6px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--panel);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.blog-page .guide-content .tool-card a:hover {
+  color: var(--accent);
+}

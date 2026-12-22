@@ -66,6 +66,7 @@ code,
 kbd,
 pre {
   font-family: var(--mono);
+  font-variant-ligatures: none;
 }
 
 h1,

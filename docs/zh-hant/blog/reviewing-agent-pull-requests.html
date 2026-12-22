@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+  <meta charset="UTF-8">
+  <title>審查代理程式寫的 PR，不必每次從頭再看 — JayJay</title>
+  <meta name="description"
+    content="AI 代理程式改寫 PR 的速度，比人重讀一遍還快。本文介紹一套審查 GitHub 公開 PR 的方法：即使分支被強制推送，也能從上次看到的地方繼續。">
+  <link rel="canonical" href="https://jayjay.hewig.dev/zh-hant/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="en" href="https://jayjay.hewig.dev/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="ja" href="https://jayjay.hewig.dev/ja/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="zh-Hans" href="https://jayjay.hewig.dev/zh-hans/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="zh-Hant" href="https://jayjay.hewig.dev/zh-hant/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="x-default" href="https://jayjay.hewig.dev/blog/reviewing-agent-pull-requests.html">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:site_name" content="JayJay">
+  <meta property="og:url" content="https://jayjay.hewig.dev/zh-hant/blog/reviewing-agent-pull-requests.html">
+  <meta property="og:title" content="審查代理程式寫的 PR，不必每次從頭再看">
+  <meta property="og:description"
+    content="AI 代理程式改寫 PR 的速度，比人重讀一遍還快。本文介紹一套審查 GitHub 公開 PR 的方法：即使分支被強制推送，也能從上次看到的地方繼續。">
+  <meta property="og:image" content="https://jayjay.hewig.dev/imgs/home.png">
+  <meta property="article:published_time" content="2026-12-23">
+  <meta property="article:modified_time" content="2026-12-23">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "審查代理程式寫的 PR，不必每次從頭再看",
+    "description": "AI 代理程式改寫 PR 的速度，比人重讀一遍還快。本文介紹一套審查 GitHub 公開 PR 的方法：即使分支被強制推送，也能從上次看到的地方繼續。",
+    "datePublished": "2026-12-23",
+    "dateModified": "2026-12-23",
+    "inLanguage": "zh-Hant",
+    "mainEntityOfPage": "https://jayjay.hewig.dev/zh-hant/blog/reviewing-agent-pull-requests.html",
+    "url": "https://jayjay.hewig.dev/zh-hant/blog/reviewing-agent-pull-requests.html",
+    "image": "https://jayjay.hewig.dev/imgs/home.png",
+    "author": {
+      "@type": "Person",
+      "name": "hewigovens",
+      "url": "https://github.com/hewigovens"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "JayJay",
+      "url": "https://jayjay.hewig.dev/zh-hant/"
+    }
+  }
+  </script>
+  <script src="../../js/analytics.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="hewigovens">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="../../js/theme.js"></script>
+  <link rel="stylesheet" href="../../css/help-common.css">
+  <link rel="stylesheet" href="../../css/guide.css">
+  <link rel="stylesheet" href="../../css/blog.css">
+</head>
+
+<body class="guide-page blog-page cjk">
+  <nav class="site-nav">
+    <div class="wrap nav">
+      <a class="brand" href="../"><img src="../../icon.svg" alt=""> JayJay</a>
+      <div class="nav-right">
+        <div class="nav-links">
+          <a href="../#features">功能</a>
+          <a href="../#shortcuts">快捷鍵</a>
+          <a href="../#install">安裝</a>
+          <a href="../#faq">FAQ</a>
+          <a hreflang="en" href="../../blog/" class="active">部落格</a>
+          <a hreflang="en" href="../../guide.html">指南</a>
+          <a href="https://diff.hewig.dev">JayJay Diff</a>
+          <a class="nav-gh" href="https://github.com/hewigovens/jayjay"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+        </div>
+        <button class="theme-btn" aria-label="切換主題"><span class="theme-icon"></span></button>
+        <a class="nav-dl" href="https://github.com/hewigovens/jayjay/releases/latest" data-install="../#install">下載</a>
+      </div>
+    </div>
+  </nav>
+  <header class="guide-container g-head">
+    <div class="sec-label"><a hreflang="en" href="../../blog/">部落格</a></div>
+    <h1>審查代理程式寫的 PR，不必每次從頭再看</h1>
+    <p>代理程式改寫了分支之後，第二輪、第三輪、第四輪該怎麼審查？</p>
+    <p class="post-meta">
+      作者 <a href="https://github.com/hewigovens">hewigovens</a> · <time datetime="2026-12-23">2026 年 12 月 23 日</time>
+      <span class="post-langs" role="group" aria-label="語言">
+        <a href="../../blog/reviewing-agent-pull-requests.html" lang="en" hreflang="en">English</a>
+        <a href="../../ja/blog/reviewing-agent-pull-requests.html" lang="ja" hreflang="ja">日本語</a>
+        <a href="../../zh-hans/blog/reviewing-agent-pull-requests.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+        <span aria-current="page">繁體中文</span>
+      </span>
+    </p>
+  </header>
+  <main class="guide-container">
+    <div class="guide-layout">
+      <nav class="toc" aria-label="目錄">
+        <h2>目錄</h2>
+        <ol>
+          <li><a href="#why">真正花時間的是第二輪</a></li>
+          <li><a href="#order">先決定哪些地方值得細看</a></li>
+          <li><a href="#marks">以差異區塊標記看過的內容</a></li>
+          <li><a href="#agent">把備註傳給代理程式</a></li>
+          <li><a href="#limits">它解決不了什麼</a></li>
+          <li><a href="#local">在開 PR 之前就開始審查</a></li>
+        </ol>
+      </nav>
+      <article class="guide-content">
+        <section class="g intro">
+          <p>有了 AI 代理程式，開一個 PR 很容易，整個重寫也一樣容易，但讀程式碼並沒有變輕鬆。本文介紹一套在 GitHub 上審查代理程式 PR 的方法，讓你不必在每次推送之後從頭來過。</p>
+        </section>
+        <section class="g" id="why">
+          <h2>真正花時間的是第二輪 <a href="#why" aria-label="真正花時間的是第二輪的連結">#</a></h2>
+          <p>第一次通讀要花多少力氣，大家心裡都有數，麻煩的是後面。你留了三則留言，代理程式幾分鐘就有了回應：提交改過了，分支重定基底了，還強制推送了一次。哪些部分是你已經看過的？</p>
+          <p>GitHub 的「已檢視」核取方塊以整個檔案為單位，只要改動一行，整個檔案就會變回未讀。如果你是逐一看提交，看過的那些提交可能已經不在了。於是要嘛全部重讀，要嘛相信其他地方沒動過。對方是代理程式的時候，一小時裡可能要做好幾次這種選擇。</p>
+        </section>
+        <section class="g" id="order">
+          <h2>先決定哪些地方值得細看 <a href="#order" aria-label="先決定哪些地方值得細看的連結">#</a></h2>
+          <p>代理程式可以寫程式碼、寫測試，也可以審查自己的 diff，但「有人看過」這件事它無法代勞。把注意力花在能改變結果的地方：</p>
+          <ol>
+            <li><strong>意圖。</strong>說明裡有講清楚這個變更要做什麼嗎？和你當初的要求一致嗎？</li>
+            <li><strong>結構。</strong>先看檔案樹，再看程式碼。結構對了，某一行寫錯很容易改；反過來就難了。</li>
+            <li><strong>證據。</strong>要求提供修改前失敗、修改後通過的測試，或是螢幕截圖、量測數據。核對證據比從 diff 裡推敲更快。</li>
+            <li><strong>程式碼。</strong>剩下的部分再逐行細讀：程式邏輯、資料處理、權限，以及所有難以復原的操作。</li>
+          </ol>
+        </section>
+        <section class="g" id="marks">
+          <h2>以差異區塊標記看過的內容 <a href="#marks" aria-label="以差異區塊標記看過的內容的連結">#</a></h2>
+          <p><a href="https://diff.hewig.dev">JayJay Diff</a> 可以在瀏覽器裡開啟 GitHub 上的公開 PR，不用安裝，也不需要帳號，把網址裡的 <code>github.com</code> 換成 <code>diff.hewig.dev</code> 就行。如果經常用，可以裝個瀏覽器擴充功能，省得每次改網址：</p>
+          <div class="tool-card">
+            <p><b>Open in Diff Viewer</b> 在 GitHub 公開 PR 的標題旁加一個按鈕，點一下就能開啟。支援 Chrome 和 Edge。</p>
+            <a href="https://chromewebstore.google.com/detail/open-in-diffshub/pgmcdokikomeilbkobgfmlihmilingpl">取得擴充功能</a>
+          </div>
+          <p>在檔案列表裡開啟審查模式，按 <kbd>Space</kbd> 就能把目前的檔案標記為已審查，並跳到下一個未審查的檔案。你也可以只標記單一差異區塊。已審查的檔案可以隱藏，列表裡剩下的就是還沒看的。</p>
+          <p>標記對應的是差異區塊的內容和前後幾行，而不是某個提交。強制推送之後再開啟同一個網址，沒變的差異區塊仍標記為「已審查」，只有變過的才會變回「未審查」。第二輪要看的就是這些。</p>
+        </section>
+        <section class="g" id="agent">
+          <h2>把備註傳給代理程式 <a href="#agent" aria-label="把備註傳給代理程式的連結">#</a></h2>
+          <p>在需要修改的行上留下備註，然後選擇<strong>與代理程式分享備註</strong>。它會產生一個連結，代理程式可以直接讀到 Markdown 格式的內容，你不用再把留言抄進提示詞。連結裡包含未解決的備註、備註引用的程式碼行，以及你審查過哪些檔案。任何拿到連結的人都能看到這些內容，連結 2 小時後失效。詳情請見<a hreflang="en" href="../../privacy.html#jayjay-diff">隱私權政策（英文）</a>。在你分享之前，備註只會存在你的瀏覽器裡。</p>
+          <p>如果團隊習慣看 GitHub 的「已檢視」核取方塊，可以開啟同步功能，你在這裡審查完的檔案也會在 GitHub 上勾選。這需要登入 GitHub，並會把你審查的每個檔案的狀態傳送給 GitHub。</p>
+        </section>
+        <section class="g" id="limits">
+          <h2>它解決不了什麼 <a href="#limits" aria-label="它解決不了什麼的連結">#</a></h2>
+          <ul>
+            <li>JayJay Diff 只能開啟公開儲存庫，PR 的變更檔案數上限為 5,000 個。如果是私有程式碼，可以匯出 diff 再開啟這個檔案，它只在你的瀏覽器裡解析，不會上傳。</li>
+            <li>標記只表示你讀過這個差異區塊，不代表它是對的，也不代表別處的改動沒有讓它出錯。</li>
+            <li>它不能取代核准。核准和合併照常在 GitHub 上進行。</li>
+          </ul>
+        </section>
+        <section class="g" id="local">
+          <h2>在開 PR 之前就開始審查 <a href="#local" aria-label="在開 PR 之前就開始審查的連結">#</a></h2>
+          <p>要發現方向走偏，最好的時機是推送分支之前。如果你用 <a href="https://jj-vcs.dev">Jujutsu</a>，<a href="../#install">JayJay 應用程式</a>可以把同樣的標記和備註用在本機變更上，代理程式還能先把簡單的檔案標記為已審查，並在命令列裡回應你的備註。設定方式請見<a href="jj-for-coding-agents.html">搭配 AI 代理程式使用 jj</a>。</p>
+          <p>如果你不用 jj，不妨挑一個本來就要審查的 PR，用 <a href="https://diff.hewig.dev">JayJay Diff</a> 開啟試試。</p>
+        </section>
+        <a class="backtop" href="#">↑ 回到頂端</a>
+      </article>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap foot">
+      <p class="spons">喜歡 JayJay？歡迎<a href="https://github.com/hewigovens/jayjay" aria-label="在 GitHub 上加星">★ 在 GitHub 上加星</a>或<a href="https://github.com/sponsors/hewigovens">♥ 贊助</a></p>
+      <div class="foot-links">
+        <a href="../">首頁</a>
+        <a hreflang="en" href="../../blog/">部落格</a>
+        <a hreflang="en" href="../../guide.html">指南</a>
+        <a hreflang="en" href="../../tutorial/">影片教學</a>
+        <a href="https://diff.hewig.dev">JayJay Diff</a>
+        <a href="https://github.com/hewigovens/jayjay">GitHub</a>
+        <a href="https://github.com/hewigovens/jayjay/releases">發布記錄</a>
+        <a href="https://github.com/hewigovens/jayjay/issues">支援</a>
+        <a href="https://discord.gg/ekknRNkVrT">Discord</a>
+        <a hreflang="en" href="../../privacy.html">隱私權政策</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../../js/platform.js" defer></script>
+</body>
+
+</html>

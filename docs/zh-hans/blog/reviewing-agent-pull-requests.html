@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+
+<head>
+  <meta charset="UTF-8">
+  <title>评审智能体写的 PR，不必每次从头再看 — JayJay</title>
+  <meta name="description"
+    content="编程智能体改写 PR 的速度，比人重读一遍还快。本文介绍一套针对 GitHub 公开 PR 的评审方法：即使分支被强制推送，也能从上次看到的地方继续。">
+  <link rel="canonical" href="https://jayjay.hewig.dev/zh-hans/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="en" href="https://jayjay.hewig.dev/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="ja" href="https://jayjay.hewig.dev/ja/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="zh-Hans" href="https://jayjay.hewig.dev/zh-hans/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="zh-Hant" href="https://jayjay.hewig.dev/zh-hant/blog/reviewing-agent-pull-requests.html">
+  <link rel="alternate" hreflang="x-default" href="https://jayjay.hewig.dev/blog/reviewing-agent-pull-requests.html">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="JayJay">
+  <meta property="og:url" content="https://jayjay.hewig.dev/zh-hans/blog/reviewing-agent-pull-requests.html">
+  <meta property="og:title" content="评审智能体写的 PR，不必每次从头再看">
+  <meta property="og:description"
+    content="编程智能体改写 PR 的速度，比人重读一遍还快。本文介绍一套针对 GitHub 公开 PR 的评审方法：即使分支被强制推送，也能从上次看到的地方继续。">
+  <meta property="og:image" content="https://jayjay.hewig.dev/imgs/home.png">
+  <meta property="article:published_time" content="2026-12-23">
+  <meta property="article:modified_time" content="2026-12-23">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": "评审智能体写的 PR，不必每次从头再看",
+    "description": "编程智能体改写 PR 的速度，比人重读一遍还快。本文介绍一套针对 GitHub 公开 PR 的评审方法：即使分支被强制推送，也能从上次看到的地方继续。",
+    "datePublished": "2026-12-23",
+    "dateModified": "2026-12-23",
+    "inLanguage": "zh-Hans",
+    "mainEntityOfPage": "https://jayjay.hewig.dev/zh-hans/blog/reviewing-agent-pull-requests.html",
+    "url": "https://jayjay.hewig.dev/zh-hans/blog/reviewing-agent-pull-requests.html",
+    "image": "https://jayjay.hewig.dev/imgs/home.png",
+    "author": {
+      "@type": "Person",
+      "name": "hewigovens",
+      "url": "https://github.com/hewigovens"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "JayJay",
+      "url": "https://jayjay.hewig.dev/zh-hans/"
+    }
+  }
+  </script>
+  <script src="../../js/analytics.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="hewigovens">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="../../js/theme.js"></script>
+  <link rel="stylesheet" href="../../css/help-common.css">
+  <link rel="stylesheet" href="../../css/guide.css">
+  <link rel="stylesheet" href="../../css/blog.css">
+</head>
+
+<body class="guide-page blog-page cjk">
+  <nav class="site-nav">
+    <div class="wrap nav">
+      <a class="brand" href="../"><img src="../../icon.svg" alt=""> JayJay</a>
+      <div class="nav-right">
+        <div class="nav-links">
+          <a href="../#features">功能</a>
+          <a href="../#shortcuts">快捷键</a>
+          <a href="../#install">安装</a>
+          <a href="../#faq">FAQ</a>
+          <a hreflang="en" href="../../blog/" class="active">博客</a>
+          <a hreflang="en" href="../../guide.html">指南</a>
+          <a href="https://diff.hewig.dev">JayJay Diff</a>
+          <a class="nav-gh" href="https://github.com/hewigovens/jayjay"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+        </div>
+        <button class="theme-btn" aria-label="切换主题"><span class="theme-icon"></span></button>
+        <a class="nav-dl" href="https://github.com/hewigovens/jayjay/releases/latest" data-install="../#install">下载</a>
+      </div>
+    </div>
+  </nav>
+  <header class="guide-container g-head">
+    <div class="sec-label"><a hreflang="en" href="../../blog/">博客</a></div>
+    <h1>评审智能体写的 PR，不必每次从头再看</h1>
+    <p>智能体改写了分支之后，第二轮、第三轮、第四轮该怎么评审？</p>
+    <p class="post-meta">
+      作者 <a href="https://github.com/hewigovens">hewigovens</a> · <time datetime="2026-12-23">2026 年 12 月 23 日</time>
+      <span class="post-langs" role="group" aria-label="语言">
+        <a href="../../blog/reviewing-agent-pull-requests.html" lang="en" hreflang="en">English</a>
+        <a href="../../ja/blog/reviewing-agent-pull-requests.html" lang="ja" hreflang="ja">日本語</a>
+        <span aria-current="page">简体中文</span>
+        <a href="../../zh-hant/blog/reviewing-agent-pull-requests.html" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a>
+      </span>
+    </p>
+  </header>
+  <main class="guide-container">
+    <div class="guide-layout">
+      <nav class="toc" aria-label="目录">
+        <h2>目录</h2>
+        <ol>
+          <li><a href="#why">真正费时间的是第二轮</a></li>
+          <li><a href="#order">先决定哪些地方值得细看</a></li>
+          <li><a href="#marks">按差异块标记看过的内容</a></li>
+          <li><a href="#agent">把备注发给智能体</a></li>
+          <li><a href="#limits">它解决不了什么</a></li>
+          <li><a href="#local">在提交 PR 之前就开始评审</a></li>
+        </ol>
+      </nav>
+      <article class="guide-content">
+        <section class="g intro">
+          <p>有了编程智能体，提交一个 PR 很容易，推倒重写也一样容易，但读代码并没有变轻松。本文介绍一套在 GitHub 上评审智能体 PR 的方法，让你不必在每次推送之后从头再来。</p>
+        </section>
+        <section class="g" id="why">
+          <h2>真正费时间的是第二轮 <a href="#why" aria-label="真正费时间的是第二轮的链接">#</a></h2>
+          <p>第一遍通读要花多少工夫，大家心里都有数，麻烦的是后面。你留了三条评论，智能体几分钟就有了回应：提交改过了，分支变基了，还强制推送了一次。哪些部分是你已经看过的？</p>
+          <p>GitHub 的“已查看”复选框以整个文件为单位，只要改动一行，整个文件就会变回未读。如果你是逐个提交看的，看过的那些提交可能已经不在了。于是要么全部重读，要么相信其他地方没动过。对方是智能体的时候，一小时里可能要做好几次这样的选择。</p>
+        </section>
+        <section class="g" id="order">
+          <h2>先决定哪些地方值得细看 <a href="#order" aria-label="先决定哪些地方值得细看的链接">#</a></h2>
+          <p>智能体可以写代码、写测试，也可以评审自己的 diff，但“有人看过”这件事它替代不了。把注意力花在能改变结果的地方：</p>
+          <ol>
+            <li><strong>意图。</strong>描述里说清楚这个变更要做什么了吗？和你当初的要求一致吗？</li>
+            <li><strong>结构。</strong>先看文件树，再看具体代码。结构对了，某一行写错很容易改；反过来就难了。</li>
+            <li><strong>证据。</strong>要求提供修改前失败、修改后通过的测试，或者截图、测量数据。核对证据比从 diff 里推断更快。</li>
+            <li><strong>代码。</strong>剩下的部分再逐行细读：代码逻辑、数据处理、权限，以及所有难以撤销的操作。</li>
+          </ol>
+        </section>
+        <section class="g" id="marks">
+          <h2>按差异块标记看过的内容 <a href="#marks" aria-label="按差异块标记看过的内容的链接">#</a></h2>
+          <p><a href="https://diff.hewig.dev">JayJay Diff</a> 可以在浏览器里打开 GitHub 上的公开 PR，不用安装，也不需要账号，把网址里的 <code>github.com</code> 换成 <code>diff.hewig.dev</code> 就行。如果经常用，可以装个浏览器扩展，省得每次改网址：</p>
+          <div class="tool-card">
+            <p><b>Open in Diff Viewer</b> 在 GitHub 公开 PR 的标题旁加一个按钮，点一下就能打开。支持 Chrome 和 Edge。</p>
+            <a href="https://chromewebstore.google.com/detail/open-in-diffshub/pgmcdokikomeilbkobgfmlihmilingpl">获取扩展</a>
+          </div>
+          <p>在文件列表里打开评审模式，按 <kbd>Space</kbd> 就能把当前文件标记为已评审，并跳到下一个未评审的文件。你也可以只标记单个差异块。已评审的文件可以隐藏，列表里剩下的就是还没看的。</p>
+          <p>标记对应的是差异块的内容和前后几行，而不是某个提交。强制推送之后再打开同一个网址，没变的差异块仍标记为“已评审”，只有变过的才会变回“未评审”。第二轮要看的就是这些。</p>
+        </section>
+        <section class="g" id="agent">
+          <h2>把备注发给智能体 <a href="#agent" aria-label="把备注发给智能体的链接">#</a></h2>
+          <p>在需要修改的行上留下备注，然后选择<strong>与智能体分享备注</strong>。它会生成一个链接，智能体可以直接读到 Markdown 格式的内容，你不用再把评论抄进提示词。链接里包含未解决的备注、备注引用的代码行，以及你评审过哪些文件。任何拿到链接的人都能看到这些内容，链接 2 小时后失效。详情见<a hreflang="en" href="../../privacy.html#jayjay-diff">隐私政策（英文）</a>。在你分享之前，备注只保存在你的浏览器里。</p>
+          <p>如果团队习惯看 GitHub 的“已查看”复选框，可以打开同步功能，你在这里评审完的文件也会在 GitHub 上勾选。这需要登录 GitHub，并会把你评审的每个文件的状态发送给 GitHub。</p>
+        </section>
+        <section class="g" id="limits">
+          <h2>它解决不了什么 <a href="#limits" aria-label="它解决不了什么的链接">#</a></h2>
+          <ul>
+            <li>JayJay Diff 只能打开公开仓库，PR 的变更文件数上限为 5,000 个。如果是私有代码，可以导出 diff 再打开这个文件，它只在你的浏览器里解析，不会上传。</li>
+            <li>标记只说明你读过这个差异块，不代表它是对的，也不代表别处的改动没有让它出错。</li>
+            <li>它不能代替批准。批准和合并照常在 GitHub 上进行。</li>
+          </ul>
+        </section>
+        <section class="g" id="local">
+          <h2>在提交 PR 之前就开始评审 <a href="#local" aria-label="在提交 PR 之前就开始评审的链接">#</a></h2>
+          <p>要发现方向走偏，最好的时机是推送分支之前。如果你用 <a href="https://jj-vcs.dev">Jujutsu</a>，<a href="../#install">JayJay 应用</a>可以把同样的标记和备注用在本地变更上，智能体还能先把简单的文件标记为已评审，并在命令行里回应你的备注。具体设置见<a href="jj-for-coding-agents.html">配合编程智能体使用 jj</a>。</p>
+          <p>如果你不用 jj，不妨挑一个本来就要评审的 PR，用 <a href="https://diff.hewig.dev">JayJay Diff</a> 打开试试。</p>
+        </section>
+        <a class="backtop" href="#">↑ 返回顶部</a>
+      </article>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap foot">
+      <p class="spons">喜欢 JayJay？欢迎<a href="https://github.com/hewigovens/jayjay" aria-label="在 GitHub 上加星">★ 在 GitHub 上加星</a>或<a href="https://github.com/sponsors/hewigovens">♥ 赞助</a></p>
+      <div class="foot-links">
+        <a href="../">首页</a>
+        <a hreflang="en" href="../../blog/">博客</a>
+        <a hreflang="en" href="../../guide.html">指南</a>
+        <a hreflang="en" href="../../tutorial/">视频教程</a>
+        <a href="https://diff.hewig.dev">JayJay Diff</a>
+        <a href="https://github.com/hewigovens/jayjay">GitHub</a>
+        <a href="https://github.com/hewigovens/jayjay/releases">发布记录</a>
+        <a href="https://github.com/hewigovens/jayjay/issues">支持</a>
+        <a href="https://discord.gg/ekknRNkVrT">Discord</a>
+        <a hreflang="en" href="../../privacy.html">隐私政策</a>
+      </div>
+    </div>
+  </footer>
+  <script src="../../js/platform.js" defer></script>
+</body>
+
+</html>

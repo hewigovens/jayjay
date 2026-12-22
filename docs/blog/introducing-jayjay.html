@@ -36,12 +36,7 @@
   }
   </script>
   <!-- site:head -->
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NQHG7QR6"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-  </script>
+  <script src="../js/analytics.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="author" content="hewigovens">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -136,7 +131,7 @@
         </section>
         <section class="g" id="diff">
           <h2>Try the review in a browser <a href="#diff" aria-label="Link to Try the review in a browser">#</a></h2>
-          <p>You do not need jj, or an install, to see the idea. <a href="https://diff.hewig.dev">JayJay Diff</a> is not only for jj changes: it opens any public GitHub pull request, comparison, or commit with the same review marks. Swap <code>github.com</code> for <code>diff.hewig.dev</code> in the URL:</p>
+          <p>You do not need jj, or an install, to see the idea. <a href="https://diff.hewig.dev">JayJay Diff</a> is not only for jj changes: it opens public GitHub pull requests, comparisons, and commits with the same review marks. Swap <code>github.com</code> for <code>diff.hewig.dev</code> in the URL:</p>
           <pre tabindex="0"><code>https://diff.hewig.dev/&lt;owner&gt;/&lt;repo&gt;/pull/&lt;number&gt;</code></pre>
           <p>Each hunk is fingerprinted from its content and the lines around it, so after a force push or a rebase only the hunks that changed come back for review. Marks and notes stay in your browser. Signing in with GitHub is optional; it raises the rate limit and can sync your marks with GitHub's Viewed boxes.</p>
         </section>
