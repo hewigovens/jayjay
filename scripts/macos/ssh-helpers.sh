@@ -28,29 +28,37 @@ find_run() {
     fi
   done <<<"$runs"
 }
-run=$(find_run)
-if [[ -z "$run" ]]; then
-  echo "Starting the SSH helpers workflow for $commit"
-  gh workflow run ssh-helpers.yml -R "$repo" --ref main
-  for _ in {1..24}; do
-    sleep 5
-    run=$(find_run)
-    [[ -n "$run" ]] && break
-  done
-  [[ -n "$run" ]] || { echo "No SSH helpers run started for $commit; is main@origin still the head of main?" >&2; exit 1; }
-fi
-for attempt in 1 2 3; do
-  gh run watch "$run" -R "$repo" --exit-status --compact -i 30 >/dev/null && break
-  if [[ $attempt == 3 || "$(gh run view "$run" -R "$repo" --json status --jq .status || true)" == completed ]]; then
-    echo "SSH helpers run $run failed: gh run view $run -R $repo" >&2
-    exit 1
+# SSH_HELPER_ARTIFACTS names a folder of ssh-helper-<target>.tgz files to pack when CI cannot get a runner for one.
+if [[ -z "${SSH_HELPER_ARTIFACTS:-}" ]]; then
+  run=$(find_run)
+  if [[ -z "$run" ]]; then
+    echo "Starting the SSH helpers workflow for $commit"
+    gh workflow run ssh-helpers.yml -R "$repo" --ref main
+    for _ in {1..24}; do
+      sleep 5
+      run=$(find_run)
+      [[ -n "$run" ]] && break
+    done
+    [[ -n "$run" ]] || { echo "No SSH helpers run started for $commit; is main@origin still the head of main?" >&2; exit 1; }
   fi
-  sleep 10
-done
+  for attempt in 1 2 3; do
+    gh run watch "$run" -R "$repo" --exit-status --compact -i 30 >/dev/null && break
+    if [[ $attempt == 3 || "$(gh run view "$run" -R "$repo" --json status --jq .status || true)" == completed ]]; then
+      echo "SSH helpers run $run failed: gh run view $run -R $repo" >&2
+      exit 1
+    fi
+    sleep 10
+  done
+fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-gh run download "$run" -R "$repo" --dir "$work/artifacts"
+if [[ -n "${SSH_HELPER_ARTIFACTS:-}" ]]; then
+  mkdir -p "$work/artifacts/local"
+  cp "$SSH_HELPER_ARTIFACTS"/ssh-helper-*.tgz "$work/artifacts/local/"
+else
+  gh run download "$run" -R "$repo" --dir "$work/artifacts"
+fi
 rm -rf "$staged" "$assets"
 mkdir -p "$staged" "$assets" "$work/helpers"
 
