@@ -23,3 +23,4 @@ done
 bash "$root/scripts/with-wasm-toolchain.sh" cargo rustc --locked -p jj-diff-web --lib --crate-type cdylib --target wasm32-unknown-unknown --release -- "${link[@]}"
 "$bindgen" target/wasm32-unknown-unknown/release/jj_diff_web.wasm \
   --target web --out-dir web/review/src/wasm/engine --out-name jj_diff --experimental-reset-state-function
+{ printf 'Pele\n\n'; cat "$root/node_modules/pele/LICENSE"; } >> web/review/src/wasm/grammar-licenses.txt

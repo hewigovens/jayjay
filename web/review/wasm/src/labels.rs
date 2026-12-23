@@ -77,6 +77,9 @@ fn diff_labels() -> Vec<(&'static str, String)> {
         ("removed", jayjay_i18n::diff::removed()),
         ("overview", jayjay_i18n::repo::overview()),
         ("preview", jayjay_i18n::common::preview()),
+        ("zoomIn", jayjay_i18n::menu::zoom_in()),
+        ("zoomOut", jayjay_i18n::menu::zoom_out()),
+        ("resetZoom", jayjay_i18n::menu::reset_zoom()),
         ("source", jayjay_i18n::diff::source()),
         (
             "showRenderedMarkdown",

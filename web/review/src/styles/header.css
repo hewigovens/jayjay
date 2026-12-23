@@ -99,6 +99,18 @@
   white-space: pre;
   overflow-wrap: normal;
 }
+:where(.jayjay-review) .jj-diagram {
+  --pele-bg: light-dark(#ffffff, var(--jj-page));
+  --pele-fg: var(--jj-ink);
+  --pele-muted: var(--jj-muted);
+  --pele-line: var(--jj-muted);
+  --pele-surface: color-mix(in srgb, var(--jj-ink) 5%, var(--jj-surface));
+  --pele-surface-alt: color-mix(in srgb, var(--jj-ink) 10%, var(--jj-surface));
+  --pele-border: color-mix(in srgb, var(--jj-ink) 30%, var(--jj-surface));
+  --pele-accent: var(--jj-accent);
+  --pele-font-mono: var(--jj-mono);
+  margin: 0 0 0.9em;
+}
 :where(.jayjay-review) .jj-markdown blockquote {
   padding-left: 0.8em;
   border-left: 3px solid var(--jj-border);

@@ -169,3 +169,46 @@ test("keeps notes reachable on projected notebooks when switching between source
   await expect(page.locator(".jj-projection-banner")).toContainText("Notebook preview");
   await expect(page.locator(".jj-notes-banner")).toContainText("Check notebook metadata");
 });
+
+test("draws Mermaid blocks in rendered Markdown and keeps a broken one as source", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await ready(page);
+  await page.getByLabel("Import change", { exact: true }).setInputFiles({
+    name: "mermaid.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        schemaVersion: 1,
+        repositoryId: "test/repository",
+        changeId: "mermaid-change",
+        title: "Diagrams",
+        files: [
+          {
+            path: "README.md",
+            reviewIdentity: "mermaid",
+            before: "# Guide\n",
+            after:
+              "# Guide\n\n```mermaid\nflowchart LR\n  A[Worker]:::jj-file-select -->|loads| B[Review]\n```\n\n```mermaid\nnot a diagram\n```\n",
+          },
+        ],
+      }),
+    ),
+  });
+  await ready(page);
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await ready(page);
+
+  const diagram = page.locator(".jj-rich-document .jj-diagram svg");
+  await expect(diagram).toHaveCount(1);
+  await expect(diagram).toContainText("Worker");
+  await expect(page.locator(".jj-rich-document pre")).toHaveText("not a diagram\n");
+  // The review UI finds its own controls by class, so a diagram's author must not be able to name one.
+  await expect(diagram.locator("[class*='jj-']")).toHaveCount(0);
+
+  // Review state changes re-render the pane without dropping the drawn diagram.
+  await page.keyboard.press("Space");
+  await ready(page);
+  await expect(diagram).toHaveCount(1);
+});

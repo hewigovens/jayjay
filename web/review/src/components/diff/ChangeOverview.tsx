@@ -2,6 +2,7 @@
 import type { Labels } from "../../model/diff";
 import type { Overview } from "../../model/review";
 import { DocumentIcon, ListIcon } from "../icons";
+import { Markdown } from "../Markdown";
 
 // Joins terminal-wrapped commit message lines into paragraphs, keeping list items, indented lines and blank lines.
 export function reflowDescription(text: string): string {
@@ -49,10 +50,7 @@ export function ChangeOverview({
       <div className="jj-diff-scroll jj-rich-scroll" tabIndex={0} aria-label={labels.overview}>
         <article className="jj-rich-document">
           {overview.descriptionHtml ? (
-            <div
-              className="jj-markdown"
-              dangerouslySetInnerHTML={{ __html: overview.descriptionHtml }}
-            />
+            <Markdown html={overview.descriptionHtml} labels={labels} />
           ) : (
             <p className="jj-overview-plain">{reflowDescription(overview.description)}</p>
           )}

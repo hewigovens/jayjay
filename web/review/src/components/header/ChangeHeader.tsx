@@ -5,6 +5,7 @@ import type { Overview } from "../../model/review";
 import { Avatar } from "../Avatar";
 import { reflowDescription } from "../diff/ChangeOverview";
 import { ChevronIcon } from "../icons";
+import { Markdown } from "../Markdown";
 import { ToolButton } from "../ToolButton";
 import { DiffStats } from "./DiffStats";
 
@@ -87,9 +88,10 @@ export function ChangeHeader({
       {inlineDescription &&
         overview.description &&
         (overview.descriptionHtml ? (
-          <div
-            className={`jj-change-description jj-markdown ${expanded ? "jj-expanded" : ""}`}
-            dangerouslySetInnerHTML={{ __html: overview.descriptionHtml }}
+          <Markdown
+            html={overview.descriptionHtml}
+            labels={labels}
+            className={`jj-change-description ${expanded ? "jj-expanded" : ""}`}
           />
         ) : (
           <p className={`jj-change-description ${expanded ? "jj-expanded" : ""}`}>

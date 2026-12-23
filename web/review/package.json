@@ -18,6 +18,9 @@
   "sideEffects": [
     "**/*.css"
   ],
+  "dependencies": {
+    "pele": "^1.13.0"
+  },
   "peerDependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

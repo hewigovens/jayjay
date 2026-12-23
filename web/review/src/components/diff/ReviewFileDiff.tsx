@@ -15,6 +15,7 @@ import { anchorKey } from "../notes/notePlacement";
 import { NoteComposer, type NoteTarget } from "../notes/NoteComposer";
 import { NoteBubble } from "../notes/NoteBubble";
 import { NoteIcon } from "../icons";
+import { Markdown } from "../Markdown";
 import { toggled } from "../toggled";
 
 interface DiffNotes {
@@ -75,7 +76,7 @@ export function ReviewFileDiff({
         {banner}
         {preview.html ? (
           <article className="jj-rich-document">
-            <div className="jj-markdown" dangerouslySetInnerHTML={{ __html: preview.html }} />
+            <Markdown html={preview.html} labels={labels} />
           </article>
         ) : (
           <p className="jj-notice">
