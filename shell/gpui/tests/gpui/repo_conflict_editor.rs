@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use crate::harness::{open_repo, scroll_wheel, scrollable_merge_side, settle_visual};
+use crate::harness::{click, open_repo, scroll_wheel, scrollable_merge_side, settle_visual};
 use gpui::{Modifiers, TestAppContext, px};
 use jayjay_core::{MergePane, Repo};
 use jj_test::{conflicted_repo, init_jj_repo, run_git, run_jj_in};
@@ -294,6 +294,30 @@ fn immutable_conflict_offers_no_editor(cx: &mut TestAppContext) {
     settle_visual(cx);
 
     assert!(cx.debug_bounds("conflict-resolve-jayjay").is_none());
+}
+
+#[gpui::test]
+fn returning_to_an_earlier_conflict_scrolls_it_into_view(cx: &mut TestAppContext) {
+    let fixture = scrollable_conflicted_repo();
+    let path = fixture.path().join("repo");
+    let (view, cx) = open_repo(path.clone(), cx);
+    click(cx, "conflict-resolve-jayjay");
+    let original = Repo::open(&path)
+        .unwrap()
+        .conflict_editor("@", "values.rs")
+        .unwrap()
+        .result;
+    click(cx, "conflict-hunk-0-Left");
+    view.update(cx, |view, cx| view.set_conflict_editor_result(original, cx));
+    settle_visual(cx);
+    click(cx, "conflict-hunk-1-Left");
+    assert_eq!(
+        view.read_with(cx, |view, _| view.selected_conflict_hunk()),
+        0
+    );
+    let header = cx.debug_bounds("conflict-result-hunks").unwrap();
+    let action = cx.debug_bounds("conflict-hunk-0-Left").unwrap();
+    assert!(action.top() > header.bottom());
 }
 
 #[gpui::test]

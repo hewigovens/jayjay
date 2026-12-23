@@ -31,7 +31,6 @@ impl MergeHunkListScroll {
             return false;
         }
         let offset = reveal_card_offset(
-            self.handle.offset().y,
             card.top() - viewport.top(),
             card.size.height,
             viewport.size.height,
@@ -51,12 +50,14 @@ impl MergeHunkListScroll {
         }
         self.last_offset = offset;
         let viewport = self.handle.bounds();
+        // Item bounds leave out the scroll offset.
+        let origin = viewport.top() - offset;
         let cards = (0..self.handle.children_count())
             .filter_map(|index| {
                 self.handle.bounds_for_item(index).map(|bounds| {
                     (
-                        f32::from(bounds.top() - viewport.top()),
-                        f32::from(bounds.bottom() - viewport.top()),
+                        f32::from(bounds.top() - origin),
+                        f32::from(bounds.bottom() - origin),
                     )
                 })
             })
@@ -82,18 +83,17 @@ fn nearest_card(cards: &[(f32, f32)], viewport_mid: f32) -> Option<usize> {
 
 /// Offsets are negative-down, as `ScrollHandle` stores them.
 fn reveal_card_offset(
-    current: Pixels,
     card_top: Pixels,
     card_height: Pixels,
     viewport_height: Pixels,
     max_scroll: Pixels,
 ) -> Pixels {
-    let shift = if card_height > viewport_height {
+    let offset = if card_height > viewport_height {
         -card_top
     } else {
         viewport_height / 2. - (card_top + card_height / 2.)
     };
-    (current + shift).max(-max_scroll).min(px(0.))
+    offset.max(-max_scroll).min(px(0.))
 }
 
 #[cfg(test)]
@@ -112,19 +112,19 @@ mod tests {
     #[test]
     fn reveal_centers_short_cards_and_tops_tall_cards() {
         assert_eq!(
-            reveal_card_offset(px(-100.), px(500.), px(100.), px(400.), px(2000.)),
+            reveal_card_offset(px(600.), px(100.), px(400.), px(2000.)),
             px(-450.)
         );
         assert_eq!(
-            reveal_card_offset(px(-100.), px(500.), px(900.), px(400.), px(2000.)),
+            reveal_card_offset(px(600.), px(900.), px(400.), px(2000.)),
             px(-600.)
         );
         assert_eq!(
-            reveal_card_offset(px(0.), px(100.), px(100.), px(400.), px(2000.)),
+            reveal_card_offset(px(100.), px(100.), px(400.), px(2000.)),
             px(0.)
         );
         assert_eq!(
-            reveal_card_offset(px(-1900.), px(500.), px(100.), px(400.), px(2000.)),
+            reveal_card_offset(px(2400.), px(100.), px(400.), px(2000.)),
             px(-2000.)
         );
     }
