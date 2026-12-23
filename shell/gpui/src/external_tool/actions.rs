@@ -1,5 +1,5 @@
 use gpui::{App, Context, Entity, Window};
-use jayjay_core::{MergeEditorHunkExt, MergeHunkChoice, MergeHunkSource, MergePane};
+use jayjay_core::{MergeHunkChoice, MergeHunkSource, MergePane};
 
 use crate::merge_editor::nav::next_unresolved_hunk_index;
 use crate::merge_editor::scroll::{MergeSync, MergeSynchronized};
@@ -131,19 +131,19 @@ impl ExternalToolWindow {
         else {
             return;
         };
-        let Some(hunk) = session.hunks.get(index) else {
+        let text = result.read(cx).text();
+        let Some(updated) = self.merge.pick(&session.hunks, &text, index, source) else {
             return;
         };
-        let text = result.read(cx).text();
-        // Keyboard actions can arrive with a resolved card selected; acting on it would hit some other occurrence.
-        if !hunk.is_unresolved(&text) {
-            return;
-        }
-        match hunk.use_source(&text, source) {
+        match updated {
             Ok(content) => {
                 result.update(cx, |result, cx| result.set_text_keeping_scroll(content, cx));
                 session.selected_source = None;
-                self.move_merge_hunk(1, window, cx);
+                if source == MergeHunkChoice::Reset {
+                    self.select_merge_hunk(index, window, cx);
+                } else {
+                    self.move_merge_hunk(1, window, cx);
+                }
             }
             Err(error) => {
                 self.error_message = Some(error.to_string());
@@ -165,9 +165,13 @@ impl ExternalToolWindow {
             return;
         };
         let result = result.read(cx).text();
-        if let Some(index) =
-            next_unresolved_hunk_index(&session.hunks, &result, self.selected_merge_hunk, delta)
-        {
+        if let Some(index) = next_unresolved_hunk_index(
+            &session.hunks,
+            &result,
+            &self.merge.picks,
+            self.selected_merge_hunk,
+            delta,
+        ) {
             self.select_merge_hunk(index, window, cx);
         }
     }

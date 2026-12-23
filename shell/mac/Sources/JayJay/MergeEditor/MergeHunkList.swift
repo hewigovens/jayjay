@@ -6,6 +6,7 @@ struct MergeHunkList: View {
     let highlights: [MergeHunkHighlights]
     let result: String
     let picks: [UInt32: MergeHunkChoice]
+    let canRevisePicks: Bool
     @Binding var selectedHunk: UInt32?
     let scroll: MergeScrollCoordinator
     let sideName: (MergeHunkSource) -> String
@@ -21,11 +22,12 @@ struct MergeHunkList: View {
             ScrollView {
                 LazyVStack(spacing: 12) {
                     ForEach(highlights) { item in
-                        let unresolved = mergeHunkIsUnresolved(result: result, hunk: item.hunk)
+                        let unresolved = picks[item.id] == nil && mergeHunkIsUnresolved(result: result, hunk: item.hunk)
                         MergeHunkCard(
                             highlights: item,
                             isUnresolved: unresolved,
                             pick: picks[item.hunk.index],
+                            canRevisePick: canRevisePicks,
                             isSelected: selectedHunk == item.id,
                             sideName: sideName,
                             onSelect: { selectedHunk = item.id },
@@ -123,6 +125,7 @@ private struct MergeHunkCard: View {
     let highlights: MergeHunkHighlights
     let isUnresolved: Bool
     let pick: MergeHunkChoice?
+    let canRevisePick: Bool
     let isSelected: Bool
     let sideName: (MergeHunkSource) -> String
     let onSelect: () -> Void
@@ -142,6 +145,11 @@ private struct MergeHunkCard: View {
                     .jayjayFont(10, weight: .medium)
                     .foregroundStyle(isUnresolved ? .orange : .green)
                 Spacer()
+                if pick != nil, canRevisePick {
+                    Button(Localized.Merge.resetHunk) { onUseSource(.reset) }
+                        .controlSize(.small)
+                        .accessibilityIdentifier(AID.Conflict.hunkUse(highlights.id, "reset"))
+                }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
@@ -220,12 +228,13 @@ private struct MergeHunkCard: View {
             case .base: sideName(.base)
             case .right: sideName(.right)
             case .leftThenRight: Localized.Merge.sideOrder(first: sideName(.left), second: sideName(.right))
+            case .reset: Localized.Merge.unresolved
             case .rightThenLeft: Localized.Merge.sideOrder(first: sideName(.right), second: sideName(.left))
         }
     }
 
     private func canPick(_ choice: MergeHunkChoice) -> Bool {
-        isUnresolved || (pick != nil && pick != choice)
+        isUnresolved || (canRevisePick && pick != nil && pick != choice)
     }
 
     private func orderedChoice(_ choice: MergeHunkChoice) -> some View {

@@ -1,5 +1,5 @@
 use gpui::{App, Context, Entity, Window};
-use jayjay_core::{MergeEditorHunkExt, MergeHunkChoice, MergeHunkSource, MergePane};
+use jayjay_core::{MergeHunkChoice, MergeHunkSource, MergePane};
 
 use crate::merge_editor::nav::next_unresolved_hunk_index;
 use crate::merge_editor::scroll::{MergeSync, MergeSynchronized};
@@ -115,19 +115,23 @@ impl RepoWindow {
         ) else {
             return;
         };
-        let Some(hunk) = data.hunks.get(index) else {
+        let text = result.read(cx).text();
+        let Some(updated) = self
+            .conflict_editor
+            .sync
+            .pick(&data.hunks, &text, index, source)
+        else {
             return;
         };
-        let text = result.read(cx).text();
-        // Keyboard actions can arrive with a resolved card selected; acting on it would hit some other occurrence.
-        if !hunk.is_unresolved(&text) {
-            return;
-        }
-        match hunk.use_source(&text, source) {
+        match updated {
             Ok(content) => {
                 result.update(cx, |result, cx| result.set_text_keeping_scroll(content, cx));
                 self.conflict_editor.selected_source = None;
-                self.move_conflict_hunk(1, window, cx);
+                if source == MergeHunkChoice::Reset {
+                    self.select_conflict_hunk(index, window, cx);
+                } else {
+                    self.move_conflict_hunk(1, window, cx);
+                }
             }
             Err(error) => self.show_error(error, cx),
         }
@@ -149,6 +153,7 @@ impl RepoWindow {
         if let Some(index) = next_unresolved_hunk_index(
             &data.hunks,
             &result,
+            &self.conflict_editor.sync.picks,
             self.conflict_editor.selected_hunk,
             delta,
         ) {
@@ -162,6 +167,23 @@ impl RepoWindow {
 
     pub fn selected_conflict_hunk(&self) -> usize {
         self.conflict_editor.selected_hunk
+    }
+
+    pub(super) fn reveal_conflict_parent(&mut self, parent: &str, cx: &mut Context<Self>) {
+        let head = self.conflict_editor.rev.clone();
+        self.exit_conflict_editor(cx);
+        if self
+            .vm
+            .read(cx)
+            .graph
+            .changes
+            .iter()
+            .any(|change| change.matches_revision(parent))
+        {
+            self.reveal_change_id(parent, cx);
+        } else {
+            self.reveal_ancestors(head, parent.to_owned(), cx);
+        }
     }
 
     pub(crate) fn save_conflict_editor(&mut self, cx: &mut Context<Self>) {

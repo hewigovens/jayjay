@@ -37,16 +37,16 @@ impl RepoWindow {
     pub(crate) fn reveal_ancestors(
         &mut self,
         head_change_id: String,
-        select_commit_id: String,
+        select_revision: String,
         cx: &mut Context<Self>,
     ) {
         if self.vm.read(cx).repo.is_none() {
-            self.pending_reveal = Some((head_change_id, select_commit_id));
+            self.pending_reveal = Some((head_change_id, select_revision));
             return;
         }
         self.show_sidebar(cx);
         self.vm.update(cx, |vm, cx| {
-            vm.show_ancestors(&head_change_id, Some(select_commit_id), cx);
+            vm.show_ancestors(&head_change_id, Some(select_revision), cx);
         });
         cx.notify();
     }

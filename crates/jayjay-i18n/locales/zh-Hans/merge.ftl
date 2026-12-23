@@ -58,3 +58,6 @@ merge-copy-prompt = 复制给智能体的提示词
 merge-revert-destination = 还原目标
 merge-revert-parents = 要还原的修订的父修订
 merge-squashed = 正在合并的变更
+merge-reset-hunk = 重置
+merge-unresolved-only = 仅显示未解决
+merge-inherited-from = 继承自 { $parent }

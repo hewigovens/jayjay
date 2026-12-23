@@ -8,6 +8,7 @@ enum MergeResultMode: Hashable {
 
 struct MergeEditorView<Session: MergeEditingSession>: View {
     @Bindable var session: Session
+    @State var unresolvedOnly = false
     @State var showsBase = false
     @State var selectedHunk: UInt32?
     @State var scroll = MergeScrollCoordinator()
@@ -16,6 +17,8 @@ struct MergeEditorView<Session: MergeEditingSession>: View {
     let headerAccessibilityIdentifier: String?
     let onCancel: () -> Void
     let onSave: () -> Void
+    var inheritedFrom: ShortId?
+    var revealParent: ((String) -> Void)?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,6 +39,7 @@ struct MergeEditorView<Session: MergeEditingSession>: View {
         .onChange(of: session.resultMode, initial: true) { _, _ in
             updateScrollPresentation()
         }
+        .onChange(of: unresolvedOnly) { _, _ in ensureHunkSelection() }
         .onChange(of: selectedHunk) { _, hunk in scroll.reveal(hunk: hunk) }
         .task(id: session.isLoading ? nil : session.result) {
             guard let highlights = session.highlights else { return }
@@ -73,6 +77,16 @@ struct MergeEditorView<Session: MergeEditingSession>: View {
                     .truncationMode(.middle)
             }
             Spacer()
+            if let inheritedFrom, let revealParent {
+                Button {
+                    revealParent(inheritedFrom.id)
+                } label: {
+                    Label(Localized.Merge.inheritedFrom(parent: inheritedFrom.compact), systemImage: "arrow.up.backward")
+                }
+                .controlSize(.small)
+                .disabled(session.hasEdits || session.isSaving)
+                .accessibilityIdentifier(AID.Conflict.inheritedFrom)
+            }
             resolutionStatus
             DiscardingCancelButton(hasChanges: session.hasEdits, onCancel: onCancel)
                 .accessibilityIdentifier(AID.Conflict.editorCancel)

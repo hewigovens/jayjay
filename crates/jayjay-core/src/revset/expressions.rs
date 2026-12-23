@@ -9,8 +9,14 @@ const LOCAL_BOOKMARK_PREFIX: &str = "bookmarks(exact:";
 const REMOTE_BOOKMARK_PREFIX: &str = "remote_bookmarks(exact:";
 const REMOTE_BOOKMARK_SEPARATOR: &str = ", exact:";
 
-pub fn ancestors_revset(change_id: &str) -> String {
-    format!("{ANCESTORS_PREFIX}change_id({change_id})")
+/// A divergent change is selected by its commit id, which `change_id()` rejects.
+pub fn ancestors_revset(revision: &str) -> String {
+    let function = if revision.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        "commit_id"
+    } else {
+        "change_id"
+    };
+    format!("{ANCESTORS_PREFIX}{function}({revision})")
 }
 
 pub fn bookmark_filter_revset(name: &str, remote: Option<&str>) -> String {
@@ -109,6 +115,12 @@ fn unquote(symbol: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ancestors_accept_change_and_commit_ids() {
+        assert_eq!(ancestors_revset("kxyz"), "::change_id(kxyz)");
+        assert_eq!(ancestors_revset("0a1f"), "::commit_id(0a1f)");
+    }
 
     #[test]
     fn bookmark_filters_quote_names_and_parse_back_to_them() {

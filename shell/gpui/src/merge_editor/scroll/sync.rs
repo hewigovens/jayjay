@@ -5,9 +5,12 @@ use gpui::{
     App, AppContext as _, Context, Div, Entity, InteractiveElement as _, SharedString, Stateful,
     Window,
 };
-use jayjay_core::{MergePane, MergeScrollMap};
+use jayjay_core::{
+    JayResult, MergeEditorHunk, MergeHunkChoice, MergeHunkPick, MergePane, MergeScrollMap,
+    pick_merge_hunk,
+};
 
-use crate::merge_editor::merge_hunk_list_container;
+use crate::merge_editor::{HunkStatus, merge_hunk_list_container};
 use crate::ui::text_area::{TextArea, TextAreaScrolled, TextAreaUpdated};
 
 use super::{MergeHunkListScroll, MergeScroll, MergeScrollTargets, SOURCE_PANES};
@@ -20,6 +23,9 @@ const ADOPT_ATTEMPTS: u32 = 4;
 pub(crate) struct MergeSync {
     pub(crate) scroll: MergeScroll,
     pub(crate) hunk_list: MergeHunkListScroll,
+    pub(crate) picks: Vec<MergeHunkPick>,
+    picked_result: Option<SharedString>,
+    edited_by_hand: bool,
     generation: u64,
     pristine_result: String,
     /// Result text the current scroll map reflects; highlight-only updates skip the rebuild.
@@ -28,6 +34,86 @@ pub(crate) struct MergeSync {
 }
 
 impl MergeSync {
+    pub(crate) fn status(&self, hunk: &MergeEditorHunk, text: &str) -> HunkStatus {
+        if self.picks.iter().any(|pick| pick.index == hunk.index) {
+            // A pick made on top of a hand edit cannot be rebuilt from the original markers.
+            if self.edited_by_hand {
+                HunkStatus::Edited
+            } else {
+                HunkStatus::Picked
+            }
+        } else if hunk.is_unresolved(text) {
+            HunkStatus::Unresolved
+        } else {
+            HunkStatus::Edited
+        }
+    }
+
+    pub(crate) fn toggle_filter(
+        &mut self,
+        hunks: &[MergeEditorHunk],
+        result: &str,
+        selected: usize,
+    ) -> usize {
+        if self.hunk_list.filtered.take().is_none() {
+            let ids: Vec<_> = hunks
+                .iter()
+                .filter(|hunk| self.status(hunk, result) == HunkStatus::Unresolved)
+                .map(|hunk| hunk.index)
+                .collect();
+            if let Some(first) = ids.first() {
+                let target = if ids.contains(&(selected as u32)) {
+                    selected
+                } else {
+                    *first as usize
+                };
+                self.hunk_list.filtered = Some(ids);
+                return target;
+            }
+        }
+        selected
+    }
+
+    pub(crate) fn pick(
+        &mut self,
+        hunks: &[MergeEditorHunk],
+        result: &str,
+        index: usize,
+        source: MergeHunkChoice,
+    ) -> Option<JayResult<SharedString>> {
+        let hunk = hunks.get(index)?;
+        let reset = source == MergeHunkChoice::Reset;
+        let required = if reset {
+            HunkStatus::Picked
+        } else {
+            HunkStatus::Unresolved
+        };
+        if self.status(hunk, result) != required {
+            return None;
+        }
+        let pick = MergeHunkPick {
+            index: hunk.index,
+            source,
+        };
+        let updated = pick_merge_hunk(&self.pristine_result, hunks, &self.picks, result, pick)
+            .map(SharedString::from);
+        if let Ok(content) = &updated {
+            if reset {
+                self.picks.retain(|old| old.index != pick.index);
+            } else {
+                self.picks.push(pick);
+            }
+            self.picked_result = Some(content.clone());
+            if let Some(ids) = &mut self.hunk_list.filtered {
+                ids.retain(|id| *id != pick.index);
+                if ids.is_empty() {
+                    self.hunk_list.filtered = None;
+                }
+            }
+        }
+        Some(updated)
+    }
+
     pub(crate) fn load(
         &mut self,
         map: MergeScrollMap,
@@ -128,10 +214,17 @@ pub(crate) trait MergeSynchronized: Sized + 'static {
             return;
         };
         let text = result.read(cx).text();
-        if text == self.merge_sync().mapped_result {
+        let sync = self.merge_sync_mut();
+        let expected = sync.picked_result.as_deref().unwrap_or(&sync.mapped_result);
+        if expected != text {
+            sync.picks.clear();
+            sync.picked_result = None;
+            sync.edited_by_hand = text != sync.pristine_result;
+            sync.hunk_list.filtered = None;
+        }
+        if text == sync.mapped_result {
             return;
         }
-        let sync = self.merge_sync_mut();
         let pristine = text == sync.pristine_result;
         sync.scroll.invalidate_result();
         sync.generation += 1;

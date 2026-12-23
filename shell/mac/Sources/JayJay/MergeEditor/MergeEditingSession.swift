@@ -19,6 +19,7 @@ protocol MergeEditingSession: AnyObject, Observable {
     var selectedSource: MergeHunkSource? { get set }
     var agentPrompt: String? { get }
     var picks: [UInt32: MergeHunkChoice] { get set }
+    var editedByHand: Bool { get set }
     var loadError: String? { get }
     var actionError: String? { get set }
     var unresolvedCount: Int { get }
@@ -33,6 +34,7 @@ struct MergeEditState: Equatable {
     var result: String
     var picks: [UInt32: MergeHunkChoice]
     var selectedSource: MergeHunkSource?
+    var editedByHand: Bool
 }
 
 extension MergeEditingSession {
@@ -45,17 +47,19 @@ extension MergeEditingSession {
     }
 
     var editState: MergeEditState {
-        get { MergeEditState(result: result, picks: picks, selectedSource: selectedSource) }
+        get { MergeEditState(result: result, picks: picks, selectedSource: selectedSource, editedByHand: editedByHand) }
         set {
             result = newValue.result
             picks = newValue.picks
             selectedSource = newValue.selectedSource
+            editedByHand = newValue.editedByHand
         }
     }
 
     func resultChanged() {
         selectedSource = nil
         picks = [:]
+        editedByHand = result != highlights?.resultText
     }
 
     func recordingUndo(_ undoManager: UndoManager?, _ change: () -> Void) {
@@ -95,7 +99,7 @@ extension MergeEditingSession {
             )
             recordingUndo(undoManager) {
                 result = updated
-                picks[hunk.index] = source
+                picks[hunk.index] = source == .reset ? nil : source
                 selectedSource = nil
             }
             actionError = nil
@@ -108,10 +112,10 @@ extension MergeEditingSession {
 
     /// A resolved hunk can only switch sides while its pick is still what produced the result.
     func canUseHunkSource(_ hunk: MergeEditorHunk, _ source: MergeHunkChoice) -> Bool {
-        if mergeHunkIsUnresolved(result: result, hunk: hunk) {
-            return true
+        if let pick = picks[hunk.index] {
+            return !editedByHand && pick != source
         }
-        return picks[hunk.index].map { $0 != source } ?? false
+        return source != .reset && mergeHunkIsUnresolved(result: result, hunk: hunk)
     }
 
     func sideName(_ source: MergeHunkSource) -> String {

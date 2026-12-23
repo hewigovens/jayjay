@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use crate::harness::{open_repo, scroll_wheel, scrollable_merge_side, settle_visual};
+use crate::harness::{click, open_repo, scroll_wheel, scrollable_merge_side, settle_visual};
 use gpui::{Modifiers, TestAppContext, px};
 use jayjay_core::{MergePane, Repo};
 use jj_test::{conflicted_repo, init_jj_repo, run_git, run_jj_in};
@@ -294,6 +294,123 @@ fn immutable_conflict_offers_no_editor(cx: &mut TestAppContext) {
     settle_visual(cx);
 
     assert!(cx.debug_bounds("conflict-resolve-jayjay").is_none());
+}
+
+#[gpui::test]
+fn opens_the_parent_with_the_same_conflict(cx: &mut TestAppContext) {
+    let fixture = conflicted_repo();
+    let path = fixture.path().join("repo");
+    run_jj_in(&path, &["new", "-m", "child"]);
+    let parent = Repo::open(&path).unwrap().show_summary("@-").unwrap().info;
+    let (view, cx) = open_repo(path, cx);
+    click(cx, "conflict-resolve-jayjay");
+    click(cx, "conflict-inherited");
+    view.read_with(cx, |view, cx| {
+        assert!(!view.conflict_editor_active());
+        assert_eq!(
+            view.view_model()
+                .read(cx)
+                .selected_change()
+                .unwrap()
+                .commit_id,
+            parent.commit_id
+        );
+    });
+}
+
+#[gpui::test]
+fn opens_a_conflicted_parent_outside_the_current_revset(cx: &mut TestAppContext) {
+    let fixture = conflicted_repo();
+    let path = fixture.path().join("repo");
+    run_jj_in(&path, &["new", "-m", "child"]);
+    let parent = Repo::open(&path).unwrap().show_summary("@-").unwrap().info;
+    let (view, cx) = open_repo(path, cx);
+    view.update_in(cx, |view, _, cx| {
+        view.view_model()
+            .update(cx, |vm, cx| vm.apply_revset("@", cx));
+    });
+    settle_visual(cx);
+    view.read_with(cx, |view, cx| {
+        assert_eq!(view.view_model().read(cx).graph.changes.len(), 1);
+    });
+    click(cx, "conflict-resolve-jayjay");
+    click(cx, "conflict-inherited");
+    settle_visual(cx);
+    view.read_with(cx, |view, cx| {
+        let vm = view.view_model().read(cx);
+        assert_eq!(vm.selected_change().unwrap().commit_id, parent.commit_id);
+    });
+}
+
+#[gpui::test]
+fn filtered_hunks_keep_their_original_indices(cx: &mut TestAppContext) {
+    let fixture = scrollable_conflicted_repo();
+    let (_, cx) = open_repo(fixture.path().join("repo"), cx);
+    click(cx, "conflict-resolve-jayjay");
+    click(cx, "conflict-unresolved-only");
+    click(cx, "conflict-hunk-0-Left");
+    assert!(cx.debug_bounds("merge-hunk-0").is_none());
+    assert!(cx.debug_bounds("merge-hunk-1").is_some());
+    click(cx, "conflict-unresolved-only");
+    click(cx, "conflict-hunk-0-Reset");
+    assert!(cx.debug_bounds("conflict-hunk-0-Reset").is_none());
+    click(cx, "conflict-unresolved-only");
+    assert!(cx.debug_bounds("merge-hunk-0").is_some());
+}
+
+#[gpui::test]
+fn a_pick_after_a_hand_edit_offers_no_reset(cx: &mut TestAppContext) {
+    let fixture = scrollable_conflicted_repo();
+    let path = fixture.path().join("repo");
+    let (view, cx) = open_repo(path.clone(), cx);
+    click(cx, "conflict-resolve-jayjay");
+    click(cx, "conflict-hunk-0-Left");
+    assert!(cx.debug_bounds("conflict-hunk-0-Reset").is_some());
+    let original = Repo::open(&path)
+        .unwrap()
+        .conflict_editor("@", "values.rs")
+        .unwrap()
+        .result;
+    view.update(cx, |view, cx| {
+        view.set_conflict_editor_result(format!("edited\n{original}"), cx)
+    });
+    settle_visual(cx);
+    let selected = |cx: &mut gpui::VisualTestContext| {
+        view.read_with(cx, |view, _| view.selected_conflict_hunk())
+    };
+    assert_eq!(selected(cx), 1);
+    click(cx, "conflict-hunk-1-Left");
+    assert_eq!(selected(cx), 0, "the pick advances to the other conflict");
+    assert!(cx.debug_bounds("conflict-hunk-1-Reset").is_none());
+
+    view.update(cx, |view, cx| view.set_conflict_editor_result(original, cx));
+    settle_visual(cx);
+    click(cx, "conflict-hunk-0-Left");
+    assert!(cx.debug_bounds("conflict-hunk-0-Reset").is_some());
+}
+
+#[gpui::test]
+fn returning_to_an_earlier_conflict_scrolls_it_into_view(cx: &mut TestAppContext) {
+    let fixture = scrollable_conflicted_repo();
+    let path = fixture.path().join("repo");
+    let (view, cx) = open_repo(path.clone(), cx);
+    click(cx, "conflict-resolve-jayjay");
+    let original = Repo::open(&path)
+        .unwrap()
+        .conflict_editor("@", "values.rs")
+        .unwrap()
+        .result;
+    click(cx, "conflict-hunk-0-Left");
+    view.update(cx, |view, cx| view.set_conflict_editor_result(original, cx));
+    settle_visual(cx);
+    click(cx, "conflict-hunk-1-Left");
+    assert_eq!(
+        view.read_with(cx, |view, _| view.selected_conflict_hunk()),
+        0
+    );
+    let header = cx.debug_bounds("conflict-result-hunks").unwrap();
+    let action = cx.debug_bounds("conflict-hunk-0-Left").unwrap();
+    assert!(action.top() > header.bottom());
 }
 
 #[gpui::test]

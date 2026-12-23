@@ -3,6 +3,7 @@ import JayJayCore
 
 protocol DAGActions: AnyObject {
     func select(changeId: String?, coalescing: Bool)
+    func revealParent(_ parentRevision: String, of revision: String)
     func updateSelection(changeId: String, click: SelectionClick)
     func edit(rev: String)
     func newChange(parent: String, message: String)

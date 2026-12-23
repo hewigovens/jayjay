@@ -6,11 +6,13 @@ struct ConflictEditorView: View {
 
     @State private var session: ConflictEditorSession
     let onSave: Save
+    let onRevealParent: (String) -> Void
     let onDone: () -> Void
 
-    init(session: ConflictEditorSession, onSave: @escaping Save, onDone: @escaping () -> Void) {
+    init(session: ConflictEditorSession, onSave: @escaping Save, onRevealParent: @escaping (String) -> Void, onDone: @escaping () -> Void) {
         _session = State(initialValue: session)
         self.onSave = onSave
+        self.onRevealParent = onRevealParent
         self.onDone = onDone
     }
 
@@ -19,7 +21,9 @@ struct ConflictEditorView: View {
             session: session,
             headerAccessibilityIdentifier: AID.Conflict.editorModal,
             onCancel: onDone,
-            onSave: save
+            onSave: save,
+            inheritedFrom: session.data?.inheritedFrom,
+            revealParent: onRevealParent
         )
     }
 

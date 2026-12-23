@@ -65,3 +65,6 @@ merge-copy-prompt = Copy Prompt for Agent
 merge-revert-destination = Revert destination
 merge-revert-parents = Parents of reverted revision
 merge-squashed = Change being squashed
+merge-reset-hunk = Reset
+merge-unresolved-only = Unresolved only
+merge-inherited-from = Inherited from { $parent }

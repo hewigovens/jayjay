@@ -8,7 +8,7 @@ use crate::app::actions::{MergeNextHunk, MergePreviousHunk, MergeUseLeftHunk, Me
 use crate::app::key_caps::KeyCaps;
 use crate::app::theme::{Theme, ui_size};
 use crate::merge_editor::scroll::MergeSynchronized as _;
-use crate::merge_editor::{merge_hunk_action_links, merge_hunk_card, merge_result_mode_button};
+use crate::merge_editor::{HunkCards, merge_result_mode_button};
 
 use super::RepoWindow;
 
@@ -49,6 +49,29 @@ pub(super) fn conflict_result_section(
                         view.set_conflict_result_raw(true, window, cx)
                     }),
                 )
+        }))
+        .children((!raw).then(|| {
+            merge_result_mode_button(
+                "conflict-unresolved-only",
+                jayjay_i18n::merge::unresolved_only(),
+                view.conflict_editor.sync.hunk_list.filtered.is_some(),
+                t,
+            )
+            .on_click(cx.listener(|view, _, window, cx| {
+                let state = &mut view.conflict_editor;
+                let (Some(data), Some(result)) = (&state.data, &state.result) else {
+                    return;
+                };
+                let target = state.sync.toggle_filter(
+                    &data.hunks,
+                    &result.read(cx).text(),
+                    state.selected_hunk,
+                );
+                cx.on_next_frame(window, move |view, window, cx| {
+                    view.select_conflict_hunk(target, window, cx)
+                });
+                cx.notify();
+            }))
         }))
         .child(div().flex_1())
         .child(
@@ -107,32 +130,19 @@ fn hunk_list(
     t: &Theme,
     cx: &mut Context<RepoWindow>,
 ) -> AnyElement {
-    let cards = data
-        .hunks
-        .iter()
-        .zip(&view.conflict_editor.hunk_diffs)
-        .enumerate()
-        .map(|(index, (hunk, unified))| {
-            let unresolved = hunk.is_unresolved(result_text);
-            let actions =
-                merge_hunk_action_links(Some(data), "conflict", index, hunk, unresolved, t, cx)
-                    .map(|(source, mut action)| {
-                        if unresolved {
-                            action = action.on_click(cx.listener(move |view, _, window, cx| {
-                                // The card selects on click; without this the parent would undo the advance.
-                                cx.stop_propagation();
-                                view.use_conflict_hunk(index, source, window, cx);
-                            }));
-                        }
-                        action.into_any_element()
-                    });
-            merge_hunk_card(Some(data), hunk, unified, unresolved, actions, t).on_click(
-                cx.listener(move |view, _, window, cx| {
-                    view.select_conflict_hunk(index, window, cx)
-                }),
-            )
-        })
-        .collect::<Vec<_>>();
+    let cards = HunkCards {
+        sync: &view.conflict_editor.sync,
+        data: Some(data),
+        hunks: &data.hunks,
+        diffs: &view.conflict_editor.hunk_diffs,
+        result: result_text,
+    }
+    .render(
+        t,
+        cx,
+        RepoWindow::select_conflict_hunk,
+        RepoWindow::use_conflict_hunk,
+    );
     view.merge_hunk_list("conflict-hunks-scroll", cards, cx)
         .on_action(cx.listener(|view, _: &MergeUseLeftHunk, window, cx| {
             view.use_selected_conflict_hunk(MergeHunkChoice::Left, window, cx);

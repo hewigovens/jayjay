@@ -68,6 +68,11 @@ final class ExternalMergeSessionTests: XCTestCase {
         XCTAssertEqual(session.result, "right\n", "a resolved hunk takes the other side")
         step { XCTAssertTrue(session.useHunkSource(hunk, .rightThenLeft, undoManager: undoManager)) }
         XCTAssertEqual(session.result, "right\nleft\n")
+        step { XCTAssertTrue(session.useHunkSource(hunk, .reset, undoManager: undoManager)) }
+        XCTAssertEqual(session.result, original)
+        XCTAssertTrue(session.picks.isEmpty)
+        undoManager.undo()
+        XCTAssertEqual(session.result, "right\nleft\n")
         undoManager.undo()
         XCTAssertEqual(session.result, "right\n")
         XCTAssertEqual(session.picks, [hunk.index: .right])
@@ -90,5 +95,25 @@ final class ExternalMergeSessionTests: XCTestCase {
         session.actionError = nil
         XCTAssertFalse(session.useHunkSource(hunk, .right, undoManager: undoManager))
         XCTAssertNil(session.actionError, "a hand edit retires the picks, leaving no side that could only fail")
+
+        session.result = "edited\n\(original)"
+        session.resultChanged()
+        step { XCTAssertTrue(session.useHunkSource(hunk, .left, undoManager: undoManager)) }
+        XCTAssertEqual(session.result, "edited\nleft\n")
+        XCTAssertFalse(session.canUseHunkSource(hunk, .right))
+        XCTAssertFalse(session.canUseHunkSource(hunk, .reset))
+
+        session.result += hunk.raw
+        XCTAssertFalse(session.canUseHunkSource(hunk, .right), "a picked hunk must not resolve an identical block")
+
+        session.result = original
+        session.resultChanged()
+        step { XCTAssertTrue(session.useHunkSource(hunk, .left, undoManager: undoManager)) }
+        step { XCTAssertTrue(session.useHunkSource(hunk, .right, undoManager: undoManager)) }
+        session.result = "edited by hand\n"
+        session.resultChanged()
+        undoManager.undo()
+        XCTAssertEqual(session.picks, [hunk.index: .left])
+        XCTAssertTrue(session.canUseHunkSource(hunk, .reset), "undoing past a hand edit makes the picks revisable again")
     }
 }

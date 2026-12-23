@@ -63,6 +63,42 @@ fn loads_and_applies_an_embedded_conflict_edit() {
 }
 
 #[test]
+fn inherited_conflict_points_to_the_matching_direct_parent() {
+    let (_temp_dir, repo) = conflict_fixture();
+    let original = repo.conflict_editor("@", "hello.txt").unwrap();
+    assert!(original.inherited_from.is_none());
+    repo.new_change("@", "child").unwrap();
+    let child = repo.conflict_editor("@", "hello.txt").unwrap();
+    let parent = repo.show_summary("@-").unwrap().info;
+    assert_eq!(child.inherited_from.as_ref(), Some(&parent.change_id));
+
+    let edited = child.result.replace("right", "different");
+    repo.apply_conflict_editor("@", &child, &edited).unwrap();
+    let changed = repo.conflict_editor("@", "hello.txt").unwrap();
+    assert!(changed.inherited_from.is_none());
+}
+
+#[test]
+fn inherited_conflict_names_a_divergent_parent_by_commit() {
+    let (temp_dir, repo) = conflict_fixture();
+    let repo_path = temp_dir.path().join("repo");
+    drop(repo);
+    let base_op = current_op_id(&repo_path);
+    run_jj_in(&repo_path, &["describe", "-m", "first version"]);
+    run_jj_in(
+        &repo_path,
+        &["--at-op", &base_op, "describe", "-m", "second version"],
+    );
+
+    let repo = Repo::open(&repo_path).unwrap();
+    let parent = repo.show_summary("@").unwrap().info;
+    assert!(parent.is_divergent());
+    repo.new_change(&parent.commit_id.id, "child").unwrap();
+    let child = repo.conflict_editor("@", "hello.txt").unwrap();
+    assert_eq!(child.inherited_from.as_ref(), Some(&parent.commit_id));
+}
+
+#[test]
 fn labels_each_side_with_the_change_jj_recorded_for_it() {
     let (_temp_dir, repo) = conflict_fixture();
     let editor = repo.conflict_editor("@", "hello.txt").expect("load editor");

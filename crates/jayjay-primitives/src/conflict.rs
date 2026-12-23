@@ -7,6 +7,8 @@ pub struct ConflictEditorData {
     pub change_id: String,
     /// Fingerprint of the conflict's file ids at load; a mismatch at save means the sides changed underneath.
     pub conflict_id: String,
+    /// The parent's selection id: its commit id when its change id is ambiguous.
+    pub inherited_from: Option<crate::ShortId>,
     pub left: ConflictSide,
     pub base: ConflictSide,
     pub right: ConflictSide,
@@ -34,6 +36,7 @@ pub enum MergeHunkChoice {
     Right,
     LeftThenRight,
     RightThenLeft,
+    Reset,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
