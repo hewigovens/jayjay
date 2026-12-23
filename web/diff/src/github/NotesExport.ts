@@ -18,7 +18,7 @@ export interface NotesExport {
 }
 
 export const maxExportBytes = 1024 * 1024;
-export const exportDays = 7;
+export const exportHours = 2;
 
 export function notesExport(
   overview: Overview,

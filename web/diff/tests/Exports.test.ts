@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { Exports } from "../worker/Exports";
 import { maxExportBytes, type NotesExport } from "../src/github/NotesExport";
 
@@ -25,10 +25,14 @@ const body: NotesExport = {
 };
 
 function exports(allow: (key: string) => boolean = () => true) {
-  const stored = new Map<string, string>();
+  const stored = new Map<string, { value: string; expires: number }>();
   const kv = {
-    put: async (key: string, value: string) => void stored.set(key, value),
-    get: async (key: string) => stored.get(key) ?? null,
+    put: async (key: string, value: string, { expirationTtl }: { expirationTtl: number }) =>
+      void stored.set(key, { value, expires: Date.now() + expirationTtl * 1000 }),
+    get: async (key: string) => {
+      const entry = stored.get(key);
+      return entry && entry.expires > Date.now() ? entry.value : null;
+    },
   };
   return new Exports(kv, { limit: async ({ key }) => ({ success: allow(key) }) });
 }
@@ -55,6 +59,23 @@ test("stores an export under an unguessable link that serves Markdown and JSON",
   expect(markdown).toContain("- src/a.rs: reviewed\n- b.md: changed since review");
   expect(await (await store.read(`${id}.json`)).json()).toEqual(body);
   expect((await store.read("0".repeat(32))).status).toBe(404);
+});
+
+test("stops serving a shared link after two hours", async () => {
+  vi.useFakeTimers();
+  try {
+    const store = exports();
+    const created = await store.create(
+      new Request("https://x/api/exports", { method: "POST", body: JSON.stringify(body) }),
+    );
+    const id = ((await created.json()) as { url: string }).url.split("/").at(-1)!;
+    vi.advanceTimersByTime(119 * 60 * 1000);
+    expect((await store.read(id)).status).toBe(200);
+    vi.advanceTimersByTime(60 * 1000);
+    expect((await store.read(id)).status).toBe(404);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("refuses bodies that are not an export or are too large", async () => {

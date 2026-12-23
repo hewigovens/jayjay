@@ -1,5 +1,5 @@
 import {
-  exportDays,
+  exportHours,
   isNotesExport,
   maxExportBytes,
   notesMarkdown,
@@ -35,7 +35,7 @@ export class Exports {
     }
     if (!isNotesExport(body)) return Response.json({ error: "invalid" }, { status: 400 });
     const id = crypto.randomUUID().replaceAll("-", "");
-    await this.store.put(id, JSON.stringify(body), { expirationTtl: exportDays * 24 * 60 * 60 });
+    await this.store.put(id, JSON.stringify(body), { expirationTtl: exportHours * 60 * 60 });
     return Response.json({ url: new URL(`/api/exports/${id}`, request.url).href }, { status: 201 });
   }
 

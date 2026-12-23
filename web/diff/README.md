@@ -35,7 +35,7 @@ Pull requests stacked through their base branches, each based on the head branch
 
 The landing page's sample pull requests (`src/github/samples.ts`) keep opening when the rate limit is spent: the Worker stores each one's manifest in the `STORE` KV namespace the first time it fetches it and serves that copy from then on. Pick closed or merged pull requests, which no longer change; delete a `sample:` key to refresh it.
 
-**Share notes with an agent** posts the open notes and review marks to `/api/exports`, which keeps them in the `STORE` KV namespace for 7 days under a random 128-bit ID and copies the link. `GET /api/exports/<id>` serves Markdown for an agent and `/api/exports/<id>.json` the raw export. Anyone with the link can read it.
+**Share notes with an agent** posts the open notes and review marks to `/api/exports`, which keeps them in the `STORE` KV namespace for 2 hours under a random 128-bit ID and copies the link. `GET /api/exports/<id>` serves Markdown for an agent and `/api/exports/<id>.json` the raw export. Anyone with the link can read it.
 
 `GITHUB_TOKEN` is optional: without it the Worker gets GitHub's unauthenticated 60 requests an hour per egress IP. Use a fine-grained token with no repository permissions; it only raises the limit to 5,000 an hour.
 
