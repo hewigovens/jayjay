@@ -7,6 +7,7 @@ use jayjay_core::repositories::normalize_repository_path;
 use super::command::TabCommand;
 use crate::app::config::{self, AppConfigStore};
 use crate::app::repositories::StoreHandle;
+use crate::app::telemetry;
 use crate::repo::window::{RepoWindow, open_repo_window, remember_window_bounds};
 use crate::ui::primitives::MenuHost;
 use crate::windows::repo_list::RepoListWindow;
@@ -43,6 +44,10 @@ impl RepoTabs {
             if window.is_window_active() {
                 tabs.active_tab()
                     .update(cx, |view, cx| view.note_activated(cx));
+                let cfg = config::current(cx);
+                if cfg.onboarding.completed {
+                    telemetry::maybe_ping(cfg.telemetry.enabled);
+                }
             }
         })
         .detach();
