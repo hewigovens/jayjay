@@ -9,7 +9,7 @@ export interface ReviewSelection {
 
 /** Backends own source loading, canonical review state, and acknowledgement after durable writes. */
 export interface ReviewBackend {
-  open(signal?: AbortSignal): Promise<ReviewResult>;
+  open(signal?: AbortSignal, options?: DiffOptions): Promise<ReviewResult>;
   render(selection: ReviewSelection, signal?: AbortSignal): Promise<ReviewResult>;
   mutate(
     selection: ReviewSelection,

@@ -12,10 +12,22 @@ import {
 type Operation = (signal: AbortSignal) => Promise<ReviewResult>;
 type RunKind = "render" | "mutate" | "replace";
 
-export function useReview(backend: ReviewBackend) {
+export interface UseReviewOptions {
+  initialOptions?: Partial<DiffOptions>;
+  onOptionsChange?: (options: DiffOptions) => void;
+}
+
+export function useReview(backend: ReviewBackend, reviewOptions?: UseReviewOptions) {
+  const initialOptions = useRef(reviewOptions?.initialOptions);
+  initialOptions.current = reviewOptions?.initialOptions;
+  const onOptionsChange = useRef(reviewOptions?.onOptionsChange);
+  onOptionsChange.current = reviewOptions?.onOptionsChange;
   const [result, setResult] = useState<ReviewResult | null>(null);
   const [selected, setSelected] = useState(0);
-  const [options, setOptions] = useState(defaultOptions);
+  const [options, setOptions] = useState<DiffOptions>(() => ({
+    ...defaultOptions,
+    ...reviewOptions?.initialOptions,
+  }));
   const [pending, setPending] = useState(true);
   const [error, setError] = useState("");
   const generation = useRef(0);
@@ -77,8 +89,9 @@ export function useReview(backend: ReviewBackend) {
     current.current = null;
     setResult(null);
     setSelected(0);
-    setOptions(defaultOptions);
-    void run((signal) => backend.open(signal));
+    const initial = { ...defaultOptions, ...initialOptions.current };
+    setOptions(initial);
+    void run((signal) => backend.open(signal, initial));
     return () => {
       generation.current++;
       committing.current = false;
@@ -101,6 +114,7 @@ export function useReview(backend: ReviewBackend) {
     const active = current.current;
     setSelected(file);
     setOptions(next);
+    onOptionsChange.current?.(next);
     if (active) {
       const view = requestedView ?? (file === active.file ? active.preview?.view : undefined);
       void run(

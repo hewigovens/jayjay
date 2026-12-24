@@ -10,7 +10,7 @@ test("landing page teaches the host-swap trick and provides a bookmarklet", asyn
   await expect(page.getByRole("status")).toContainText("bookmarks bar");
 });
 
-test("pull request header copies the diff link and opens the JayJay dialog", async ({ page }) => {
+test("pull request header opens the JayJay dialog", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
       value: {
@@ -22,12 +22,6 @@ test("pull request header copies the diff link and opens the JayJay dialog", asy
     });
   });
   await openPull(page);
-
-  await page.getByRole("button", { name: "Copy diff link" }).click();
-  await expect(page.getByRole("status")).toContainText("Diff link copied");
-  expect(await page.evaluate(() => sessionStorage.getItem("copied-text"))).toMatch(
-    /\/octo\/demo\/pull\/7$/,
-  );
 
   const openTrigger = page.getByRole("button", { name: "Open in JayJay" });
   await openTrigger.click();

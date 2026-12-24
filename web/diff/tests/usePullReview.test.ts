@@ -126,3 +126,78 @@ test("a commit keeps the pull request's newer commit list until a refresh", asyn
     vi.unstubAllGlobals();
   }
 });
+
+test("syntax-aware diff option persists across reloads and commit switches", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  localStorage.clear();
+  const commit = "a".repeat(40);
+  const manifest = Response.json({
+    title: "T",
+    files: [{ path: "a.rs", kind: "modified", added: 1, removed: 1, sha: "1", oldSha: "0" }],
+    commits: [],
+    headSha: commit,
+    baseSha: "b".repeat(40),
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string) =>
+      input.includes("/api/") ? manifest.clone() : new Response("fn a() {}\n"),
+    ),
+  );
+  let session = 0;
+  const openedOptions: boolean[] = [];
+  const client = {
+    open: async (_bundle: string, options = defaultOptions) => {
+      openedOptions.push(options.syntaxAware);
+      return { ...result(++session), options };
+    },
+    load: async () => {},
+    render: async ({ options }: { options: typeof defaultOptions }) => ({
+      ...result(session),
+      options,
+    }),
+  } as unknown as LocalReviewClient;
+  const labels = {} as Labels;
+  let state: ReturnType<typeof usePullReview>;
+  function Host({ target }: { target: ReviewRef }) {
+    state = usePullReview(client, labels, target, true);
+    return null;
+  }
+  const container = document.createElement("div");
+  let root = createRoot(container);
+  try {
+    await act(async () => {
+      root.render(createElement(Host, { target: { owner: "o", repo: "r", number: 7 } }));
+    });
+    expect(state!.review.options.syntaxAware).toBe(false);
+    expect(openedOptions).toEqual([false]);
+
+    await act(async () => {
+      state!.review.configure({ ...state!.review.options, syntaxAware: true });
+    });
+    expect(localStorage.getItem("jayjay.diff.syntaxAware")).toBe("on");
+    expect(state!.review.options.syntaxAware).toBe(true);
+
+    await act(async () => {
+      root.render(createElement(Host, { target: { owner: "o", repo: "r", number: 7, commit } }));
+    });
+    expect(openedOptions).toEqual([false, true]);
+    expect(state!.review.options.syntaxAware).toBe(true);
+
+    await act(async () => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    await act(async () => {
+      root.render(createElement(Host, { target: { owner: "o", repo: "r", number: 8 } }));
+    });
+    expect(openedOptions).toEqual([false, true, true]);
+    expect(state!.review.options.syntaxAware).toBe(true);
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  }
+});

@@ -2,7 +2,7 @@ import type { DiffOptions, FileView, ReviewAction } from "../model/review";
 
 export type WorkerRequest =
   | { kind: "init"; databaseName: string }
-  | { kind: "open"; bundle?: string }
+  | { kind: "open"; bundle?: string; options?: DiffOptions }
   | { kind: "load"; session: number; file: number; before: string; after: string }
   | {
       kind: "loadBytes";

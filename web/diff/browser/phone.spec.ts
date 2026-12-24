@@ -31,12 +31,14 @@ test("header actions are touch-sized and pickers open as a sheet", async ({ page
 
   await expect(page.locator(".jj-change-id")).toHaveCount(0);
   await expect(page.locator(".jj-byline time")).toBeVisible();
-  await page
+  const moreActions = page
     .locator(".pull-app-actions")
-    .getByRole("button", { name: "Keyboard shortcuts" })
-    .click();
+    .getByRole("button", { name: "More Actions", exact: true });
+  await moreActions.click();
+  await page.getByRole("menuitem", { name: "Keyboard shortcuts", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(moreActions).toBeFocused();
   const toggle = page.getByRole("button", { name: "Commits" });
   await toggle.click();
   const menu = page.getByRole("list", { name: "Commits" });
@@ -220,4 +222,107 @@ test("file list preference survives page reloads", async ({ page }) => {
   await toggle.click();
   await page.reload();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
+});
+
+test("syntax-aware diff preference survives page reloads and commit switches", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.route(`**/api/octo/demo/pull/7/commits/${sha("e")}`, (route) =>
+    route.fulfill({ json: { ...manifest, title: "Add the greeting", commit: sha("e") } }),
+  );
+  await page.route("**/api/octo/demo/pull/7", (route) => route.fulfill({ json: manifest }));
+  await page.route("https://raw.githubusercontent.com/**", (route) =>
+    route.fulfill({
+      body: route.request().url().includes(manifest.baseSha)
+        ? "fn f() {\n    if ready {\n        launch(state, window);\n        refresh(state);\n    }\n}\n"
+        : "fn f() {\n    launch(state, window);\n    refresh(state);\n}\n",
+    }),
+  );
+  await page.goto("/octo/demo/pull/7");
+  const option = page.getByRole("checkbox", { name: "Syntax-aware diff", exact: true });
+  const reflowed = page.locator(".jj-diff-cell.jj-reflowed");
+  await expect(option).not.toBeChecked();
+  await expect(reflowed).toHaveCount(0);
+
+  await option.click();
+  await expect(option).toBeChecked();
+  await expect(reflowed).toHaveText([/launch/, /refresh/, /launch/, /refresh/]);
+
+  await page.reload();
+  await expect(option).toBeChecked();
+  await expect(reflowed).toHaveText([/launch/, /refresh/, /launch/, /refresh/]);
+
+  await page
+    .getByRole("complementary", { name: "Commits", exact: true })
+    .getByRole("button", { name: /Add the greeting/ })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: /Add the greeting/ })).toBeVisible();
+  await expect(option).toBeChecked();
+  await expect(reflowed).toHaveText([/launch/, /refresh/, /launch/, /refresh/]);
+
+  await option.click();
+  await expect(option).not.toBeChecked();
+  await expect(reflowed).toHaveCount(0);
+  await page.reload();
+  await expect(option).not.toBeChecked();
+});
+
+test("header menu folds appearance, keyboard shortcuts, and sign out", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => {
+    localStorage.setItem("jayjay.github.token", "test-token");
+  });
+  await page.route("**/api/octo/demo/pull/7", (route) =>
+    route.fulfill({
+      json: {
+        ...manifest,
+        files: [
+          ...manifest.files,
+          { path: "src/farewell.rs", kind: "added", added: 1, removed: 0, sha: "c2" },
+        ],
+      },
+    }),
+  );
+  await page.route("https://raw.githubusercontent.com/**", (route) =>
+    route.fulfill({ body: "fn hola() {}\n" }),
+  );
+  await page.goto("/octo/demo/pull/7");
+  await expect(page.getByRole("heading", { name: `${manifest.title} #7` })).toBeVisible();
+  const trigger = page
+    .locator(".pull-app-actions")
+    .getByRole("button", { name: "More Actions", exact: true });
+  await trigger.focus();
+  await page.keyboard.press("ArrowDown");
+  const menu = page.getByRole("menu", { name: "More Actions", exact: true });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "Appearance", exact: true })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    menu.getByRole("menuitem", { name: "Keyboard shortcuts", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  const signOut = menu.getByRole("menuitem", { name: "Sign out of GitHub", exact: true });
+  await expect(signOut).toBeFocused();
+  await expect(menu.locator("hr")).toHaveCount(1);
+  await signOut.click();
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await expect(menu.getByRole("menuitem", { name: "Sign out of GitHub" })).toHaveCount(0);
+  await expect(menu.locator("hr")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await page.keyboard.press("j");
+  await expect(menu).toHaveCount(0);
+
+  await trigger.click();
+  await page.keyboard.press("?");
+  await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+  await expect(menu).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toHaveCount(0);
+  await expect(trigger).toBeFocused();
 });

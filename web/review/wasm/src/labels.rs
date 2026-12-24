@@ -264,11 +264,7 @@ fn pull_landing_labels() -> Vec<(&'static str, String)> {
 /// Active pull-request review strings for `web/diff`.
 fn pull_review_labels() -> Vec<(&'static str, String)> {
     vec![
-        ("pullCopyDiffLink", jayjay_i18n::web::pull_copy_diff_link()),
-        (
-            "pullDiffLinkCopied",
-            jayjay_i18n::web::pull_diff_link_copied(),
-        ),
+        ("moreActions", jayjay_i18n::menu::more_actions()),
         ("pullOpenInApp", jayjay_i18n::web::pull_open_in_app()),
         (
             "pullOpenInAppDetail",
@@ -295,7 +291,6 @@ fn pull_review_labels() -> Vec<(&'static str, String)> {
         ("pullCopyOpen", jayjay_i18n::web::pull_copy_open()),
         ("pullWaiting", jayjay_i18n::web::pull_waiting()),
         ("pullSignInFailed", jayjay_i18n::web::pull_sign_in_failed()),
-        ("pullAccount", jayjay_i18n::web::pull_account()),
         ("pullSignOut", jayjay_i18n::web::pull_sign_out()),
         (
             "pullError.unauthorized",

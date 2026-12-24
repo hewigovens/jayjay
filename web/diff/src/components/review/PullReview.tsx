@@ -5,8 +5,6 @@ import {
   ReviewWorkspace,
   ToolButton,
   ToolLink,
-  ShortcutsDialog,
-  KeyboardIcon,
   SidebarIcon,
 } from "@jayjay/review-web/react";
 import type { LocalReviewClient } from "@jayjay/review-web/local";
@@ -26,11 +24,9 @@ import { usePullReview } from "../../hooks/usePullReview";
 import { useSiteSetting } from "../../hooks/useSiteSetting";
 import { GitHubIcon, RefreshIcon } from "../icons";
 import { SignInPanel } from "../sign-in/SignInPanel";
-import { AccountMenu } from "./AccountMenu";
-import { CopyLinkButton } from "./CopyLinkButton";
-import { DiffThemePicker } from "./DiffThemePicker";
 import { OpenInAppButton } from "./OpenInAppButton";
 import { PullStatus } from "./PullStatus";
+import { ReviewMenu } from "./ReviewMenu";
 import { ShareNotesButton } from "./ShareNotesButton";
 import { StackPicker } from "./StackPicker";
 import { SyncViewedButton } from "./SyncViewedButton";
@@ -148,21 +144,18 @@ export function PullReview({
             </a>
           </div>
           <div className="pull-app-actions">
-            <CopyLinkButton labels={labels} pull={pull} />
             <OpenInAppButton labels={labels} pull={pull} />
-            <DiffThemePicker labels={labels} themes={themes} select={selectTheme} />
-            <ToolButton
-              label={labels.shortcuts}
-              aria-keyshortcuts="?"
-              onClick={() => setShortcuts(true)}
-            >
-              <KeyboardIcon />
-            </ToolButton>
-            {signedIn && <AccountMenu labels={labels} signOut={signOut} />}
+            <ReviewMenu
+              labels={labels}
+              themes={themes}
+              selectTheme={selectTheme}
+              shortcuts={shortcuts}
+              onShortcuts={setShortcuts}
+              onSignOut={signedIn ? signOut : undefined}
+            />
           </div>
         </nav>
       )}
-      {shortcuts && <ShortcutsDialog labels={labels} onClose={() => setShortcuts(false)} />}
       <div className="pull-body">
         {review.result && commits.length > 1 && (
           <CommitSidebar
@@ -181,7 +174,7 @@ export function PullReview({
           diffThemes={themes}
           hideChangeId={isPullRequest(pull) && shown === ""}
           titleReference={isPullRequest(pull) ? `#${pull.number}` : undefined}
-          onShowShortcuts={() => setShortcuts(true)}
+          onShowShortcuts={() => review.result && setShortcuts(true)}
           labels={labels}
           brand={
             <a className="pull-brand" href="/" aria-label="JayJay Diff" title="JayJay Diff">

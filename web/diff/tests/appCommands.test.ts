@@ -1,10 +1,5 @@
 import { describe, expect, test } from "vitest";
-import {
-  bookmarkletHref,
-  cliImportCommand,
-  detectPlatform,
-  shareDiffUrl,
-} from "../src/github/appCommands";
+import { bookmarkletHref, cliImportCommand, detectPlatform } from "../src/github/appCommands";
 
 describe("detectPlatform", () => {
   test("maps common browser user agents", () => {
@@ -38,22 +33,6 @@ describe("cliImportCommand", () => {
     expect(cliImportCommand({ owner: "octo", repo: "demo", base: "main", head: "feat" })).toBe(
       "jj git clone https://github.com/octo/demo.git",
     );
-  });
-});
-
-describe("shareDiffUrl", () => {
-  test("builds the canonical shareable URL for any review ref", () => {
-    expect(
-      shareDiffUrl("https://diff.hewig.dev/", { owner: "jj-vcs", repo: "jj", number: 42 }),
-    ).toBe("https://diff.hewig.dev/jj-vcs/jj/pull/42");
-    expect(
-      shareDiffUrl("https://diff.hewig.dev", {
-        owner: "octo",
-        repo: "demo",
-        base: "main",
-        head: "feat",
-      }),
-    ).toBe("https://diff.hewig.dev/octo/demo/compare/main...feat");
   });
 });
 

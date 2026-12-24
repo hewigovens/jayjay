@@ -1,5 +1,5 @@
 import type { ReviewSelection } from "../model/backend";
-import type { ReviewAction, ReviewResult } from "../model/review";
+import type { DiffOptions, ReviewAction, ReviewResult } from "../model/review";
 import type { WorkerRequest, WorkerResponse } from "./protocol";
 
 export class LocalReviewClient {
@@ -44,10 +44,10 @@ export class LocalReviewClient {
     return this.send(request);
   }
 
-  open(bundle: string): Promise<ReviewResult>;
+  open(bundle: string, options?: DiffOptions): Promise<ReviewResult>;
   open(): Promise<ReviewResult | null>;
-  open(bundle?: string) {
-    return this.request<ReviewResult | null>({ kind: "open", bundle });
+  open(bundle?: string, options?: DiffOptions) {
+    return this.request<ReviewResult | null>({ kind: "open", bundle, options });
   }
   /** Supplies both sides of a file opened without content; render and mutate it only after this resolves. */
   load(session: number, file: number, before: string, after: string) {

@@ -9,6 +9,15 @@ async function pick(page: Page, label: string, choice: string) {
     .click();
 }
 
+async function openAppearance(page: Page) {
+  const menuTrigger = page
+    .locator(".pull-app-actions")
+    .getByRole("button", { name: "More Actions", exact: true });
+  await menuTrigger.click();
+  await page.getByRole("menuitem", { name: "Appearance", exact: true }).click();
+  return menuTrigger;
+}
+
 for (const width of [390, 1280]) {
   test(`diff themes follow appearance and survive reload at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 850 });
@@ -22,10 +31,7 @@ for (const width of [390, 1280]) {
     const header = page.locator(".jj-change-header");
     const chrome = await header.evaluate((element) => getComputedStyle(element).backgroundColor);
     const mounted = await diff.elementHandle();
-    const toggle = page
-      .locator(".pull-app-actions")
-      .getByRole("button", { name: "Appearance", exact: true });
-    await toggle.click();
+    const toggle = await openAppearance(page);
     await pick(page, "Light theme", "Solarized Light");
     await pick(page, "Dark theme", "Nord");
     const sizeStepper = page.getByRole("group", { name: "Diff", exact: true });
@@ -68,7 +74,7 @@ for (const width of [390, 1280]) {
     await page.reload();
     await expect(diff).toBeVisible();
     await expect(diff).toHaveCSS("background-color", dark);
-    await toggle.click();
+    await openAppearance(page);
     await expect(
       page.getByRole("button", { name: "Light theme Solarized Light", exact: true }),
     ).toBeVisible();
@@ -90,13 +96,13 @@ for (const width of [390, 1280]) {
     await page.emulateMedia({ colorScheme: "light" });
     await expect(diff).toHaveCSS("background-color", light);
 
-    await toggle.click();
+    await openAppearance(page);
     await page.getByRole("radio", { name: "Dark", exact: true }).check();
     await expect(diff).toHaveCSS("background-color", dark);
     await expect(page.locator(".diff-theme-picker")).toHaveCSS("color-scheme", "dark");
     await page.reload();
     await expect(diff).toHaveCSS("background-color", dark);
-    await toggle.click();
+    await openAppearance(page);
     const darkMode = page.getByRole("radio", { name: "Dark", exact: true });
     await expect(darkMode).toBeChecked();
     await darkMode.focus();
@@ -124,10 +130,7 @@ test("invalid saved themes fall back and disabled storage still allows selection
     };
   });
   await openPull(page);
-  await page
-    .locator(".pull-app-actions")
-    .getByRole("button", { name: "Appearance", exact: true })
-    .click();
+  await openAppearance(page);
   await expect(
     page.getByRole("button", { name: "Light theme Default Light", exact: true }),
   ).toBeVisible();
@@ -140,9 +143,6 @@ test("invalid saved themes fall back and disabled storage still allows selection
   const dark = page.getByRole("button", { name: "Dark theme Dracula", exact: true });
   await expect(dark).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page
-    .locator(".pull-app-actions")
-    .getByRole("button", { name: "Appearance", exact: true })
-    .click();
+  await openAppearance(page);
   await expect(dark).toBeVisible();
 });

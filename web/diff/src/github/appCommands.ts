@@ -1,4 +1,4 @@
-import { isPullRequest, reviewPath, type ReviewRef } from "./ReviewRef";
+import { isPullRequest, type ReviewRef } from "./ReviewRef";
 
 export type Platform = "macos" | "linux" | "windows";
 
@@ -25,10 +25,6 @@ export function cliImportCommand(target: ReviewRef): string {
   if (isPullRequest(target))
     return `jayjay import https://github.com/${target.owner}/${target.repo}/pull/${target.number}`;
   return `jj git clone https://github.com/${target.owner}/${target.repo}.git`;
-}
-
-export function shareDiffUrl(origin: string, target: ReviewRef): string {
-  return `${origin.replace(/\/$/, "")}${reviewPath(target)}`;
 }
 
 export function bookmarkletHref(origin: string): string {

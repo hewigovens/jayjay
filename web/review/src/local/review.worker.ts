@@ -229,7 +229,7 @@ async function handle(request: WorkerRequest): Promise<unknown> {
         instance: engineInstance(),
         version: ++version,
       };
-      return render(version, 0, defaultOptions, true);
+      return render(version, 0, request.options ?? defaultOptions, true);
     }
     case "load": {
       const selected = current(request.session);

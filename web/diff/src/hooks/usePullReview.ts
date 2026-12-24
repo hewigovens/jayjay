@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useReview } from "@jayjay/review-web/react";
 import type { LocalReviewClient } from "@jayjay/review-web/local";
-import type { Labels, ReviewBackend } from "@jayjay/review-web/types";
+import {
+  defaultOptions,
+  type DiffOptions,
+  type Labels,
+  type ReviewBackend,
+} from "@jayjay/review-web/types";
 import { GitHubSignIn } from "../github/GitHubSignIn";
 import { notesExport } from "../github/NotesExport";
 import { PullLoader, PullLoadError } from "../github/PullLoader";
@@ -21,6 +26,7 @@ import {
   type ReviewRef,
 } from "../github/ReviewRef";
 import { AppRestrictedError, ViewedSync } from "../github/ViewedSync";
+import { readSiteSetting, writeSiteSetting } from "./useSiteSetting";
 
 export type SyncFailure = "failed" | "restricted";
 
@@ -48,6 +54,7 @@ export function usePullReview(
   const sync = useRef<ViewedSync | null>(null);
   // Set when the reader turns syncing on, so files they reviewed before then get checked on GitHub too.
   const pushReviewed = useRef(false);
+  const syntaxAware = useRef(readSiteSetting("syntaxAware"));
   useEffect(() => () => prefetch.current?.abort(), []);
 
   function syncFailed(error: unknown) {
@@ -108,7 +115,7 @@ export function usePullReview(
     }
 
     return {
-      open: (signal?: AbortSignal, fresh = false) =>
+      open: (signal?: AbortSignal, options?: DiffOptions, fresh = false) =>
         localized(async () => {
           prefetch.current?.abort();
           const commit = wanted.current;
@@ -116,7 +123,8 @@ export function usePullReview(
           const next = await PullLoader.open(target, GitHubSignIn.token, signal, undefined, fresh);
           // The worker holds one session, which an abandoned open must not replace.
           signal?.throwIfAborted();
-          const result = await client.open(next.bundle());
+          const openOptions = options ?? { ...defaultOptions, syntaxAware: syntaxAware.current };
+          const result = await client.open(next.bundle(), openOptions);
           loader = next;
           session = result.session;
           supplied = new Map();
@@ -165,7 +173,14 @@ export function usePullReview(
     } satisfies ReviewBackend;
     // The path identifies the pull request; a new `pull` object for the same path must not reload it.
   }, [client, labels, path]);
-  const review = useReview(backend);
+  const review = useReview(backend, {
+    initialOptions: { syntaxAware: syntaxAware.current },
+    onOptionsChange: (next) => {
+      if (next.syntaxAware === syntaxAware.current) return;
+      syntaxAware.current = next.syntaxAware;
+      writeSiteSetting("syntaxAware", next.syntaxAware);
+    },
+  });
   const latest = useRef(review);
   latest.current = review;
   const session = review.result?.session;
@@ -176,7 +191,7 @@ export function usePullReview(
     const { result, selected, options } = review;
     const path = result?.overview.files[selected]?.path;
     return review.run(async (signal) => {
-      const next = await backend.open(signal, true);
+      const next = await backend.open(signal, options, true);
       if (!next.overview.files.length) return { ...next, options };
       const file = Math.max(
         0,

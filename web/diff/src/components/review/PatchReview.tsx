@@ -1,17 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  ReviewWorkspace,
-  ToolButton,
-  ShortcutsDialog,
-  KeyboardIcon,
-  useReview,
-} from "@jayjay/review-web/react";
+import { ReviewWorkspace, useReview } from "@jayjay/review-web/react";
 import type { LocalReviewClient } from "@jayjay/review-web/local";
 import type { Labels, ReviewBackend } from "@jayjay/review-web/types";
 import { useSiteSetting } from "../../hooks/useSiteSetting";
 import type { AppearanceSettings } from "../../AppearanceSettings";
 import type { Patch } from "../../Patch";
-import { DiffThemePicker } from "./DiffThemePicker";
+import { ReviewMenu } from "./ReviewMenu";
 
 export function PatchReview({
   client,
@@ -64,23 +58,21 @@ export function PatchReview({
             </a>
           </div>
           <div className="pull-app-actions">
-            <DiffThemePicker labels={labels} themes={themes} select={selectTheme} />
-            <ToolButton
-              label={labels.shortcuts}
-              aria-keyshortcuts="?"
-              onClick={() => setShortcuts(true)}
-            >
-              <KeyboardIcon />
-            </ToolButton>
+            <ReviewMenu
+              labels={labels}
+              themes={themes}
+              selectTheme={selectTheme}
+              shortcuts={shortcuts}
+              onShortcuts={setShortcuts}
+            />
           </div>
         </nav>
       )}
-      {shortcuts && <ShortcutsDialog labels={labels} onClose={() => setShortcuts(false)} />}
       <ReviewWorkspace
         review={review}
         diffThemes={themes}
         hideChangeId
-        onShowShortcuts={() => setShortcuts(true)}
+        onShowShortcuts={() => review.result && setShortcuts(true)}
         labels={labels}
         brand={
           <a className="pull-brand" href="/" aria-label="JayJay Diff" title="JayJay Diff">

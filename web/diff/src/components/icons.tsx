@@ -22,11 +22,19 @@ export const GitHubIcon = ({ size = 14 }: IconProps) => (
 export const ShareIcon = ({ size }: IconProps) => (
   <Icon size={size} d="M8 10V1.75M5 4.75l3-3 3 3M4.75 7h-2v7h10.5V7h-2" />
 );
-export const AccountIcon = ({ size }: IconProps) => (
-  <Icon
-    size={size}
-    d="M8 8a2.75 2.75 0 1 0 0-5.5A2.75 2.75 0 0 0 8 8ZM2.75 14a5.25 5.25 0 0 1 10.5 0"
-  />
+export const MoreIcon = ({ size = 16 }: IconProps) => (
+  <svg
+    className="jj-icon"
+    width={size}
+    height={size}
+    viewBox="0 0 16 16"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <circle cx="3.25" cy="8" r="1.25" />
+    <circle cx="8" cy="8" r="1.25" />
+    <circle cx="12.75" cy="8" r="1.25" />
+  </svg>
 );
 export const SignOutIcon = ({ size }: IconProps) => (
   <Icon size={size} d="M6.5 2.5h-3v11h3M10.5 5l3 3-3 3M13.5 8h-7" />
@@ -71,12 +79,6 @@ export const ClosedIcon = ({ size }: IconProps) => (
 );
 export const ArrowIcon = ({ size }: IconProps) => (
   <Icon size={size} d="M2.5 8h11M9 3.5 13.5 8 9 12.5" />
-);
-export const LinkIcon = ({ size }: IconProps) => (
-  <Icon
-    size={size}
-    d="M6.5 9.5a3 3 0 0 0 4.24 0l2.12-2.12a3 3 0 0 0-4.24-4.24L7.4 4.36M9.5 6.5a3 3 0 0 0-4.24 0L3.14 8.62a3 3 0 0 0 4.24 4.24l1.22-1.22"
-  />
 );
 export const CopyIcon = ({ size }: IconProps) => (
   <Icon size={size} d="M5.5 5.5h7v8h-7v-8ZM3.5 10.5h-1v-8h7v1" />
