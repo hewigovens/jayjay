@@ -7,8 +7,10 @@ use jayjay_core::{ConflictEditorData, MergeHunkChoice, MergeHunkSource};
 use crate::app::actions::{MergeNextHunk, MergePreviousHunk, MergeUseLeftHunk, MergeUseRightHunk};
 use crate::app::key_caps::KeyCaps;
 use crate::app::theme::{Theme, ui_size};
+use crate::merge_editor::HunkCards;
 use crate::merge_editor::scroll::MergeSynchronized as _;
-use crate::merge_editor::{HunkCards, merge_result_mode_button};
+use crate::ui::primitives::checkbox_row;
+use crate::ui::segmented::{segment, segmented};
 
 use super::RepoWindow;
 
@@ -37,21 +39,23 @@ pub(super) fn conflict_result_section(
                 .child(jayjay_i18n::repo::result()),
         )
         .children(has_hunks.then(|| {
-            merge_result_mode_button("conflict-result-hunks", jayjay_i18n::repo::hunks(), !raw, t)
-                .on_click(cx.listener(|view, _, window, cx| {
-                    view.set_conflict_result_raw(false, window, cx)
-                }))
-        }))
-        .children(has_hunks.then(|| {
-            merge_result_mode_button("conflict-result-raw", jayjay_i18n::repo::raw(), raw, t)
-                .on_click(
-                    cx.listener(|view, _, window, cx| {
-                        view.set_conflict_result_raw(true, window, cx)
-                    }),
-                )
+            segmented(
+                [
+                    ("conflict-result-hunks", jayjay_i18n::repo::hunks(), false),
+                    ("conflict-result-raw", jayjay_i18n::repo::raw(), true),
+                ]
+                .map(|(id, label, show_raw)| {
+                    segment(id, label, raw == show_raw, t).on_click(cx.listener(
+                        move |view, _, window, cx| {
+                            view.set_conflict_result_raw(show_raw, window, cx)
+                        },
+                    ))
+                }),
+                t,
+            )
         }))
         .children((!raw).then(|| {
-            merge_result_mode_button(
+            checkbox_row(
                 "conflict-unresolved-only",
                 jayjay_i18n::merge::unresolved_only(),
                 view.conflict_editor.sync.hunk_list.filtered.is_some(),
