@@ -8,10 +8,9 @@ use crate::app::actions::{MergeNextHunk, MergePreviousHunk, MergeUseLeftHunk, Me
 use crate::app::key_caps::KeyCaps;
 use crate::app::theme::{Theme, ui_size};
 use crate::merge_editor::scroll::MergeSynchronized as _;
-use crate::merge_editor::{
-    HunkCards, merge_base_toggle, merge_result_mode_button, merge_source_panel, merge_source_row,
-};
-use crate::ui::primitives::button;
+use crate::merge_editor::{HunkCards, merge_base_toggle, merge_source_panel, merge_source_row};
+use crate::ui::primitives::{button, checkbox_row};
+use crate::ui::segmented::{segment, segmented};
 
 use super::view::{ExternalToolState, ExternalToolWindow};
 
@@ -207,19 +206,21 @@ fn result_header(
                 .child(jayjay_i18n::repo::result()),
         )
         .children(has_hunks.then(|| {
-            merge_result_mode_button("external-result-hunks", jayjay_i18n::repo::hunks(), !raw, t)
-                .on_click(cx.listener(|view, _, window, cx| {
-                    view.set_merge_result_raw(false, window, cx);
-                }))
-        }))
-        .children(has_hunks.then(|| {
-            merge_result_mode_button("external-result-raw", jayjay_i18n::repo::raw(), raw, t)
-                .on_click(cx.listener(|view, _, window, cx| {
-                    view.set_merge_result_raw(true, window, cx);
-                }))
+            segmented(
+                [
+                    ("external-result-hunks", jayjay_i18n::repo::hunks(), false),
+                    ("external-result-raw", jayjay_i18n::repo::raw(), true),
+                ]
+                .map(|(id, label, show_raw)| {
+                    segment(id, label, raw == show_raw, t).on_click(cx.listener(
+                        move |view, _, window, cx| view.set_merge_result_raw(show_raw, window, cx),
+                    ))
+                }),
+                t,
+            )
         }))
         .children((!raw).then(|| {
-            merge_result_mode_button(
+            checkbox_row(
                 "external-unresolved-only",
                 jayjay_i18n::merge::unresolved_only(),
                 filtered,

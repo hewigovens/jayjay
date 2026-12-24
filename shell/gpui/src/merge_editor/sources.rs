@@ -5,7 +5,7 @@ use gpui::{
 
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons::{self, glyph};
-use crate::ui::primitives::{button, button_container};
+use crate::ui::primitives::button_container;
 use crate::ui::text_area::TextArea;
 
 pub(crate) fn merge_base_toggle(
@@ -87,21 +87,4 @@ pub(crate) fn merge_source_panel(
                 .child(content),
         )
         .into_any_element()
-}
-
-pub(crate) fn merge_result_mode_button(
-    id: impl Into<SharedString>,
-    label: impl Into<SharedString>,
-    selected: bool,
-    t: &Theme,
-) -> Stateful<Div> {
-    let id = id.into();
-    let selector = id.to_string();
-    let mut result = button(id, label, t, false)
-        .debug_selector(move || selector.clone())
-        .text_size(ui_size(10.));
-    if !selected {
-        result = result.text_color(rgb(t.fg_dim));
-    }
-    result
 }
