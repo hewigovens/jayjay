@@ -70,7 +70,10 @@ fn inherited_conflict_points_to_the_matching_direct_parent() {
     repo.new_change("@", "child").unwrap();
     let child = repo.conflict_editor("@", "hello.txt").unwrap();
     let parent = repo.show_summary("@-").unwrap().info;
-    assert_eq!(child.inherited_from.as_ref(), Some(&parent.change_id));
+    assert_eq!(
+        child.inherited_from.as_ref().unwrap().id,
+        parent.change_id.id
+    );
 
     let edited = child.result.replace("right", "different");
     repo.apply_conflict_editor("@", &child, &edited).unwrap();
@@ -95,7 +98,10 @@ fn inherited_conflict_names_a_divergent_parent_by_commit() {
     assert!(parent.is_divergent());
     repo.new_change(&parent.commit_id.id, "child").unwrap();
     let child = repo.conflict_editor("@", "hello.txt").unwrap();
-    assert_eq!(child.inherited_from.as_ref(), Some(&parent.commit_id));
+    assert_eq!(
+        child.inherited_from.as_ref().unwrap().id,
+        parent.commit_id.id
+    );
 }
 
 #[test]
