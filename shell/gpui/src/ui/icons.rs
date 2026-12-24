@@ -210,7 +210,6 @@ pub mod glyph {
     pub const LIST_CHECKS: &str = "\u{eab3}";
     pub const LIST_TREE: &str = "\u{eb86}";
     pub const MARK_GITHUB: &str = "\u{ea84}";
-    pub const MOON: &str = "\u{e11e}";
     pub const PACKAGE: &str = "\u{eb29}";
     pub const PALETTE: &str = "\u{eb5c}";
     pub const PANEL_LEFT: &str = "\u{ebf3}";
@@ -225,7 +224,6 @@ pub mod glyph {
     pub const SPARKLE: &str = "\u{ec10}";
     pub const SUBMODULE: &str = "\u{eaec}";
     pub const SYNC: &str = "\u{ea77}";
-    pub const SUN: &str = "\u{e178}";
     pub const TAG: &str = "\u{ea66}";
     pub const TERMINAL: &str = "\u{ea85}";
     pub const TRASH: &str = "\u{ea81}";
