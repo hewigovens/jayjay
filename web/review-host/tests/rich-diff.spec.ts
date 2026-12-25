@@ -208,7 +208,9 @@ test("draws Mermaid blocks in rendered Markdown and keeps a broken one as source
   await expect(diagram.locator("[class*='jj-']")).toHaveCount(0);
 
   // Review state changes re-render the pane without dropping the drawn diagram.
-  await page.keyboard.press("Space");
+  const reviewed = page.getByRole("checkbox", { name: "Mark reviewed", exact: true });
+  await reviewed.click();
   await ready(page);
+  await expect(reviewed).toBeChecked();
   await expect(diagram).toHaveCount(1);
 });
