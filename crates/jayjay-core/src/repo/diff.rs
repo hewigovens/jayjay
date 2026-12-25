@@ -19,7 +19,7 @@ use jj_lib::repo_path::RepoPath;
 
 use crate::types::*;
 
-use self::copies::{SourceLookup, apply_copy_records};
+use self::copies::{SourceLookup, apply_copy_records, is_rename_target};
 pub(super) use self::copy_cache::CopyRecordsCache;
 use self::entry::{
     compute_review_identity, first_diff_content, materialize_diff_content, source_values,
@@ -44,7 +44,7 @@ impl TreePair {
         }
     }
 
-    fn apply_copies(&self, cache: &CopyRecordsCache, hunks: &mut Vec<DiffHunk>) -> JayResult<()> {
+    fn load_copies(&self, cache: &CopyRecordsCache) -> JayResult<CopyRecords> {
         let store = self.repo.store();
         let mut copies = CopyRecords::default();
         for endpoints in &self.copy_endpoints {
@@ -58,7 +58,26 @@ impl TreePair {
             })?;
             copies.add_records(records.iter().cloned());
         }
-        apply_copy_records(hunks, &copies, self)
+        Ok(copies)
+    }
+
+    fn apply_copies(&self, cache: &CopyRecordsCache, hunks: &mut Vec<DiffHunk>) -> JayResult<()> {
+        apply_copy_records(hunks, &self.load_copies(cache)?, self)
+    }
+
+    fn sourced_hunk_type(
+        &self,
+        cache: &CopyRecordsCache,
+        source: &RepoPath,
+        target: &RepoPath,
+    ) -> JayResult<HunkType> {
+        let source_after = block_on_result("load source after", self.after.path_value(source))?;
+        let removed = source_after.is_absent() || source_after.is_tree();
+        if removed && is_rename_target(&self.load_copies(cache)?, source, target, self)? {
+            Ok(HunkType::Renamed)
+        } else {
+            Ok(HunkType::Copied)
+        }
     }
 
     /// Past this many added-file and source-file pairs, a summary can show its files before their renames are known.
@@ -79,9 +98,9 @@ impl TreePair {
 }
 
 impl SourceLookup for TreePair {
-    fn source_exists(&self, source: &RepoPath) -> JayResult<bool> {
-        let source = block_on_result("load source", self.before.path_value(source))?;
-        Ok(!source.is_absent() && !source.is_tree())
+    fn exists_before(&self, path: &RepoPath) -> JayResult<bool> {
+        let before = block_on_result("load source", self.before.path_value(path))?;
+        Ok(!before.is_absent() && !before.is_tree())
     }
 
     fn matches_source(&self, source: &RepoPath, target: &RepoPath) -> JayResult<bool> {
@@ -247,12 +266,26 @@ impl Repo {
         projection_mode: DiffProjectionMode,
     ) -> JayResult<DiffHunk> {
         let trees = self.commit_tree_pair(rev)?;
-        self.diff_sourced_file_with_mode(&trees, old_path, new_path, projection_mode)
+        self.load_sourced_file(&trees, old_path, new_path, projection_mode)
+    }
+
+    fn load_sourced_file(
+        &self,
+        trees: &TreePair,
+        old_path: &str,
+        new_path: &str,
+        projection_mode: DiffProjectionMode,
+    ) -> JayResult<DiffHunk> {
+        let source = self.parse_named_diff_path("old", old_path)?;
+        let target = self.parse_named_diff_path("new", new_path)?;
+        let hunk_type = trees.sourced_hunk_type(&self.copy_records, &source, &target)?;
+        self.diff_sourced_file_with_mode(trees, hunk_type, old_path, new_path, projection_mode)
     }
 
     fn diff_sourced_file_with_mode(
         &self,
         trees: &TreePair,
+        hunk_type: HunkType,
         old_path: &str,
         new_path: &str,
         projection_mode: DiffProjectionMode,
@@ -264,8 +297,6 @@ impl Repo {
         let old_content =
             materialize_diff_content(trees, &old_repo_path, source.clone(), projection_mode)?;
         let old_identity = compute_review_identity(&source, old_content.projection.as_ref());
-        let source_after =
-            block_on_result("load source after", trees.after.path_value(&old_repo_path))?;
 
         let new_matcher = FilesMatcher::new(std::iter::once(new_repo_path.as_ref()));
         let new_diff = first_diff_content(trees, &new_matcher, projection_mode)?;
@@ -280,12 +311,10 @@ impl Repo {
             })
             .unwrap_or_default();
 
-        // Same rename rule as `jj diff`.
-        let (hunk_type, review_identity) = if source_after.is_absent() || source_after.is_tree() {
-            let identity = hex_sha256(format!("rename|{old_identity}|{new_identity}").as_bytes());
-            (HunkType::Renamed, identity)
+        let review_identity = if hunk_type == HunkType::Renamed {
+            hex_sha256(format!("rename|{old_identity}|{new_identity}").as_bytes())
         } else {
-            (HunkType::Copied, new_identity)
+            new_identity
         };
         Ok(DiffHunk {
             path: new_repo_path.as_internal_file_string().to_owned(),
@@ -381,7 +410,7 @@ impl Repo {
         projection_mode: DiffProjectionMode,
     ) -> JayResult<DiffHunk> {
         let trees = self.interdiff_tree_pair(from_rev, to_rev)?;
-        self.diff_sourced_file_with_mode(&trees, old_path, new_path, projection_mode)
+        self.load_sourced_file(&trees, old_path, new_path, projection_mode)
     }
 }
 

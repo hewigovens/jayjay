@@ -7,11 +7,33 @@ use crate::types::*;
 use jayjay_primitives::hex_sha256;
 
 pub(super) trait SourceLookup {
-    fn source_exists(&self, source: &RepoPath) -> JayResult<bool>;
+    fn exists_before(&self, path: &RepoPath) -> JayResult<bool>;
     fn matches_source(&self, source: &RepoPath, target: &RepoPath) -> JayResult<bool>;
 }
 
-/// Folds recorded renames into one hunk and marks targets whose source still exists as copies.
+/// Whether a removed source was renamed to `target`. Of several added targets only the last is the rename and the others are copies, as in Git.
+pub(super) fn is_rename_target(
+    copies: &CopyRecords,
+    source: &RepoPath,
+    target: &RepoPath,
+    lookup: &impl SourceLookup,
+) -> JayResult<bool> {
+    if copies.for_source(source).is_some() {
+        return Ok(true);
+    }
+    for record in copies.iter() {
+        if *record.source == *source
+            && *record.target > *target
+            && copies.for_target(&record.target).is_some()
+            && !lookup.exists_before(&record.target)?
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// Folds each recorded rename into one hunk and marks the other targets as copies.
 pub(super) fn apply_copy_records(
     hunks: &mut Vec<DiffHunk>,
     copies: &CopyRecords,
@@ -38,9 +60,15 @@ pub(super) fn apply_copy_records(
             continue;
         };
         let source = record.source.as_internal_file_string();
-        let Some(&removed_index) = removed_by_path.get(source) else {
+        let removed_index = match removed_by_path.get(source) {
+            Some(&index) if is_rename_target(copies, &record.source, &record.target, lookup)? => {
+                Some(index)
+            }
+            _ => None,
+        };
+        let Some(removed_index) = removed_index else {
             // A merge's record can name a source its auto-merged parent tree lacks; there is nothing to diff against.
-            if !lookup.source_exists(&record.source)? {
+            if !lookup.exists_before(&record.source)? {
                 continue;
             }
             // The identity stays the target's own, so editing the source elsewhere in the change never invalidates the copy's mark.
@@ -50,10 +78,6 @@ pub(super) fn apply_copy_records(
             added.hunk_type = HunkType::Copied;
             continue;
         };
-        // A removed source claimed by several targets has no single rename.
-        if copies.for_source(&record.source).is_none() {
-            continue;
-        }
 
         let old_path = hunks[removed_index].path.clone();
         let removed_preview = hunks[removed_index].old.preview.clone();
@@ -125,14 +149,14 @@ mod tests {
     #[derive(Default)]
     struct Lookup {
         matching_targets: &'static [&'static str],
-        missing_sources: &'static [&'static str],
+        existing_files: &'static [&'static str],
     }
 
     impl SourceLookup for Lookup {
-        fn source_exists(&self, source: &RepoPath) -> JayResult<bool> {
-            Ok(!self
-                .missing_sources
-                .contains(&source.as_internal_file_string()))
+        fn exists_before(&self, path: &RepoPath) -> JayResult<bool> {
+            Ok(self
+                .existing_files
+                .contains(&path.as_internal_file_string()))
         }
 
         fn matches_source(&self, _source: &RepoPath, target: &RepoPath) -> JayResult<bool> {
@@ -213,7 +237,7 @@ mod tests {
             hunk("orphan.rs", HunkType::Added, None, Some("a")),
         ];
         let lookup = Lookup {
-            missing_sources: &["gone.rs"],
+            existing_files: &["kept.rs"],
             ..Lookup::default()
         };
         apply(
@@ -238,6 +262,40 @@ mod tests {
         assert_eq!(
             hunks[1].review_identity, "id-copy",
             "a copy keeps its own identity"
+        );
+    }
+
+    #[test]
+    fn only_the_last_added_target_of_a_removed_source_is_a_rename() {
+        let kinds = |added: &[&str], existing_files| {
+            let mut hunks = vec![hunk("old.rs", HunkType::Removed, Some("a"), None)];
+            hunks.extend(
+                added
+                    .iter()
+                    .map(|path| hunk(path, HunkType::Added, None, Some("a"))),
+            );
+            let lookup = Lookup {
+                existing_files,
+                ..Lookup::default()
+            };
+            let records = copies(&[("old.rs", "b.rs"), ("old.rs", "a.rs")]);
+            apply(&mut hunks, &records, lookup);
+            hunks
+                .into_iter()
+                .map(|hunk| (hunk.path, hunk.hunk_type))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            kinds(&["a.rs", "b.rs"], &["old.rs"]),
+            [
+                ("a.rs".to_owned(), HunkType::Copied),
+                ("b.rs".to_owned(), HunkType::Renamed),
+            ]
+        );
+        assert_eq!(
+            kinds(&["a.rs"], &["old.rs", "b.rs"]),
+            [("a.rs".to_owned(), HunkType::Renamed)],
+            "a target one merge parent already had is not in the diff"
         );
     }
 
