@@ -98,6 +98,7 @@ impl Repo {
             let source = hunk.old_path.clone().unwrap_or_default();
             let mut copy = self.diff_sourced_file_with_mode(
                 trees,
+                HunkType::Copied,
                 &source,
                 &hunk.path,
                 DiffProjectionMode::Processed,
@@ -124,9 +125,13 @@ impl Repo {
             let mode = crate::projection::default_mode(file.projection.as_ref())
                 .unwrap_or(DiffProjectionMode::Raw);
             let hunk = match file.old_path.as_deref() {
-                Some(old_path) => {
-                    self.diff_sourced_file_with_mode(trees, old_path, &file.path, mode)?
-                }
+                Some(old_path) => self.diff_sourced_file_with_mode(
+                    trees,
+                    file.hunk_type,
+                    old_path,
+                    &file.path,
+                    mode,
+                )?,
                 None => self.diff_single_file_with_mode(trees, &file.path, mode)?,
             };
             stats.push(super::hunk_line_stats(&hunk, ignore_whitespace));

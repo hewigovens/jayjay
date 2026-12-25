@@ -203,6 +203,60 @@ fn merge_copy_records_need_a_file_source_in_the_merged_parent() {
     }
 }
 
+#[test]
+fn merge_parents_pairing_a_removed_file_with_different_targets_keep_one_rename() {
+    let temp_dir = init_jj_repo();
+    let repo_path = temp_dir.path().join("repo");
+    let lines: Vec<_> = (1..=30).map(|n| format!("line {n}\n")).collect();
+    let base = lines.concat();
+    let first_edited = format!("first\n{}", lines[1..].concat());
+    let last_edited = format!("{}last\n", lines[..29].concat());
+    fs::write(repo_path.join("notes.txt"), &base).expect("write base");
+    run_jj_in(&repo_path, &["bookmark", "create", "base", "-r", "@"]);
+    run_jj_in(&repo_path, &["new", "base", "-m", "edit first line"]);
+    fs::write(repo_path.join("notes.txt"), &first_edited).expect("edit first line");
+    run_jj_in(&repo_path, &["bookmark", "create", "p1", "-r", "@"]);
+    run_jj_in(&repo_path, &["new", "base", "-m", "edit last line"]);
+    fs::write(repo_path.join("notes.txt"), &last_edited).expect("edit last line");
+    run_jj_in(&repo_path, &["new", "p1", "@", "-m", "split notes"]);
+    fs::remove_file(repo_path.join("notes.txt")).expect("remove notes");
+    fs::write(repo_path.join("a.txt"), &first_edited).expect("write a");
+    fs::write(repo_path.join("b.txt"), &last_edited).expect("write b");
+    let repo = Repo::open(&repo_path).expect("open repo");
+    repo.refresh_working_copy().expect("snapshot working copy");
+
+    let merged = format!("first\n{}last\n", lines[1..29].concat());
+    let summary = repo.show_summary("@").expect("summary").diff;
+    let cards: Vec<_> = summary
+        .iter()
+        .map(|hunk| (hunk.path.as_str(), hunk.old_path.as_deref(), hunk.hunk_type))
+        .collect();
+    assert_eq!(
+        cards,
+        [
+            ("a.txt", Some("notes.txt"), HunkType::Copied),
+            ("b.txt", Some("notes.txt"), HunkType::Renamed),
+        ]
+    );
+    let full = repo.show("@").expect("show").diff;
+    for (card, full) in summary.iter().zip(&full) {
+        let loaded = repo
+            .show_file_rename("@", "notes.txt", &card.path)
+            .expect("load card");
+        for hunk in [&loaded, full] {
+            assert_eq!(hunk.hunk_type, card.hunk_type, "{}", card.path);
+            assert_eq!(hunk.review_identity, card.review_identity, "{}", card.path);
+            assert_eq!(hunk.old.content.as_deref(), Some(merged.as_str()));
+        }
+    }
+    let stats = repo.diff_file_stats("@", false).expect("diff file stats");
+    let counts: Vec<_> = stats
+        .iter()
+        .map(|file| (file.path.as_str(), file.insertions, file.deletions))
+        .collect();
+    assert_eq!(counts, [("a.txt", 1, 1), ("b.txt", 1, 1)]);
+}
+
 #[cfg(unix)]
 #[test]
 fn diff_file_stats_counts_symlinks_as_zero() {
