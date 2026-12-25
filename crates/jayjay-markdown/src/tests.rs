@@ -1,7 +1,7 @@
 use crate::blocks::parse_markdown_blocks;
 use crate::{
     MarkdownBlock, MarkdownDocument, MarkdownImageAlign, MarkdownImageSource, MarkdownImages,
-    render_markdown_fragment, render_markdown_html,
+    render_description_fragment, render_markdown_fragment, render_markdown_html,
 };
 
 #[test]
@@ -644,4 +644,28 @@ fn image_sources_split_into_data_payloads_and_decoded_relative_paths() {
             MarkdownImageSource::Relative(decoded.to_owned())
         );
     }
+}
+
+#[test]
+fn descriptions_join_wrapped_prose_and_keep_trailers_on_their_own_lines() {
+    let render = |text: &str| render_description_fragment(text, MarkdownImages::Remote);
+
+    assert_eq!(
+        render(
+            "Hold the file under the pointer\nuntil the stack settles.\n\nFixes: #554\nReviewed-by: Sam <sam@example.com>\n"
+        ),
+        "<p>Hold the file under the pointer\nuntil the stack settles.</p><p>Fixes: #554<br>Reviewed-by: Sam <a href=\"mailto:sam@example.com\">sam@example.com</a></p>"
+    );
+    assert_eq!(
+        render("Fixes: #554\r\nTested-by: Sam\r\n"),
+        "<p>Fixes: #554<br>Tested-by: Sam</p>"
+    );
+    assert_eq!(
+        render("Release-note: a long value\n  that continues\nFixes: #554"),
+        "<p>Release-note: a long value\nthat continues<br>Fixes: #554</p>"
+    );
+    assert_eq!(
+        render("Note: this sentence wraps\nonto a second line."),
+        "<p>Note: this sentence wraps\nonto a second line.</p>"
+    );
 }

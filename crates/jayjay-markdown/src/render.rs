@@ -1,6 +1,6 @@
 use pulldown_cmark::{Options, Parser};
 
-use crate::{MarkdownImages, html};
+use crate::{MarkdownImages, html, trailers};
 
 pub(crate) const DOCUMENT_PREFIX: &str = r#"<!DOCTYPE html>
 <html>
@@ -201,6 +201,12 @@ pub fn render_markdown_html(markdown: &str) -> String {
 /// The rendered body alone, for a host page that styles it itself.
 pub fn render_markdown_fragment(markdown: &str, images: MarkdownImages) -> String {
     html::render_markdown_events_html(Parser::new_ext(markdown, markdown_options()), images)
+}
+
+/// Like `render_markdown_fragment` for a change description, whose wrapped prose joins while each trailer keeps its own line.
+pub fn render_description_fragment(description: &str, images: MarkdownImages) -> String {
+    let events = Parser::new_ext(description, markdown_options()).into_offset_iter();
+    html::render_markdown_events_html(trailers::keep_trailer_lines(description, events), images)
 }
 
 pub(crate) fn markdown_options() -> Options {
