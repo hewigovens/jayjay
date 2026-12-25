@@ -228,6 +228,58 @@ fn caps_a_long_change_title() {
     );
 }
 
+#[test]
+fn a_resolved_conflict_is_a_plain_diff() {
+    let mut lines = [
+        line("<<<<<<< conflict 1 of 1", DiffSpanStyle::Removed),
+        line("%%%%%%% diff from: base", DiffSpanStyle::Removed),
+        line("-old", DiffSpanStyle::Removed),
+        line("+++++++ side", DiffSpanStyle::Removed),
+        line("side content", DiffSpanStyle::Context),
+        line(">>>>>>> conflict 1 of 1 ends", DiffSpanStyle::Removed),
+    ];
+    annotate_conflict_lines(&mut lines);
+
+    assert!(
+        lines
+            .iter()
+            .all(|line| line.conflict_kind == ConflictLineKind::None)
+    );
+}
+
+#[test]
+fn removed_markers_neither_open_nor_close_the_remaining_conflict() {
+    let mut lines = [
+        line("<<<<<<< conflict 1 of 2", DiffSpanStyle::Removed),
+        line("resolved", DiffSpanStyle::Context),
+        line(">>>>>>> conflict 1 of 2 ends", DiffSpanStyle::Removed),
+        line("<<<<<<< conflict 2 of 2", DiffSpanStyle::Removed),
+        line("<<<<<<< conflict 1 of 1", DiffSpanStyle::Added),
+        line("+++++++ side", DiffSpanStyle::Context),
+        line("unresolved", DiffSpanStyle::Context),
+        line(">>>>>>> conflict 2 of 2 ends", DiffSpanStyle::Removed),
+        line(">>>>>>> conflict 1 of 1 ends", DiffSpanStyle::Added),
+        line("tail", DiffSpanStyle::Context),
+    ];
+    annotate_conflict_lines(&mut lines);
+
+    assert_eq!(
+        lines.map(|line| line.conflict_kind),
+        [
+            ConflictLineKind::None,
+            ConflictLineKind::None,
+            ConflictLineKind::None,
+            ConflictLineKind::None,
+            ConflictLineKind::Start,
+            ConflictLineKind::Section,
+            ConflictLineKind::Content,
+            ConflictLineKind::Content,
+            ConflictLineKind::End,
+            ConflictLineKind::None,
+        ]
+    );
+}
+
 fn line(text: &str, style: DiffSpanStyle) -> DiffLine {
     DiffLine {
         old_line_no: None,

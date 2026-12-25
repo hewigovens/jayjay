@@ -149,10 +149,7 @@ impl RepoViewModel {
     pub(crate) fn selected_file_has_conflict(&self) -> bool {
         self.selected_hunk().is_some_and(|hunk| {
             self.conflicted_paths.contains(&hunk.path) || hunk.is_conflict_only_placeholder()
-        }) || self
-            .shown
-            .shape()
-            .is_some_and(|shape| shape.has_conflict_lines)
+        })
     }
 
     pub(crate) fn effective_view_mode(&self, cx: &gpui::App) -> DiffViewMode {
