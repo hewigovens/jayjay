@@ -73,6 +73,13 @@ class ScreenshotScene: SceneBase {
         settle()
     }
 
+    /// Launch arguments pin these settings for the whole run, so the app cannot change them itself.
+    func relaunch(_ app: XCUIApplication, enabling pinned: [String]) {
+        app.terminate()
+        for index in app.launchArguments.indices where pinned.contains(app.launchArguments[index]) { app.launchArguments[index + 1] = "YES" }
+        app.launch()
+    }
+
     /// Rows expose their selection revision, not their text, so the fixture writes id-subject pairs to rows.tsv.
     static func fixtureRowId(for subject: String) -> String {
         let rows = (try? String(contentsOf: fixtureRoot.appendingPathComponent("rows.tsv"), encoding: .utf8)) ?? ""

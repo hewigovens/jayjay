@@ -76,6 +76,7 @@ When the user wants a change worked on in its own checkout, or a pull request ch
 jayjay workspace add <name> --repo .          # ../<name> on trunk(); -r <rev> picks another start
 jayjay import <PR or MR URL> --repo .         # fetches the head into ../pr-<number>; --name/--dest override
 jayjay workspace prune <name>... --repo .     # or --all; deletes only workspaces whose changes are in trunk() or empty
+jayjay workspace changed --since <ms> --repo .  # roots of workspaces with files written since a Unix time in ms; never snapshots
 ```
 
 `import` reports the existing workspace instead of importing a pull request twice. `prune` keeps any workspace with pending work and says how many changes it holds; ask before pruning a workspace you did not create.

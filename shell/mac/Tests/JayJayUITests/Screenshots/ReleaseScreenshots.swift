@@ -136,11 +136,14 @@ final class ReleaseScreenshots: ScreenshotScene {
         clickCenter(app.popUpButtons[AID.Conflict.resolveInJayJay("src/timetable.rs")].buttons.firstMatch, timeout: 10, message: "Edit in JayJay missing")
         XCTAssertTrue(app.element(AID.Conflict.editorPreparing).waitForNonExistence(timeout: 60))
         XCTAssertTrue(app.staticTexts[AID.Conflict.editorModal].waitForExistence(timeout: 10), "Conflict editor missing")
+        // The pointer rests on a source header after the click, and its tooltip would cover the code.
+        mainWindow(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).hover()
         capture("conflict-resolver", frame: mainFrame)
     }
 
     func testEvolog() throws {
         let app = try XCTUnwrap(app)
+        relaunch(app, enabling: ["-jayjay.showsOperationLog"])
         rightClickCenter(row("include transfer time", in: app))
         XCTAssertTrue(app.menuItems.firstMatch.waitForExistence(timeout: 3), "Change menu missing")
         keyStroke("v")
@@ -183,11 +186,8 @@ final class ReleaseScreenshots: ScreenshotScene {
 
     func testOperationLog() throws {
         let app = try XCTUnwrap(app)
-        // Launch arguments pin the pane closed; hiding the sidebar gives it its default width.
-        app.terminate()
-        let pinned = ["-jayjay.showsOperationLog", "-jayjay.sidebarHidden"]
-        for index in app.launchArguments.indices where pinned.contains(app.launchArguments[index]) { app.launchArguments[index + 1] = "YES" }
-        app.launch()
+        // Hiding the sidebar gives the pane its default width.
+        relaunch(app, enabling: ["-jayjay.showsOperationLog", "-jayjay.sidebarHidden"])
         XCTAssertTrue(app.element(AID.Panel.operationLog).waitForExistence(timeout: 15), "Operation Log missing")
         settle()
         capture("undo-operation-log", frame: mainFrame)
