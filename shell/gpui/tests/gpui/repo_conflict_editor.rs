@@ -160,6 +160,10 @@ fn accepting_both_saves_the_requested_order(cx: &mut TestAppContext) {
         cx.simulate_click(button.center(), Modifiers::default());
         settle_visual(cx);
     }
+    assert!(
+        cx.debug_bounds("conflict-use-ours").is_none(),
+        "a resolved file drops the conflict banner although its parents still conflict"
+    );
     let text = fs::read_to_string(path.join("greeting.rs")).expect("read saved resolution");
     assert_eq!(
         text,

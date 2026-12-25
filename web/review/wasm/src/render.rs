@@ -161,7 +161,9 @@ mod tests {
     #[test]
     fn deleted_conflict_lines_anchor_to_the_old_side_in_split_view() {
         let conflict = "<<<<<<< conflict 1 of 1\n%%%%%%% diff from base to side #1\n-a\n+b\n+++++++ side #2\nc\n>>>>>>> conflict 1 of 1 ends\n";
-        let view = diff("a.txt", conflict, "", false, true, true, false);
+        let after = conflict.replace("c\n>", ">");
+        assert_ne!(after, conflict);
+        let view = diff("a.txt", conflict, &after, false, true, true, false);
         let anchors: Vec<_> = view["rows"]
             .as_array()
             .unwrap()

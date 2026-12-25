@@ -44,7 +44,6 @@ impl DiffViewMode {
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct DiffShape {
     side_by_side: bool,
-    pub(crate) has_conflict_lines: bool,
 }
 
 impl DiffShape {
@@ -57,7 +56,6 @@ impl DiffShape {
         }
         Self {
             side_by_side: added && removed && !conflict,
-            has_conflict_lines: conflict,
         }
     }
 }
@@ -171,7 +169,7 @@ mod tests {
     #[test]
     fn effective_view_mode_uses_unified_for_conflicts() {
         let diff = file_diff(&[
-            line(DiffSpanStyle::Removed, ConflictLineKind::Start),
+            line(DiffSpanStyle::Context, ConflictLineKind::Start),
             line(DiffSpanStyle::Added, ConflictLineKind::Added),
         ]);
 

@@ -9,18 +9,20 @@ use crate::types::{
     DiffSpanStyle,
 };
 
+/// Marks the conflicts in the new version; markers the change removed stay ordinary removed lines.
 pub fn annotate_conflict_lines(lines: &mut [DiffLine]) {
     let mut open_start: Option<usize> = None;
 
     for (index, line) in lines.iter_mut().enumerate() {
         let text = line.text();
-        if is_marker(&text, '<') {
+        let in_new_version = line.style != DiffSpanStyle::Removed;
+        if in_new_version && is_marker(&text, '<') {
             line.conflict_kind = ConflictLineKind::Start;
             open_start = Some(open_start.unwrap_or(index));
             continue;
         }
 
-        if open_start.is_some() && is_marker(&text, '>') {
+        if in_new_version && open_start.is_some() && is_marker(&text, '>') {
             line.conflict_kind = ConflictLineKind::End;
             open_start = None;
             continue;
