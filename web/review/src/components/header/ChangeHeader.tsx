@@ -3,7 +3,6 @@ import { useState, type ReactNode } from "react";
 import type { Labels } from "../../model/diff";
 import type { Overview } from "../../model/review";
 import { Avatar } from "../Avatar";
-import { reflowDescription } from "../diff/ChangeOverview";
 import { ChevronIcon } from "../icons";
 import { Markdown } from "../Markdown";
 import { ToolButton } from "../ToolButton";
@@ -95,7 +94,7 @@ export function ChangeHeader({
           />
         ) : (
           <p className={`jj-change-description ${expanded ? "jj-expanded" : ""}`}>
-            {reflowDescription(overview.description)}
+            {overview.description}
           </p>
         ))}
       <div className="jj-byline">

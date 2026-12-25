@@ -148,7 +148,7 @@ impl ReviewSession {
         let filtered_labels = (0..=total)
             .map(|shown| jayjay_i18n::repo::files_filtered(shown, total))
             .collect();
-        let description_html = jayjay_markdown::render_markdown_fragment(
+        let description_html = jayjay_markdown::render_description_fragment(
             &bundle.description,
             jayjay_markdown::MarkdownImages::Remote,
         );

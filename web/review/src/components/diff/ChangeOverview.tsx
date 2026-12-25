@@ -4,19 +4,6 @@ import type { Overview } from "../../model/review";
 import { DocumentIcon, ListIcon } from "../icons";
 import { Markdown } from "../Markdown";
 
-// Joins terminal-wrapped commit message lines into paragraphs, keeping list items, indented lines and blank lines.
-export function reflowDescription(text: string): string {
-  return text
-    .split(/\n\s*\n/)
-    .map((paragraph) =>
-      paragraph.split("\n").reduce((out, line) => {
-        const keep = /^(\s|[-*+] |\d+[.)] )/.test(line);
-        return out === "" ? line : keep ? `${out}\n${line}` : `${out} ${line.trim()}`;
-      }, ""),
-    )
-    .join("\n\n");
-}
-
 export function ChangeOverview({
   overview,
   labels,
@@ -52,7 +39,7 @@ export function ChangeOverview({
           {overview.descriptionHtml ? (
             <Markdown html={overview.descriptionHtml} labels={labels} />
           ) : (
-            <p className="jj-overview-plain">{reflowDescription(overview.description)}</p>
+            <p className="jj-overview-plain">{overview.description}</p>
           )}
         </article>
       </div>
