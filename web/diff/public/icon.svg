@@ -10,6 +10,8 @@
     </linearGradient>
   </defs>
 
+  <rect width="1024" height="1024" fill="#ffffff"/>
+
   <!-- Body — emerging from bottom-right, mostly off-canvas -->
   <ellipse cx="760" cy="820" rx="380" ry="340" fill="url(#head)"/>
 
