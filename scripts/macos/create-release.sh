@@ -30,6 +30,11 @@ if [ -s "$gpui_notes" ]; then
 fi
 
 if [ "${channel}" = "beta" ]; then prerelease_flag="--prerelease=true"; else prerelease_flag="--prerelease=false"; fi
+if [ "$channel" = "stable" ]; then
+  # The winget job's token has no `workflow` scope, so it cannot pull upstream workflow changes into the fork itself.
+  gh repo sync hewigovens/winget-pkgs --branch master ||
+    echo "Warning: could not sync hewigovens/winget-pkgs; the winget job may fail until it is synced." >&2
+fi
 if gh release view "v${version}" &>/dev/null; then
   gh release edit "v${version}" --notes-file "$github_notes" "$prerelease_flag"
   echo "Updated release notes for v${version}"
