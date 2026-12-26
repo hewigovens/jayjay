@@ -91,6 +91,15 @@ extension RepoContentView {
                 shortcut: AppShortcut.toggleReviewMode.symbol
             ) { performShortcut(.toggleReviewMode) })
         }
+        if !availableShortcuts(among: [.toggleDescription]).isEmpty {
+            items.append(CommandPaletteItem(
+                title: Localized.Palette.expandCollapseDescription,
+                icon: "arrow.up.and.line.horizontal.and.arrow.down",
+                category: Localized.Menu.view,
+                keywords: ["description", "commit", "message", "expand", "collapse", "fold"],
+                shortcut: AppShortcut.toggleDescription.symbol
+            ) { performShortcut(.toggleDescription) })
+        }
         items.append(CommandPaletteItem(
             title: Localized.Palette.toggleAutoExpandDescriptions,
             icon: "arrow.up.and.line.horizontal.and.arrow.down",

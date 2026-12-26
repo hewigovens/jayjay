@@ -4,7 +4,7 @@ import SwiftUI
 struct RepositoryCommands: Commands {
     static let menuShortcuts: [AppShortcut] = [
         .fetch, .push, .reconnectSSH, .rebaseOntoTrunk, .bisect, .cleanUpStaleBookmarks,
-        .toggleSideBySide, .toggleIgnoreWhitespace, .toggleTreeFileList,
+        .toggleSideBySide, .toggleIgnoreWhitespace, .toggleTreeFileList, .toggleDescription,
         .newChange, .editChange, .describeChange, .squashChange, .newBookmark, .showEvolution
     ]
 

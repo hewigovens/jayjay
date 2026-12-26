@@ -6,11 +6,14 @@ struct DescriptionPreview<Actions: View, Details: View>: View {
     let description: String
     let collapsedHeight: CGFloat
     let expandedHeight: CGFloat
+    /// The most the title, text and details may take together; the text gives way first.
+    var maximumHeight: CGFloat?
     let expanded: Bool
     let onEdit: (() -> Void)?
     let onToggleExpansion: () -> Void
     @ViewBuilder let actions: () -> Actions
     @ViewBuilder let details: () -> Details
+    @State private var titleHeight: CGFloat = 0
 
     var body: some View {
         let title = commitSummary(message: description)
@@ -41,8 +44,9 @@ struct DescriptionPreview<Actions: View, Details: View>: View {
             } actions: {
                 actions()
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
             if !text.isEmpty {
-                DescriptionDetailsLayout(typography: typography) {
+                DescriptionDetailsLayout(typography: typography, maximumHeight: maximumHeight.map { $0 - titleHeight - 12 }) {
                     DescriptionBodyPreview(
                         text: text,
                         collapsedHeight: min(collapsedHeight, PaneLayout.fileRowHeight(scale: typography.interfaceScale) - 12),

@@ -8,6 +8,7 @@ struct DescriptionDetailsLayout: Layout {
 
     let scale: CGFloat
     let minimumTextWidth: CGFloat
+    var maximumHeight: CGFloat?
 
     private struct Plan {
         let text: CGRect
@@ -55,17 +56,21 @@ struct DescriptionDetailsLayout: Layout {
                 )
             }
         }
-        let textHeight = height(text, width: width)
+        let cardHeight = height(subviews[1], width: width)
+        let room = maximumHeight.map { max(0, $0 - Self.rowGap - cardHeight) }
+        let textHeight = text.sizeThatFits(ProposedViewSize(width: width, height: room)).height
         return Plan(
             text: CGRect(x: 0, y: 0, width: width, height: textHeight),
-            card: CGRect(x: 0, y: textHeight + Self.rowGap, width: width, height: height(subviews[1], width: width))
+            card: CGRect(x: 0, y: textHeight + Self.rowGap, width: width, height: cardHeight)
         )
     }
 }
 
 extension DescriptionDetailsLayout {
-    init(typography: Typography) {
-        self.init(scale: typography.detailsScale, minimumTextWidth: typography.nsFont(12).wrappedLineWidth)
+    init(typography: Typography, maximumHeight: CGFloat? = nil) {
+        self.init(
+            scale: typography.detailsScale, minimumTextWidth: typography.nsFont(12).wrappedLineWidth, maximumHeight: maximumHeight
+        )
     }
 }
 
