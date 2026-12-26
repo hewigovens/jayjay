@@ -3,6 +3,7 @@ use super::stop::FocusStop;
 /// The conditional stops; everything else in the cycle is on screen whenever the repo window renders its panes.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct VisibleStops {
+    pub(super) description_panel: bool,
     pub(super) read_only: bool,
     pub(super) file_column: bool,
     pub(super) review_mode: bool,
@@ -21,7 +22,9 @@ pub(super) struct VisibleStops {
 
 impl VisibleStops {
     fn includes(self, stop: FocusStop) -> bool {
-        if self.sidebar_hidden && stop.is_in_sidebar() {
+        if (self.sidebar_hidden && stop.is_in_sidebar())
+            || (self.description_panel && stop.covered_by_description())
+        {
             return false;
         }
         match stop {
@@ -72,6 +75,7 @@ mod tests {
     use super::*;
 
     const ALL: VisibleStops = VisibleStops {
+        description_panel: false,
         read_only: false,
         file_column: true,
         review_mode: true,
@@ -107,6 +111,28 @@ mod tests {
         assert_eq!(
             walk(ALL, FocusStop::Dag, 2, true),
             [FocusStop::CommitDescription, FocusStop::CommitSummary]
+        );
+    }
+
+    #[test]
+    fn panel_skips_covered_controls_in_both_directions() {
+        let panel = VisibleStops {
+            description_panel: true,
+            ..ALL
+        };
+        assert_eq!(
+            walk(panel, FocusStop::Dag, 5, false),
+            [
+                FocusStop::ExpandDescription,
+                FocusStop::EditDescription,
+                FocusStop::DiffLayout,
+                FocusStop::EditDiff,
+                FocusStop::SidebarToggle,
+            ]
+        );
+        assert_eq!(
+            panel.next(FocusStop::ExpandDescription, true),
+            FocusStop::Dag
         );
     }
 

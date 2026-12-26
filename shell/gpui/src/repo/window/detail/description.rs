@@ -1,7 +1,8 @@
-use super::DescriptionState;
+use super::description_layout::{BODY_FONT, COLUMN_GAP};
+use super::header::DetailHeaderState;
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Pixels, SharedString,
+    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, px, rgb, svg,
 };
 use jayjay_core::ChangeInfo;
@@ -15,40 +16,33 @@ use crate::ui::icons::{self, glyph, icon};
 use crate::ui::primitives::HelpTag;
 
 const COLLAPSED_HEIGHT: f32 = 80.;
-const BODY_FONT: f32 = 12.;
-/// AppKit's natural leading, so the collapsed cap fits two lines as in SwiftUI.
-const BODY_LINE_HEIGHT: f32 = 1.25;
-
-/// The expanded body still leaves most of the pane to the diff, so its cap follows the window instead of a fixed size.
-pub(super) fn expanded_height(viewport_height: Pixels) -> Pixels {
-    (viewport_height * 0.3).max(px(COLLAPSED_HEIGHT * 2.))
-}
 
 fn whole_lines(cap: f32, line_height: f32) -> f32 {
     (cap / line_height).floor().max(1.) * line_height
 }
 
 pub(super) fn description_block(
-    change: &ChangeInfo,
-    state: &DescriptionState,
-    focused: Option<FocusStop>,
-    expanded_height: Pixels,
+    state: &DetailHeaderState<'_>,
+    details: Option<AnyElement>,
+    actions: Option<AnyElement>,
     t: &Theme,
     cx: &mut Context<RepoWindow>,
 ) -> AnyElement {
-    let title = first_line(&change.description);
-    let has_description = !change.description.trim().is_empty();
-    let body = jayjay_core::commit_message::body(&change.description);
+    let DetailHeaderState {
+        change,
+        body,
+        line_height,
+        ..
+    } = *state;
+    let layout = state.expanded.as_ref();
     let has_body = !body.is_empty();
-    let expanded = state.expanded;
+    let expanded = layout.is_some();
+    let card_beside_text = layout.is_some_and(|layout| layout.card_beside_text);
 
-    let line_height = t.scaled_font_size(BODY_FONT) * BODY_LINE_HEIGHT;
     let collapsed_cap = whole_lines(COLLAPSED_HEIGHT.min(file_row_height(t) - 12.), line_height);
-    let cap = if expanded {
-        whole_lines(f32::from(expanded_height), line_height)
-    } else {
-        collapsed_cap
-    };
+    let cap = layout.map_or(collapsed_cap, |layout| {
+        whole_lines(layout.body_height, line_height)
+    });
 
     let scroll = div()
         .id(format!(
@@ -59,8 +53,9 @@ pub(super) fn description_block(
         .flex()
         .flex_col()
         .min_w_0()
-        .min_h_0()
+        .min_h(px(line_height))
         .max_h(px(cap))
+        .when(card_beside_text, |el| el.flex_1())
         .overflow_y_scroll()
         .child(
             div()
@@ -68,10 +63,46 @@ pub(super) fn description_block(
                 .line_height(px(line_height))
                 .text_color(rgb(t.fg))
                 .debug_selector(|| "description-text".to_owned())
-                .child(SharedString::from(body)),
+                .child(body.clone()),
         );
-    let body_section = div().flex_shrink_0().py(ui_size(6.)).child(scroll);
+    // Below the text, the details keep their height and the text gives way when the pane is short.
+    let content = div()
+        .flex()
+        .min_h_0()
+        .py(ui_size(6.))
+        .map(|el| {
+            if card_beside_text {
+                el.items_start().gap(ui_size(COLUMN_GAP))
+            } else {
+                el.flex_col().gap(ui_size(12.))
+            }
+        })
+        .when(has_body, |el| el.child(scroll))
+        .children(details);
 
+    div()
+        .flex()
+        .flex_col()
+        .min_h_0()
+        .debug_selector(|| "detail-description".to_owned())
+        .px(px(t.scaled_font_size(DETAIL_INSET)))
+        .child(title_row(state, actions, t, cx))
+        .when(has_body || expanded, |el| el.child(content))
+        .into_any_element()
+}
+
+fn title_row(
+    state: &DetailHeaderState<'_>,
+    actions: Option<AnyElement>,
+    t: &Theme,
+    cx: &mut Context<RepoWindow>,
+) -> Div {
+    let DetailHeaderState {
+        change, focused, ..
+    } = *state;
+    let expanded = state.expanded.is_some();
+    let title = first_line(&change.description);
+    let has_description = !change.description.trim().is_empty();
     let toggle = focus_ring(
         div().id("description-expansion"),
         focused == Some(FocusStop::ExpandDescription),
@@ -99,12 +130,22 @@ pub(super) fn description_block(
     } else {
         jayjay_i18n::repo::expand_description()
     })
-    .on_click(cx.listener(|view, _, _, cx| {
-        view.description.expanded = !view.description.expanded;
-        cx.notify();
+    .on_click(cx.listener(|view, _, window, cx| {
+        if view.description.panel_blocked {
+            if view.find.query.is_some() {
+                view.close_find(cx);
+            }
+            if view.file_filter_focus.is_focused(window) {
+                view.focus_handle.focus(window, cx);
+            }
+            view.description.expanded = true;
+            cx.notify();
+        } else {
+            view.toggle_description(cx);
+        }
     }));
 
-    let header = div()
+    div()
         .flex()
         .items_center()
         .gap(ui_size(8.))
@@ -137,17 +178,10 @@ pub(super) fn description_block(
         .when_some(edit_button(change, focused, t, cx), |el, button| {
             el.child(button)
         })
-        .child(toggle);
-
-    div()
-        .flex()
-        .flex_col()
-        .min_h_0()
-        .debug_selector(|| "detail-description".to_owned())
-        .px(px(t.scaled_font_size(DETAIL_INSET)))
-        .child(header)
-        .when(has_body, |el| el.child(body_section))
-        .into_any_element()
+        .child(toggle)
+        .when_some(actions, |el, actions| {
+            el.child(div().flex_1().min_w(ui_size(8.))).child(actions)
+        })
 }
 
 fn edit_button(

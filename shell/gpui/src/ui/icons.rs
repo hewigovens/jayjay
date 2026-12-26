@@ -17,6 +17,8 @@ pub const COLLAPSE_VERTICAL_SVG: &str = "icons/collapse-vertical.svg";
 pub const IMAGE_SIDE_BY_SIDE_SVG: &str = "icons/image-side-by-side.svg";
 pub const IMAGE_SWIPE_SVG: &str = "icons/image-swipe.svg";
 pub const IMAGE_ONION_SKIN_SVG: &str = "icons/image-onion-skin.svg";
+pub const CLOCK_SVG: &str = "icons/clock.svg";
+pub const CHANGE_COMMIT_SVG: &str = "icons/change-commit.svg";
 pub const CHECK_SVG: &str = "icons/check.svg";
 /// Full color, drawn with `img` rather than tinted with `svg`.
 pub const HEART_CIRCLE_SVG: &str = "icons/heart-circle.svg";
@@ -54,6 +56,13 @@ pub const SVG_ASSETS: &[(&str, &[u8])] = &[
     (
         IMAGE_ONION_SKIN_SVG,
         include_bytes!("../../assets/icons/image-onion-skin.svg"),
+    ),
+    (CLOCK_SVG, include_bytes!("../../assets/icons/clock.svg")),
+    (
+        CHANGE_COMMIT_SVG,
+        include_bytes!(
+            "../../../mac/Resources/ToolbarIcons.xcassets/change.commit.imageset/change.commit.svg"
+        ),
     ),
     (CHECK_SVG, include_bytes!("../../assets/icons/check.svg")),
     (

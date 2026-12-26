@@ -1,32 +1,15 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Context, Div, ElementId, InteractiveElement, IntoElement, ParentElement,
-    SharedString, Styled, div, px, rgb,
+    AnyElement, Div, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, div, px,
+    rgb,
 };
 use jayjay_core::{ChangeInfo, CommitAuthor, DiffStats};
 
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{FONT_ID, Theme, ui_size};
-use crate::repo::RepoWindow;
-use crate::repo::window::ref_chips::{self, copy_feedback_button};
+use crate::repo::window::ref_chips;
 use crate::ui::primitives::HelpTag;
 use crate::ui::primitives::dot_separator;
-
-pub(super) fn person(person: &CommitAuthor, id: impl Into<ElementId>, t: &Theme) -> AnyElement {
-    crate::ui::avatar::with_name(person, FONT_ID, t.fg)
-        .id(id)
-        .flex_none()
-        .help(identity(person))
-        .child(
-            div()
-                .min_w_0()
-                .truncate()
-                .text_size(ui_size(FONT_ID))
-                .text_color(rgb(t.fg_dim))
-                .child(SharedString::from(email_label(person))),
-        )
-        .into_any_element()
-}
 
 const BYLINE_AVATARS: usize = 3;
 const AVATAR_SIZE: f32 = 14.;
@@ -87,7 +70,7 @@ pub(super) fn byline_authors(change: &ChangeInfo, t: &Theme) -> AnyElement {
         .into_any_element()
 }
 
-fn identity(person: &CommitAuthor) -> String {
+pub(in super::super) fn identity(person: &CommitAuthor) -> String {
     format!("{} {}", person.display_name(), email_label(person))
 }
 
@@ -105,85 +88,39 @@ pub(super) fn separator(t: &Theme) -> AnyElement {
         .into_any_element()
 }
 
-pub(super) fn diff_stats(stats: &DiffStats, spelled_out: bool, t: &Theme) -> Option<AnyElement> {
-    if stats.insertions == 0 && stats.deletions == 0 {
+pub(in super::super) fn diff_stats(stats: &DiffStats, t: &Theme) -> Option<AnyElement> {
+    let counts = [
+        ("+", stats.insertions, t.added_fg),
+        ("-", stats.deletions, t.removed_fg),
+    ];
+    if counts.iter().all(|(_, count, _)| *count == 0) {
         return None;
     }
-    let mut row = div()
-        .flex()
-        .flex_row()
-        .items_baseline()
-        .gap(ui_size(if spelled_out { 8. } else { 4. }));
-    if stats.insertions > 0 {
-        row = row.child(diff_stat(
-            format!("+{}", stats.insertions),
-            spelled_out.then(|| jayjay_i18n::repo::added_lines(stats.insertions)),
-            t.added_fg,
-            t,
-        ));
-    }
-    if stats.deletions > 0 {
-        row = row.child(diff_stat(
-            format!("-{}", stats.deletions),
-            spelled_out.then(|| jayjay_i18n::repo::removed_lines(stats.deletions)),
-            t.removed_fg,
-            t,
-        ));
-    }
-    Some(row.into_any_element())
+    let counts =
+        counts
+            .into_iter()
+            .filter(|(_, count, _)| *count > 0)
+            .map(|(sign, count, color)| {
+                div()
+                    .code_text(FONT_ID, t)
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .text_color(rgb(color))
+                    .child(SharedString::from(format!("{sign}{count}")))
+            });
+    Some(
+        div()
+            .flex()
+            .flex_row()
+            .flex_none()
+            .items_baseline()
+            .gap(ui_size(4.))
+            .children(counts)
+            .into_any_element(),
+    )
 }
 
-fn diff_stat(value: String, caption: Option<String>, color: u32, t: &Theme) -> AnyElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_baseline()
-        .gap(ui_size(3.))
-        .child(
-            div()
-                .code_text(FONT_ID, t)
-                .font_weight(gpui::FontWeight::SEMIBOLD)
-                .text_color(rgb(color))
-                .child(SharedString::from(value)),
-        )
-        .children(caption.map(|caption| {
-            div()
-                .text_size(ui_size(FONT_ID))
-                .text_color(rgb(color))
-                .child(caption)
-        }))
-        .into_any_element()
-}
-
-pub(super) fn bookmark_chip(
-    name: &str,
-    conflicted: bool,
-    shows_copy: bool,
-    recently_copied: Option<&SharedString>,
-    t: &Theme,
-    cx: &mut Context<RepoWindow>,
-) -> AnyElement {
-    let chip = ref_chips::bookmark_chip(name.to_owned().into(), conflicted, false, FONT_ID, t);
-    if !shows_copy {
-        return chip.into_any_element();
-    }
-    let id: SharedString = format!("bookmark:{name}").into();
-    let just_copied = recently_copied == Some(&id);
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(ui_size(2.))
-        .child(chip)
-        .child(copy_feedback_button(
-            id,
-            name.to_owned(),
-            just_copied,
-            t.fg_faint,
-            t,
-            cx,
-        ))
-        .into_any_element()
+pub(super) fn bookmark_chip(name: &str, conflicted: bool, t: &Theme) -> Div {
+    ref_chips::bookmark_chip(name.to_owned().into(), conflicted, false, FONT_ID, t)
 }
 
 pub(super) fn tag_chip(name: &str, t: &Theme) -> Div {

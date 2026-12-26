@@ -189,7 +189,7 @@ fn mutable_change_shows_description_pencil_and_header_edit_diff(cx: &mut TestApp
         .expect("description expansion");
     cx.simulate_click(expand.center(), Modifiers::default());
     settle_visual(cx);
-    assert!(cx.debug_bounds("detail-metadata-grid").is_some());
+    assert!(cx.debug_bounds("detail-card").is_some());
     for selector in ["toggle-mode", "edit-diff"] {
         assert!(
             cx.debug_bounds(selector).is_some(),

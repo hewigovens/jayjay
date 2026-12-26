@@ -59,29 +59,26 @@ fn description_fits_content_and_scrolls_above_the_cap(cx: &mut TestAppContext) {
     assert_body_scrolls(cx, viewport.center());
     assert_eq!(rendered_height(cx, "description-body"), line);
 
-    let toggle = cx
-        .debug_bounds("description-expansion")
-        .expect("long description can expand");
-    cx.simulate_click(toggle.center(), Modifiers::default());
-    settle_visual(cx);
+    let diff_top = cx.debug_bounds("diff-content-row-0").unwrap().origin.y;
+    click(cx, "description-expansion");
     let expanded = cx.debug_bounds("description-body").unwrap();
-    assert_snapped_height(cx, 300., line);
+    assert_snapped_height(cx, panel_height(1000.), line);
     assert!(rendered_height(cx, "file-row-0") > px(0.));
-    let diff_row = cx
-        .debug_bounds("diff-content-row-0")
-        .expect("diff stays visible");
-    assert!(diff_row.origin.y >= expanded.bottom());
-    assert!(diff_row.bottom() < px(1000.));
+    assert!(cx.debug_bounds("description-panel").is_some());
+    assert!(
+        expanded.bottom() > diff_top,
+        "a description that overflows the header opens over the diff"
+    );
+    assert_eq!(
+        cx.debug_bounds("diff-content-row-0").unwrap().origin.y,
+        diff_top
+    );
     assert_body_scrolls(cx, expanded.center());
-    assert_snapped_height(cx, 300., line);
-    let toggle = cx.debug_bounds("description-expansion").unwrap();
-    cx.simulate_click(toggle.center(), Modifiers::default());
-    settle_visual(cx);
+    assert_snapped_height(cx, panel_height(1000.), line);
+    click(cx, "description-expansion");
     assert_eq!(rendered_height(cx, "description-body"), line);
-    let toggle = cx.debug_bounds("description-expansion").unwrap();
-    cx.simulate_click(toggle.center(), Modifiers::default());
-    settle_visual(cx);
-    assert_snapped_height(cx, 300., line);
+    click(cx, "description-expansion");
+    assert_snapped_height(cx, panel_height(1000.), line);
 
     view.update_in(cx, |view, _, cx| {
         view.view_model().update(cx, |vm, cx| {
@@ -94,7 +91,7 @@ fn description_fits_content_and_scrolls_above_the_cap(cx: &mut TestAppContext) {
         });
     });
     settle_visual(cx);
-    assert_snapped_height(cx, 300., line);
+    assert_snapped_height(cx, panel_height(1000.), line);
 
     run_jj_in(
         &fixture.path,
@@ -110,7 +107,7 @@ fn description_fits_content_and_scrolls_above_the_cap(cx: &mut TestAppContext) {
         view.view_model().update(cx, |vm, cx| vm.refresh(false, cx));
     });
     settle_visual(cx);
-    assert_snapped_height(cx, 300., line);
+    assert_snapped_height(cx, panel_height(1000.), line);
 
     select(&view, cx, "Wrapped");
     assert!(
@@ -154,6 +151,18 @@ fn assert_body_scrolls(cx: &mut VisualTestContext, position: Point<Pixels>) {
     assert_eq!(cx.debug_bounds("description-title").unwrap(), title_before);
 }
 
+fn set_font_sizes(cx: &mut VisualTestContext, interface: f32, code: f32) {
+    let sizes = format!("interface_font_size = {interface:.1}\ncode_font_size = {code:.1}\n");
+    let config = toml::from_str(&sizes).expect("font sizes");
+    cx.cx
+        .update(|cx| config::update(cx, |current| *current = config));
+    settle_visual(cx);
+}
+
+fn panel_height(window_height: f32) -> f32 {
+    (window_height - if cfg!(target_os = "macos") { 52. } else { 44. }) * 0.6
+}
+
 fn assert_snapped_height(cx: &mut VisualTestContext, cap: f32, line: Pixels) {
     let actual = f32::from(rendered_height(cx, "description-body"));
     let line = f32::from(line);
@@ -192,10 +201,10 @@ fn auto_expand_description_opens_long_messages_expanded(cx: &mut TestAppContext)
     let toggle = cx.debug_bounds("description-expansion").unwrap();
     cx.simulate_click(toggle.center(), Modifiers::default());
     settle_visual(cx);
-    assert_snapped_height(cx, 300., line);
+    assert_snapped_height(cx, panel_height(1000.), line);
 
     select(&view, cx, "Other");
-    assert_snapped_height(cx, 300., line);
+    assert_snapped_height(cx, panel_height(1000.), line);
 
     select(&view, cx, "add hello");
     assert!(
@@ -213,10 +222,10 @@ fn auto_expand_description_opens_long_messages_expanded(cx: &mut TestAppContext)
         config::update(cx, |c| c.diff.auto_expand_description = true);
     });
     settle_visual(cx);
-    assert_snapped_height(cx, 300., line);
+    assert_snapped_height(cx, panel_height(1000.), line);
     cx.simulate_resize(size(px(1600.), px(600.)));
     settle_visual(cx);
-    assert_snapped_height(cx, 180., line);
+    assert_snapped_height(cx, panel_height(600.), line);
 }
 
 #[gpui::test]
@@ -455,12 +464,12 @@ fn empty_description_offers_add_only_for_mutable_history(cx: &mut TestAppContext
 }
 
 #[gpui::test]
-fn expansion_toggle_switches_metadata_between_byline_and_grid(cx: &mut TestAppContext) {
+fn expansion_toggle_switches_metadata_between_byline_and_card(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     let (view, cx) = open_repo(fixture.path.clone(), cx);
     select(&view, cx, "add hello");
     assert!(cx.debug_bounds("detail-metadata").is_some());
-    assert!(cx.debug_bounds("detail-metadata-grid").is_none());
+    assert!(cx.debug_bounds("detail-card").is_none());
 
     let toggle = cx
         .debug_bounds("description-expansion")
@@ -468,13 +477,13 @@ fn expansion_toggle_switches_metadata_between_byline_and_grid(cx: &mut TestAppCo
     cx.simulate_click(toggle.center(), Modifiers::default());
     settle_visual(cx);
     assert!(cx.debug_bounds("detail-metadata").is_none());
-    assert!(cx.debug_bounds("detail-metadata-grid").is_some());
+    assert!(cx.debug_bounds("detail-card").is_some());
 
     let toggle = cx.debug_bounds("description-expansion").unwrap();
     cx.simulate_click(toggle.center(), Modifiers::default());
     settle_visual(cx);
     assert!(cx.debug_bounds("detail-metadata").is_some());
-    assert!(cx.debug_bounds("detail-metadata-grid").is_none());
+    assert!(cx.debug_bounds("detail-card").is_none());
 }
 
 #[gpui::test]
@@ -505,8 +514,8 @@ fn expand_description_is_a_tab_stop_for_an_empty_description(cx: &mut TestAppCon
     );
     keys(cx, "space");
     assert!(
-        cx.debug_bounds("detail-metadata-grid").is_some(),
-        "activating the stop expands the metadata grid"
+        cx.debug_bounds("detail-card").is_some(),
+        "activating the stop expands the details"
     );
 }
 
@@ -589,4 +598,119 @@ fn byline_shows_both_ids_and_drops_the_date_before_the_commit_id(cx: &mut TestAp
         commit_without_date,
         "no width kept the commit ID once the date dropped"
     );
+}
+
+#[gpui::test]
+fn escape_and_the_shortcut_close_a_description_panel(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let long = format!("Long\n{}End", "description line\n".repeat(100));
+    run_jj_in(&fixture.path, &["describe", "-r", "@", "-m", &long]);
+    let (view, cx) = open_repo(fixture.path.clone(), cx);
+    cx.simulate_resize(size(px(1600.), px(1000.)));
+    select(&view, cx, "Long");
+    focus_view(&view, cx);
+    let toggle = if cfg!(target_os = "macos") {
+        "cmd-i"
+    } else {
+        "ctrl-i"
+    };
+
+    keys(cx, toggle);
+    assert!(cx.debug_bounds("description-panel").is_some());
+    keys(cx, "escape");
+    assert!(cx.debug_bounds("description-panel").is_none());
+
+    keys(cx, toggle);
+    assert!(cx.debug_bounds("description-panel").is_some());
+    keys(cx, toggle);
+    assert!(cx.debug_bounds("description-panel").is_none());
+
+    keys(cx, "tab tab");
+    assert_eq!(
+        view.read_with(cx, |view, _| view.focused_control()),
+        Some(FocusStop::TreeToggle)
+    );
+    keys(cx, toggle);
+    assert_eq!(
+        view.read_with(cx, |view, _| view.focused_control()),
+        Some(FocusStop::ExpandDescription)
+    );
+    keys(cx, "escape");
+    assert!(cx.debug_bounds("description-panel").is_none());
+
+    keys(cx, "space");
+    assert!(cx.debug_bounds("description-panel").is_some());
+    view.update_in(cx, |view, _, cx| view.open_find(cx));
+    settle_visual(cx);
+    assert!(cx.debug_bounds("find-bar").is_some());
+    assert!(cx.debug_bounds("description-panel").is_none());
+    keys(cx, "escape");
+    assert!(cx.debug_bounds("description-panel").is_some());
+
+    select(&view, cx, "add hello");
+    keys(cx, toggle);
+    assert!(cx.debug_bounds("detail-card").is_some());
+    assert!(
+        cx.debug_bounds("description-panel").is_none(),
+        "a short description expands in the header"
+    );
+}
+
+#[gpui::test]
+fn a_panel_keeps_every_detail_in_a_short_window_with_large_text(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let long = format!(
+        "A summary that wraps\n{}End",
+        "description line\n".repeat(100)
+    );
+    run_jj_in(&fixture.path, &["describe", "-r", "@", "-m", &long]);
+    let (view, cx) = open_repo(fixture.path.clone(), cx);
+    cx.simulate_resize(size(px(1000.), px(640.)));
+    set_font_sizes(cx, 18., 18.);
+    select(&view, cx, "A summary");
+    click(cx, "description-expansion");
+
+    let panel = cx.debug_bounds("description-panel").unwrap();
+    let card = cx.debug_bounds("detail-card").unwrap();
+    assert!(panel.bottom() < px(640.));
+    assert!(card.bottom() <= panel.bottom(), "{card:?} in {panel:?}");
+    assert!(rendered_height(cx, "description-body") > px(0.));
+}
+
+#[gpui::test]
+fn the_card_moves_below_the_text_when_code_text_is_large(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    let message = format!("Medium\n{}End", "description line\n".repeat(20));
+    run_jj_in(&fixture.path, &["describe", "-r", "@", "-m", &message]);
+    let (view, cx) = open_repo(fixture.path.clone(), cx);
+    cx.simulate_resize(size(px(1500.), px(1000.)));
+    select(&view, cx, "Medium");
+    click(cx, "description-expansion");
+    let body = cx.debug_bounds("description-body").unwrap();
+    let card = cx.debug_bounds("detail-card").unwrap();
+    assert_eq!(card.top(), body.top());
+    assert!(card.left() > body.right());
+    let commit = cx.debug_bounds("detail-full-commit-id").unwrap();
+    assert!(commit.right() < card.right(), "the full ID fits the card");
+
+    set_font_sizes(cx, 12., 20.);
+    let body = cx.debug_bounds("description-body").unwrap();
+    let card = cx.debug_bounds("detail-card").unwrap();
+    assert!(card.top() > body.bottom());
+}
+
+#[gpui::test]
+fn details_past_the_first_are_copied_from_a_menu(cx: &mut TestAppContext) {
+    let fixture = LinearFixture::build();
+    run_jj_in(&fixture.path, &["describe", "-r", "@", "-m", "Marked"]);
+    run_jj_in(
+        &fixture.path,
+        &["bookmark", "create", "alpha", "beta", "-r", "@"],
+    );
+    let (view, cx) = open_repo(fixture.path.clone(), cx);
+    select(&view, cx, "Marked");
+    click(cx, "description-expansion");
+    click(cx, "detail-more-bookmarks");
+    keys(cx, "down enter");
+    assert_eq!(clipboard_text(cx).as_deref(), Some("beta"));
 }

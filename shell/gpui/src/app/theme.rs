@@ -128,6 +128,11 @@ impl Theme {
         base * (self.font_size / crate::app::config::AppConfig::DEFAULT_FONT_SIZE)
     }
 
+    /// Details mix interface text and identifiers, so their lines must fit the larger font.
+    pub(crate) fn details_scale(&self) -> f32 {
+        self.font_size.max(self.code_font_size) / crate::app::config::AppConfig::DEFAULT_FONT_SIZE
+    }
+
     /// Selection fill for a list row; the pane that does not own the navigation keys gets it at half strength.
     pub(crate) fn selection_bg(&self, pane_active: bool) -> Rgba {
         if pane_active {

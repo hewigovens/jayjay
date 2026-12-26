@@ -1,3 +1,4 @@
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Animation, AnimationExt as _, AnyElement, App, Context, Div, InteractiveElement, IntoElement,
     ParentElement, Render, StatefulInteractiveElement, Styled, Window, div, ease_in_out, px,
@@ -40,6 +41,8 @@ use crate::ui::resize_handle::RESIZE_HANDLE_WIDTH;
 
 impl Render for RepoWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.description.in_panel = false;
+        self.description.panel_blocked = false;
         self.sync_before_render(window, cx);
         let t = crate::app::theme::theme_for_window(window, cx).clone();
         let (_, file_column_width) = self.layout.fitted(self.layout.viewport_width);
@@ -452,6 +455,8 @@ impl RepoWindow {
                 .min_h_0()
                 .child(diff_edit_view(self, t, cx))
         } else {
+            let (header, panel) = change_header(self, t, window, cx)
+                .map_or((None, None), |change| (Some(change.header), change.panel));
             let mut columns = div().flex().flex_row().flex_1().min_h_0();
             if self.shows_file_column(cx) {
                 columns = columns
@@ -472,12 +477,16 @@ impl RepoWindow {
                     ),
             );
             div()
+                .relative()
                 .flex()
                 .flex_col()
                 .flex_1()
                 .min_h_0()
-                .children(change_header(self, t, window, cx))
+                // Keeps the panel's shadow off the sidebar and toolbar.
+                .when(panel.is_some(), |el| el.overflow_hidden())
+                .children(header)
                 .child(columns)
+                .children(panel)
         }
     }
 
