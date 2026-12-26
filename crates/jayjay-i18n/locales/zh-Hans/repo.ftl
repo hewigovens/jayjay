@@ -510,6 +510,7 @@ repo-bisect-first-bad = 第一个坏变更：{ $changes }
 repo-bisect-none =（无）
 repo-bisect-working-copy-moved = 工作副本已离开二分查找候选。请停止并开始新的二分查找。
 repo-empty-placeholder =（空）
+repo-also-committed-as = 提交时使用的邮箱：{ $email }
 repo-no-email-set =（未设置邮箱）
 repo-rebased-with-conflicts = { $message } 冲突需要解决。
 repo-bookmark-vs-remote = { $name } 与 { $remote }

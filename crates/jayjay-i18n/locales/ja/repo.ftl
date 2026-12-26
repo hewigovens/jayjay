@@ -516,6 +516,7 @@ repo-bisect-first-bad = 最初の Bad のチェンジ: { $changes }
 repo-bisect-none = （なし）
 repo-bisect-working-copy-moved = 作業コピーが二分探索の候補から移動しました。中止して新しく二分探索を開始してください。
 repo-empty-placeholder = （空）
+repo-also-committed-as = コミット時のメール: { $email }
 repo-no-email-set = （メール未設定）
 repo-rebased-with-conflicts = { $message } 競合の解決が必要です。
 repo-bookmark-vs-remote = { $name } と { $remote }

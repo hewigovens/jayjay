@@ -141,7 +141,7 @@ extension ChangeDetailView {
                 .truncationMode(.middle)
         }
         .textSelection(.enabled)
-        .help(person.identity)
+        .help(person.tooltip)
     }
 
     private var bylineAuthors: some View {
@@ -158,7 +158,7 @@ extension ChangeDetailView {
                 .jayjayFont(11)
         }
         .textSelection(.enabled)
-        .help(people.map(\.identity).joined(separator: "\n"))
+        .help(people.map(\.tooltip).joined(separator: "\n"))
     }
 
     private var visibleDiffStats: DiffStats? {
@@ -386,11 +386,5 @@ extension ChangeDetailView {
             case .openInEditor:
                 appSettings.openInEditor(filePath: path, repoPath: repoPath)
         }
-    }
-}
-
-private extension CommitAuthor {
-    var identity: String {
-        "\(name) <\(email)>"
     }
 }

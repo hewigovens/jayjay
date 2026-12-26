@@ -5,6 +5,9 @@ pub struct CommitAuthor {
     pub name: String,
     pub email: String,
     pub timestamp_millis: i64,
+    /// The email this person committed with, when it is another one.
+    #[serde(default)]
+    pub committed_as: Option<String>,
 }
 
 impl CommitAuthor {
@@ -13,6 +16,7 @@ impl CommitAuthor {
             name: name.into(),
             email: email.into(),
             timestamp_millis,
+            committed_as: None,
         }
     }
 
@@ -36,9 +40,40 @@ impl CommitAuthor {
 
     pub fn is_same_person(&self, other: &Self) -> bool {
         if self.email.is_empty() || other.email.is_empty() {
-            !self.name.is_empty() && self.name == other.name
+            self.shares_name(other)
         } else {
             self.email.eq_ignore_ascii_case(&other.email)
+        }
+    }
+
+    pub fn shares_name(&self, other: &Self) -> bool {
+        !self.name.is_empty() && self.name == other.name
+    }
+
+    /// "Alice <alice@example.com>", naming whichever half is missing.
+    pub fn identity(&self) -> String {
+        if self.email.is_empty() {
+            format!(
+                "{} {}",
+                self.display_name(),
+                jayjay_i18n::repo::no_email_set()
+            )
+        } else if self.name.is_empty() {
+            self.email.clone()
+        } else {
+            format!("{} <{}>", self.name, self.email)
+        }
+    }
+
+    /// The identity, and the other email this person committed with.
+    pub fn tooltip(&self) -> String {
+        let identity = self.identity();
+        match &self.committed_as {
+            Some(email) => format!(
+                "{identity}\n{}",
+                jayjay_i18n::repo::also_committed_as(email)
+            ),
+            None => identity,
         }
     }
 }
@@ -374,6 +409,28 @@ mod change_info_tests {
             .co_authors
             .push(CommitAuthor::new("Carol", "carol@example.com", 0));
         assert_eq!(change.credit_line(), "Alice and 2 others");
+    }
+
+    #[test]
+    fn identity_names_the_missing_half() {
+        let identity = |name, email| CommitAuthor::new(name, email, 0).identity();
+        assert_eq!(identity("Alice", "a@example.com"), "Alice <a@example.com>");
+        assert_eq!(identity("", "a@example.com"), "a@example.com");
+        assert_eq!(
+            identity("Alice", ""),
+            format!("Alice {}", jayjay_i18n::repo::no_email_set())
+        );
+    }
+
+    #[test]
+    fn tooltip_adds_the_email_someone_committed_with() {
+        let mut alice = CommitAuthor::new("Alice", "a@example.com", 0);
+        assert_eq!(alice.tooltip(), alice.identity());
+        alice.committed_as = Some("a@home.example".to_owned());
+        assert_eq!(
+            alice.tooltip(),
+            "Alice <a@example.com>\nAlso committed as a@home.example"
+        );
     }
 
     #[test]

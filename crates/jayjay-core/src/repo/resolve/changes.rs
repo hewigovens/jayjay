@@ -9,7 +9,7 @@ use super::super::Repo;
 use super::super::immutability::Immutability;
 use super::super::support::{block_on_result, short_change_id, short_commit_id};
 use super::CommitRefNames;
-use super::co_authors::{co_authors, commit_author};
+use super::co_authors::{commit_author, credits};
 use crate::types::*;
 
 impl Repo {
@@ -61,12 +61,13 @@ impl Repo {
             before: !is_immutable,
             after: !is_hidden && has_children && !immutability.has_immutable_child(commit.id()),
         };
+        let (author, co_authors) = credits(commit);
         Ok(ChangeInfo {
             change_id,
             commit_id: short_commit_id(&**repo, commit),
             description: commit.description().to_owned(),
-            author: commit_author(commit.author()),
-            co_authors: co_authors(commit),
+            author,
+            co_authors,
             committed_at_millis: commit_author(commit.committer()).timestamp_millis,
             parents: commit.parent_ids().iter().map(|id| id.hex()).collect(),
             bookmarks,

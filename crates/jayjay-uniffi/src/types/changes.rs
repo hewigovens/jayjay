@@ -31,6 +31,8 @@ pub struct CommitAuthor {
     pub name: String,
     pub email: String,
     pub timestamp_millis: i64,
+    #[uniffi(default = None)]
+    pub committed_as: Option<String>,
 }
 
 #[uniffi::remote(Enum)]
@@ -64,6 +66,16 @@ pub struct ChangeInfo {
 #[uniffi::export]
 fn change_credit_line(change: ChangeInfo) -> String {
     change.credit_line()
+}
+
+#[uniffi::export]
+fn commit_author_identity(author: CommitAuthor) -> String {
+    author.identity()
+}
+
+#[uniffi::export]
+fn commit_author_tooltip(author: CommitAuthor) -> String {
+    author.tooltip()
 }
 
 use jayjay_core::NewChangeEligibility;
