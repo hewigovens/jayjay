@@ -43,6 +43,8 @@ pub(super) enum Command {
     Import(ForwardedArguments),
     #[command(about = "Start a Model Context Protocol (MCP) server over stdio")]
     Mcp(ForwardedArguments),
+    #[command(about = "Find where a change defines and uses a name")]
+    Symbol(ForwardedArguments),
     #[command(about = "Add a sibling workspace, or prune ones whose changes landed")]
     Workspace(ForwardedArguments),
     #[command(

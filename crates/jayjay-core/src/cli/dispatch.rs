@@ -1,13 +1,14 @@
 use crate::external_tools::EXTERNAL_TOOL_USAGE;
 use crate::{
     CliCommandOutcome, JAYJAY_CONFIG_COMMAND, JAYJAY_IMPORT_COMMAND, JAYJAY_MCP_COMMAND,
-    JAYJAY_REVIEW_COMMAND, JAYJAY_TOOL_COMMAND, JAYJAY_WORKSPACE_COMMAND, JJ_TOOL_CONFIG, JayError,
-    JayResult,
+    JAYJAY_REVIEW_COMMAND, JAYJAY_SYMBOL_COMMAND, JAYJAY_TOOL_COMMAND, JAYJAY_WORKSPACE_COMMAND,
+    JJ_TOOL_CONFIG, JayError, JayResult,
 };
 
 use super::import::ImportCommand;
 use super::mcp;
 use super::parser::{ParseOutcome, parse, parse_review};
+use super::symbol::SymbolCommand;
 use super::workspace::WorkspaceCli;
 
 /// Runs app-owned headless commands before either desktop shell initializes its UI. `None` lets the caller continue normal app startup.
@@ -35,6 +36,10 @@ pub fn run_app_cli_command(arguments: &[String], version: &str) -> Option<CliCom
             |command: ImportCommand| command.run(),
         )),
         JAYJAY_MCP_COMMAND => Some(mcp::run_cli(rest, version)),
+        JAYJAY_SYMBOL_COMMAND => Some(run(
+            parse("jayjay symbol", rest),
+            |command: SymbolCommand| command.run(),
+        )),
         JAYJAY_WORKSPACE_COMMAND => {
             Some(run(parse("jayjay workspace", rest), |cli: WorkspaceCli| {
                 cli.command

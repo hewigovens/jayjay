@@ -4,7 +4,7 @@ use jayjay_core::app_control::RepositoryLink;
 use jayjay_core::external_tools::{ExternalToolInvocation, parse_external_tool_invocation};
 use jayjay_core::{
     JAYJAY_CONFIG_COMMAND, JAYJAY_IMPORT_COMMAND, JAYJAY_MCP_COMMAND, JAYJAY_REVIEW_COMMAND,
-    JAYJAY_TOOL_COMMAND, JAYJAY_WORKSPACE_COMMAND, JayResult,
+    JAYJAY_SYMBOL_COMMAND, JAYJAY_TOOL_COMMAND, JAYJAY_WORKSPACE_COMMAND, JayResult,
 };
 use url::Url;
 
@@ -36,6 +36,7 @@ impl TryFrom<Arguments> for Invocation {
                 Command::Review(args) => (JAYJAY_REVIEW_COMMAND, args.arguments),
                 Command::Import(args) => (JAYJAY_IMPORT_COMMAND, args.arguments),
                 Command::Mcp(args) => (JAYJAY_MCP_COMMAND, args.arguments),
+                Command::Symbol(args) => (JAYJAY_SYMBOL_COMMAND, args.arguments),
                 Command::Workspace(args) => (JAYJAY_WORKSPACE_COMMAND, args.arguments),
                 Command::Tool(args) => (JAYJAY_TOOL_COMMAND, args.arguments),
             };

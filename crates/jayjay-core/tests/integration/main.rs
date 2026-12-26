@@ -45,6 +45,7 @@ mod sibling_workspaces;
 mod small_stack;
 mod ssh;
 mod stacked_pr;
+mod symbols;
 mod tags;
 mod working_copy;
 mod working_copy_review;
