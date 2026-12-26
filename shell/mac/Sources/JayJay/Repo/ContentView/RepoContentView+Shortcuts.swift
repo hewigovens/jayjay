@@ -19,6 +19,7 @@ extension RepoContentView {
                 case .fetch: return !viewModel.isPullingInFlight
                 case .push: return !viewModel.repo.isReadOnly() && !viewModel.isPushingInFlight
                 case .toggleReviewMode: return viewModel.selectedReviewMode.isSwitchable
+                case .toggleDescription: return viewModel.showsLoadedSingleChange && !keyboardFocus.isSuspended
                 case .reconnectSSH: return !viewModel.sshConnected && !viewModel.sshConnectionBusy
                 default: return true
             }
@@ -54,6 +55,9 @@ extension RepoContentView {
             case .toggleIgnoreWhitespace: settings.ignoreWhitespace.toggle()
             case .toggleTreeFileList: settings.treeFileList.toggle()
             case .toggleReviewMode: viewModel.toggleReviewMode()
+            case .toggleDescription: keyboardFocus.activate(.expandDescription)
+            // The find bar opens in the diff, under the panel.
+            case .findInDiff: keyboardFocus.dismissPanel()
             case .reconnectSSH: viewModel.reconnectSSH()
             default: break
         }

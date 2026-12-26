@@ -36,6 +36,7 @@ impl ShortcutCommand {
             | Self::RepoToggleIgnoreWhitespace
             | Self::RepoToggleTreeFileList
             | Self::RepoToggleReviewMode
+            | Self::RepoToggleDescription
             | Self::RepoNewChange
             | Self::RepoEditChange
             | Self::RepoDescribeChange

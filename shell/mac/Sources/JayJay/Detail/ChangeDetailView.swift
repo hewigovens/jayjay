@@ -22,6 +22,9 @@ struct ChangeDetailView: View {
     var evolution: EvologViewModel?
     var onInteractionStateChanged: (Bool) -> Void = { _ in }
 
+    /// Measured by the parent, which outlives this view, so the next change knows at once how its description opens.
+    let paneSize: CGSize
+
     var isCompareMode: Bool {
         comparison != nil
     }
@@ -40,7 +43,9 @@ struct ChangeDetailView: View {
     }
 
     @State private var descriptionExpansion = DescriptionExpansion.preference
-    @State var paneHeight: CGFloat = 0
+    @State var collapsedHeaderHeight: CGFloat?
+    @State private var panelID = UUID()
+    @State var descriptionMeasure = DescriptionMeasure()
     @State var fileSelection = FileSelection()
     @State var stackScrollEdge: VerticalEdge?
     @State var stackScroll = EnclosingScrollView.Handle()
@@ -83,15 +88,27 @@ struct ChangeDetailView: View {
 
     var descriptionExpanded: Binding<Bool> {
         Binding(
-            get: {
-                switch descriptionExpansion {
-                    case .preference: appSettings.autoExpandDescription
-                    case .expanded: true
-                    case .collapsed: false
-                }
-            },
+            // The panel opens once the collapsed header it covers has been measured.
+            get: { wantsDescriptionExpanded && (!opensDescriptionPanel || collapsedHeaderHeight != nil) },
             set: { descriptionExpansion = $0 ? .expanded : .collapsed }
         )
+    }
+
+    private var wantsDescriptionExpanded: Bool {
+        switch descriptionExpansion {
+            case .preference: appSettings.autoExpandDescription
+            case .expanded: true
+            case .collapsed: false
+        }
+    }
+
+    private var opensDescriptionPanel: Bool {
+        wantsDescriptionExpanded && !isCompareMode && !paneMode.isDiffEdit && descriptionOverflowsHeader
+    }
+
+    /// The height the header keeps while its description is open in a panel over the files and diff.
+    var panelHeaderHeight: CGFloat? {
+        opensDescriptionPanel ? collapsedHeaderHeight : nil
     }
 
     var visibleDiff: [DiffHunk] {
@@ -164,6 +181,7 @@ struct ChangeDetailView: View {
             } else {
                 VStack(spacing: 0) {
                     changeHeader
+                        .zIndex(1)
                     if detail.diff.isEmpty {
                         detailPreview
                     } else {
@@ -192,7 +210,6 @@ struct ChangeDetailView: View {
                 activePane = .dag
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
         .onAppear {
             fileColumnWidth = appSettings.secondaryPaneWidth
             resetState()
@@ -232,12 +249,18 @@ struct ChangeDetailView: View {
         .onChange(of: appSettings.ignoreWhitespace) { _, _ in
             loadFileStats()
         }
-        .onChange(of: detailRevision) { _, _ in
-            descriptionExpansion = .preference
-            collapsedFiles = []
-        }
         .onChange(of: appSettings.autoExpandDescription) { _, _ in
             descriptionExpansion = .preference
+        }
+        .onChange(of: panelHeaderHeight != nil) { _, isOpen in
+            if isOpen {
+                if let window = NSApp.keyWindow, window.isEditingFilterOrFind {
+                    window.makeFirstResponder(nil)
+                }
+                keyboardFocus?.openPanel(id: panelID) { descriptionExpansion = .collapsed }
+            } else {
+                keyboardFocus?.closePanel(id: panelID)
+            }
         }
         .onChange(of: reviewStore.resetGeneration) { _, _ in
             refreshReviewState()
@@ -256,6 +279,7 @@ struct ChangeDetailView: View {
             onInteractionStateChanged(active)
         }
         .onDisappear {
+            keyboardFocus?.closePanel(id: panelID)
             if paneMode.isDiffEdit {
                 keyboardFocus?.isSuspended = false
             }

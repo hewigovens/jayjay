@@ -24,4 +24,11 @@ extension NSWindow {
         }
         return contentView?.diffTextView
     }
+
+    /// Whether typing goes to the file filter or a diff's find bar.
+    var isEditingFilterOrFind: Bool {
+        guard let editor = firstResponder as? NSTextView, editor.isFieldEditor, let field = editor.delegate as? NSView else { return false }
+        return field.accessibilityIdentifier() == AID.FileList.filterField
+            || sequence(first: field, next: \.superview).contains { ($0 as? NSScrollView)?.isFindBarVisible == true }
+    }
 }

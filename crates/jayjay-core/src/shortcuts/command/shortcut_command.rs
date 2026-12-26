@@ -32,6 +32,7 @@ pub enum ShortcutCommand {
     RepoToggleIgnoreWhitespace,
     RepoToggleTreeFileList,
     RepoToggleReviewMode,
+    RepoToggleDescription,
     RepoNewChange,
     RepoEditChange,
     RepoDescribeChange,
@@ -75,7 +76,7 @@ impl ShortcutCommand {
     }
 }
 
-const ALL: [ShortcutCommand; 60] = [
+const ALL: [ShortcutCommand; 61] = [
     ShortcutCommand::AppOpenRepository,
     ShortcutCommand::AppKeyboardShortcuts,
     ShortcutCommand::AppZoomIn,
@@ -108,6 +109,7 @@ const ALL: [ShortcutCommand; 60] = [
     ShortcutCommand::RepoToggleIgnoreWhitespace,
     ShortcutCommand::RepoToggleTreeFileList,
     ShortcutCommand::RepoToggleReviewMode,
+    ShortcutCommand::RepoToggleDescription,
     ShortcutCommand::RepoNewChange,
     ShortcutCommand::RepoEditChange,
     ShortcutCommand::RepoDescribeChange,

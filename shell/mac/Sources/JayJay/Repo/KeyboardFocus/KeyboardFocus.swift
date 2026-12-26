@@ -26,6 +26,12 @@ final class KeyboardFocus {
     }
 
     private(set) var control: KeyboardFocusStop?
+    /// The panel open over the panes, which takes Escape before they do.
+    private var panel: (id: UUID, dismiss: () -> Void)?
+    var isPanelOpen: Bool {
+        panel != nil
+    }
+
     var isSuspended = false {
         didSet {
             if isSuspended {
@@ -46,6 +52,28 @@ final class KeyboardFocus {
         if control == stop {
             control = nil
         }
+    }
+
+    func openPanel(id: UUID, dismiss: @escaping () -> Void) {
+        panel = (id, dismiss)
+        if control?.isCoveredByPanel == true {
+            control = .expandDescription
+        }
+    }
+
+    func dismissPanel() {
+        panel?.dismiss()
+    }
+
+    /// The next change's panel can open before the last one's view goes away, so only the owner closes it.
+    func closePanel(id: UUID) {
+        guard panel?.id == id else { return }
+        panel = nil
+    }
+
+    /// Runs a stop's action as Space on it would, wherever the focus is.
+    func activate(_ stop: KeyboardFocusStop) {
+        registrations[stop]?.action()
     }
 
     func updateInputFocus(_ stop: KeyboardFocusStop, isFocused: Bool) {
@@ -82,6 +110,10 @@ final class KeyboardFocus {
             }
             return true
         }
+        if event.keyCode == KeyCode.escape, isPanelOpen {
+            dismissPanel()
+            return true
+        }
         guard !isSuspended, let control, !control.ownsKeys else { return false }
         switch event.keyCode {
             case KeyCode.space, KeyCode.returnKey, KeyCode.keypadEnter:
@@ -96,7 +128,7 @@ final class KeyboardFocus {
 
     private func move(backward: Bool) {
         let stops = KeyboardFocusStop.allCases.filter {
-            ($0 == .dag || registrations[$0] != nil) && !(isSidebarHidden && $0.isInSidebar)
+            ($0 == .dag || registrations[$0] != nil) && !(isSidebarHidden && $0.isInSidebar) && !(isPanelOpen && $0.isCoveredByPanel)
         }
         guard let first = stops.first, let last = stops.last else { return }
         let current = control ?? (activePane == .dag ? .dag : .fileList)

@@ -72,6 +72,29 @@ final class DescriptionPreviewTests: XCTestCase {
         XCTAssertGreaterThan(height(actionsWidth: 400), height(actionsWidth: 10) + 10)
     }
 
+    func testTextGivesWayToTheTitleAndDetailsWhenHeightIsLimited() {
+        func height(limit: CGFloat?) -> CGFloat {
+            let preview = DescriptionPreview(
+                description: "A summary that wraps onto several lines in a narrow pane beside the actions\n\n"
+                    + String(repeating: "A line of the message.\n", count: 60),
+                collapsedHeight: 80, expandedHeight: 600, maximumHeight: limit, expanded: true,
+                onEdit: {}, onToggleExpansion: {},
+                actions: { Color.clear.frame(width: 200, height: 20) }, details: { Color.clear.frame(height: 200) }
+            )
+            let host = NSHostingView(rootView: preview.frame(width: 500).fixedSize())
+            let window = NSWindow(contentRect: .init(x: 0, y: 0, width: 500, height: 1000), styleMask: [], backing: .buffered, defer: false)
+            window.contentView = host
+            for _ in 0 ..< 3 {
+                host.layoutSubtreeIfNeeded()
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
+            }
+            return host.fittingSize.height
+        }
+        XCTAssertGreaterThan(height(limit: nil), 800)
+        XCTAssertLessThanOrEqual(height(limit: 500), 500)
+        XCTAssertGreaterThan(height(limit: 500), 450)
+    }
+
     private func descriptionScrollView(in view: NSView) -> DescriptionScrollView? {
         if let scroll = view as? DescriptionScrollView {
             return scroll

@@ -59,7 +59,8 @@ impl ShortcutAction for ShortcutCommand {
             Self::MergePreviousConflict => Box::new(MergePreviousHunk),
             Self::MergeNextConflict => Box::new(MergeNextHunk),
             Self::ChangesAbandon => Box::new(AbandonChange),
-            Self::RepoSwitchPane
+            Self::RepoToggleDescription
+            | Self::RepoSwitchPane
             | Self::RepoCyclePanes
             | Self::RepoOpenContextMenu
             | Self::ChangesNext

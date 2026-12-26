@@ -12,6 +12,13 @@ enum KeyboardFocusStop: CaseIterable {
         }
     }
 
+    var isCoveredByPanel: Bool {
+        switch self {
+            case .fileList, .treeToggle, .filterToggle, .reviewMode, .showAllFiles, .emptyStateAction, .editFile, .markReviewed: true
+            default: false
+        }
+    }
+
     /// Stops that take first responder and keep their own keys.
     var ownsKeys: Bool {
         switch self {

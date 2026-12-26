@@ -41,6 +41,7 @@ enum AppShortcut: String, Decodable {
     case toggleIgnoreWhitespace = "repo.toggle_ignore_whitespace"
     case toggleTreeFileList = "repo.toggle_tree_file_list"
     case toggleReviewMode = "repo.toggle_review_mode"
+    case toggleDescription = "repo.toggle_description"
     case newChange = "repo.new_change"
     case editChange = "repo.edit_change"
     case describeChange = "repo.describe_change"

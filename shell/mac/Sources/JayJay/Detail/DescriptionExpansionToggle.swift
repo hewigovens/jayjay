@@ -15,6 +15,6 @@ struct DescriptionExpansionToggle: View {
         .keyboardFocusStop(.expandDescription, action: action)
         .accessibilityIdentifier(AID.Detail.descriptionExpansion)
         .accessibilityLabel(expanded ? Localized.Repo.collapseDescription : Localized.Repo.expandDescription)
-        .help(expanded ? Localized.Repo.collapseDescription : Localized.Repo.expandDescription)
+        .help(AppShortcut.toggleDescription.help(expanded ? Localized.Repo.collapseDescription : Localized.Repo.expandDescription))
     }
 }
