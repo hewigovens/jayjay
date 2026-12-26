@@ -220,6 +220,15 @@ pub(super) fn title_bounds(painted: (SharedString, MenuTitleBounds)) -> impl Int
     .inset_0()
 }
 
+pub fn menu_bar_height(t: &Theme) -> f32 {
+    let height = t.scaled_control_height(28., 12.);
+    if title_bar::DRAWN {
+        height.max(32.)
+    } else {
+        height
+    }
+}
+
 pub(crate) fn menu_bar(
     open_menu: Option<&SharedString>,
     titles: &MenuTitleBounds,
@@ -230,7 +239,7 @@ pub(crate) fn menu_bar(
     let menus = cx.get_menus().unwrap_or_default();
     let row = if title_bar::DRAWN {
         title_bar::drag_strip("app-menu-bar")
-            .h(px(t.scaled_control_height(28., 12.).max(32.)))
+            .h(px(menu_bar_height(t)))
             .child(title_bar::system_menu_icon(Logo::load(cx).image(16.)).mr(ui_size(6.)))
     } else {
         div()
@@ -239,7 +248,7 @@ pub(crate) fn menu_bar(
             .flex_row()
             .items_center()
             .w_full()
-            .h(px(t.scaled_control_height(28., 12.)))
+            .h(px(menu_bar_height(t)))
             .pr(ui_size(8.))
     };
     let mut row = row

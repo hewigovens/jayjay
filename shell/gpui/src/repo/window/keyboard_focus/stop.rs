@@ -55,6 +55,19 @@ impl FocusStop {
         Self::CommitDescription,
     ];
 
+    pub(crate) fn covered_by_description(self) -> bool {
+        matches!(
+            self,
+            Self::FileList
+                | Self::TreeToggle
+                | Self::FilterToggle
+                | Self::ReviewMode
+                | Self::UnlistedFilesAction
+                | Self::EditFile
+                | Self::MarkReviewed
+        )
+    }
+
     pub(crate) fn is_in_sidebar(self) -> bool {
         matches!(
             self,

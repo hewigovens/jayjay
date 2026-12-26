@@ -42,6 +42,7 @@ actions!(
         ToggleHideGitLfsFiles,
         ToggleTreeFileList,
         ToggleReviewMode,
+        ToggleDescription,
         ToggleSidebar,
         ToggleStatusBar,
         ZoomIn,

@@ -14,7 +14,7 @@ use crate::ui::icons::{self, glyph};
 use crate::ui::primitives::HelpTag;
 use crate::ui::title_bar;
 
-pub(super) const ROW_HEIGHT: f32 = 40.;
+pub(crate) const ROW_HEIGHT: f32 = 40.;
 const TAB_GAP: f32 = 2.;
 const BUTTON_WIDTH: f32 = 30.;
 const BUTTON_HEIGHT: f32 = 24.;

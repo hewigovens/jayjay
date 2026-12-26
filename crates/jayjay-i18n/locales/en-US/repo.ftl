@@ -93,7 +93,6 @@ repo-commit-colon = Commit:
 repo-parents-colon = Parents:
 repo-bookmarks-colon = Bookmarks:
 repo-tags-colon = Tags:
-repo-changes-colon = Changes:
 repo-select-a-change = Select a change
 repo-these-changes-dont-form-a-single = These changes don't form a single linear range, so they can't be shown as one combined diff.
 repo-right-click-any-selected-change-for = Right-click any selected change for batch actions.
@@ -538,16 +537,6 @@ repo-line-count =
     { $count ->
         [one] { $count } line
        *[other] { $count } lines
-    }
-repo-added-lines =
-    { $count ->
-        [one] added line
-       *[other] added lines
-    }
-repo-removed-lines =
-    { $count ->
-        [one] removed line
-       *[other] removed lines
     }
 repo-single-pull-stack =
     { $count ->

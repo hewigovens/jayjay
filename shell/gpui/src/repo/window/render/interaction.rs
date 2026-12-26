@@ -29,7 +29,7 @@ impl RepoWindow {
             self.close_app_menu(cx);
         } else if self.find.query.is_some() {
             self.close_find(cx);
-        } else if self.file_column.filter.is_some() {
+        } else if self.file_column.filter.is_some() && !self.description.in_panel {
             self.dismiss_file_filter(window, cx);
         } else if self.revset.completions.take().is_some() {
             cx.notify();
@@ -37,6 +37,8 @@ impl RepoWindow {
             self.close_revset_editor(cx);
         } else if self.diff_edit_active() {
             self.exit_diff_edit(cx);
+        } else if self.description.in_panel {
+            self.toggle_description(cx);
         } else if self.evolution_visible() {
             self.return_to_operations(self.operation_log.is_focused(window, cx), cx);
         } else if let Some(selected) = {

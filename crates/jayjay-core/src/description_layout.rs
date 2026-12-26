@@ -4,8 +4,6 @@ const COLUMN_GAP: f32 = 24.;
 /// Room for a line hard-wrapped as Git suggests.
 const MINIMUM_COLUMNS: f32 = 72.;
 const MINIMUM_BODY_HEIGHT: f32 = 160.;
-/// The strip of diff that stays in sight under a panel.
-const PANEL_MARGIN: f32 = 24.;
 
 /// What a shell measured before it lays out an expanded description, in points.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -36,6 +34,9 @@ pub struct DescriptionLayout {
 }
 
 impl DescriptionPane {
+    /// The strip of diff that stays in sight under a panel.
+    pub const PANEL_MARGIN: f32 = 24.;
+
     /// The width text gets beside the card, unless the pane is too narrow for both.
     pub fn text_width_beside_card(&self) -> Option<f32> {
         let width = self.width - self.card_width() - self.column_gap();
@@ -57,7 +58,7 @@ impl DescriptionPane {
             } else {
                 header_height
             },
-            panel_limit: in_panel.then_some(self.height - PANEL_MARGIN),
+            panel_limit: in_panel.then_some(self.height - Self::PANEL_MARGIN),
         }
     }
 

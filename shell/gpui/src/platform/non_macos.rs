@@ -10,6 +10,8 @@ pub const TOOLBAR_BUTTON_HEIGHT: f32 = 30.;
 pub const TOOLBAR_ICON_SIZE: f32 = 16.;
 pub const REPO_TRAFFIC_LIGHTS: (f32, f32) = (12., 14.);
 
+pub use crate::repo::window::app_menu::menu_bar_height;
+
 pub fn append_menu_bar(
     root: gpui::Div,
     view: &RepoWindow,

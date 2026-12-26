@@ -82,7 +82,10 @@ impl RepoWindow {
         cx: &mut Context<Self>,
     ) -> bool {
         self.sync_keyboard_focus(window, cx);
-        if self.keyboard_focus_suspended(cx) || self.typing_in_focused_control() {
+        if self.description.in_panel
+            || self.keyboard_focus_suspended(cx)
+            || self.typing_in_focused_control()
+        {
             return false;
         }
         if self.focused_control.take().is_none() {
@@ -144,6 +147,21 @@ impl RepoWindow {
         }
     }
 
+    /// The shortcut for the expansion toggle, wherever the focus is.
+    pub(crate) fn toggle_shown_description(&mut self, cx: &mut Context<Self>) {
+        if !self.description.panel_blocked
+            && !self.keyboard_focus_suspended(cx)
+            && self.vm.read(cx).selected_change_for_file_ops().is_some()
+        {
+            self.toggle_description(cx);
+        }
+    }
+
+    pub(crate) fn toggle_description(&mut self, cx: &mut Context<Self>) {
+        self.description.expanded ^= true;
+        cx.notify();
+    }
+
     fn activate_focus_stop(
         &mut self,
         stop: FocusStop,
@@ -158,10 +176,7 @@ impl RepoWindow {
             }
             FocusStop::FilterToggle => self.toggle_file_filter(window, cx),
             FocusStop::ReviewMode => self.toggle_review_mode(cx),
-            FocusStop::ExpandDescription => {
-                self.description.expanded ^= true;
-                cx.notify();
-            }
+            FocusStop::ExpandDescription => self.toggle_description(cx),
             FocusStop::MarkReviewed => {
                 self.toggle_reviewed_for_selected_file(cx);
                 if self.selected_file_review(cx).is_some() {
@@ -218,10 +233,9 @@ impl RepoWindow {
                 ..VisibleStops::default()
             };
         }
-        let detail_change = (vm.compare.is_none() && !vm.has_multiple_change_selection())
-            .then(|| vm.selected_change())
-            .flatten();
+        let detail_change = vm.selected_change_for_file_ops();
         VisibleStops {
+            description_panel: self.description.in_panel,
             read_only,
             file_column: self.shows_file_column(cx),
             review_mode: self.review_mode(cx).is_switchable(),
