@@ -1601,6 +1601,16 @@ fn co_authors_credit_trailers_and_a_distinct_committer_but_not_github_web_flow_o
         "--author",
         "Alice <alice@example.com>",
     ]);
+    run_jj(&["-R", repo_str, "new", "-m", "committed from another email"]);
+    run_jj(&[
+        "-R",
+        repo_str,
+        "--config=user.name=Alice",
+        "--config=user.email=alice@home.example",
+        "metaedit",
+        "--author",
+        "Alice <alice@example.com>",
+    ]);
     run_jj(&[
         "-R",
         repo_str,
@@ -1619,8 +1629,12 @@ fn co_authors_credit_trailers_and_a_distinct_committer_but_not_github_web_flow_o
             .map(|p| p.email)
             .collect::<Vec<_>>()
     };
-    assert_eq!(co_authors("@--"), ["bob@example.com", "test@example.com"]);
-    assert!(co_authors("@-").is_empty());
+    assert_eq!(co_authors("@---"), ["bob@example.com", "test@example.com"]);
+    assert!(co_authors("@--").is_empty());
+    assert!(
+        co_authors("@-").is_empty(),
+        "one person under two emails is credited once"
+    );
     assert!(co_authors("@").is_empty());
 }
 

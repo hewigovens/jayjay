@@ -34,12 +34,10 @@ impl CommitAuthor {
         self.name.is_empty() && self.email.is_empty()
     }
 
+    /// People often author with one email and commit with another, so a shared name is enough.
     pub fn is_same_person(&self, other: &Self) -> bool {
-        if self.email.is_empty() || other.email.is_empty() {
-            !self.name.is_empty() && self.name == other.name
-        } else {
-            self.email.eq_ignore_ascii_case(&other.email)
-        }
+        (!self.name.is_empty() && self.name == other.name)
+            || (!self.email.is_empty() && self.email.eq_ignore_ascii_case(&other.email))
     }
 }
 
