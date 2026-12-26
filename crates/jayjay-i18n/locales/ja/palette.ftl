@@ -13,6 +13,7 @@ palette-toggle-hide-git-lfs-backed-files = Git LFS 管理ファイルの非表�
 palette-toggle-tree-file-list = ファイル一覧のツリー表示を切り替え
 palette-toggle-review-mode = レビュー モードを切り替え
 palette-toggle-auto-expand-descriptions = 説明の自動展開を切り替え
+palette-expand-collapse-description = 説明を展開 / 折りたたむ
 palette-hide-show-sidebar = サイドバーを隠す / 表示
 palette-hide-show-status-bar = ステータスバーを隠す / 表示
 palette-parallelize-selected-changes = 選択したチェンジを並列化

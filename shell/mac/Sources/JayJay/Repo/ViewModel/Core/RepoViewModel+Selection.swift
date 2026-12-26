@@ -145,6 +145,11 @@ extension RepoViewModel {
         selectedChangeId != nil && comparison == nil && selectedChangeIds.count <= 1
     }
 
+    /// False while the pane still shows the previous change.
+    var showsLoadedSingleChange: Bool {
+        showsSingleChange && selectedChange?.info.selectionRevision == selectedChangeId
+    }
+
     private var currentSelection: OrderedSelection {
         let activeRevisions = selectedChangeIds.isEmpty
             ? selectedChangeId.map { [$0] } ?? []

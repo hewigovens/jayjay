@@ -66,22 +66,22 @@ final class DescriptionHeightScene: SceneBase {
         XCTAssertLessThanOrEqual(compactHeight, file.frame.height)
         XCTAssertTrue(scroll.exists, "Long descriptions must scroll")
         capture(app.windows.firstMatch, name: "Compact description")
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        let diffTop = diff.frame.minY
+        let titleTop = headerTitle.frame.minY
         toggle.click()
-        let expandedHeight = scroll.frame.height
-        let pane = app.element(AID.Detail.pane).firstMatch
-        XCTAssertTrue(pane.exists)
-        XCTAssertGreaterThan(expandedHeight, compactHeight)
-        XCTAssertLessThan(expandedHeight, pane.frame.height)
-        XCTAssertTrue(file.isHittable)
-        XCTAssertTrue(diff.isHittable)
-        XCTAssertGreaterThanOrEqual(diff.frame.minY, description.frame.maxY)
-        capture(app.windows.firstMatch, name: "Expanded description with visible diff")
-        XCTAssertEqual(toggle.label, "Collapse description")
-        toggle.click()
+        let panelCard = app.element(AID.Detail.detailsCard).firstMatch
+        XCTAssertTrue(panelCard.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(scroll.frame.maxY, diffTop, "A description that overflows the header opens over the diff")
+        XCTAssertEqual(diff.frame.minY, diffTop, accuracy: 1)
+        XCTAssertEqual(headerTitle.frame.minY, titleTop, accuracy: 1)
+        capture(app.windows.firstMatch, name: "Long description in a panel")
+        diff.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).click()
+        XCTAssertTrue(panelCard.exists, "The diff stays usable while the panel is open")
+        scroll.click()
+        keyStroke(.escape)
+        XCTAssertTrue(panelCard.waitForNonExistence(timeout: 5))
         XCTAssertEqual(scroll.frame.height, compactHeight, accuracy: 1)
-        toggle.click()
-        XCTAssertEqual(scroll.frame.height, expandedHeight, accuracy: 1)
+        XCTAssertEqual(toggle.label, "Expand description")
         select("Short description", in: app)
         XCTAssertEqual(description.frame.height, short, accuracy: 1)
         XCTAssertTrue(toggle.exists)
@@ -90,9 +90,60 @@ final class DescriptionHeightScene: SceneBase {
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         XCTAssertGreaterThanOrEqual(card.frame.minY, headerTitle.frame.maxY)
         XCTAssertTrue(app.element(AID.Detail.commitId).firstMatch.exists)
+        capture(app.windows.firstMatch, name: "Short description with details")
+        XCTAssertEqual(toggle.label, "Collapse description")
         select("Long description", in: app)
         XCTAssertEqual(scroll.frame.height, compactHeight, accuracy: 1)
         XCTAssertEqual(toggle.label, "Expand description")
+    }
+
+    func testAutoExpandOpensLongDescriptionsInAPanel() throws {
+        let app = try XCTUnwrap(app)
+        select("Long description", in: app)
+        let diff = app.textViews[AID.Diff.text].firstMatch
+        XCTAssertTrue(diff.waitForExistence(timeout: 10))
+        let diffTop = diff.frame.minY
+        select("Short description", in: app)
+        keyStroke("p", modifiers: [.command, .shift])
+        let field = app.textFields[AID.Palette.textField]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.click()
+        paste("Toggle Auto-expand")
+        keyStroke(.return)
+        let card = app.element(AID.Detail.detailsCard).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(diff.frame.minY, card.frame.maxY, "A short description expands in the header")
+
+        select("Long description", in: app)
+        let scroll = app.scrollViews[AID.Detail.descriptionBody]
+        let opened = NSPredicate { _, _ in scroll.frame.maxY > diffTop }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: opened, object: nil)], timeout: 5), .completed)
+        XCTAssertEqual(diff.frame.minY, diffTop, accuracy: 1, "The panel opens over the diff instead of pushing it down")
+        keyStroke(.escape)
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(diff.frame.minY, diffTop, accuracy: 1)
+
+        diff.click()
+        keyStroke("i", modifiers: [.command])
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        keyStroke("i", modifiers: [.command])
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5))
+        keyStroke("i", modifiers: [.command])
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        keyStroke("f", modifiers: [.command])
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Find opens in the diff, so the panel makes way")
+        keyStroke(.escape)
+
+        app.buttons[AID.FileList.filterToggle].click()
+        let filter = app.element(AID.FileList.filterField).firstMatch
+        XCTAssertTrue(filter.waitForExistence(timeout: 5))
+        paste("a")
+        keyStroke("i", modifiers: [.command])
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        keyStroke("v", modifiers: [.command])
+        keyStroke(.escape)
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(filter.value as? String, "a", "Typing must not reach the filter under the panel")
     }
 
     private func select(_ subject: String, in app: XCUIApplication) {

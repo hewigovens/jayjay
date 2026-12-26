@@ -11,7 +11,7 @@ extension ChangeDetailView {
                 return true
             case KeyCode.rightArrow: return true
             case KeyCode.pageUp, KeyCode.pageDown, KeyCode.home, KeyCode.end: return scrollDiff(event)
-            case KeyCode.escape where appSettings.showAllFileDiffs && fileSelection.primary != nil:
+            case KeyCode.escape where keyboardFocus?.isPanelOpen != true && appSettings.showAllFileDiffs && fileSelection.primary != nil:
                 fileSelection = FileSelection()
                 return true
             default: break

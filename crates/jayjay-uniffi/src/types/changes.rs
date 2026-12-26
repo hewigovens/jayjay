@@ -84,6 +84,11 @@ fn commit_author_tooltip(author: CommitAuthor) -> String {
 }
 
 #[uniffi::export]
+fn change_details_line_count(change: ChangeInfo) -> u32 {
+    change.details_line_count()
+}
+
+#[uniffi::export]
 fn change_edits_description_in_header(change: ChangeInfo) -> bool {
     change.edits_description_in_header()
 }

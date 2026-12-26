@@ -57,6 +57,7 @@ struct AppCommands: Commands {
                 if let window = NSApp.keyWindow,
                    let tv = window.activeDiffTextView
                 {
+                    ActiveRepoTracker.shared.handler?.performShortcut(.findInDiff)
                     window.makeFirstResponder(tv)
                     let item = NSMenuItem()
                     item.tag = Int(NSFindPanelAction.showFindPanel.rawValue)

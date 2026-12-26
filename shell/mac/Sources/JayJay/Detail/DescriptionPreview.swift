@@ -4,14 +4,15 @@ import SwiftUI
 struct DescriptionPreview<Details: View>: View {
     @Environment(\.jayjayTypography) private var typography
     let description: String
-    let collapsedHeight: CGFloat
-    let expandedHeight: CGFloat
-    let expanded: Bool
+    /// Nil shows the collapsed description.
+    let layout: DescriptionLayout?
     let onEdit: (() -> Void)?
     let onToggleExpansion: () -> Void
     @ViewBuilder let details: () -> Details
+    @State private var titleHeight: CGFloat = 0
 
     var body: some View {
+        let expanded = layout != nil
         let title = commitSummary(message: description)
         let text = commitBody(message: description)
         VStack(alignment: .leading, spacing: 0) {
@@ -38,12 +39,13 @@ struct DescriptionPreview<Details: View>: View {
                     .accessibilityIdentifier(AID.Detail.editDescription)
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
             if !text.isEmpty {
-                DescriptionDetailsLayout(typography: typography) {
+                DescriptionDetailsLayout(layout: layout, maximumHeight: layout?.panelLimit.map { CGFloat($0) - titleHeight - 12 }) {
                     DescriptionBodyPreview(
                         text: text,
-                        collapsedHeight: min(collapsedHeight, PaneLayout.fileRowHeight(scale: typography.interfaceScale) - 12),
-                        expandedHeight: expandedHeight, expanded: expanded
+                        collapsedHeight: min(80, PaneLayout.fileRowHeight(scale: typography.interfaceScale) - 12),
+                        expandedHeight: CGFloat(layout?.bodyHeight ?? 0), expanded: expanded
                     )
                     if expanded {
                         details()

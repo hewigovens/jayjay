@@ -1,6 +1,7 @@
 use super::pending_edit::PendingEdit;
 use super::view::ShortcutSettings;
 use crate::app::key_caps::KeyCaps;
+use crate::app::shortcut_action::ShortcutAction;
 use crate::app::theme::{Theme, ui_size};
 use crate::ui::icons::{glyph, icon};
 use crate::ui::primitives::key_cap;
@@ -30,7 +31,11 @@ impl ShortcutSettings {
     }
 
     pub(super) fn shows(&self, entry: &EffectiveEntry, query: &str, modified: bool) -> bool {
-        entry.command.title().to_lowercase().contains(query) && (modified || !self.modified_only)
+        let command = entry.command;
+        let works_here = command.is_locked() || command.gpui_action().is_some();
+        works_here
+            && command.title().to_lowercase().contains(query)
+            && (modified || !self.modified_only)
     }
 
     pub(super) fn row(

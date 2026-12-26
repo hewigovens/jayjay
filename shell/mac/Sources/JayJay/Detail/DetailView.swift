@@ -20,6 +20,7 @@ struct DetailView: View {
     var conflictedBookmarkNames: Set<String> = []
     var selectionWithoutDiffCount = 0
     var onInteractionStateChanged: (Bool) -> Void = { _ in }
+    @State private var paneSize = CGSize.zero
 
     var body: some View {
         if selectionWithoutDiffCount > 1 {
@@ -45,8 +46,10 @@ struct DetailView: View {
                 activePane: $activePane,
                 conflictedBookmarkNames: conflictedBookmarkNames,
                 evolution: evolution,
-                onInteractionStateChanged: onInteractionStateChanged
+                onInteractionStateChanged: onInteractionStateChanged,
+                paneSize: paneSize
             )
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { paneSize = $0 }
             .id("\(detail.info.selectionRevision)|\(comparison?.fromId ?? "")")
         } else {
             ContentUnavailableView(
