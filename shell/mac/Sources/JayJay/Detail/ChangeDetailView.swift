@@ -4,7 +4,6 @@ import SwiftUI
 
 struct ChangeDetailView: View {
     @Environment(\.jayjayTypography) var typography
-    @Environment(\.accessibilityReduceMotion) var reduceMotion
     let repoPath: String
     let repo: JayJayRepo?
     let detail: ChangeDetail
@@ -40,7 +39,6 @@ struct ChangeDetailView: View {
         detail.info.changeId.id
     }
 
-    @Namespace var metadataAnimation
     @State private var descriptionExpansion = DescriptionExpansion.preference
     @State var paneHeight: CGFloat = 0
     @State var fileSelection = FileSelection()

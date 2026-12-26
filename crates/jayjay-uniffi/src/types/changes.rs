@@ -69,6 +69,11 @@ fn change_credit_line(change: ChangeInfo) -> String {
 }
 
 #[uniffi::export]
+fn commit_author_display_name(author: CommitAuthor) -> String {
+    author.display_name().to_owned()
+}
+
+#[uniffi::export]
 fn commit_author_identity(author: CommitAuthor) -> String {
     author.identity()
 }
@@ -76,6 +81,16 @@ fn commit_author_identity(author: CommitAuthor) -> String {
 #[uniffi::export]
 fn commit_author_tooltip(author: CommitAuthor) -> String {
     author.tooltip()
+}
+
+#[uniffi::export]
+fn change_edits_description_in_header(change: ChangeInfo) -> bool {
+    change.edits_description_in_header()
+}
+
+#[uniffi::export]
+fn change_bookmarks_conflicted_first(change: ChangeInfo, conflicted: Vec<String>) -> Vec<String> {
+    change.bookmarks_conflicted_first(|name| conflicted.iter().any(|other| other == name))
 }
 
 use jayjay_core::NewChangeEligibility;

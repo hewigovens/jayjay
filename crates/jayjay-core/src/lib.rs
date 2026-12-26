@@ -19,6 +19,7 @@ pub mod commit_message;
 pub mod compare;
 pub mod converge;
 pub mod dag;
+mod details_grid;
 pub mod diff_edit;
 pub mod error_message;
 #[cfg(feature = "repository")]
@@ -84,6 +85,7 @@ pub mod utf16;
 pub use bookmark_sync::BookmarkSync;
 #[cfg(feature = "repository")]
 pub use cli::{McpClientSetup, run_app_cli_command, serve_mcp};
+pub use details_grid::{DetailsCell, DetailsGrid, DetailsPosition};
 pub use file_collapse::FileCollapse;
 #[cfg(feature = "repository")]
 pub use file_display::MAX_IMAGE_BYTES;

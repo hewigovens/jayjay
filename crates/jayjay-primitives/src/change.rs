@@ -231,6 +231,13 @@ impl ChangeInfo {
         !self.is_immutable && (self.is_working_copy || !self.is_divergent())
     }
 
+    /// Conflicted bookmarks lead, so a shortened list never hides them.
+    pub fn bookmarks_conflicted_first(&self, is_conflicted: impl Fn(&str) -> bool) -> Vec<String> {
+        let mut bookmarks = self.bookmarks.clone();
+        bookmarks.sort_by_key(|name| !is_conflicted(name));
+        bookmarks
+    }
+
     /// "Alice", "Alice and Bob", or "Alice and 2 others", as GitHub credits a commit.
     pub fn credit_line(&self) -> String {
         let author = self.author.display_name();
@@ -430,6 +437,16 @@ mod change_info_tests {
         assert_eq!(
             alice.tooltip(),
             "Alice <a@example.com>\nAlso committed as a@home.example"
+        );
+    }
+
+    #[test]
+    fn conflicted_bookmarks_lead_and_the_rest_keep_their_order() {
+        let mut change = change("change-id");
+        change.bookmarks = ["b", "x", "a", "y"].map(str::to_owned).to_vec();
+        assert_eq!(
+            change.bookmarks_conflicted_first(|name| matches!(name, "x" | "y")),
+            ["x", "y", "b", "a"]
         );
     }
 

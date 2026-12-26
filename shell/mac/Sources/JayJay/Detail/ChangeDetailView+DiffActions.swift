@@ -2,7 +2,7 @@ import JayJayCore
 import SwiftUI
 
 extension ChangeDetailView {
-    var diffActions: some View {
+    func diffActions(showsTitles: Bool = true) -> some View {
         let sideBySide = appSettings.sideBySideDiff
         let toggleLayout = { appSettings.sideBySideDiff.toggle() }
         let openDiffEdit = { paneMode = .diffEdit }
@@ -10,25 +10,24 @@ extension ChangeDetailView {
             if isStacked {
                 FileCollapseButtons(
                     bindsShortcuts: false,
+                    showsTitles: showsTitles,
                     onExpandAll: { collapsedFiles = [] },
                     onCollapseAll: { collapsedFiles = Set(shownHunks.map(\.path)) }
                 )
             }
             Button(action: toggleLayout) {
-                HStack(spacing: 4) {
-                    Image(systemName: sideBySide ? "rectangle.split.2x1" : "text.justify")
-                    Text(sideBySide ? Localized.Diff.sideBySide : Localized.Diff.unified)
-                }
+                HeaderActionLabel(
+                    title: sideBySide ? Localized.Diff.sideBySide : Localized.Diff.unified,
+                    systemImage: sideBySide ? "rectangle.split.2x1" : "text.justify",
+                    showsTitle: showsTitles
+                )
             }
             .keyboardFocusStop(.diffLayout, action: toggleLayout)
             .help(sideBySide ? Localized.Diff.switchToUnified : Localized.Diff.switchToSideBySide)
             .accessibilityIdentifier(AID.Diff.layoutToggle)
             if canEnterDiffEdit, let hunk = selectedHunk, hunk.projection == nil {
                 Button(action: openDiffEdit) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "square.and.pencil")
-                        Text(Localized.Diff.editDiff)
-                    }
+                    HeaderActionLabel(title: Localized.Diff.editDiff, systemImage: "square.and.pencil", showsTitle: showsTitles)
                 }
                 .keyboardFocusStop(.editDiff, action: openDiffEdit)
                 .help(Localized.Diff.openDedicatedDiffEditMode)

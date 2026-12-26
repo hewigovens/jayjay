@@ -29,6 +29,7 @@ shell/mac/
 │   │                       +Evolog, +CommitMessage, +WorkspaceActions
 │   ├── Detail/         DetailView, ChangeDetailView (+PreviewColumn, +DiffActions, +State, +ReviewState),
 │   │   │               DetailHeader, DetailDescription, ReviewNotesSection, SplitSheet, AnnotateView
+│   │   ├── DetailsCard/    The expanded header's metadata card and the layouts that place it
 │   │   ├── FileHistory/    File history window and list
 │   │   ├── FileList/       FileColumn (+Actions, +Selection), FileRow, TreeFileList
 │   │   └── Evolog/         EvologView, EvologViewModel, EvologDisplay

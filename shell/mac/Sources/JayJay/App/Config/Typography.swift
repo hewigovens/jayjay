@@ -46,6 +46,11 @@ struct Typography: Equatable {
         scale(monospaced: false)
     }
 
+    /// Details mix interface text and identifiers, so their lines must fit the larger font.
+    var detailsScale: CGFloat {
+        max(scale(monospaced: false), scale(monospaced: true))
+    }
+
     private func scale(monospaced: Bool) -> CGFloat {
         (monospaced ? codeSize : interfaceSize) / Self.referenceSize
     }

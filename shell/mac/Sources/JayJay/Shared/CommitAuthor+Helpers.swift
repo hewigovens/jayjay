@@ -5,6 +5,10 @@ extension CommitAuthor {
         CommitAuthor(name: "", email: "", timestampMillis: timestampMillis)
     }
 
+    var displayName: String {
+        commitAuthorDisplayName(author: self)
+    }
+
     var identity: String {
         commitAuthorIdentity(author: self)
     }
