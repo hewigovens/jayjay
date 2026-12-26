@@ -28,9 +28,7 @@ pub(super) fn file_column_wrapper(
     width: f32,
     cx: &mut Context<RepoWindow>,
 ) -> AnyElement {
-    let collapsed = view.collapsed_dirs.clone();
     let scroll = view.scrolls.files.clone();
-    let tree_scroll = view.scrolls.tree_files.clone();
     let tree_cache = view.file_tree_cache.clone();
     let multi_selected = view.multi_selected_hunk_indices();
     let review_mode = view.review_mode(cx);
@@ -105,9 +103,8 @@ pub(super) fn file_column_wrapper(
                 multi_selected,
                 drag_source,
                 loading: loading_files,
-                collapsed_dirs: &collapsed,
+                collapsed_dirs: &view.collapsed_dirs,
                 scroll,
-                tree_scroll,
                 change_id,
                 review_rollups,
                 agent_marked,

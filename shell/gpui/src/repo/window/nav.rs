@@ -164,7 +164,7 @@ impl RepoWindow {
         if Some(hunk) != selected_hunk {
             self.select_file(hunk, cx);
         }
-        self.scrolls.tree_files.scroll_to_top_of_item(row);
+        self.file_tree_cache.borrow_mut().scroll_to_top(row);
     }
 }
 

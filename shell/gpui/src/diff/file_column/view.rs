@@ -2,14 +2,15 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, Context, FocusHandle, IntoElement, ParentElement, ScrollHandle, Styled,
-    UniformListScrollHandle, div, rgb,
+    AnyElement, Context, FocusHandle, IntoElement, ParentElement, Styled, UniformListScrollHandle,
+    div, px, rgb,
 };
 use jayjay_core::DiffHunk;
 use jayjay_review::{ReviewFileRollup, ReviewMode};
 
 use super::flat::{FlatBodyState, flat_body};
 use super::header::{FileHeaderState, file_column_divider, file_column_header, file_filter_bar};
+use super::row::file_row_height;
 use super::tree::{TreeBodyState, tree_body};
 use crate::app::config;
 use crate::app::theme::{Theme, theme};
@@ -46,7 +47,6 @@ pub struct FileColumnState<'a> {
     pub(crate) loading: bool,
     pub(crate) collapsed_dirs: &'a HashSet<String>,
     pub(crate) scroll: UniformListScrollHandle,
-    pub(crate) tree_scroll: ScrollHandle,
     pub(crate) change_id: Option<String>,
     pub(crate) review_rollups: Arc<HashMap<String, ReviewFileRollup>>,
     pub(crate) agent_marked: Arc<HashSet<String>>,
@@ -147,10 +147,9 @@ impl FileColumnState<'_> {
         if visible_indices.is_empty() {
             div().into_any_element()
         } else if tree_mode {
-            let tree =
-                self.tree_cache
-                    .borrow_mut()
-                    .visible(&hunks, &visible_indices, self.collapsed_dirs);
+            let mut cache = self.tree_cache.borrow_mut();
+            let tree = cache.visible(&hunks, &visible_indices, self.collapsed_dirs);
+            let scroll = cache.list(tree.len(), px(file_row_height(t)));
             tree_body(
                 TreeBodyState {
                     menu_anchor: self.menu_anchor,
@@ -162,7 +161,6 @@ impl FileColumnState<'_> {
                     drag_source: self.drag_source,
                     collapsed: self.collapsed_dirs.clone(),
                     theme: t.clone(),
-                    scroll: self.tree_scroll,
                     change_id: self.change_id,
                     review_rollups: self.review_rollups,
                     agent_marked: self.agent_marked,
@@ -172,6 +170,7 @@ impl FileColumnState<'_> {
                     column_width: self.column_width,
                     pane_active: self.pane_active,
                 },
+                scroll,
                 cx,
             )
         } else {

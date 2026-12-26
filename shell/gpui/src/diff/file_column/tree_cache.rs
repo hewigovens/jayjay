@@ -1,4 +1,4 @@
-//! Per-window cache for the flattened, visibility-filtered file tree, keyed on
+//! Owns the virtual list, pending scroll targets and flattened tree for one window. The tree is keyed on
 //! `(hunks identity, visible indices, collapsed_dirs)`.
 //!
 //! Without a cache, per-mouse-move notifies during a drag would rebuild the whole
@@ -11,6 +11,7 @@
 use std::collections::HashSet;
 use std::sync::{Arc, Weak};
 
+use gpui::{ListAlignment, ListOffset, ListState, Pixels, px};
 use jayjay_core::file_tree::build_file_tree;
 use jayjay_core::{DiffHunk, FileTreeEntry};
 
@@ -19,6 +20,14 @@ use super::tree::is_entry_visible;
 #[derive(Default)]
 pub(crate) struct FileTreeCache {
     entry: Option<Entry>,
+    list: Option<ListState>,
+    height_hint: Option<Pixels>,
+    pending: Option<TreeReveal>,
+}
+
+enum TreeReveal {
+    Top(usize),
+    Visible(usize),
 }
 
 struct Entry {
@@ -29,6 +38,36 @@ struct Entry {
 }
 
 impl FileTreeCache {
+    pub(crate) fn scroll_to_top(&mut self, row: usize) {
+        self.pending = Some(TreeReveal::Top(row));
+    }
+
+    pub(crate) fn reveal(&mut self, row: usize) {
+        self.pending = Some(TreeReveal::Visible(row));
+    }
+
+    pub(super) fn list(&mut self, count: usize, height: Pixels) -> ListState {
+        let list = self
+            .list
+            .get_or_insert_with(|| ListState::new(0, ListAlignment::Top, px(0.)));
+        if self.height_hint != Some(height) {
+            let top = list.logical_scroll_top();
+            // Give unmeasured rows an extent so a jump into a newly expanded directory works before paint.
+            list.reset_with_uniform_height(count, height);
+            list.scroll_to(top);
+            self.height_hint = Some(height);
+        }
+        match self.pending.take() {
+            Some(TreeReveal::Top(item_ix)) => list.scroll_to(ListOffset {
+                item_ix,
+                offset_in_item: px(0.),
+            }),
+            Some(TreeReveal::Visible(ix)) => list.scroll_to_reveal_item(ix),
+            None => {}
+        }
+        list.clone()
+    }
+
     /// Visible tree entries for `hunks[visible_indices]` under `collapsed`, reusing
     /// the cached value when the file set, the visible subset, and the collapsed
     /// dirs are all unchanged.
@@ -57,6 +96,7 @@ impl FileTreeCache {
                 .filter(|e| is_entry_visible(e, collapsed))
                 .collect(),
         );
+        self.height_hint = None;
         self.entry = Some(Entry {
             identity,
             visible_indices: visible_indices.as_ref().clone(),

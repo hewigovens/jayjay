@@ -6,7 +6,7 @@ use jayjay_core::diff::{ConflictLineKind, DiffLine, DiffSpanStyle, conflict_disp
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, with_alpha};
 
-use super::super::spans::span_element;
+use super::super::spans::line_text;
 use super::colors::code_colors;
 
 /// Keeps the first column clear of the 3px conflict stripe; column↔pixel math adds it back.
@@ -37,7 +37,7 @@ pub fn content_row(
             .text_color(rgb(base_text_fg))
             .font_weight(FontWeight::MEDIUM)
             .px(px(theme.scaled_code_font_size(16.)))
-            .child(conflict_stripe_overlay(line.conflict_kind, theme))
+            .children(conflict_stripe_overlay(line.conflict_kind, theme))
             .child(SharedString::from(conflict_display_line(
                 label,
                 line.conflict_kind,
@@ -48,59 +48,41 @@ pub fn content_row(
         return row;
     }
 
-    let mut text_row = div()
+    let mut row = div()
+        .relative()
         .flex()
-        .flex_row()
-        .flex_1()
-        .min_w_0()
+        .w_full()
         .h(px(theme.code_line_height()))
-        .pl(px(CODE_INSET));
-    for span in &line.spans {
-        text_row = text_row.child(span_element(
-            span,
+        .pl(px(CODE_INSET))
+        .bg(rgb(bg))
+        .code_text(12., theme)
+        .line_height(px(theme.code_line_height()))
+        .whitespace_nowrap()
+        .children(conflict_stripe_overlay(line.conflict_kind, theme))
+        .child(line_text(
+            &line.spans,
             base_text_fg,
             line.style,
             line.reflowed,
             theme,
             find_query,
         ));
-    }
-
-    let mut row = div()
-        .relative()
-        .flex()
-        .flex_row()
-        .w_full()
-        .h(px(theme.code_line_height()))
-        .bg(rgb(bg))
-        .code_text(12., theme)
-        .line_height(px(theme.code_line_height()))
-        .child(conflict_stripe_overlay(line.conflict_kind, theme))
-        .child(text_row);
     if let Some(cols) = selection_cols {
         row = row.child(selection_overlay(cols, advance, theme));
     }
     row
 }
 
-pub fn conflict_stripe_overlay(kind: ConflictLineKind, theme: &Theme) -> Div {
-    let color = if kind == ConflictLineKind::None {
-        0x000000
-    } else {
-        theme.diff_conflict_stripe
-    };
-    let opacity = if kind == ConflictLineKind::None {
-        0.
-    } else {
-        1.
-    };
-    div()
-        .absolute()
-        .left(px(0.))
-        .top(px(0.))
-        .w(px(3.))
-        .h_full()
-        .bg(rgba((color << 8) | ((opacity * 255.) as u32)))
+pub fn conflict_stripe_overlay(kind: ConflictLineKind, theme: &Theme) -> Option<Div> {
+    (kind != ConflictLineKind::None).then(|| {
+        div()
+            .absolute()
+            .left(px(0.))
+            .top(px(0.))
+            .w(px(3.))
+            .h_full()
+            .bg(rgb(theme.diff_conflict_stripe))
+    })
 }
 
 // MUST be the row's last child — siblings paint in declaration order.

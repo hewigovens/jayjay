@@ -340,16 +340,24 @@ fn reviewing_every_current_group_clears_removed_tombstones() {
 }
 
 #[test]
+fn an_unmarked_file_does_not_load_its_diff_for_review() {
+    assert_eq!(
+        store().file_rollup("c1", "a.txt", "id", || panic!("unexpected snapshot lookup")),
+        ReviewFileRollup::Unreviewed
+    );
+}
+
+#[test]
 fn rollup_uses_current_snapshot_after_identity_only_shift() {
     let mut store = store();
     let snapshot = snap(two_group_old(), two_group_new());
     mark_file(&mut store, "id-v1", &snapshot);
     assert_eq!(
-        store.file_rollup("c1", "a.txt", "id-v2", None),
+        store.file_rollup("c1", "a.txt", "id-v2", || None),
         ReviewFileRollup::ChangedSinceReview
     );
     assert_eq!(
-        store.file_rollup("c1", "a.txt", "id-v2", Some(&snapshot)),
+        store.file_rollup("c1", "a.txt", "id-v2", || Some(&snapshot)),
         ReviewFileRollup::Reviewed
     );
 }
@@ -360,7 +368,7 @@ fn identity_only_file_mark_is_reviewed_until_the_file_changes() {
     store.mark_reviewed("c1", "a.txt", "id-v1");
     assert!(store.is_reviewed("c1", "a.txt", "id-v1"));
     assert_eq!(
-        store.file_rollup("c1", "a.txt", "id-v2", None),
+        store.file_rollup("c1", "a.txt", "id-v2", || None),
         ReviewFileRollup::ChangedSinceReview
     );
     let snapshot = snap(two_group_old(), two_group_new());
