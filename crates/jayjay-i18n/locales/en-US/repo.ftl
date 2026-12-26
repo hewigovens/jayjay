@@ -190,6 +190,7 @@ repo-commit = Commit
 repo-describe-start-new-change-jj-commit = Describe + start new change (jj commit)
 repo-loading-ellipsis = Loading…
 repo-load-more = Load more
+repo-more-values = +{ $count } more
 repo-not-a-valid-bookmark-name = Not a valid bookmark name
 repo-duplicate-bookmark-name = Duplicate bookmark name
 repo-no-ai-cli-found-install-codex-or = No AI CLI found. Install codex or claude to generate names.

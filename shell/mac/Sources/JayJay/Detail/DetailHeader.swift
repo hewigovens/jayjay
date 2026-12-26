@@ -6,79 +6,7 @@ extension ChangeDetailView {
         !info.isImmutable && !isCompareMode && hunk.supportsConflictEditor
     }
 
-    @ViewBuilder var metadataSection: some View {
-        if descriptionExpanded.wrappedValue {
-            HStack(alignment: .bottom, spacing: 8) {
-                metadataGrid
-                Spacer(minLength: 0)
-                diffActions
-            }
-            .matchedGeometryEffect(id: "metadata", in: metadataAnimation, properties: .position, anchor: .topLeading)
-            .transition(.identity)
-        } else {
-            byline
-                .matchedGeometryEffect(id: "metadata", in: metadataAnimation, properties: .position, anchor: .topLeading)
-                .transition(.identity)
-        }
-    }
-
-    private var metadataGrid: some View {
-        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 5) {
-            IdentifierRow(label: Localized.Repo.authorColon) {
-                person(detail.info.author)
-            }
-            if !detail.info.coAuthors.isEmpty {
-                IdentifierRow(label: Localized.Repo.coAuthorsColon) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        ForEach(Array(detail.info.coAuthors.enumerated()), id: \.offset) { person($0.element) }
-                    }
-                }
-            }
-            IdentifierRow(label: Localized.Repo.dateColon) {
-                Text(changeDate)
-                    .jayjayFont(11)
-                    .textSelection(.enabled)
-            }
-            IdentifierRow(label: Localized.Repo.changeColon) {
-                IdentifierText(
-                    value: detail.info.changeId.id,
-                    prefixLength: Int(detail.info.changeId.shortLen),
-                    prefixStyle: .changeId
-                )
-                CopyIconButton(value: detail.info.changeId.id, help: Localized.Repo.copyChange)
-            }
-            IdentifierRow(label: Localized.Repo.commitColon) {
-                IdentifierText(
-                    value: detail.info.commitId.id,
-                    prefixLength: Int(detail.info.commitId.shortLen),
-                    prefixStyle: .commitId
-                )
-                .accessibilityIdentifier(AID.Detail.commitId)
-                .accessibilityValue(detail.info.commitId.id)
-                CopyIconButton(value: detail.info.commitId.id, help: Localized.Repo.copyCommit)
-            }
-            if !detail.info.parents.isEmpty {
-                IdentifierRow(label: Localized.Repo.parentsColon) {
-                    IdentifierText(value: detail.info.parents.map { String($0.prefix(12)) }.joined(separator: ", "))
-                }
-            }
-            if !detail.info.bookmarks.isEmpty {
-                IdentifierRow(label: Localized.Repo.bookmarksColon) {
-                    ForEach(detail.info.bookmarks, id: \.self) { bookmarkChip($0, showsCopy: true) }
-                }
-            }
-            if !detail.info.tags.isEmpty {
-                IdentifierRow(label: Localized.Repo.tagsColon) {
-                    ForEach(detail.info.tags, id: \.self) { tagChip($0) }
-                }
-            }
-            if let visibleDiffStats {
-                IdentifierRow(label: Localized.Repo.changesColon) { diffStatsView(visibleDiffStats, spelledOut: true) }
-            }
-        }
-    }
-
-    private var byline: some View {
+    var byline: some View {
         ViewThatFits(in: .horizontal) {
             byline(showsDate: true, showsCommit: true)
             byline(showsDate: false, showsCommit: true)
@@ -90,22 +18,9 @@ extension ChangeDetailView {
         HStack(spacing: 6) {
             bylineAuthors
             bylineSeparator
-            IdentifierText(
-                value: detail.info.changeId.compact,
-                prefixLength: Int(detail.info.changeId.shortLen),
-                prefixStyle: .changeId
-            )
-            CopyIconButton(value: detail.info.changeId.id, help: Localized.Repo.copyChange)
+            changeIdentifier(\.compact)
             if showsCommit {
-                IdentifierText(
-                    value: detail.info.commitId.compact,
-                    prefixLength: Int(detail.info.commitId.shortLen),
-                    prefixStyle: .commitId
-                )
-                .help(Localized.Repo.commitNamed(id: detail.info.commitId.id))
-                .accessibilityIdentifier(AID.Detail.commitId)
-                .accessibilityValue(detail.info.commitId.id)
-                CopyIconButton(value: detail.info.commitId.id, help: Localized.Repo.copyCommit)
+                commitIdentifier(\.compact)
             }
             if showsDate {
                 bylineSeparator
@@ -118,30 +33,36 @@ extension ChangeDetailView {
             if let visibleDiffStats {
                 diffStatsView(visibleDiffStats)
             }
-            ForEach(detail.info.bookmarks, id: \.self) { bookmarkChip($0, showsCopy: false) }
+            ForEach(detail.info.bookmarks, id: \.self) { bookmarkChip($0) }
             ForEach(detail.info.tags, id: \.self) { tagChip($0) }
         }
         .lineLimit(1)
     }
 
-    private func avatar(for person: CommitAuthor) -> some View {
-        let commit = person == detail.info.author ? detail.info.commitId.id : nil
-        return CommitAvatar(author: person, repo: repo, commit: commit, size: 14)
+    @ViewBuilder func changeIdentifier(_ text: KeyPath<ShortId, String>) -> some View {
+        IdentifierText(
+            value: detail.info.changeId[keyPath: text],
+            prefixLength: Int(detail.info.changeId.shortLen),
+            prefixStyle: .changeId
+        )
+        CopyIconButton(value: detail.info.changeId.id, help: Localized.Repo.copyChange)
     }
 
-    private func person(_ person: CommitAuthor) -> some View {
-        HStack(spacing: 5) {
-            avatar(for: person)
-            Text(person.name)
-                .jayjayFont(11)
-            Text("<\(person.email)>")
-                .jayjayFont(11)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-        }
-        .textSelection(.enabled)
-        .help(person.identity)
+    @ViewBuilder func commitIdentifier(_ text: KeyPath<ShortId, String>) -> some View {
+        IdentifierText(
+            value: detail.info.commitId[keyPath: text],
+            prefixLength: Int(detail.info.commitId.shortLen),
+            prefixStyle: .commitId
+        )
+        .help(Localized.Repo.commitNamed(id: detail.info.commitId.id))
+        .accessibilityIdentifier(AID.Detail.commitId)
+        .accessibilityValue(detail.info.commitId.id)
+        CopyIconButton(value: detail.info.commitId.id, help: Localized.Repo.copyCommit)
+    }
+
+    func avatar(for person: CommitAuthor) -> some View {
+        let commit = person == detail.info.author ? detail.info.commitId.id : nil
+        return CommitAvatar(author: person, repo: repo, commit: commit, size: 14)
     }
 
     private var bylineAuthors: some View {
@@ -161,35 +82,28 @@ extension ChangeDetailView {
         .help(people.map(\.identity).joined(separator: "\n"))
     }
 
-    private var visibleDiffStats: DiffStats? {
+    var visibleDiffStats: DiffStats? {
         guard let stats = diffStats?.value, stats.insertions > 0 || stats.deletions > 0 else { return nil }
         return stats
     }
 
-    private func diffStatsView(_ stats: DiffStats, spelledOut: Bool = false) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: spelledOut ? 8 : 4) {
+    func diffStatsView(_ stats: DiffStats) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
             if stats.insertions > 0 {
-                diffStat("+\(stats.insertions)", color: .green, caption: spelledOut ? Localized.Repo.addedLines(count: Int(stats.insertions)) : nil)
+                diffStat("+\(stats.insertions)", color: .green)
             }
             if stats.deletions > 0 {
-                diffStat("-\(stats.deletions)", color: .red, caption: spelledOut ? Localized.Repo.removedLines(count: Int(stats.deletions)) : nil)
+                diffStat("-\(stats.deletions)", color: .red)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier(AID.Detail.diffStats(insertions: stats.insertions, deletions: stats.deletions))
     }
 
-    private func diffStat(_ value: String, color: Color, caption: String?) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 3) {
-            Text(value)
-                .jayjayFont(11, weight: .semibold, design: .monospaced)
-                .foregroundStyle(color)
-            if let caption {
-                Text(caption)
-                    .jayjayFont(11)
-                    .foregroundStyle(color)
-            }
-        }
+    private func diffStat(_ value: String, color: Color) -> some View {
+        Text(value)
+            .jayjayFont(11, weight: .semibold, design: .monospaced)
+            .foregroundStyle(color)
     }
 
     private var bylineSeparator: some View {
@@ -258,26 +172,21 @@ extension ChangeDetailView {
         .help(Localized.Repo.tagNamed(name: name))
     }
 
-    private func bookmarkChip(_ name: String, showsCopy: Bool) -> some View {
+    private func bookmarkChip(_ name: String) -> some View {
         let conflicted = conflictedBookmarkNames.contains(name)
-        return HStack(spacing: 4) {
-            HStack(spacing: 3) {
-                if conflicted {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .jayjayFont(9, weight: .semibold)
-                        .foregroundStyle(.orange)
-                }
-                Text(name).jayjayFont(11, design: .monospaced)
+        return HStack(spacing: 3) {
+            if conflicted {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .jayjayFont(9, weight: .semibold)
+                    .foregroundStyle(.orange)
             }
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(
-                conflicted ? Color.orange.opacity(0.18) : appThemes.colors(for: colorScheme).bookmark.opacity(colorScheme == .dark ? 0.16 : 0.14),
-                in: .capsule
-            )
-            if showsCopy {
-                CopyIconButton(value: name, help: Localized.Repo.copyBookmarkName)
-            }
+            Text(name).jayjayFont(11, design: .monospaced)
         }
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(
+            conflicted ? Color.orange.opacity(0.18) : appThemes.colors(for: colorScheme).bookmark.opacity(colorScheme == .dark ? 0.16 : 0.14),
+            in: .capsule
+        )
         .lineLimit(1)
         .help(
             conflicted
@@ -389,7 +298,7 @@ extension ChangeDetailView {
     }
 }
 
-private extension CommitAuthor {
+extension CommitAuthor {
     var identity: String {
         "\(name) <\(email)>"
     }

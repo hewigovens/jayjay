@@ -1,7 +1,7 @@
 import JayJayCore
 import SwiftUI
 
-struct DescriptionPreview: View {
+struct DescriptionPreview<Actions: View, Details: View>: View {
     @Environment(\.jayjayTypography) private var typography
     let description: String
     let collapsedHeight: CGFloat
@@ -9,12 +9,14 @@ struct DescriptionPreview: View {
     let expanded: Bool
     let onEdit: (() -> Void)?
     let onToggleExpansion: () -> Void
+    @ViewBuilder let actions: () -> Actions
+    @ViewBuilder let details: () -> Details
 
     var body: some View {
         let title = commitSummary(message: description)
-        let details = commitBody(message: description)
+        let text = commitBody(message: description)
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center, spacing: 8) {
+            DescriptionTitleRow(expanded: expanded, onToggleExpansion: onToggleExpansion) {
                 Text(title)
                     .jayjayFont(20, weight: .semibold)
                     .textSelection(.enabled)
@@ -36,17 +38,23 @@ struct DescriptionPreview: View {
                     .help(Localized.Repo.editDescriptionSentence)
                     .accessibilityIdentifier(AID.Detail.editDescription)
                 }
-                DescriptionExpansionToggle(expanded: expanded, action: onToggleExpansion)
+            } actions: {
+                actions()
             }
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, minHeight: PaneLayout.headerHeight, alignment: .leading)
-            if !details.isEmpty {
-                DescriptionBodyPreview(
-                    text: details,
-                    collapsedHeight: min(collapsedHeight, PaneLayout.fileRowHeight(scale: typography.interfaceScale) - 12),
-                    expandedHeight: expandedHeight, expanded: expanded
-                )
+            if !text.isEmpty {
+                DescriptionDetailsLayout(typography: typography) {
+                    DescriptionBodyPreview(
+                        text: text,
+                        collapsedHeight: min(collapsedHeight, PaneLayout.fileRowHeight(scale: typography.interfaceScale) - 12),
+                        expandedHeight: expandedHeight, expanded: expanded
+                    )
+                    if expanded {
+                        details()
+                    }
+                }
                 .padding(.vertical, 6)
+            } else if expanded {
+                details().padding(.vertical, 6)
             }
         }
         .accessibilityElement(children: .contain)

@@ -149,6 +149,7 @@ enum AID {
         static let descriptionTitle = "detail.descriptionTitle"
         static let descriptionBody = "detail.descriptionBody"
         static let descriptionExpansion = "detail.descriptionExpansion"
+        static let detailsCard = "detail.detailsCard"
         static let commitId = "detail.commitId"
         static let selectionWithoutDiff = "detail.selectionWithoutDiff"
         static let noFilesChanged = "detail.noFilesChanged"

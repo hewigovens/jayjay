@@ -3,14 +3,15 @@ import SwiftUI
 
 extension ChangeDetailView {
     private var detailHeader: some View {
-        VStack(alignment: .leading, spacing: descriptionExpanded.wrappedValue ? 12 : 0) {
+        VStack(alignment: .leading, spacing: 0) {
             descriptionSection()
-            metadataSection
-                .frame(minHeight: descriptionExpanded.wrappedValue ? nil : PaneLayout.fileRowHeight(scale: typography.interfaceScale))
-                .animation(reduceMotion ? nil : .smooth(duration: 0.35, extraBounce: 0), value: descriptionExpanded.wrappedValue)
+            if !descriptionExpanded.wrappedValue {
+                byline
+                    .frame(minHeight: PaneLayout.fileRowHeight(scale: typography.interfaceScale))
+            }
         }
         .padding(.horizontal, PaneLayout.detailInset)
-        .padding(.bottom, descriptionExpanded.wrappedValue ? 18 : 0)
+        .padding(.bottom, descriptionExpanded.wrappedValue ? 10 : 0)
         .zIndex(1)
     }
 
