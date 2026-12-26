@@ -1,15 +1,18 @@
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, div, rgb,
+    AnyElement, BoxShadow, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
+    Styled, Window, div, hsla, px, relative, rgb,
 };
 
 use super::super::diff_stack::diff_stack;
-use super::super::{ConflictResolution, DiffRichPreviewKind, RepoWindow};
-use super::description;
-use super::header::{DetailHeaderState, DiffActions, detail_header};
+use super::super::{ConflictResolution, DiffRichPreviewKind, FocusStop, RepoWindow};
+use super::description_layout::{Measurement, body_line_height};
+use super::header::{DetailHeaderState, DiffActions, card, detail_header};
 use crate::app::theme::{Theme, ui_size};
 use crate::diff::{
-    DiffViewState, FindState, SvgPreviewContent, diff_view, render_find_bar, stale_notes_banner,
+    DETAIL_INSET, DiffViewState, FindState, SvgPreviewContent, diff_view, render_find_bar,
+    stale_notes_banner,
 };
+use crate::platform::TOOLBAR_HEIGHT;
 use crate::ui::icons::{self, glyph};
 
 pub(crate) fn detail_pane(
@@ -195,13 +198,18 @@ fn selected_diff_pane(
         .into_any_element()
 }
 
+pub(crate) struct ChangeHeader {
+    pub(crate) header: AnyElement,
+    pub(crate) panel: Option<AnyElement>,
+}
+
 /// Spans the file column and the diff; `None` while no single change is shown.
 pub(crate) fn change_header(
-    view: &RepoWindow,
+    view: &mut RepoWindow,
     t: &Theme,
     window: &mut Window,
     cx: &mut Context<RepoWindow>,
-) -> Option<AnyElement> {
+) -> Option<ChangeHeader> {
     let can_edit_diff = view.can_enter_diff_edit(cx);
     let vm = view.vm.read(cx);
     if vm.selection_without_diff_count().is_some() {
@@ -213,12 +221,17 @@ pub(crate) fn change_header(
         shows_stack: view.shows_diff_stack(),
     };
     let change = vm.selected_change()?.clone();
-    let divergent_versions = vm
-        .graph
-        .changes
-        .iter()
-        .filter(|candidate| !candidate.is_hidden() && candidate.change_id.id == change.change_id.id)
-        .count();
+    let divergent_versions = if change.is_divergent() {
+        vm.graph
+            .changes
+            .iter()
+            .filter(|candidate| {
+                !candidate.is_hidden() && candidate.change_id.id == change.change_id.id
+            })
+            .count()
+    } else {
+        0
+    };
     let stats = vm.stats.change.clone();
     let compare = vm.compare.clone();
     let file_count = vm.files.as_ref().map(|files| files.len());
@@ -227,28 +240,62 @@ pub(crate) fn change_header(
     let width = view
         .layout
         .centre_width(f32::from(window.viewport_size().width));
-    let header = detail_header(
-        DetailHeaderState {
-            change: &change,
-            description: &view.description,
-            stats: stats.as_ref(),
-            compare: compare.as_ref(),
-            file_count,
-            divergent_versions,
-            recently_copied: view.feedback.recently_copied.as_ref(),
-            bookmarks: bookmarks.as_ref(),
-            focused: view.focused_control(),
-            expanded_description_height: description::expanded_height(
-                window.viewport_size().height,
-            ),
-            detail_width: width,
-            diff_actions,
-        },
-        t,
-        cx,
-    );
-    Some(
-        div()
+    let body = SharedString::from(jayjay_core::commit_message::body(&change.description));
+    let line_height = body_line_height(t, window);
+    let input_active = view.find.query.is_some() || view.file_filter_focus.is_focused(window);
+    let expanded = if (view.description.expanded || input_active) && compare.is_none() {
+        let input = Measurement::new(
+            body.clone(),
+            width - 2. * t.scaled_font_size(DETAIL_INSET),
+            card::height(&change, t),
+            f32::from(window.viewport_size().height) - t.scaled_font_size(TOOLBAR_HEIGHT),
+            t,
+            window,
+        );
+        view.description.layout(input, input_active, window, cx)
+    } else {
+        None
+    };
+    let in_panel = view.description.in_panel;
+    if in_panel
+        && view
+            .focused_control
+            .is_some_and(FocusStop::covered_by_description)
+    {
+        view.focused_control = Some(FocusStop::ExpandDescription);
+    }
+    let header = |expanded, cx: &mut Context<RepoWindow>| {
+        detail_header(
+            DetailHeaderState {
+                change: &change,
+                body: &body,
+                line_height,
+                expanded,
+                stats: stats.as_ref(),
+                compare: compare.as_ref(),
+                file_count,
+                divergent_versions,
+                recently_copied: view.feedback.recently_copied.as_ref(),
+                bookmarks: bookmarks.as_ref(),
+                focused: view.focused_control(),
+                detail_width: width,
+                diff_actions,
+            },
+            t,
+            cx,
+        )
+    };
+    // The collapsed header stays underneath and holds the place of the files and diff.
+    let (header, panel) = if in_panel {
+        (
+            header(None, cx),
+            Some(description_panel(header(expanded, cx), t)),
+        )
+    } else {
+        (header(expanded, cx), None)
+    };
+    Some(ChangeHeader {
+        header: div()
             .debug_selector(|| "change-header".to_owned())
             .flex()
             .flex_col()
@@ -257,7 +304,32 @@ pub(crate) fn change_header(
             .child(header)
             .children(stale_notes_banner(&stale_or_orphaned_notes, t, cx))
             .into_any_element(),
-    )
+        panel,
+    })
+}
+
+/// A very long description, hanging from the toolbar over the files and diff, which stay usable below it.
+fn description_panel(content: AnyElement, t: &Theme) -> AnyElement {
+    let shade = if t.is_dark { 0.5 } else { 0.22 };
+    div()
+        .id("description-panel")
+        .debug_selector(|| "description-panel".to_owned())
+        .absolute()
+        .top_0()
+        .left_0()
+        .w_full()
+        .max_h(relative(0.96))
+        .flex()
+        .flex_col()
+        .occlude()
+        .rounded_b(ui_size(12.))
+        .border_b_1()
+        .border_color(rgb(t.border))
+        .shadow(vec![
+            BoxShadow::new(px(0.), px(12.), hsla(0., 0., 0., shade)).blur_radius(px(16.)),
+        ])
+        .child(content)
+        .into_any_element()
 }
 
 fn multi_selection_no_diff(count: usize, t: &Theme) -> AnyElement {

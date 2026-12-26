@@ -42,6 +42,7 @@ impl ShortcutAction for ShortcutCommand {
             Self::RepoToggleIgnoreWhitespace => Box::new(ToggleIgnoreWhitespace),
             Self::RepoToggleTreeFileList => Box::new(ToggleTreeFileList),
             Self::RepoToggleReviewMode => Box::new(ToggleReviewMode),
+            Self::RepoToggleDescription => Box::new(ToggleDescription),
             Self::RepoNewChange => Box::new(NewChange),
             Self::RepoEditChange => Box::new(EditChange),
             Self::RepoDescribeChange => Box::new(DescribeChange),
@@ -59,8 +60,7 @@ impl ShortcutAction for ShortcutCommand {
             Self::MergePreviousConflict => Box::new(MergePreviousHunk),
             Self::MergeNextConflict => Box::new(MergeNextHunk),
             Self::ChangesAbandon => Box::new(AbandonChange),
-            Self::RepoToggleDescription
-            | Self::RepoSwitchPane
+            Self::RepoSwitchPane
             | Self::RepoCyclePanes
             | Self::RepoOpenContextMenu
             | Self::ChangesNext

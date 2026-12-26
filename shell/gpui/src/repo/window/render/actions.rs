@@ -7,8 +7,8 @@ use crate::app::actions::{
     NewWorkspaceFromPullRequest, OpenAbout, OpenBookmarkManager, OpenCommandPalette, OpenFind,
     OpenOverview, OpenRemoteRepository, OpenRepoInEditor, OpenRepoInTerminal, OpenSettings,
     ReconnectSsh, RedoOperation, Refresh, RestoreSelectedOperation, SaveFileEditor,
-    SaveNoteComposer, ShowRepoInFileManager, ToggleOperationLog, ToggleReviewMode, ToggleSidebar,
-    ToggleStatusBar, UndoOperation,
+    SaveNoteComposer, ShowRepoInFileManager, ToggleDescription, ToggleOperationLog,
+    ToggleReviewMode, ToggleSidebar, ToggleStatusBar, UndoOperation,
 };
 use crate::app::theme::Theme;
 use crate::platform::append_menu_bar;
@@ -182,6 +182,9 @@ impl RepoWindow {
             }))
             .on_action(cx.listener(|view, _: &ToggleReviewMode, _, cx| {
                 view.toggle_review_mode(cx);
+            }))
+            .on_action(cx.listener(|view, _: &ToggleDescription, _, cx| {
+                view.toggle_shown_description(cx);
             }))
             .on_action(cx.listener(|view, _: &ToggleSidebar, _, cx| {
                 view.toggle_sidebar(cx);

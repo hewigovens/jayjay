@@ -88,6 +88,7 @@ const SECTIONS: &[ShortcutSection] = &[
             ShortcutEntry::Command(ShortcutCommand::RepoCopyDiffSelection),
             ShortcutEntry::Command(ShortcutCommand::FilesMarkReviewed),
             ShortcutEntry::Command(ShortcutCommand::RepoToggleReviewMode),
+            ShortcutEntry::Command(ShortcutCommand::RepoToggleDescription),
             ShortcutEntry::Command(ShortcutCommand::TextSaveReviewNote),
             ShortcutEntry::Command(ShortcutCommand::TextSaveFile),
             ShortcutEntry::Command(ShortcutCommand::DiffEditorExpandAllFiles),

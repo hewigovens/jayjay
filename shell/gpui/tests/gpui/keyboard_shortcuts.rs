@@ -232,24 +232,6 @@ fn replacement_survives_config_reload_and_reset_reports_conflict(cx: &mut TestAp
 }
 
 #[gpui::test]
-fn settings_leave_out_commands_without_an_action(cx: &mut TestAppContext) {
-    install_test_globals(cx);
-    let mut settings = settings(cx);
-    search(&mut settings, "Refresh");
-    assert!(
-        settings
-            .debug_bounds("shortcut-edit-repo.refresh")
-            .is_some()
-    );
-    search(&mut settings, "Description");
-    assert!(
-        settings
-            .debug_bounds("shortcut-edit-repo.toggle_description")
-            .is_none()
-    );
-}
-
-#[gpui::test]
 fn abandon_binding_requires_changes_focus(cx: &mut TestAppContext) {
     let fixture = LinearFixture::build();
     let (view, cx) = open_focused(&fixture, cx);

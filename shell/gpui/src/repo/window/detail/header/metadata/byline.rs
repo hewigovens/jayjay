@@ -16,7 +16,7 @@ use crate::repo::RepoWindow;
 use crate::repo::window::dag_row::{change_date, compact_id, compact_id_len, id_cell};
 use crate::repo::window::ref_chips::copy_feedback_button;
 
-pub(super) fn byline(
+pub(in super::super) fn byline(
     state: &DetailHeaderState<'_>,
     t: &Theme,
     cx: &mut Context<RepoWindow>,
@@ -110,17 +110,14 @@ pub(super) fn byline(
     row = row
         .child(div().flex_1().min_w(ui_size(8.)))
         .children(diff_actions.render(!labelled, focused, t, cx));
-    if let Some(stats) = stats.and_then(|stats| diff_stats(stats, false, t)) {
+    if let Some(stats) = stats.and_then(|stats| diff_stats(stats, t)) {
         row = row.child(stats);
     }
     for name in &change.bookmarks {
         row = row.child(bookmark_chip(
             name,
             BookmarkInfo::is_conflicted_name(bookmarks, name),
-            false,
-            recently_copied,
             t,
-            cx,
         ));
     }
     for name in &change.tags {
