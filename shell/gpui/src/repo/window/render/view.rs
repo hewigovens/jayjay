@@ -19,6 +19,7 @@ use super::super::snapshot_warning::snapshot_warning_bar;
 use super::super::ssh_reconnect::ssh_reconnect_bar;
 use super::super::stacked_pr_render::stacked_pr_overlay;
 use super::super::status_bar::status_bar;
+use super::super::symbols::{symbol_back_button, symbol_panel_overlay};
 use super::super::{DragTarget, FocusStop, RepoModal, RepoWindow, format_relative};
 use super::layout::resize_handle;
 use super::overlays::{error_overlay, pr_import_overlay, text_modal_overlay, toast_overlay};
@@ -284,6 +285,12 @@ impl RepoWindow {
             RepoModal::Converge(sheet) => {
                 converge_overlay(sheet, &self.focus_handle, &self.vm, t, window, cx)
             }
+            RepoModal::Symbol(panel) => {
+                window.focus(&self.focus_handle, cx);
+                let repo = self.vm.read(cx).repo.as_ref();
+                let is_local = repo.is_some_and(|repo| !repo.is_remote());
+                symbol_panel_overlay(panel, is_local, t, window, cx)
+            }
             RepoModal::RatingPrompt => {
                 // Typing must not reach a text field under the prompt.
                 window.focus(&self.focus_handle, cx);
@@ -461,10 +468,17 @@ impl RepoWindow {
                     .id("diff-pane-focus")
                     .debug_selector(|| "diff-pane-focus".to_owned())
                     .focusable()
+                    .relative()
+                    .on_hover(cx.listener(|view, hovered: &bool, _, cx| {
+                        if !hovered {
+                            view.point_at_symbol(None, false, cx);
+                        }
+                    }))
                     .flex()
                     .flex_1()
                     .min_w_0()
-                    .child(self.panes.detail()),
+                    .child(self.panes.detail())
+                    .children(symbol_back_button(self, t, cx)),
             );
             div()
                 .flex()
@@ -595,5 +609,6 @@ impl RepoWindow {
         self.sync_editors(cx);
         self.sync_review_notes(cx);
         self.sync_diff_stack(cx);
+        self.sync_symbols(cx);
     }
 }

@@ -128,7 +128,7 @@ impl RepoWindow {
     }
 
     /// The files a stack would show and their order, when the selection can be shown as one.
-    pub(super) fn stackable_files(&self, cx: &App) -> Option<(Arc<Vec<DiffHunk>>, Vec<usize>)> {
+    pub(crate) fn stackable_files(&self, cx: &App) -> Option<(Arc<Vec<DiffHunk>>, Vec<usize>)> {
         if !crate::app::config::current(cx).diff.show_all_file_diffs {
             return None;
         }

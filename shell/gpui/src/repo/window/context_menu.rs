@@ -17,7 +17,7 @@ use crate::app::theme::{Theme, ui_size};
 use crate::repo::tabs::TabCommand;
 use crate::repo::window::{
     AbandonSelectedLinesRequest, AddNoteRequest, ChangeAction, ConflictResolution, FileBatchAction,
-    RepoWindow,
+    RepoWindow, SymbolClick,
 };
 use crate::ui::icons::{self, glyph};
 use crate::ui::primitives::HelpTag;
@@ -100,6 +100,8 @@ pub enum ContextAction {
         path: SharedString,
     },
     CreateWorkspace,
+    FindSymbol(Arc<SymbolClick>),
+    FindSelection,
     OpenDiffEdit,
     EditFileAtLine(u32),
     AbandonSelectedLines(Arc<AbandonSelectedLinesRequest>),

@@ -63,7 +63,12 @@ impl RepoWindow {
             || self.rating_prompt_open()
             || matches!(
                 self.modal,
-                Some(RepoModal::StackedPr(_) | RepoModal::Converge(_) | RepoModal::MovePicker(_))
+                Some(
+                    RepoModal::StackedPr(_)
+                        | RepoModal::Converge(_)
+                        | RepoModal::MovePicker(_)
+                        | RepoModal::Symbol(_)
+                )
             )
             || self.is_text_input_focused(window, cx);
         if covered { None } else { window.focused(cx) }

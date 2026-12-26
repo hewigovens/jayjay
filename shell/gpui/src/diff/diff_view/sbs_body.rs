@@ -14,12 +14,13 @@ use super::moved_label::moved_label;
 use super::review_stripe::review_stripe_cell;
 use super::row_anchor::{VisibleRows, scroll_to_row};
 use super::row_list::RowPlacement;
+use super::source_rows::{LinePosition, SourceRows};
 use super::state::ReviewDisplayState;
 use super::wrap_cache::CachedSbsRows;
 use crate::app::fonts;
 use crate::app::theme::Theme;
 use crate::diff::SbsSide;
-use crate::diff::line::{GutterWidths, REVIEW_STRIPE_WIDTH};
+use crate::diff::line::{GutterWidths, REVIEW_STRIPE_WIDTH, link_underline};
 use crate::diff::side_by_side::{sbs_new_content, sbs_new_gutter, sbs_old_content, sbs_old_gutter};
 use crate::diff::wrap::{selection_cols_in_fragment, wrap_cols_from_bounds};
 use crate::repo::window::{DiffWrapCacheSlot, PanelBoundsSlot, RepoWindow};
@@ -78,9 +79,11 @@ pub(super) fn side_by_side_body(
         old_gutter_list(&placement, &rows, &theme, widths, shows_review, review, cx);
     let new_gutter = new_gutter_list(cx, file_diff, &placement, &theme, widths, &rows);
 
+    let path: Arc<str> = file_diff.path.as_str().into();
     let old_content = sbs_content_list(
         SbsContentState {
             id: "sbs-old-content",
+            path: path.clone(),
             count,
             rows: rows.clone(),
             theme: theme.clone(),
@@ -95,6 +98,7 @@ pub(super) fn side_by_side_body(
     let new_content = sbs_content_list(
         SbsContentState {
             id: "sbs-new-content",
+            path,
             count,
             rows,
             theme: theme.clone(),
@@ -285,6 +289,7 @@ fn side_by_side_panels(
 
 struct SbsContentState {
     id: &'static str,
+    path: Arc<str>,
     count: usize,
     rows: Arc<CachedSbsRows>,
     theme: Arc<Theme>,
@@ -298,6 +303,7 @@ struct SbsContentState {
 fn sbs_content_list(state: SbsContentState, cx: &mut Context<RepoWindow>) -> AnyElement {
     let SbsContentState {
         id,
+        path,
         count,
         rows,
         theme,
@@ -314,6 +320,7 @@ fn sbs_content_list(state: SbsContentState, cx: &mut Context<RepoWindow>) -> Any
         theme.code_line_height(),
         cx.processor(move |view, range: std::ops::Range<usize>, _window, cx| {
             let sel = view.diff.selection.filter(|_| shows_selection);
+            let link = view.symbols.hovered_in(&path);
             range
                 .map(|ix| {
                     let row = &rows[ix];
@@ -351,7 +358,13 @@ fn sbs_content_list(state: SbsContentState, cx: &mut Context<RepoWindow>) -> Any
                             .into_any_element();
                     }
                     // Relative so the selection overlay and moved marker can sit on top.
-                    let mut cell = div().relative().flex_1().min_w_0().h_full().child(cell);
+                    let mut cell = div()
+                        .debug_selector(move || format!("{id}-{ix}"))
+                        .relative()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .child(cell);
                     if let Some(cols) = selection_cols {
                         cell =
                             cell.child(crate::diff::line::selection_overlay(cols, advance, &theme));
@@ -370,13 +383,23 @@ fn sbs_content_list(state: SbsContentState, cx: &mut Context<RepoWindow>) -> Any
                             cx,
                         ));
                     }
+                    let at = LinePosition { ix: row_ix, side };
+                    if let Some((_, cols)) = link.as_ref().filter(|(line, _)| *line == at) {
+                        cell = cell.cursor_pointer().children(link_underline(
+                            cols,
+                            col_start..col_end,
+                            advance,
+                            &theme,
+                        ));
+                    }
                     attach_selection_handlers(
                         cell,
                         SelectionCell {
-                            ix: row_ix,
-                            side,
+                            path: path.clone(),
+                            rows: SourceRows::SideBySide(rows.clone()),
+                            at,
                             advance,
-                            col_offset: col_start,
+                            cols: col_start..col_end,
                             bounds: bounds.clone(),
                             extends: shows_selection,
                         },

@@ -3,10 +3,10 @@ use gpui::{Context, Div, InteractiveElement, ParentElement, Styled, Window, div,
 use super::super::{RepoModal, RepoWindow};
 use crate::app::actions::{
     CopyDiffSelection, DiffEditCollapseAll, DiffEditExpandAll, FilterByRevset,
-    ForgetStaleBookmarks, GitFetchOrigin, GitPushDefault, NewWorkspace,
-    NewWorkspaceFromPullRequest, OpenAbout, OpenBookmarkManager, OpenCommandPalette, OpenFind,
-    OpenOverview, OpenRemoteRepository, OpenRepoInEditor, OpenRepoInTerminal, OpenSettings,
-    ReconnectSsh, RedoOperation, Refresh, RestoreSelectedOperation, SaveFileEditor,
+    ForgetStaleBookmarks, GitFetchOrigin, GitPushDefault, GoBackFromDefinition, GoToDefinition,
+    NewWorkspace, NewWorkspaceFromPullRequest, OpenAbout, OpenBookmarkManager, OpenCommandPalette,
+    OpenFind, OpenOverview, OpenRemoteRepository, OpenRepoInEditor, OpenRepoInTerminal,
+    OpenSettings, ReconnectSsh, RedoOperation, Refresh, RestoreSelectedOperation, SaveFileEditor,
     SaveNoteComposer, ShowRepoInFileManager, ToggleOperationLog, ToggleReviewMode, ToggleSidebar,
     ToggleStatusBar, UndoOperation,
 };
@@ -81,6 +81,7 @@ impl RepoWindow {
                     || view.handle_bookmark_picker_key(ev, cx)
                     || view.handle_repo_switcher_key(ev, cx)
                     || view.handle_move_picker_key(ev, cx)
+                    || view.handle_symbol_panel_key(ev, cx)
                 {
                     return;
                 }
@@ -103,6 +104,11 @@ impl RepoWindow {
                 }
                 view.handle_nav_key(ev, cx);
             }))
+            .on_modifiers_changed(cx.listener(
+                |view, ev: &gpui::ModifiersChangedEvent, _, cx| {
+                    view.set_symbol_linking(ev.modifiers.secondary(cx), cx);
+                },
+            ))
             .track_pane_drag(
                 self.layout.drag.is_some(),
                 RepoWindow::drag_to,
@@ -144,6 +150,12 @@ impl RepoWindow {
                 cx.defer(move |cx| CommandPalette::open(repo_path, Some(repo_window), cx));
             }))
             .on_action(cx.listener(|view, _: &OpenFind, _, cx| view.open_find(cx)))
+            .on_action(cx.listener(|view, _: &GoToDefinition, _, cx| view.go_to_definition(cx)))
+            .on_action(cx.listener(|view, _: &GoBackFromDefinition, _, cx| {
+                if !view.go_back_from_definition(cx) {
+                    cx.propagate();
+                }
+            }))
             .on_action(cx.listener(|view, _: &OpenBookmarkManager, _, cx| {
                 view.open_bookmark_manager(cx);
             }))

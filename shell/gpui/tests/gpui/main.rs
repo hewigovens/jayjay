@@ -33,6 +33,7 @@ mod repo_file_history;
 mod repo_file_multi_select;
 mod repo_file_split;
 mod repo_fix;
+mod repo_go_to_definition;
 mod repo_keyboard_focus;
 mod repo_layout;
 mod repo_lifecycle;

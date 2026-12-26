@@ -460,6 +460,22 @@ pub(super) const ACTIONS: &[PaletteAction] = &[
         glyph_str: glyph::UNFOLD_VERTICAL,
         dispatch: |ctx, cx| with_repo_window(ctx, cx, RepoWindow::expand_all_context),
     },
+    PaletteAction {
+        id: "go-to-definition",
+        shortcut: None,
+        label: jayjay_i18n::menu::go_to_definition,
+        keywords: &[
+            "jump",
+            "symbol",
+            "function",
+            "find",
+            "references",
+            "uses",
+            "diff",
+        ],
+        glyph_str: glyph::ARROW_CIRCLE_RIGHT,
+        dispatch: |ctx, cx| with_repo_window(ctx, cx, RepoWindow::go_to_definition),
+    },
 ];
 
 fn set_appearance(cx: &mut App, mode: AppearanceMode) {

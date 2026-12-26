@@ -1,8 +1,8 @@
-use gpui::Context;
+use gpui::{App, Context};
 use jayjay_core::diff::build_diff_display_lines;
 use jayjay_core::diff::side_by_side::build_side_by_side_rows;
 
-use super::RepoWindow;
+use super::{DiffPointer, RepoWindow};
 use crate::diff::{DiffSelection, GutterLineSelection, SbsSide, word_at};
 
 impl RepoWindow {
@@ -46,20 +46,10 @@ impl RepoWindow {
         cx.notify();
     }
 
-    pub(crate) fn select_word(
-        &mut self,
-        line_ix: usize,
-        col: usize,
-        side: SbsSide,
-        cx: &mut Context<Self>,
-    ) {
-        let line_text = self.diff_line_text(line_ix, side, cx);
-        let Some(text) = line_text else { return };
-        let word = word_at(&text, col);
-        let mut sel = DiffSelection::start(line_ix, word.start, side);
-        sel.extend_to_word(line_ix, word);
+    pub(crate) fn select_word(&mut self, pointer: &DiffPointer, cx: &mut Context<Self>) {
+        let word = word_at(&pointer.rows.text(pointer.at), pointer.col);
         self.diff.gutter_selection = None;
-        self.diff.selection = Some(sel);
+        self.diff.selection = Some(DiffSelection::word(pointer.at.ix, word, pointer.at.side));
         cx.notify();
     }
 
@@ -94,40 +84,18 @@ impl RepoWindow {
         cx.notify();
     }
 
+    pub fn selected_diff_text(&self, cx: &App) -> Option<String> {
+        let text = self.diff_selection_text(self.diff.selection.as_ref()?, cx)?;
+        (!text.is_empty()).then_some(text)
+    }
+
     pub(crate) fn copy_diff_selection(&mut self, cx: &mut Context<Self>) {
-        let Some(sel) = self.diff.selection else {
-            return;
-        };
-        let text = self.diff_selection_text(&sel, cx);
-        if let Some(text) = text
-            && !text.is_empty()
-        {
+        if let Some(text) = self.selected_diff_text(cx) {
             cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
         }
     }
 
-    fn diff_line_text(&self, line_ix: usize, side: SbsSide, cx: &Context<Self>) -> Option<String> {
-        let fd = self.vm.read(cx).shown.diff()?;
-        match side {
-            SbsSide::Unified => {
-                let display_lines = build_diff_display_lines(&fd.lines);
-                let line = display_lines.get(line_ix)?;
-                Some(line.spans.iter().map(|s| s.text.as_str()).collect())
-            }
-            SbsSide::Old | SbsSide::New => {
-                let rows = build_side_by_side_rows(&fd.lines);
-                let row = rows.get(line_ix)?;
-                let spans = if matches!(side, SbsSide::Old) {
-                    &row.old.spans
-                } else {
-                    &row.new.spans
-                };
-                Some(spans.iter().map(|s| s.text.as_str()).collect())
-            }
-        }
-    }
-
-    fn diff_selection_text(&self, sel: &DiffSelection, cx: &Context<Self>) -> Option<String> {
+    fn diff_selection_text(&self, sel: &DiffSelection, cx: &App) -> Option<String> {
         let fd = self.vm.read(cx).shown.diff()?;
         let mut out: Vec<String> = Vec::new();
         match sel.side {
