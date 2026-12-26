@@ -85,6 +85,11 @@ final class DescriptionHeightScene: SceneBase {
         select("Short description", in: app)
         XCTAssertEqual(description.frame.height, short, accuracy: 1)
         XCTAssertTrue(toggle.exists)
+        toggle.click()
+        let card = app.element(AID.Detail.detailsCard).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(card.frame.minY, headerTitle.frame.maxY)
+        XCTAssertTrue(app.element(AID.Detail.commitId).firstMatch.exists)
         select("Long description", in: app)
         XCTAssertEqual(scroll.frame.height, compactHeight, accuracy: 1)
         XCTAssertEqual(toggle.label, "Expand description")

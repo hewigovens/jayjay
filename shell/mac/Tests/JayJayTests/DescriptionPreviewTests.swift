@@ -40,7 +40,8 @@ final class DescriptionPreviewTests: XCTestCase {
             DescriptionPreview(
                 description: "Summary\n\n" + String(repeating: "Long description text that wraps across several lines. ", count: 20),
                 collapsedHeight: 80, expandedHeight: 180, expanded: expanded,
-                onEdit: nil, onToggleExpansion: {}
+                onEdit: nil, onToggleExpansion: {},
+                actions: { EmptyView() }, details: { Color.clear.frame(height: 120) }
             )
             .frame(width: 600, height: 400, alignment: .topLeading)
         }
@@ -56,6 +57,19 @@ final class DescriptionPreviewTests: XCTestCase {
         }
         XCTAssertEqual(positions[0], positions[1], accuracy: 0.5)
         XCTAssertEqual(positions[0], positions[2], accuracy: 0.5)
+    }
+
+    func testAWrappedTitleKeepsItsHeightInAShortPane() {
+        func height(actionsWidth: CGFloat) -> CGFloat {
+            let preview = DescriptionPreview(
+                description: "A summary that fits its row until the actions beside it need the room",
+                collapsedHeight: 80, expandedHeight: 180, expanded: true,
+                onEdit: {}, onToggleExpansion: {},
+                actions: { Color.clear.frame(width: actionsWidth, height: 20) }, details: { EmptyView() }
+            )
+            return NSHostingController(rootView: preview).sizeThatFits(in: CGSize(width: 1000, height: 20)).height
+        }
+        XCTAssertGreaterThan(height(actionsWidth: 400), height(actionsWidth: 10) + 10)
     }
 
     private func descriptionScrollView(in view: NSView) -> DescriptionScrollView? {

@@ -190,6 +190,7 @@ repo-commit = コミット
 repo-describe-start-new-change-jj-commit = 説明を保存して新しいチェンジを開始 (jj commit)
 repo-loading-ellipsis = 読み込み中…
 repo-load-more = さらに読み込む
+repo-more-values = ほか { $count } 件
 repo-not-a-valid-bookmark-name = 有効なブックマーク名ではありません
 repo-duplicate-bookmark-name = ブックマーク名が重複しています
 repo-no-ai-cli-found-install-codex-or = AI の CLI が見つかりません。名前を生成するには codex または claude をインストールしてください。

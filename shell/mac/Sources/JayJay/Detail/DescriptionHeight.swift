@@ -5,6 +5,6 @@ enum DescriptionHeight {
 
     /// The expanded body still leaves most of the pane to the diff, so its cap follows the pane instead of a fixed size.
     static func expanded(paneHeight: CGFloat) -> CGFloat {
-        max(collapsed * 2, paneHeight * 0.3)
+        max(collapsed * 2, paneHeight * 0.4)
     }
 }
