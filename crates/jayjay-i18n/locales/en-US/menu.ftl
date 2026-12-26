@@ -1,5 +1,6 @@
 menu-edit = Edit
 menu-find-ellipsis = Find…
+menu-go-to-definition = Go to Definition
 menu-view = View
 menu-show-sidebar = Show Sidebar
 menu-hide-sidebar = Hide Sidebar

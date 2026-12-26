@@ -13,6 +13,8 @@ public extension NativeDiffView {
         let font = typography.font
         let theme = diffPalettes.colors(for: colorScheme)
         context.coordinator.onExpandContext = onExpandContext
+        containerView.onFindSymbol = onFindSymbol
+        containerView.scheduleLineReveal(lineReveal)
         containerView.applySelectionResetGeneration(resetSelectionGeneration)
         let selectionActions = gutterActions as? any DiffGutterSelectionActions
         let reviewActions = gutterActions as? any DiffGutterReviewActions
@@ -261,7 +263,7 @@ public extension NativeDiffView {
         (textView.textContainer as? DiffTextContainer)?.reserveMovedBadgeSpace(
             for: movedBadges, in: result.string as NSString, font: badgeFont
         )
-        textView.textStorage?.replaceContents(with: result)
+        textView.replaceContents(with: result)
         containerView.setMovedBadges(movedBadges, font: badgeFont) { [weak containerView] line in
             containerView?.revealLine(line)
         }

@@ -57,6 +57,20 @@ final class PickerPanelTests: XCTestCase {
         host.close()
     }
 
+    func testEveryWayOfClosingThePanelTellsItsOwnerOnce() {
+        let (host, anchor) = makeHost()
+        let panel = PickerPanel()
+        var dismissals = 0
+        panel.onDismiss = { dismissals += 1 }
+        let ways: [() -> Void] = [panel.dismissOnFocusLoss, { panel.cancelOperation(nil) }, host.close]
+        for (index, close) in ways.enumerated() {
+            show(panel, under: anchor)
+            close()
+            panel.dismissOnFocusLoss()
+            XCTAssertEqual(dismissals, index + 1)
+        }
+    }
+
     func testOnlyFocusLossArmsTheToggleGuard() {
         let (host, anchor) = makeHost()
         let panel = PickerPanel()

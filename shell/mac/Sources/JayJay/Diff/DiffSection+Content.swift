@@ -103,7 +103,9 @@ extension DiffSection {
                                 onExpandContext: expandContext,
                                 resetSelectionGeneration: contextExpansionDisplay.selectionGeneration,
                                 revealFeedback: contextExpansionDisplay.revealFeedback,
-                                onContentHeightChanged: fitsContent ? { fittedDiffHeight = $0 } : nil
+                                onContentHeightChanged: fitsContent ? { fittedDiffHeight = $0 } : nil,
+                                onFindSymbol: symbolAction,
+                                lineReveal: visibleLineReveal
                             )
                             .frame(height: fittedHeight(of: diff))
                         }
@@ -124,7 +126,9 @@ extension DiffSection {
                             revealFeedback: contextExpansionDisplay.revealFeedback,
                             onContentHeightChanged: fitsContent ? { height in
                                 if fittedHeight(of: diff) != height { fittedDiffHeight = height }
-                            } : nil
+                            } : nil,
+                            onFindSymbol: symbolAction,
+                            lineReveal: visibleLineReveal
                         )
                         .frame(height: fittedHeight(of: diff))
                         .id("unified-\(hunk.path)")
@@ -303,7 +307,7 @@ extension DiffSection {
     /// Fitting a diff to its content lays out every line at once, so a larger one opens alone, in its own scroll view.
     nonisolated static let stackedLineLimit = 3000
 
-    private var foldsLargeDiff: Bool {
+    var foldsLargeDiff: Bool {
         onShowAlone != nil && hasCurrentRenderableDiff && (fileDiff?.lines.count ?? 0) > Self.stackedLineLimit
     }
 

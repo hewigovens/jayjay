@@ -94,21 +94,28 @@ extension CodeTextView {
             guard !didRevealInitialLine, let line = parent.initialLine, !textView.string.isEmpty else { return }
             didRevealInitialLine = true
             let location = (textView.string as NSString).location(ofLine: Int(line))
-            textView.setSelectedRange(NSRange(location: location, length: 0))
-            // The scroll view has no size until the sheet lays out.
-            DispatchQueue.main.async { [weak textView] in
+            let text = textView.string as NSString
+            textView.setSelectedRange(parent.isEditable
+                ? NSRange(location: location, length: 0)
+                : text.lineRange(for: NSRange(location: location, length: 0)))
+            (textView.enclosingScrollView as? CodeScrollView)?.whenSized { [weak textView] in
                 guard let textView,
                       let layoutManager = textView.layoutManager,
                       let container = textView.textContainer,
-                      let clipView = textView.enclosingScrollView?.contentView
+                      let scrollView = textView.enclosingScrollView
                 else { return }
+                let clipView = scrollView.contentView
                 let glyphs = layoutManager.glyphRange(forCharacterRange: NSRange(location: location, length: 0), actualCharacterRange: nil)
                 let lineRect = layoutManager.boundingRect(forGlyphRange: glyphs, in: container)
                 let y = lineRect.midY + textView.textContainerOrigin.y - clipView.bounds.height / 2
-                let maxY = max(textView.frame.height - clipView.bounds.height, 0)
-                clipView.scroll(to: NSPoint(x: 0, y: min(max(y, 0), maxY)))
-                textView.enclosingScrollView?.reflectScrolledClipView(clipView)
-                textView.window?.makeFirstResponder(textView)
+                // Line numbers inset the clip view, so its leftmost position is negative.
+                clipView.scroll(to: clipView.constrainBoundsRect(NSRect(
+                    origin: NSPoint(x: -CGFloat(Int16.max), y: y), size: clipView.bounds.size
+                )).origin)
+                scrollView.reflectScrolledClipView(clipView)
+                if textView.isEditable {
+                    textView.window?.makeFirstResponder(textView)
+                }
             }
         }
 

@@ -1,5 +1,6 @@
 menu-edit = 編輯
 menu-find-ellipsis = 尋找…
+menu-go-to-definition = 前往定義
 menu-view = 顯示方式
 menu-show-sidebar = 顯示側邊欄
 menu-hide-sidebar = 隱藏側邊欄

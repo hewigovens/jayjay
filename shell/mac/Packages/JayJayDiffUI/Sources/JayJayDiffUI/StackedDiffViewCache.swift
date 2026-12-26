@@ -41,6 +41,8 @@ public extension NativeDiffView {
         // These closures retain the old SwiftUI card.
         view.onContentHeightChanged = nil
         view.onContentLayoutChanged = nil
+        view.onFindSymbol = nil
+        view.pendingLineReveal = nil
         view.textView.delegate = nil
         view.gutterTextView.clearStackedInteractions()
         view.clearLinkHover()

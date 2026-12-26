@@ -9,6 +9,8 @@ protocol RepositoryMenuHandler: AnyObject {
     var reviewMode: ReviewMode { get }
     func canPerformShortcut(_ shortcut: AppShortcut) -> Bool
     func performShortcut(_ shortcut: AppShortcut)
+    var canGoToDefinition: Bool { get }
+    func goToDefinition()
     func showCommandPalette()
     func showRevsetFilter()
     func showBookmarkManager()

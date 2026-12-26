@@ -1,4 +1,5 @@
 import JayJayCore
+import JayJayDiffUI
 import SwiftUI
 
 struct RepoContentView: View {
@@ -54,6 +55,7 @@ struct RepoContentView: View {
                 menuCoordinator.onAction = { action in
                     switch action {
                         case let .shortcut(shortcut): performShortcut(shortcut)
+                        case .goToDefinition: goToDefinition()
                         case .commandPalette: showCommandPalette()
                         case .bookmarkManager: modal = .bookmarkManager
                         case .revsetFilter: revsetEditRequest += 1
@@ -102,6 +104,12 @@ struct RepoContentView: View {
             }
             .onChange(of: availableMenuShortcuts, initial: true) { _, shortcuts in
                 menuCoordinator.availableShortcuts = shortcuts
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .diffSelectedSymbolDidChange)) { notification in
+                guard let diff = notification.object as? DiffTextContainerView,
+                      diff.window == nil || diff.window?.representedURL?.repositoryLocationPath == viewModel.repoPath
+                else { return }
+                menuCoordinator.updateSelectedSymbol(from: diff)
             }
             .onChange(of: viewModel.selectedReviewMode, initial: true) { _, mode in
                 menuCoordinator.reviewMode = mode

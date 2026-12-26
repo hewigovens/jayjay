@@ -48,6 +48,11 @@ extension RepoContentView {
         }
     }
 
+    func goToDefinition() {
+        guard modal == nil else { return }
+        menuCoordinator.selectedSymbol?.find()
+    }
+
     private func performDisplayShortcut(_ shortcut: AppShortcut) {
         switch shortcut {
             case .toggleSideBySide: settings.sideBySideDiff.toggle()

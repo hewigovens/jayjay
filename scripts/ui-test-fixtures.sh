@@ -423,6 +423,26 @@ fixture_context_expansion() {
   )
 }
 
+# A change that adds a helper in one file and calls it from another, next to an unchanged file that only the panel can show.
+fixture_go_to_definition() {
+  jj git init --colocate "$fixtures/go-to-definition"
+  (
+    cd "$fixtures/go-to-definition"
+    printf 'pub fn shared_total(count: u32) -> u32 {\n    count * 2\n}\nimpl Counts { pub fn shared_total(&self, first: u32, second: u32, third: u32, fourth: u32, fifth: u32, sixth: u32, seventh: u32, eighth: u32, ninth: u32) -> u32 { 0 } }\n' > shared.rs
+    printf 'old_call();\nfn main() {\n}\n' > main.rs
+    printf 'pub fn folded_helper() {}\n' > helper.rs
+    seq -f '// Stable line %g' 2 80 >> helper.rs
+    printf 'pub fn renamed_helper() {}\n' > before.rs
+    jj describe -m "baseline"
+    jj bookmark create main -r @
+    jj new -m "Add a helper and call it"
+    printf 'added_helper();\nshared_total(3);\nfolded_helper();\nrenamed_helper();\nlarge_helper();\nfn main() {\n}\n' > main.rs
+    mv before.rs renamed.rs
+    { seq -f '// Table line %g' 1 3100; echo 'pub fn large_helper() {}'; } > table.rs
+    printf 'pub fn added_helper() -> u32 {\n    7\n}\n' >> helper.rs
+  )
+}
+
 # Complex: a broad working-copy diff with enough files and changed lines to exercise Diff Edit's large-repository policy.
 fixture_complex() {
   jj git init --colocate "$fixtures/complex"
@@ -701,6 +721,7 @@ fixture_evolog_hide_snapshots
 fixture_evolog_restore
 fixture_undo_blocked
 fixture_context_expansion
+fixture_go_to_definition
 fixture_complex
 fixture_many_renames
 fixture_syntax_aware

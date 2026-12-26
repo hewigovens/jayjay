@@ -67,6 +67,7 @@ extension DiffTextContainerView {
             pendingRevealFeedback = nil
             showRevealFeedback(pending)
         }
+        applyPendingLineReveal()
     }
 
     private func restoreViewportAnchor(_ anchor: DiffViewportAnchor) {
@@ -137,25 +138,22 @@ extension DiffTextContainerView {
     }
 
     private func viewportLocation(atOrAfter characterIndex: Int) -> DiffViewportLineLocation? {
+        let index = viewportLineIndex(atOrAfter: characterIndex)
+        return viewportLineLocations.indices.contains(index) ? viewportLineLocations[index] : viewportLineLocations.last
+    }
+
+    func viewportLineIndex(atOrAfter characterIndex: Int) -> Int {
         var low = 0
-        var high = viewportLineLocations.count - 1
-        var candidate: Int?
-        while low <= high {
+        var high = viewportLineLocations.count
+        while low < high {
             let mid = (low + high) / 2
-            let range = viewportLineLocations[mid].characterRange
-            if characterIndex < range.location {
-                candidate = mid
-                high = mid - 1
-            } else if characterIndex >= NSMaxRange(range) {
+            if NSMaxRange(viewportLineLocations[mid].characterRange) <= characterIndex {
                 low = mid + 1
             } else {
-                return viewportLineLocations[mid]
+                high = mid
             }
         }
-        if let candidate {
-            return viewportLineLocations[candidate]
-        }
-        return viewportLineLocations.last
+        return low
     }
 
     private func textRect(

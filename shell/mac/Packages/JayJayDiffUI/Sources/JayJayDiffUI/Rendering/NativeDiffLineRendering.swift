@@ -81,7 +81,9 @@ func appendNativeDiffLine(
             characterRange: NSRange(
                 location: lineStart,
                 length: result.length - lineStart
-            )
+            ),
+            spans: line.conflictKind == .none ? line.spans : [],
+            sourceLine: DiffSourceLine(style: line.style, identity: identity)
         ))
     }
 }

@@ -97,6 +97,15 @@ extension RepoContentView {
             category: Localized.Menu.view,
             keywords: ["description", "commit", "message", "expand", "auto"]
         ) { settings.autoExpandDescription.toggle() })
+        let symbol = menuCoordinator.selectedSymbol
+        items.append(CommandPaletteItem(
+            title: Localized.Menu.goToDefinition,
+            icon: "arrow.turn.down.right",
+            category: Localized.Menu.view,
+            detail: symbol?.name ?? Localized.Palette.goToDefinitionHint,
+            keywords: ["jump", "symbol", "function", "find", "references", "uses", "diff"],
+            action: symbol == nil ? nil : { goToDefinition() }
+        ))
         items.append(CommandPaletteItem(
             title: Localized.Palette.expandAllUnmodifiedLines,
             icon: "arrow.up.and.down.text.horizontal",

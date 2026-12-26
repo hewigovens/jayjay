@@ -19,6 +19,10 @@ public final class DiffTextContainerView: NSView {
     var pendingRevealFeedback: PendingDiffRevealFeedback?
     var lastSelectionResetGeneration: UInt64?
     var lastRevealFeedbackGeneration: UInt64?
+    var onFindSymbol: ((DiffSymbolClick) -> Void)?
+    var modifierMonitor: Any?
+    var pendingLineReveal: DiffLineReveal?
+    var lastLineRevealID: UUID?
     var movedBadgeFont = DiffTypography().interfaceFont
     var movedBadges: [DiffMovedBadge] = []
     var movedBadgeButtons: [DiffMovedBadgeButton] = []
@@ -70,6 +74,12 @@ public final class DiffTextContainerView: NSView {
             selector: #selector(contentScrolled),
             name: NSView.boundsDidChangeNotification,
             object: scrollView.contentView
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(postSelectedSymbolChange),
+            name: NSTextView.didChangeSelectionNotification,
+            object: textView
         )
     }
 
@@ -188,15 +198,29 @@ public final class DiffTextContainerView: NSView {
         isSyncingScroll = false
     }
 
+    override public func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil {
+            stopObservingModifiers()
+            postSelectedSymbolChange()
+        }
+    }
+
     deinit {
+        stopObservingModifiers()
         NotificationCenter.default.removeObserver(self)
     }
 
+    public override func mouseEntered(with event: NSEvent) {
+        startObservingModifiers()
+    }
+
     public override func mouseMoved(with event: NSEvent) {
-        updateLinkHover(at: event.locationInWindow)
+        updateLinkHover(at: event.locationInWindow, modifiers: event.modifierFlags)
     }
 
     public override func mouseExited(with event: NSEvent) {
+        stopObservingModifiers()
         clearLinkHover()
     }
 }

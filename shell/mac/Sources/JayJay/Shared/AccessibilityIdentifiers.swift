@@ -110,6 +110,11 @@ enum AID {
         static let text = "diff.text"
         static let sideBySide = "diff.sideBySide"
         static let layoutToggle = "diff.layoutToggle"
+        static let symbolPanel = "diff.symbolPanel"
+        static let symbolPreview = "diff.symbolPreview"
+        static let symbolOpenInEditor = "diff.symbolOpenInEditor"
+        static let symbolShowInDiff = "diff.symbolShowInDiff"
+        static let symbolBack = "diff.symbolBack"
         static let preview = "diff.preview"
         static let source = "diff.source"
         static let addReviewNote = "diff.addReviewNote"
@@ -118,6 +123,10 @@ enum AID {
         static let showAllFiles = "diff.showAllFiles"
         static let expandAllFiles = "diff.expandAllFiles"
         static let collapseAllFiles = "diff.collapseAllFiles"
+
+        static func symbolRow(path: String, line: UInt32) -> String {
+            "diff.symbolRow.\(path):\(line)"
+        }
 
         static func fileToggle(_ path: String) -> String {
             "diff.fileToggle.\(path)"

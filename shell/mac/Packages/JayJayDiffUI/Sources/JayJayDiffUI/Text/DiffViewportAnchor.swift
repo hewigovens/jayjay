@@ -66,6 +66,8 @@ struct DiffViewportLineIdentity: Hashable {
 struct DiffViewportLineLocation {
     let identity: DiffViewportLineIdentity
     let characterRange: NSRange
+    var spans: [DiffSpan] = []
+    var sourceLine: DiffSourceLine?
 }
 
 struct DiffViewportAnchor {

@@ -1,5 +1,6 @@
 menu-edit = 编辑
 menu-find-ellipsis = 查找…
+menu-go-to-definition = 转到定义
 menu-view = 视图
 menu-show-sidebar = 显示侧边栏
 menu-hide-sidebar = 隐藏侧边栏

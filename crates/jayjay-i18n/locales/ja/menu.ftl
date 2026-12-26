@@ -1,5 +1,6 @@
 menu-edit = 編集
 menu-find-ellipsis = 検索…
+menu-go-to-definition = 定義へ移動
 menu-view = 表示
 menu-show-sidebar = サイドバーを表示
 menu-hide-sidebar = サイドバーを隠す

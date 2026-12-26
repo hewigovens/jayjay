@@ -37,6 +37,9 @@ struct DiffSection: View {
     var onToggleCollapse: (() -> Void)?
     /// Called when the file folds while its header is pinned, since the rows that held it in view are gone.
     var onRevealHeader: (() -> Void)?
+    var onFindSymbol: ((DiffSymbolClick) -> Void)?
+    var lineReveal: FileLineReveal?
+    var onLineRevealed: (() -> Void)?
 
     // Non-private members are read by the DiffSection+Content / +EditActions / +ReviewActions extensions.
     // Display lines and change groups are computed once per loaded diff; updateNSView re-runs per observed change and the FFI is O(diff bytes).
@@ -118,6 +121,7 @@ struct DiffSection: View {
         .task(id: "\(compareFromRev ?? "")|\(rev ?? "")|\(hunk.path)|\(settings.ignoreWhitespace)|\(settings.syntaxAwareDiff)|\(settings.language ?? "")|\(projectionModeKey)|\(loadAttempt)") {
             await computeDiffAsync()
         }
+        .onChange(of: lineRevealBasis, initial: true) { _, _ in showRevealedLine() }
         .environment(\.diffTypography, typography.diffTypography)
     }
 

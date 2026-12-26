@@ -72,8 +72,6 @@ public extension NativeDiffView {
         textView.isHorizontallyResizable = false
         textView.textContainerInset = NSSize(width: 4, height: 0)
         textView.drawsBackground = false
-        textView.usesFindBar = true
-        textView.isIncrementalSearchingEnabled = true
         textView.identifier = NSUserInterfaceItemIdentifier("diffTextView")
         textView.setAccessibilityIdentifier("diff.text")
         textView.minSize = NSSize(width: 0, height: 0)

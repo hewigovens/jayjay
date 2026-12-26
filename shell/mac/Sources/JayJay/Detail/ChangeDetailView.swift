@@ -72,6 +72,9 @@ struct ChangeDetailView: View {
     @State var reviewNotesRequestId: UInt64 = 0
     // Lives here, not in DiffSection: the diff view is rebuilt on commit-id changes, and a background snapshot mid-typing would dismiss the editor sheet.
     @State var noteEditor: ReviewNoteEditorState?
+    @State var symbolFinder = SymbolFinder()
+    @State var symbolOrigins: [SymbolOrigin] = []
+    @State var lineReveal: FileLineReveal?
     @State var fileEditor: EditorPresentation<WorkingCopyFileEditorSession>?
     @State var conflictEditor: EditorPresentation<ConflictEditorSession>?
     @State var activeNoteCountsByPath: [String: Int] = [:]
@@ -262,6 +265,7 @@ struct ChangeDetailView: View {
                 keyboardFocus?.isSuspended = false
             }
             onInteractionStateChanged(false)
+            symbolFinder.dismiss()
         }
         .sheet(item: $splitRequest) { request in
             SplitSheetView(

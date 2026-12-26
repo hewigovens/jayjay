@@ -5,6 +5,7 @@ final class PickerPanel: FloatingPanel {
     private weak var hostWindow: NSWindow?
     private var hostWindowCloseObserver: NSObjectProtocol?
     private var focusLossDismissedAt: Date?
+    var onDismiss: (() -> Void)?
 
     /// The anchor click resigns key first, so the button action must not reopen.
     var wasJustDismissed: Bool {
@@ -19,6 +20,13 @@ final class PickerPanel: FloatingPanel {
             y: anchorRect.minY - size.height - 4
         )
         present(in: window, size: size, origin: origin, content: content)
+    }
+
+    /// Below a rect on screen, or above it when there is no room below.
+    func show(at rect: NSRect, in window: NSWindow, size: NSSize, content: some View) {
+        let bottom = (window.screen ?? NSScreen.main)?.visibleFrame.minY ?? 0
+        let below = rect.minY - size.height - 4
+        present(in: window, size: size, origin: NSPoint(x: rect.minX, y: below < bottom + 8 ? rect.maxY + 4 : below), content: content)
     }
 
     func show(in window: NSWindow, size: NSSize, content: some View) {
@@ -65,8 +73,13 @@ final class PickerPanel: FloatingPanel {
     }
 
     override func dismiss() {
+        // Losing focus dismisses once more, later, when the owner may already be opening the panel again.
+        let wasShown = contentViewController != nil
         super.dismiss()
         detachFromHostWindow()
+        if wasShown {
+            onDismiss?()
+        }
     }
 
     override func dismissOnFocusLoss() {
