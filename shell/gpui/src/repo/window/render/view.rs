@@ -7,22 +7,20 @@ use super::super::bisect::{bisect_bar, bisect_sheet_overlay};
 use super::super::bookmark_picker::render_bookmark_picker;
 use super::super::confirmation::confirmation_overlay;
 use super::super::converge::converge_overlay;
-use super::super::detail::{change_header, detail_pane};
+use super::super::detail::change_header;
 use super::super::diff_edit::diff_edit_view;
 use super::super::open::window_title;
-use super::super::operation_log::operation_log_pane;
 use super::super::rating_prompt::rating_prompt_overlay;
 use super::super::rebase_confirmation::rebase_confirmation_overlay;
 use super::super::repo_switcher::render_repo_switcher;
 use super::super::revset_filter::{render_revset_completions, render_revset_popup};
-use super::super::sidebar::sidebar;
 use super::super::sidebar_visibility::COLUMN_SLIDE;
 use super::super::snapshot_warning::snapshot_warning_bar;
 use super::super::ssh_reconnect::ssh_reconnect_bar;
 use super::super::stacked_pr_render::stacked_pr_overlay;
 use super::super::status_bar::status_bar;
 use super::super::{DragTarget, FocusStop, RepoModal, RepoWindow, format_relative};
-use super::layout::{file_column_wrapper, resize_handle};
+use super::layout::resize_handle;
 use super::overlays::{error_overlay, pr_import_overlay, text_modal_overlay, toast_overlay};
 use super::repo_init::{repo_init_error_pane, repo_loading_pane};
 use crate::app::config;
@@ -361,7 +359,7 @@ impl RepoWindow {
                 .h_full()
                 .child(under_strip(
                     sidebar_strip(activity, self.focused_control, tabbed, cx),
-                    sidebar(self, t, pane_width, cx),
+                    self.panes.sidebar(),
                     pane_width,
                 ))
                 .child(resize_handle(DragTarget::Sidebar, t, cx));
@@ -415,7 +413,7 @@ impl RepoWindow {
                 .child(resize_handle(DragTarget::OperationLog, t, cx))
                 .child(under_strip(
                     operation_log_strip(self.inspector_tabs(width - trailing_room, t, cx), cx),
-                    operation_log_pane(self, width, t, cx),
+                    self.panes.operation_log(),
                     width,
                 ));
             body = body
@@ -455,7 +453,7 @@ impl RepoWindow {
             let mut columns = div().flex().flex_row().flex_1().min_h_0();
             if self.shows_file_column(cx) {
                 columns = columns
-                    .child(file_column_wrapper(self, file_column_width, cx))
+                    .child(self.panes.file_column(file_column_width))
                     .child(resize_handle(DragTarget::FileColumn, t, cx));
             }
             columns = columns.child(
@@ -466,10 +464,7 @@ impl RepoWindow {
                     .flex()
                     .flex_1()
                     .min_w_0()
-                    .child(
-                        self.history_preview(window, t, cx)
-                            .unwrap_or_else(|| detail_pane(self, t, window, cx)),
-                    ),
+                    .child(self.panes.detail()),
             );
             div()
                 .flex()
@@ -590,8 +585,6 @@ impl RepoWindow {
         }
         self.layout.viewport_width = f32::from(window.viewport_size().width);
         self.open_revealed_context_menu(window, cx);
-        self.selected_change_bounds.set(None);
-        self.selected_file_bounds.set(None);
         self.sync_revset_editor(window, cx);
         self.sync_keyboard_focus(window, cx);
         self.sync_refresh_gate(cx);
@@ -600,7 +593,6 @@ impl RepoWindow {
         self.sync_changes_focus(window, cx);
         self.sync_diff_edit_change(cx);
         self.sync_editors(cx);
-        // Cheap unless a note-affecting write happened (a single `stat` + small `Vec` compare); see `sync_review_notes`'s docs for why this can't just be a `mutate()`-only refresh.
         self.sync_review_notes(cx);
         self.sync_diff_stack(cx);
     }

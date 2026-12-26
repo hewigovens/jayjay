@@ -1,134 +1,111 @@
+use std::ops::Range;
+
 use gpui::{
-    AnyElement, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, div, px, rgb,
-    rgba,
+    AnyElement, HighlightStyle, InteractiveElement, IntoElement, ParentElement, SharedString,
+    StyledText, div, rgb,
 };
 use jayjay_core::diff::{DiffSpan, DiffSpanStyle, TAB_SPACES};
 
-use crate::app::theme::{Theme, with_alpha};
+use crate::app::theme::Theme;
 use crate::ui::primitives::HelpTag;
 
-const REFLOWED_TEXT_ALPHA: u8 = 0x99;
+const REFLOWED_TEXT_FADE: f32 = 0.4;
 
-/// Render one DiffSpan, optionally splitting on a case-insensitive `query`
-/// match so we can highlight find results inline.
-pub fn span_element(
-    span: &DiffSpan,
+pub fn line_text(
+    spans: &[DiffSpan],
     base_fg: u32,
     line_style: DiffSpanStyle,
     reflowed: bool,
     theme: &Theme,
     find_query: Option<&str>,
 ) -> AnyElement {
-    let color = theme.syntax.color(span.token).unwrap_or(base_fg);
-    let alpha = if reflowed { REFLOWED_TEXT_ALPHA } else { 0xff };
-    let color = rgba(with_alpha(color, alpha));
-    let bg = word_bg(line_style, span.style, theme);
-
-    // DirectWrite gives a tab no advance.
-    let text = span.text.replace('\t', TAB_SPACES);
-    let parts = match find_query.filter(|q| !q.is_empty()) {
-        Some(q) => split_query(&text, q),
-        None => vec![(text, false)],
-    };
-
-    let element = if parts.len() == 1 && !parts[0].1 {
-        // Common case: no matches in this span, render as a single div.
-        let mut el = div()
-            .h(px(theme.code_line_height()))
-            .line_height(px(theme.code_line_height()))
-            .text_color(color)
-            .child(SharedString::from(parts.into_iter().next().unwrap().0));
-        if let Some(word_bg) = bg {
-            el = el.bg(rgb(word_bg));
-        }
-        el.into_any_element()
-    } else {
-        let mut row = div()
-            .flex()
-            .flex_row()
-            .h(px(theme.code_line_height()))
-            .line_height(px(theme.code_line_height()));
-        if let Some(word_bg) = bg {
-            row = row.bg(rgb(word_bg));
-        }
-        for (chunk, is_match) in parts {
-            let mut child = div().text_color(color).child(SharedString::from(chunk));
-            if is_match {
-                child = child
-                    .bg(rgb(theme.find_match_bg))
-                    .text_color(rgb(theme.find_match_fg));
-            }
-            row = row.child(child);
-        }
-        row.into_any_element()
-    };
-    if let Some(tooltip) = &span.tooltip {
-        div()
+    let (text, highlights) =
+        highlighted_text(spans, base_fg, line_style, reflowed, theme, find_query);
+    let text = SharedString::from(text);
+    let line = StyledText::new(text.clone()).with_highlights(highlights);
+    match spans.iter().find_map(|span| span.tooltip.as_ref()) {
+        Some(tooltip) => div()
             .id(SharedString::from(format!(
-                "file-size-{line_style:?}-{tooltip}-{}",
-                span.text
+                "file-size-{line_style:?}-{tooltip}-{text}"
             )))
             .help(tooltip.clone())
-            .child(element)
-            .into_any_element()
-    } else {
-        element
+            .child(line)
+            .into_any_element(),
+        None => line.into_any_element(),
     }
 }
 
-/// Splits `text` into runs alternating between non-match and match parts
-/// (case-insensitive). Unicode-safe: `text.to_lowercase()` may change byte
-/// length per character (e.g. Turkish `İ` → `i\u{307}`), so we maintain a
-/// parallel mapping from each byte in the lowered string back to a char
-/// boundary in the original `text` and slice using those.
-fn split_query(text: &str, query: &str) -> Vec<(String, bool)> {
-    let lower_q = query.to_lowercase();
-    if lower_q.is_empty() {
-        return vec![(text.to_owned(), false)];
-    }
-
-    let mut lower_text = String::with_capacity(text.len());
-    // For each byte in `lower_text`, record the byte offset in `text` of
-    // the source character. The trailing sentinel maps the end of
-    // `lower_text` to `text.len()`.
-    let mut lower_to_orig: Vec<usize> = Vec::with_capacity(text.len() + 1);
-    for (orig_off, ch) in text.char_indices() {
-        for lower_ch in ch.to_lowercase() {
-            for _ in 0..lower_ch.len_utf8() {
-                lower_to_orig.push(orig_off);
-            }
-            lower_text.push(lower_ch);
+fn highlighted_text(
+    spans: &[DiffSpan],
+    base_fg: u32,
+    line_style: DiffSpanStyle,
+    reflowed: bool,
+    theme: &Theme,
+    find_query: Option<&str>,
+) -> (String, Vec<(Range<usize>, HighlightStyle)>) {
+    let query = find_query.map(str::to_lowercase);
+    let find_match = HighlightStyle {
+        color: Some(rgb(theme.find_match_fg).into()),
+        background_color: Some(rgb(theme.find_match_bg).into()),
+        ..Default::default()
+    };
+    let mut line = String::new();
+    let mut highlights = Vec::with_capacity(spans.len());
+    for span in spans {
+        let style = HighlightStyle {
+            color: Some(rgb(theme.syntax.color(span.token).unwrap_or(base_fg)).into()),
+            background_color: word_bg(line_style, span.style, theme).map(|bg| rgb(bg).into()),
+            fade_out: reflowed.then_some(REFLOWED_TEXT_FADE),
+            ..Default::default()
+        };
+        // DirectWrite gives a tab no advance.
+        let start = line.len();
+        if span.text.contains('\t') {
+            line.push_str(&span.text.replace('\t', TAB_SPACES));
+        } else {
+            line.push_str(&span.text);
         }
-    }
-    lower_to_orig.push(text.len());
-
-    let mut parts = Vec::new();
-    let mut last_orig_end = 0usize;
-    let mut lower_cursor = 0usize;
-    while lower_cursor < lower_text.len() {
-        match lower_text[lower_cursor..].find(&lower_q) {
-            Some(rel) => {
-                let lower_match_start = lower_cursor + rel;
-                let lower_match_end = lower_match_start + lower_q.len();
-                let orig_match_start = lower_to_orig[lower_match_start];
-                let orig_match_end = lower_to_orig[lower_match_end];
-                if orig_match_start > last_orig_end {
-                    parts.push((text[last_orig_end..orig_match_start].to_owned(), false));
+        let mut cursor = start;
+        if let Some(query) = &query {
+            for range in match_ranges(&line[start..], query) {
+                let from = start + range.start;
+                let to = start + range.end;
+                if cursor < from {
+                    highlights.push((cursor..from, style));
                 }
-                parts.push((text[orig_match_start..orig_match_end].to_owned(), true));
-                last_orig_end = orig_match_end;
-                lower_cursor = lower_match_end;
+                highlights.push((from..to, find_match));
+                cursor = to;
             }
-            None => break,
+        }
+        if cursor < line.len() {
+            highlights.push((cursor..line.len(), style));
         }
     }
-    if last_orig_end < text.len() {
-        parts.push((text[last_orig_end..].to_owned(), false));
+    (line, highlights)
+}
+
+fn match_ranges(text: &str, lower_query: &str) -> Vec<Range<usize>> {
+    if lower_query.is_empty() {
+        return Vec::new();
     }
-    if parts.is_empty() {
-        parts.push((text.to_owned(), false));
+    if text.is_ascii() {
+        return text
+            .to_ascii_lowercase()
+            .match_indices(lower_query)
+            .map(|(i, matched)| i..i + matched.len())
+            .collect();
     }
-    parts
+    // A partial match inside a lowercase expansion (İ → i plus combining dot) covers the original character.
+    let mut lower = String::with_capacity(text.len());
+    let mut source = Vec::with_capacity(text.len());
+    for (start, ch) in text.char_indices() {
+        lower.extend(ch.to_lowercase());
+        source.resize(lower.len(), start..start + ch.len_utf8());
+    }
+    lower
+        .match_indices(lower_query)
+        .map(|(i, matched)| source[i].start..source[i + matched.len() - 1].end)
+        .collect()
 }
 
 pub fn word_bg(line_style: DiffSpanStyle, span_style: DiffSpanStyle, theme: &Theme) -> Option<u32> {
@@ -141,41 +118,60 @@ pub fn word_bg(line_style: DiffSpanStyle, span_style: DiffSpanStyle, theme: &The
 
 #[cfg(test)]
 mod tests {
-    use super::split_query;
+    use jayjay_core::diff::SyntaxToken;
+
+    use super::*;
 
     #[test]
-    fn ascii_match() {
-        let parts = split_query("Hello World", "world");
-        assert_eq!(
-            parts,
-            vec![("Hello ".to_owned(), false), ("World".to_owned(), true)]
+    fn find_ranges_cover_the_original_characters() {
+        fn matches<'a>(text: &'a str, query: &str) -> Vec<&'a str> {
+            match_ranges(text, query)
+                .into_iter()
+                .map(|range| &text[range])
+                .collect()
+        }
+
+        assert_eq!(matches("Hello World", "world"), ["World"]);
+        assert!(matches("Hello", "xyz").is_empty());
+        assert_eq!(matches("İstanbul", "i"), ["İ"]);
+        assert_eq!(matches("İstanbul", "stan"), ["stan"]);
+        assert_eq!(matches("café Café", "café"), ["café", "Café"]);
+    }
+
+    #[test]
+    fn a_line_keeps_each_spans_colours_around_tabs_and_find_matches() {
+        let theme = Theme::light();
+        let span = |text: &str, style| DiffSpan {
+            text: text.to_owned(),
+            style,
+            token: SyntaxToken::Plain,
+            tooltip: None,
+        };
+        let spans = [
+            span("\tlet ", DiffSpanStyle::Unchanged),
+            span("café", DiffSpanStyle::Added),
+        ];
+        let (text, highlights) = highlighted_text(
+            &spans,
+            theme.fg,
+            DiffSpanStyle::Added,
+            false,
+            &theme,
+            Some("FÉ"),
         );
-    }
 
-    #[test]
-    fn no_match_returns_whole_text() {
-        let parts = split_query("Hello", "xyz");
-        assert_eq!(parts, vec![("Hello".to_owned(), false)]);
-    }
-
-    #[test]
-    fn turkish_capital_i_does_not_panic() {
-        // İ (U+0130) lowercases to "i\u{307}" — different byte length than
-        // the original. Older code panicked on the byte mismatch; this
-        // should now just not crash and slice on char boundaries.
-        let _ = split_query("İstanbul", "i");
-        let _ = split_query("İstanbul", "is");
-    }
-
-    #[test]
-    fn multibyte_mid_string() {
-        let parts = split_query("café Café", "café");
+        assert_eq!(text, format!("{TAB_SPACES}let café"));
+        let painted: Vec<_> = highlights
+            .into_iter()
+            .map(|(range, style)| (&text[range], style.background_color))
+            .collect();
+        let bg = |color: u32| Some(rgb(color).into());
         assert_eq!(
-            parts,
-            vec![
-                ("café".to_owned(), true),
-                (" ".to_owned(), false),
-                ("Café".to_owned(), true),
+            painted,
+            [
+                (format!("{TAB_SPACES}let ").as_str(), None),
+                ("ca", bg(theme.diff_added_word_bg)),
+                ("fé", bg(theme.find_match_bg)),
             ]
         );
     }

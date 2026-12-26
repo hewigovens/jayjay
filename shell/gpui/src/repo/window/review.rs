@@ -15,7 +15,7 @@ use jayjay_review::{
 
 use super::{DiffWrapCacheSlot, RepoWindow};
 use crate::diff::ReviewDisplayState;
-use crate::repo::view_model::{DiffLoadState, LoadedReviewSnapshot, RepoViewModel};
+use crate::repo::view_model::RepoViewModel;
 
 pub type SharedReviewStore = Rc<RefCell<jayjay_review::ReviewStore>>;
 
@@ -121,20 +121,19 @@ impl RepoWindow {
         hunks: impl IntoIterator<Item = &'a DiffHunk>,
         vm: &RepoViewModel,
     ) -> HashMap<String, ReviewFileRollup> {
-        let hunks: Vec<_> = hunks.into_iter().collect();
-        let paths: Vec<_> = hunks.iter().map(|hunk| hunk.path.clone()).collect();
-        let identities: Vec<_> = hunks
-            .iter()
-            .map(|hunk| hunk.review_identity.clone())
-            .collect();
-        let snapshots: Vec<_> = hunks
-            .iter()
-            .map(|hunk| review_snapshot_for_hunk(vm, hunk))
-            .collect();
         let mut store = self.review_store.borrow_mut();
         store.refresh_if_stale();
-        let rollups = store.file_rollups(change_id, &paths, &identities, &snapshots);
-        paths.into_iter().zip(rollups).collect()
+        hunks
+            .into_iter()
+            .map(|hunk| {
+                let rollup =
+                    store.file_rollup(change_id, &hunk.path, &hunk.review_identity, || {
+                        vm.loaded_review_snapshot(hunk)
+                            .map(|review| &review.snapshot)
+                    });
+                (hunk.path.clone(), rollup)
+            })
+            .collect()
     }
 
     pub(crate) fn agent_marked_paths(&self, change_id: &str) -> HashSet<String> {
@@ -163,7 +162,7 @@ impl RepoWindow {
         }
         let vm = self.vm.read(cx);
         let change_id = vm.selected_change()?.change_id.id.clone();
-        let review = loaded_review_snapshot(vm, hunk)?;
+        let review = vm.loaded_review_snapshot(hunk)?;
         let rows = wrap_cache.borrow_mut().review_rows(file_diff);
         // The map came from the loaded text pair; if the diff has since regrouped, hide stripes instead of labelling the wrong hunks.
         if review.display_groups.len() != rows.group_count {
@@ -223,7 +222,7 @@ impl RepoWindow {
             }) else {
                 return;
             };
-            let Some(review) = loaded_review_snapshot(vm, hunk) else {
+            let Some(review) = vm.loaded_review_snapshot(hunk) else {
                 return;
             };
             if review
@@ -309,18 +308,15 @@ impl RepoWindow {
             .flatten()
     }
 
-    /// Always `refresh_if_stale()` before reading the shared store; resolved notes are included so they keep their dimmed dot.
-    fn snapshot_review_notes(&self, change_id: &str) -> Vec<jayjay_review::NoteEntry> {
-        let mut store = self.review_store.borrow_mut();
-        store.refresh_if_stale();
-        store.list_notes(change_id, true)
-    }
-
     /// Call after mutating through `mutate()` so `vm.notes.all` and the cached row list reflect the write.
     pub fn refresh_review_notes(&mut self, cx: &mut Context<Self>) {
         let notes = match self.review_notes_change_id(cx) {
             Some(change_id) => {
-                let notes = self.snapshot_review_notes(&change_id);
+                let notes = {
+                    let mut store = self.review_store.borrow_mut();
+                    store.refresh_if_stale();
+                    store.list_notes(&change_id, true)
+                };
                 self.diff.review_notes_sync_key =
                     Some((self.review_files_fingerprint(cx), notes.clone()));
                 notes
@@ -333,8 +329,18 @@ impl RepoWindow {
         self.vm.update(cx, |vm, cx| vm.load_review_notes(notes, cx));
     }
 
-    /// Detects note writes this process didn't make and diff refreshes that change file identities; reconciliation depends on both.
+    /// A write from any window or process can change review indicators inside a cached pane.
     pub fn sync_review_notes(&mut self, cx: &mut Context<Self>) {
+        let contents = {
+            let mut store = self.review_store.borrow_mut();
+            store.refresh_if_stale();
+            store.loaded_fingerprint()
+        };
+        if self.drawn_review_contents != contents {
+            self.drawn_review_contents = contents;
+            let id = cx.entity_id();
+            cx.defer(move |cx| cx.notify(id));
+        }
         let Some(change_id) = self.review_notes_change_id(cx) else {
             // Gate just turned off: drop the last key too, or `vm.notes.all` keeps serving badges for a change no longer shown.
             if self.diff.review_notes_sync_key.take().is_some() {
@@ -345,7 +351,7 @@ impl RepoWindow {
         };
         let key = (
             self.review_files_fingerprint(cx),
-            self.snapshot_review_notes(&change_id),
+            self.review_store.borrow().list_notes(&change_id, true),
         );
         if self.diff.review_notes_sync_key.as_ref() != Some(&key) {
             let notes = key.1.clone();
@@ -502,7 +508,7 @@ impl RepoWindow {
                 .iter()
                 .position(|entry| entry.hunk_index == Some(row as u32))
             {
-                self.scrolls.tree_files.scroll_to_item(tree_row);
+                self.file_tree_cache.borrow_mut().reveal(tree_row);
             }
         } else {
             self.scrolls
@@ -523,19 +529,10 @@ fn hunk_with_identity<'a>(
         .find(|hunk| hunk.path == path && hunk.review_identity == identity)
 }
 
-fn loaded_review_snapshot(
-    vm: &RepoViewModel,
-    hunk: &DiffHunk,
-) -> Option<Arc<LoadedReviewSnapshot>> {
-    match vm.diff_load_state(hunk) {
-        DiffLoadState::Loaded(loaded) => loaded.review,
-        DiffLoadState::Missing | DiffLoadState::Failed => None,
-    }
-}
-
 pub(super) fn review_snapshot_for_hunk(
     vm: &RepoViewModel,
     hunk: &DiffHunk,
 ) -> Option<ReviewFileSnapshot> {
-    loaded_review_snapshot(vm, hunk).map(|review| review.snapshot.clone())
+    vm.loaded_review_snapshot(hunk)
+        .map(|review| review.snapshot.clone())
 }

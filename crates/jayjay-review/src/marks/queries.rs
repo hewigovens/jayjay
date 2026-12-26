@@ -91,15 +91,23 @@ impl ReviewStore {
             .is_fully_reviewed()
     }
 
-    pub(crate) fn file_rollup(
+    /// Only a stored mark needs a snapshot to reconcile against the current diff.
+    pub fn file_rollup<'a>(
         &self,
         change_id: &str,
         path: &str,
         identity: &str,
-        snapshot: Option<&ReviewFileSnapshot>,
+        snapshot: impl FnOnce() -> Option<&'a ReviewFileSnapshot>,
     ) -> ReviewFileRollup {
-        self.file_review_state(change_id, path, identity, snapshot)
-            .rollup()
+        let Some(entry) = self.state.reviewed.get(&key(change_id, path)) else {
+            return ReviewFileRollup::Unreviewed;
+        };
+        reconcile(
+            Some(entry),
+            identity,
+            snapshot().map(|s| s.fingerprints.as_slice()),
+        )
+        .rollup()
     }
 
     pub fn file_rollups(
@@ -114,12 +122,9 @@ impl ReviewStore {
             .zip(identities)
             .enumerate()
             .map(|(index, (path, identity))| {
-                self.file_rollup(
-                    change_id,
-                    path,
-                    identity,
-                    snapshots.get(index).and_then(|snapshot| snapshot.as_ref()),
-                )
+                self.file_rollup(change_id, path, identity, || {
+                    snapshots.get(index).and_then(Option::as_ref)
+                })
             })
             .collect()
     }

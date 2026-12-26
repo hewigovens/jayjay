@@ -6,7 +6,7 @@ use crate::app::fonts::CodeText as _;
 use crate::app::theme::Theme;
 
 use super::line::{CODE_INSET, GutterWidths, code_colors, conflict_stripe_overlay, line_bg_color};
-use super::spans::span_element;
+use super::spans::line_text;
 
 pub fn sbs_row_is_separator(row: &SideBySideRow) -> bool {
     row.old.style == DiffSpanStyle::Separator
@@ -69,49 +69,32 @@ fn side_gutter(
     widths: GutterWidths,
 ) -> Div {
     let bg = line_bg_color(style, conflict_kind, theme);
-    div()
-        .flex()
-        .flex_row()
-        .w(px(widths.number))
-        .h(px(theme.code_line_height()))
-        .code_text(12., theme)
-        .line_height(px(theme.code_line_height()))
-        .child(widths.number_cell(line_no, theme, bg))
+    widths.number_cell(line_no, theme, bg).code_text(12., theme)
 }
 
 fn side_content(side: &RowSide, theme: &Theme, find_query: Option<&str>) -> Div {
     let (bg, base_text_fg) = code_colors(side.style, side.conflict_kind, side.reflowed, theme);
 
-    let mut text_row = div()
+    div()
+        .relative()
         .flex()
-        .flex_row()
         .flex_1()
         .min_w_0()
         .h(px(theme.code_line_height()))
-        .pl(px(CODE_INSET));
-    for span in &side.spans {
-        text_row = text_row.child(span_element(
-            span,
+        .pl(px(CODE_INSET))
+        .bg(rgb(bg))
+        .code_text(12., theme)
+        .line_height(px(theme.code_line_height()))
+        .whitespace_nowrap()
+        .children(conflict_stripe_overlay(side.conflict_kind, theme))
+        .child(line_text(
+            &side.spans,
             base_text_fg,
             side.style,
             side.reflowed,
             theme,
             find_query,
-        ));
-    }
-
-    div()
-        .flex()
-        .flex_row()
-        .flex_1()
-        .min_w_0()
-        .h(px(theme.code_line_height()))
-        .bg(rgb(bg))
-        .code_text(12., theme)
-        .line_height(px(theme.code_line_height()))
-        .relative()
-        .child(conflict_stripe_overlay(side.conflict_kind, theme))
-        .child(text_row)
+        ))
 }
 
 fn separator_gutter(theme: &Theme, widths: GutterWidths) -> Div {

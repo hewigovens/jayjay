@@ -1,4 +1,6 @@
-use crate::harness::{install_test_globals, load_selected_change_files, settle_visual};
+use crate::harness::{
+    install_test_globals, load_selected_change_files, selected_commit_id, selector, settle_visual,
+};
 use gpui::{Entity, Focusable, TestAppContext, VisualTestContext};
 use jayjay_core::DiffHunk;
 use jayjay_core::compare;
@@ -231,6 +233,51 @@ fn note_resolved_by_an_external_review_store_write_drops_from_rows(cx: &mut Test
         !rows_contain_note(&view, cx, &note.id),
         "resolved-externally note must drop out of the row list without a restart"
     );
+}
+
+#[gpui::test]
+fn a_mark_from_another_process_reaches_the_file_list_when_only_another_pane_redraws(
+    cx: &mut TestAppContext,
+) {
+    let fixture = LinearFixture::build();
+    fixture.add_tracked_working_copy_edits();
+    install_test_globals(cx);
+    let store_dir = tempfile::tempdir().expect("tempdir");
+    let store_path = store_dir.path().join("review_store.json");
+    cx.update(|cx| {
+        jayjay_gpui::repo::window::install_review_store_from_path(cx, store_path.clone());
+        jayjay_gpui::app::config::update(cx, |config| {
+            config.diff.tree_file_list = false;
+            config.diff.hide_reviewed_files = true;
+        });
+    });
+    let (view, cx) = cx.add_window_view(|_, cx| RepoWindow::new(fixture.path.clone(), cx));
+    let cx: &mut VisualTestContext = cx;
+    load_selected_change_files(&view, cx);
+    settle_visual(cx);
+    let shown = |cx: &mut VisualTestContext| {
+        (0..20)
+            .filter(|ix| {
+                cx.debug_bounds(selector(format!("file-row-{ix}")))
+                    .is_some()
+            })
+            .count()
+    };
+    let before = shown(cx);
+
+    let change_id = selected_change_id(&view, cx);
+    let hunk = hunk_for_path(&view, cx, "README.md");
+    jayjay_review::ReviewStore::load_from(store_path).mark_reviewed(
+        &change_id,
+        &hunk.path,
+        &hunk.review_identity,
+    );
+    let sidebar_row = selector(format!("dag-change-{}", selected_commit_id(&view, cx)));
+    let sidebar_row = cx.debug_bounds(sidebar_row).expect("sidebar row");
+    cx.simulate_mouse_move(sidebar_row.center(), None, gpui::Modifiers::default());
+    settle_visual(cx);
+
+    assert_eq!(shown(cx), before - 1, "the reviewed file must be hidden");
 }
 
 /// Compares the applied scroll offset with vs without the note, using a file long enough that centering genuinely requires scrolling in both cases — `scroll_to_item`'s non-strict mode no-ops when already visible, so a shifted target must move the offset by exactly one row (18px).

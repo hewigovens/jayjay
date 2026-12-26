@@ -12,9 +12,10 @@ pub mod test_util;
 pub use anchor::{build_note_anchor, change_group_index, checked_note_body, note_anchor};
 pub use file_state::display_group_states;
 pub use jayjay_primitives::{
-    HunkType, JayError, JayResult, NoteAnchor, NoteEntry, NoteSide, NoteStatus, ReviewDiffProvider,
-    ReviewFileDiff, ReviewFileRollup, ReviewFileState, ReviewGroupState, ReviewHunk,
-    ReviewMarkSource, ReviewMode, ReviewNoteStatus, ReviewStoreSummary,
+    ContentsFingerprint, HunkType, JayError, JayResult, NoteAnchor, NoteEntry, NoteSide,
+    NoteStatus, ReviewDiffProvider, ReviewFileDiff, ReviewFileRollup, ReviewFileState,
+    ReviewGroupState, ReviewHunk, ReviewMarkSource, ReviewMode, ReviewNoteStatus,
+    ReviewStoreSummary,
 };
 pub use jj_diff::{ReviewFileSnapshot, ReviewGroupFingerprint};
 pub use marks::ReviewFileMarks;

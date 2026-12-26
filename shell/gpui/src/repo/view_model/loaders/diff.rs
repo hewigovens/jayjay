@@ -4,7 +4,7 @@ use gpui::{AppContext, Context};
 use jayjay_core::diff::FileDiff;
 use jayjay_core::{DiffHunk, DiffPreview};
 
-use super::super::{DiffLoadState, LoadedDiff, RepoViewModel};
+use super::super::{DiffLoadState, LoadedDiff, LoadedReviewSnapshot, RepoViewModel};
 use super::diff_compute::{ComputedDiff, DiffOptions, compute_diff_blocking, diff_cache_key};
 use crate::diff::{DetailMode, projection};
 
@@ -262,19 +262,29 @@ impl RepoViewModel {
         cx.notify();
     }
 
-    pub(crate) fn diff_load_state(&self, hunk: &DiffHunk) -> DiffLoadState {
-        let Some(rev) = self.selected_revision() else {
-            return DiffLoadState::Missing;
-        };
-        let projection_mode = projection::default_mode(hunk.projection.as_ref());
-        let key = diff_cache_key(
+    fn selected_diff_key(&self, hunk: &DiffHunk) -> Option<String> {
+        Some(diff_cache_key(
             None,
-            &rev,
+            &self.selected_revision()?,
             hunk,
-            projection_mode,
+            projection::default_mode(hunk.projection.as_ref()),
             self.diff_options(),
             self.language.as_deref(),
-        );
+        ))
+    }
+
+    pub(crate) fn loaded_review_snapshot(&self, hunk: &DiffHunk) -> Option<&LoadedReviewSnapshot> {
+        self.diff_cache
+            .loaded
+            .get(&self.selected_diff_key(hunk)?)?
+            .review
+            .as_deref()
+    }
+
+    pub(crate) fn diff_load_state(&self, hunk: &DiffHunk) -> DiffLoadState {
+        let Some(key) = self.selected_diff_key(hunk) else {
+            return DiffLoadState::Missing;
+        };
         if let Some(loaded) = self.diff_cache.loaded.get(&key) {
             DiffLoadState::Loaded(loaded.clone())
         } else if self.diff_cache.load_failures.contains(&key) {

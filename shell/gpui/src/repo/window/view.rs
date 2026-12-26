@@ -67,6 +67,7 @@ pub struct RepoWindow {
     _context_menu_keys: Subscription,
     pub(crate) selected_change_bounds: PanelBoundsSlot,
     pub(crate) selected_file_bounds: PanelBoundsSlot,
+    pub(crate) panes: super::render::CachedPanes,
     pub(crate) pending_reveal: Option<(String, String)>,
     pub(crate) activated_at: u64,
     pub(crate) diff: DiffPanelState,
@@ -98,6 +99,7 @@ pub struct RepoWindow {
     /// The row j/k last stopped at and a count that restarts its dimming animation.
     pub(crate) lane_end_blink: Option<(usize, usize)>,
     pub(crate) review_store: super::review::SharedReviewStore,
+    pub(super) drawn_review_contents: Option<jayjay_review::ContentsFingerprint>,
     pub(crate) operation_log: super::operation_log::OperationLogPane,
 }
 
@@ -281,7 +283,6 @@ impl DiffRichPreviewSelection {
 pub(crate) struct ScrollHandles {
     pub(crate) changes: UniformListScrollHandle,
     pub(crate) files: UniformListScrollHandle,
-    pub(crate) tree_files: ScrollHandle,
     pub(crate) diff: UniformListScrollHandle,
 }
 
@@ -290,7 +291,6 @@ impl Default for ScrollHandles {
         Self {
             changes: UniformListScrollHandle::new(),
             files: UniformListScrollHandle::new(),
-            tree_files: ScrollHandle::new(),
             diff: UniformListScrollHandle::new(),
         }
     }
@@ -481,6 +481,7 @@ impl RepoWindow {
         });
         let context_menu_keys = cx.intercept_keystrokes(context_menu_keys);
         let review_store = super::review::shared(cx);
+        let drawn_review_contents = review_store.borrow().loaded_fingerprint();
         let commit_message = CommitMessageEditor::new("", 60., cx);
         let bisect_command =
             cx.new(|cx| TextArea::new("", jayjay_i18n::repo::test_command(), false, 28., cx));
@@ -545,6 +546,7 @@ impl RepoWindow {
             _context_menu_keys: context_menu_keys,
             selected_change_bounds: PanelBoundsSlot::default(),
             selected_file_bounds: PanelBoundsSlot::default(),
+            panes: super::render::CachedPanes::new(cx),
             pending_reveal: None,
             activated_at: unix_millis_now(),
             diff: DiffPanelState::default(),
@@ -574,6 +576,7 @@ impl RepoWindow {
             offline: false,
             lane_end_blink: None,
             review_store,
+            drawn_review_contents,
             operation_log: super::operation_log::OperationLogPane::new(cx),
         }
     }
