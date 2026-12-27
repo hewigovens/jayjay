@@ -42,5 +42,13 @@ if [[ "$target" == *-windows-msvc ]]; then
     build=(cargo xwin build --cross-compiler clang)
   fi
 fi
+if [[ "$target" == *-apple-darwin && "$(uname -s)" != Darwin ]]; then
+  # Zig otherwise targets its own oldest supported macOS, which is newer than Rust's.
+  deployment_target="$(rustc --print deployment-target --target "$target")"
+  export "${deployment_target?}"
+  # Zig has no Apple frameworks; a link error for an undefined symbol means it is missing from these stubs.
+  export RUSTFLAGS="-Lframework=$root/scripts/macos/link-stubs"
+  build=(cargo zigbuild)
+fi
 "${build[@]}" --locked -p jayjay-core --bin jayjay-ssh --target "$target" "${args[@]}"
 cp "$root/target/$target/$profile/jayjay-ssh$exe" "$destination/jayjay-ssh$exe"

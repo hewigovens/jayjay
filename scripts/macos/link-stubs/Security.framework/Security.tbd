@@ -1,0 +1,56 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ x86_64-macos, arm64-macos ]
+install-name:    '/System/Library/Frameworks/Security.framework/Versions/A/Security'
+current-version: 1
+compatibility-version: 1
+exports:
+  - targets:         [ x86_64-macos, arm64-macos ]
+    symbols:         [ _SecAccessControlCreateWithFlags,
+                       _SecCertificateGetTypeID,
+                       _SecCopyErrorMessageString,
+                       _SecIdentityGetTypeID,
+                       _SecItemAdd,
+                       _SecItemCopyMatching,
+                       _SecItemDelete,
+                       _SecItemUpdate,
+                       _SecKeyGetTypeID,
+                       _SecKeychainAddGenericPassword,
+                       _SecKeychainCopyDomainDefault,
+                       _SecKeychainFindGenericPassword,
+                       _SecKeychainItemFreeContent,
+                       _SecKeychainItemGetTypeID,
+                       _SecKeychainItemModifyAttributesAndData,
+                       _kSecAttrAccessControl,
+                       _kSecAttrAccessGroup,
+                       _kSecAttrAccessibleAfterFirstUnlock,
+                       _kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+                       _kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly,
+                       _kSecAttrAccessibleWhenUnlocked,
+                       _kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+                       _kSecAttrAccount,
+                       _kSecAttrApplicationLabel,
+                       _kSecAttrKeyClass,
+                       _kSecAttrLabel,
+                       _kSecAttrPublicKeyHash,
+                       _kSecAttrSerialNumber,
+                       _kSecAttrService,
+                       _kSecAttrSynchronizable,
+                       _kSecAttrSynchronizableAny,
+                       _kSecClass,
+                       _kSecClassGenericPassword,
+                       _kSecMatchCaseInsensitive,
+                       _kSecMatchLimit,
+                       _kSecMatchLimitAll,
+                       _kSecMatchSearchList,
+                       _kSecMatchSubjectWholeString,
+                       _kSecMatchTrustedOnly,
+                       _kSecReturnAttributes,
+                       _kSecReturnData,
+                       _kSecReturnRef,
+                       _kSecUseAuthenticationContext,
+                       _kSecUseAuthenticationUI,
+                       _kSecUseAuthenticationUISkip,
+                       _kSecUseDataProtectionKeychain,
+                       _kSecValueData ]
+...
