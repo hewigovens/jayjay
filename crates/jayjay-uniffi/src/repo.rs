@@ -770,8 +770,13 @@ impl JayJayRepo {
         self.inner.apply_working_copy_file_editor(&data, &content)
     }
 
-    fn restore_files(&self, rev: String, paths: Vec<String>) -> Result<(), JayError> {
-        self.inner.restore_files(&rev, None, &paths)
+    fn restore_files(
+        &self,
+        rev: String,
+        from: Option<String>,
+        paths: Vec<String>,
+    ) -> Result<(), JayError> {
+        self.inner.restore_files(&rev, from.as_deref(), &paths)
     }
 
     fn restore_version(&self, rev: String, version: String) -> Result<(), JayError> {

@@ -528,6 +528,23 @@ fixture_conflict() {
   copy_fixture conflict conflict-use-ours
 }
 
+# @ is a merge that edits a file its first parent also changed.
+fixture_merge_restore() {
+  jj git init --colocate "$fixtures/merge-restore"
+  (
+    cd "$fixtures/merge-restore"
+    echo base > settings.txt
+    jj describe -m "Base settings"
+    jj new -m "Left settings"
+    echo left > settings.txt
+    jj new 'subject("Base settings")' -m "Right notes"
+    echo right > notes.txt
+    jj new 'subject("Left settings")' 'subject("Right notes")' -m "Merge settings"
+    echo merged > settings.txt
+    jj status
+  )
+}
+
 # Enough changes to scroll the DAG, each adding one file so the detail identifies the selected change.
 fixture_dag_long() {
   jj git init --colocate "$fixtures/dag-long"
@@ -695,6 +712,7 @@ copy_fixture file-selection-scroll all-file-diffs
 seq 1 3500 > "$fixtures/all-file-diffs/zz-generated.txt"
 seq 1 400 > "$fixtures/all-file-diffs/zy-long.txt"
 fixture_conflict
+fixture_merge_restore
 fixture_dag_long
 fixture_parallelize
 fixture_fix

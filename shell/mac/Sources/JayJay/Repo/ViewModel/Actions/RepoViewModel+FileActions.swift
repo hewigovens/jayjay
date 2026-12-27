@@ -2,8 +2,11 @@ import Foundation
 import JayJayCore
 
 extension RepoViewModel {
-    func restoreFiles(rev: String, paths: [String]) {
-        perform(selecting: rev, undoable: Localized.Repo.restoredFiles(count: paths.count)) { try $0.restoreFiles(rev: rev, paths: paths) }
+    /// `from` names the parent of a merge to take the files from; `rev` is always the change that is rewritten.
+    func restoreFiles(rev: String, from: String?, paths: [String]) {
+        perform(selecting: rev, undoable: Localized.Repo.restoredFiles(count: paths.count)) {
+            try $0.restoreFiles(rev: rev, from: from, paths: paths)
+        }
     }
 
     func deleteFiles(paths: [String]) {
