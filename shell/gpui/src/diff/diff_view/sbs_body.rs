@@ -260,8 +260,7 @@ fn side_by_side_panels(
         };
     let scrollbar = placement.scroll().and_then(|scroll| {
         vertical_uniform_scrollbar(
-            scroll.clone(),
-            new.bounds.clone(),
+            scroll,
             px(count as f32 * theme.code_line_height()),
             theme,
             cx,

@@ -44,11 +44,10 @@ pub(super) fn diff_edit_body(
         .relative()
         .flex_1()
         .min_h_0()
-        .child(bounds_capture(bounds.clone()))
+        .child(bounds_capture(bounds))
         .child(list.h_full())
         .children(vertical_uniform_scrollbar(
-            scroll,
-            bounds,
+            &scroll,
             px(count as f32 * t.code_line_height()),
             t,
             cx,

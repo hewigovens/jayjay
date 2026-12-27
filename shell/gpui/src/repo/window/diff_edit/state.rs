@@ -9,10 +9,9 @@ use jayjay_core::placeholder::is_editable_text;
 use jayjay_core::{DiffHunk, FileDiffStats, HunkType};
 
 use crate::repo::view_model::DiffLoadState;
-use crate::ui::scrollbar::ScrollbarBoundsSlot;
 
 use super::rows::DiffEditRowModel;
-use crate::repo::window::RepoWindow;
+use crate::repo::window::{PanelBoundsSlot, RepoWindow};
 
 static NEXT_EPOCH: AtomicU64 = AtomicU64::new(1);
 
@@ -52,7 +51,7 @@ pub struct DiffEditState {
     pub(super) rows: Option<Arc<DiffEditRowModel>>,
     pub(super) message: String,
     pub(super) scroll: UniformListScrollHandle,
-    pub(super) bounds: ScrollbarBoundsSlot,
+    pub(super) bounds: PanelBoundsSlot,
 }
 
 impl Default for DiffEditState {
@@ -74,7 +73,7 @@ impl Default for DiffEditState {
             rows: None,
             message: String::new(),
             scroll: UniformListScrollHandle::new(),
-            bounds: ScrollbarBoundsSlot::default(),
+            bounds: PanelBoundsSlot::default(),
         }
     }
 }
