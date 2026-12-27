@@ -347,7 +347,7 @@ impl RepoWindow {
     }
 }
 
-/// A merge change cannot restore from the ambiguous auto-merged parents; SwiftUI's parent submenu is flattened into one item per parent, with the parent as the restore SOURCE and the selected change staying the rewrite target (SwiftUI passes the parent as the rev, which wrongly rewrites the parent — a bug we deliberately do not mirror).
+/// A merge change cannot restore from the ambiguous auto-merged parents, so it gets one item per parent: the parent is the source and the selected change stays the one rewritten.
 /// `paths` are the selected cards for the label; `changed_paths` adds each rename's source so the restore undoes the whole move.
 fn restore_items(
     change: &ChangeInfo,

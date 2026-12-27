@@ -104,13 +104,13 @@ extension ChangeDetailView {
             Menu(restoreActionLabel(for: cardPaths)) {
                 ForEach(Array(detail.info.parents.enumerated()), id: \.offset) { index, parentId in
                     Button(Localized.Menu.parentNumbered(index: index + 1, id: String(parentId.prefix(8)))) {
-                        actions?.restoreFiles(rev: parentId, paths: paths)
+                        actions?.restoreFiles(rev: detailRevision, from: parentId, paths: paths)
                     }
                 }
             }
         } else {
             Button(restoreActionLabel(for: cardPaths)) {
-                actions?.restoreFiles(rev: detailRevision, paths: paths)
+                actions?.restoreFiles(rev: detailRevision, from: nil, paths: paths)
             }
         }
     }
