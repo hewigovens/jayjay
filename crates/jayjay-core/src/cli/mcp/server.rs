@@ -6,7 +6,7 @@ use std::thread;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::jsonrpc::{
+use super::super::jsonrpc::{
     ERR_INVALID_PARAMS, ERR_INVALID_REQUEST, ERR_METHOD_NOT_FOUND, ERR_PARSE, JSONRPC_VERSION,
     RpcRequest, RpcResponse,
 };

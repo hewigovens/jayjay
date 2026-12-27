@@ -23,6 +23,38 @@ use super::super::working_copy_write_scan::WorkingCopyWriteScan;
 use crate::repositories::normalize_repository_path;
 use crate::types::*;
 
+/// Local workspace roots with writes at or after `since`, in the spelling used by `jj workspace list`.
+/// Reads disk and a single operation without snapshotting or reconciling concurrent operations.
+/// Workspaces with missing roots or unreadable trees are skipped.
+pub fn workspaces_written_since(path: &Path, since: SystemTime) -> JayResult<Vec<PathBuf>> {
+    // jj resolves recorded workspace roots relative to the store path used to open it.
+    let canonical = dunce::canonicalize(path);
+    let workspace = Repo::open_at_single_op_head(canonical.as_deref().unwrap_or(path))?
+        .ok_or_else(|| {
+            JayError::internal(
+                "concurrent operations are not reconciled yet; run any jj command, then retry",
+            )
+        })?;
+    let repo = workspace.get_repo();
+    let mut roots = Vec::new();
+    for (name, commit_id) in repo.view().wc_commit_ids() {
+        let recorded = workspace.recorded_workspace_root(name);
+        let Some(root) = recorded
+            .or_else(|| (*name == workspace.workspace_name).then(|| workspace.path.clone()))
+        else {
+            continue;
+        };
+        let written = root.is_dir()
+            && WorkingCopyWriteScan::new(&repo, commit_id, since)
+                .and_then(|scan| scan.finds_write(&repo, &root))
+                .unwrap_or(false);
+        if written {
+            roots.push(root);
+        }
+    }
+    Ok(roots)
+}
+
 impl Repo {
     /// Reads the current operation so workspaces added elsewhere show up without a full refresh; never snapshots a working copy.
     pub fn workspace_list(&self) -> JayResult<Vec<WorkspaceInfo>> {
@@ -136,28 +168,6 @@ impl Repo {
         )
         .ok()?;
         (working_copy.workspace_name() == name).then(|| working_copy.operation_id().clone())
-    }
-
-    /// Roots spelled as jj records them so callers can match `jj workspace list`; reads the loaded view and the disk, never snapshots.
-    pub fn workspaces_written_since(&self, since: SystemTime) -> Vec<String> {
-        let repo = self.get_repo();
-        let mut roots = Vec::new();
-        for (name, commit_id) in repo.view().wc_commit_ids() {
-            let recorded = self.recorded_workspace_root(name);
-            let Some(root) =
-                recorded.or_else(|| (*name == self.workspace_name).then(|| self.path.clone()))
-            else {
-                continue;
-            };
-            let written = root.is_dir()
-                && WorkingCopyWriteScan::new(&repo, commit_id, since)
-                    .and_then(|scan| scan.finds_write(&repo, &root))
-                    .unwrap_or(false);
-            if written {
-                roots.push(root.to_string_lossy().into_owned());
-            }
-        }
-        roots
     }
 
     fn workspace_files_changed(

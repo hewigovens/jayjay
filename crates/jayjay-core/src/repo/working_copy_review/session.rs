@@ -1,10 +1,9 @@
+mod notes;
+
 use std::io;
 use std::path::Path;
 
-use jayjay_primitives::{
-    ChangeDetail, DiffHunk, JayError, JayResult, NoteEntry, ReviewFileDiff, ReviewMarkSource,
-    ReviewNoteStatus,
-};
+use jayjay_primitives::{ChangeDetail, DiffHunk, JayError, JayResult, ReviewMarkSource};
 use jayjay_review::ReviewStore;
 use jj_diff::ReviewFileSnapshot;
 use jj_lib::object_id::ObjectId;
@@ -13,20 +12,18 @@ use super::super::Repo;
 use super::super::review_snapshot::{
     review_display_group_map_from_hunk, review_snapshot_from_hunk,
 };
-use super::models::{
-    WorkingCopyReviewFile, WorkingCopyReviewMark, WorkingCopyReviewNote, WorkingCopyReviewStatus,
-};
+use super::models::{WorkingCopyReviewFile, WorkingCopyReviewMark, WorkingCopyReviewStatus};
 
 /// A pinned view of a mutable change, @ by default, that neither snapshots files nor reconciles operation heads.
 pub struct WorkingCopyReview {
-    repo: Repo,
-    detail: ChangeDetail,
+    pub(super) repo: Repo,
+    pub(super) detail: ChangeDetail,
     rev: String,
 }
 
 impl WorkingCopyReview {
     pub fn open(path: &Path) -> JayResult<Self> {
-        Self::open_rev(path, "@")
+        Self::pin(Self::load_repository(path)?, "@")
     }
 
     /// Writes are keyed by this change and refused once it is rewritten; revsets are refused.
@@ -34,13 +31,27 @@ impl WorkingCopyReview {
         if change_id.is_empty() || !change_id.chars().all(|c| c.is_ascii_lowercase()) {
             return Err(JayError::review("Name the change by its change id"));
         }
-        let mut review = Self::open_rev(path, &format!("change_id({change_id})"))?;
+        let repo = Self::load_repository(path)?;
+        let rev = format!("change_id({change_id})");
+        match repo.log(&rev)?.as_slice() {
+            [] => {
+                return Err(JayError::review(
+                    "This change no longer exists; it may have been abandoned or squashed",
+                ));
+            }
+            [_] => {}
+            _ => {
+                return Err(JayError::review(
+                    "This change is divergent; resolve its versions before reviewing it",
+                ));
+            }
+        }
+        let mut review = Self::pin(repo, &rev)?;
         review.rev = format!("change_id({})", review.change_id());
         Ok(review)
     }
 
-    fn open_rev(path: &Path, rev: &str) -> JayResult<Self> {
-        let repo = Self::load_repository(path)?;
+    fn pin(repo: Repo, rev: &str) -> JayResult<Self> {
         let detail = repo.show_summary(rev)?;
         if detail.info.is_immutable {
             return Err(JayError::review("Immutable changes are read-only"));
@@ -52,7 +63,7 @@ impl WorkingCopyReview {
         })
     }
 
-    fn load_repository(path: &Path) -> JayResult<Repo> {
+    pub(super) fn load_repository(path: &Path) -> JayResult<Repo> {
         Repo::open_at_single_op_head(path)?.ok_or_else(|| {
             JayError::review("Concurrent repository operations; retry after they are reconciled")
         })
@@ -71,13 +82,32 @@ impl WorkingCopyReview {
     }
 
     pub fn load_file(&self, path: &str) -> JayResult<DiffHunk> {
-        let listed = self
-            .detail
-            .diff
+        self.repo
+            .load_listed_review_hunk(self.commit_id(), self.listed(path)?)
+    }
+
+    #[cfg(feature = "review-server")]
+    /// The file's text in this change, or `None` when this change is `@`, whose files are on disk.
+    pub(super) fn source(&self, path: &str) -> JayResult<Option<String>> {
+        if self.rev == "@"
+            || Self::load_repository(self.repo.path())?
+                .log("@")?
+                .iter()
+                .any(|info| info.change_id.id == self.change_id())
+        {
+            return Ok(None);
+        }
+        if self.listed(path)?.hunk_type == jayjay_primitives::HunkType::Removed {
+            return Err(JayError::review(format!("This change removes {path}")));
+        }
+        self.repo.file_content(self.commit_id(), path).map(Some)
+    }
+
+    fn listed(&self, path: &str) -> JayResult<&DiffHunk> {
+        self.files()
             .iter()
             .find(|file| file.path == path)
-            .ok_or_else(|| JayError::review(format!("{path} is not part of this change's diff")))?;
-        self.repo.load_listed_review_hunk(self.commit_id(), listed)
+            .ok_or_else(|| JayError::review(format!("{path} is not part of this change's diff")))
     }
 
     pub fn status(
@@ -142,6 +172,34 @@ impl WorkingCopyReview {
         store: &mut ReviewStore,
         mark: &WorkingCopyReviewMark,
     ) -> JayResult<()> {
+        self.set_all_reviewed(store, std::slice::from_ref(mark))
+    }
+
+    /// Applies every mark in one store transaction, or none of them.
+    pub fn set_all_reviewed(
+        &self,
+        store: &mut ReviewStore,
+        marks: &[WorkingCopyReviewMark],
+    ) -> JayResult<()> {
+        let prepared = marks
+            .iter()
+            .map(|mark| self.prepare_mark(mark))
+            .collect::<JayResult<Vec<_>>>()?;
+        self.ensure_unchanged(self.commit_id())?;
+        store
+            .transaction(|store| {
+                for (mark, (hunk, snapshot, indices)) in marks.iter().zip(&prepared) {
+                    self.apply_mark(store, mark, hunk, snapshot, indices.as_deref())?;
+                }
+                Ok(())
+            })
+            .map_err(|error| JayError::review(format!("Could not save review marks: {error}")))
+    }
+
+    fn prepare_mark(
+        &self,
+        mark: &WorkingCopyReviewMark,
+    ) -> JayResult<(DiffHunk, ReviewFileSnapshot, Option<Vec<u32>>)> {
         if mark.expected_commit != self.commit_id() {
             return Err(JayError::review(
                 "Expected commit does not match the inspected review",
@@ -152,21 +210,17 @@ impl WorkingCopyReview {
             return Err(JayError::review("This file cannot carry review marks"));
         }
         let snapshot = review_snapshot_from_hunk(&hunk);
-        let mapping = review_display_group_map_from_hunk(&hunk, mark.ignore_whitespace);
         let indices = mark
             .display_group
             .map(|group| {
-                mapping
-                    .get(group as usize)
+                review_display_group_map_from_hunk(&hunk, mark.ignore_whitespace)
+                    .into_iter()
+                    .nth(group as usize)
                     .filter(|indices| !indices.is_empty())
-                    .map(Vec::as_slice)
                     .ok_or_else(|| JayError::review("Unknown review group; refresh the diff"))
             })
             .transpose()?;
-        self.ensure_unchanged(&mark.expected_commit)?;
-        store
-            .transaction(|store| self.apply_mark(store, mark, &hunk, &snapshot, indices))
-            .map_err(|error| JayError::review(format!("Could not save review marks: {error}")))
+        Ok((hunk, snapshot, indices))
     }
 
     fn apply_mark(
@@ -205,61 +259,6 @@ impl WorkingCopyReview {
                 Ok(())
             }
         }
-    }
-
-    pub fn notes(&self, store: &ReviewStore) -> JayResult<Vec<ReviewNoteStatus>> {
-        Ok(self
-            .repo
-            .review_notes_report(store, self.commit_id(), true)?
-            .notes)
-    }
-
-    pub fn add_note(
-        &self,
-        store: &mut ReviewStore,
-        note: &WorkingCopyReviewNote,
-    ) -> JayResult<NoteEntry> {
-        if note.expected_commit != self.commit_id() {
-            return Err(JayError::review(
-                "Expected commit does not match the inspected review",
-            ));
-        }
-        let body = jayjay_review::checked_note_body(&note.body)?;
-        let hunk = self.load_file(&note.path)?;
-        let anchor = jayjay_review::note_anchor(
-            self.change_id(),
-            &hunk.path,
-            &hunk.review_identity,
-            &ReviewFileDiff::from(&hunk),
-            note.side,
-            note.line,
-            note.ignore_whitespace,
-        )
-        .ok_or_else(|| JayError::review("Notes must anchor to a changed line"))?;
-        self.ensure_unchanged(&note.expected_commit)?;
-        store
-            .transaction(|store| Ok(store.add_note(anchor, body)))
-            .map_err(|error| JayError::review(format!("Could not save the review note: {error}")))
-    }
-
-    pub fn resolve_note(&self, store: &mut ReviewStore, id: &str) -> JayResult<NoteEntry> {
-        let change_id = self.change_id();
-        store
-            .transaction(|store| {
-                if !store
-                    .list_notes(change_id, true)
-                    .iter()
-                    .any(|note| note.id == id)
-                {
-                    return Err(io::Error::other("Unknown review note"));
-                }
-                store
-                    .resolve_note(id)
-                    .ok_or_else(|| io::Error::other("Unknown review note"))
-            })
-            .map_err(|error| {
-                JayError::review(format!("Could not resolve the review note: {error}"))
-            })
     }
 
     // Checked before taking the store lock so slow repository loads never block other store readers or writers; a rewrite after this check still reconciles as changed since review.

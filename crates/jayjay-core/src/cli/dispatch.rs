@@ -29,7 +29,7 @@ pub fn run_app_cli_command(arguments: &[String], version: &str) -> Option<CliCom
     }
     let rest = &arguments[1..];
     match first.as_str() {
-        JAYJAY_REVIEW_COMMAND => Some(run(parse_review(rest), |command| command.run())),
+        JAYJAY_REVIEW_COMMAND => Some(run_review_command(rest)),
         JAYJAY_IMPORT_COMMAND => Some(run(
             parse("jayjay import", rest),
             |command: ImportCommand| command.run(),
@@ -44,6 +44,11 @@ pub fn run_app_cli_command(arguments: &[String], version: &str) -> Option<CliCom
         }
         _ => None,
     }
+}
+
+/// Runs `jayjay review` with the arguments after `review`.
+pub fn run_review_command(arguments: &[String]) -> CliCommandOutcome {
+    run(parse_review(arguments), |command| command.run())
 }
 
 fn run<T>(

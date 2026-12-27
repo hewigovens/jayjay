@@ -3,8 +3,10 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target="${1:-$(rustc -vV | sed -n 's/^host: //p')}"
 profile="${2:-debug}"
-case "$profile" in debug) args=(--profile dev) ;; release) args=(--release) ;; *) echo "usage: $0 [target] [debug|release]" >&2; exit 2 ;; esac
-destination="$root/build/ssh-helpers/$target"
+bin="${3:-jayjay-ssh}"
+case "$bin" in jayjay-ssh) output=ssh-helpers ;; jayjay-review) output=review-helpers ;; *) echo "unknown helper: $bin" >&2; exit 2 ;; esac
+case "$profile" in debug) args=(--profile dev) ;; release) args=(--release) ;; *) echo "usage: $0 [target] [debug|release] [jayjay-ssh|jayjay-review]" >&2; exit 2 ;; esac
+destination="$root/build/$output/$target"
 mkdir -p "$destination"
 cd "$root"
 
@@ -26,9 +28,9 @@ if [[ "$target" == *-linux-musl && "$(uname -s)" == Darwin ]]; then
       mkdir /workspace
       tar -C /source --exclude=./.git --exclude=./.jj --exclude=./target --exclude=./build -cf - . | tar -C /workspace -xf -
       cd /workspace
-      cargo build --locked -p jayjay-core --bin jayjay-ssh --target "$0" "${@:2}"
-      cp "/cache/target/$0/$1/jayjay-ssh" /out/jayjay-ssh
-    ' "$target" "$profile" "${args[@]}"
+      cargo build --locked -p jayjay-core --bin "$2" --target "$0" "${@:3}"
+      cp "/cache/target/$0/$1/$2" "/out/$2"
+    ' "$target" "$profile" "$bin" "${args[@]}"
 fi
 
 exe=""
@@ -50,5 +52,5 @@ if [[ "$target" == *-apple-darwin && "$(uname -s)" != Darwin ]]; then
   export RUSTFLAGS="-Lframework=$root/scripts/macos/link-stubs"
   build=(cargo zigbuild)
 fi
-"${build[@]}" --locked -p jayjay-core --bin jayjay-ssh --target "$target" "${args[@]}"
-cp "$root/target/$target/$profile/jayjay-ssh$exe" "$destination/jayjay-ssh$exe"
+"${build[@]}" --locked -p jayjay-core --bin "$bin" --target "$target" "${args[@]}"
+cp "$root/target/$target/$profile/$bin$exe" "$destination/$bin$exe"

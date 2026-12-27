@@ -154,3 +154,33 @@ test("marking a file fills the review progress under the file tools", async ({ p
   await ready(page);
   await expect(fill).not.toHaveCSS("width", "0px");
 });
+
+test("whole-file-only review keeps notes and file marks without group checkboxes", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.Worker = class extends Worker {
+      set onmessage(handler: (event: MessageEvent) => void) {
+        super.onmessage = (event) => {
+          const result = event.data.result;
+          if (result?.diff) result.groupStates = [];
+          handler(event);
+        };
+      }
+    };
+  });
+  await page.goto("/");
+  await ready(page);
+  const groups = page.getByRole("checkbox", { name: /Change group/ });
+  await expect(groups).toHaveCount(0);
+  await page.getByRole("button", { name: "Add note: After 5", exact: true }).click();
+  await page.getByRole("textbox", { name: "Write a review note" }).fill("Check input");
+  await page.getByRole("button", { name: "Save note", exact: true }).click();
+  await ready(page);
+  await expect(page.locator(".jj-review-note.jj-current")).toContainText("Check input");
+  const file = page.getByRole("checkbox", { name: "Mark reviewed: src/greeting.rs", exact: true });
+  await file.click();
+  await ready(page);
+  await expect(file).toBeChecked();
+  await expect(groups).toHaveCount(0);
+});

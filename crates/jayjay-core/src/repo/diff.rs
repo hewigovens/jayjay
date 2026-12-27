@@ -9,6 +9,8 @@ use std::sync::Arc;
 
 use futures::TryStreamExt as _;
 use jayjay_primitives::hex_sha256;
+#[cfg(feature = "review-server")]
+use jj_lib::backend::TreeValue;
 use jj_lib::backend::{CommitId, MergedTreeValueExt as _};
 use jj_lib::commit::Commit;
 use jj_lib::copies::CopyRecords;
@@ -42,6 +44,30 @@ impl TreePair {
             after: to.tree(),
             copy_endpoints: vec![(from.id().clone(), to.id().clone())],
         }
+    }
+
+    #[cfg(feature = "review-server")]
+    pub(super) fn mode_change(
+        &self,
+        file: &DiffHunk,
+    ) -> JayResult<Option<(&'static str, &'static str)>> {
+        if matches!(file.hunk_type, HunkType::Added | HunkType::Removed) {
+            return Ok(None);
+        }
+        let mode = |tree: &MergedTree, path: &str| -> JayResult<_> {
+            let path = RepoPath::from_internal_string(path)
+                .map_err(|e| JayError::review(e.to_string()))?;
+            let value = block_on_result("read file mode", tree.path_value(path))?;
+            Ok(match value.into_resolved() {
+                Ok(Some(TreeValue::File { executable, .. })) => {
+                    Some(if executable { "100755" } else { "100644" })
+                }
+                _ => None,
+            })
+        };
+        let before = mode(&self.before, file.moved_from().unwrap_or(&file.path))?;
+        let after = mode(&self.after, &file.path)?;
+        Ok(before.zip(after).filter(|(old, new)| old != new))
     }
 
     fn load_copies(&self, cache: &CopyRecordsCache) -> JayResult<CopyRecords> {
@@ -132,7 +158,7 @@ fn hunk_line_stats(hunk: &DiffHunk, ignore_whitespace: bool) -> FileDiffStats {
 }
 
 impl Repo {
-    fn commit_tree_pair(&self, rev: &str) -> JayResult<TreePair> {
+    pub(super) fn commit_tree_pair(&self, rev: &str) -> JayResult<TreePair> {
         let repo = self.get_repo();
         let commit = self.resolve_commit(&repo, rev)?;
         self.parent_tree_pair(repo, &commit)

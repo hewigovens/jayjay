@@ -3,6 +3,14 @@ use jayjay_primitives::{NoteAnchor, NoteEntry, now_ms};
 use super::store::{ReviewStore, StoredNote};
 
 impl ReviewStore {
+    pub fn has_note(&self, change_id: &str, id: &str) -> bool {
+        self.state
+            .notes
+            .iter()
+            .filter_map(StoredNote::parsed)
+            .any(|note| note.change_id == change_id && note.id == id)
+    }
+
     pub fn list_notes(&self, change_id: &str, include_resolved: bool) -> Vec<NoteEntry> {
         self.state
             .notes

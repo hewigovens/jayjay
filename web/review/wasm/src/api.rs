@@ -1,6 +1,7 @@
-use crate::{labels, render};
-
+use jayjay_core::review_view;
 use wasm_bindgen::prelude::*;
+
+use crate::labels;
 
 /// Presentation data only; diffing, syntax, and row pairing belong to jj-diff.
 #[wasm_bindgen]
@@ -13,7 +14,7 @@ pub fn render_diff(
     split: bool,
     syntax_aware: bool,
 ) -> String {
-    render::diff(
+    review_view::render_diff(
         path,
         before,
         after,

@@ -139,6 +139,8 @@ fn review_labels() -> Vec<(&'static str, String)> {
         ("loadingFile", jayjay_i18n::web::loading_file()),
         ("savedLocally", jayjay_i18n::web::saved_locally()),
         ("retry", jayjay_i18n::web::retry()),
+        ("refresh", jayjay_i18n::repo::refresh()),
+        ("openInEditor", jayjay_i18n::palette::open_in_editor()),
         ("localData", jayjay_i18n::web::local_data()),
         ("loadAvatars", jayjay_i18n::web::load_avatars()),
         ("importReplaces", jayjay_i18n::web::import_replaces()),

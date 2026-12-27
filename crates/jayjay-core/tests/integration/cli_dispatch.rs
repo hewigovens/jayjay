@@ -3,12 +3,58 @@ use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use filetime::{FileTime, set_file_mtime};
-use jayjay_core::{CliCommandOutcome, run_app_cli_command};
+use jayjay_core::{CliCommandOutcome, run_app_cli_command, workspaces_written_since};
 use jj_test::{init_jj_repo, review_store_env, run_jj_in};
+use serde_json::Value;
 
 fn run(arguments: &[&str]) -> CliCommandOutcome {
     let arguments: Vec<String> = arguments.iter().map(|value| value.to_string()).collect();
     run_app_cli_command(&arguments, "0.0.0").expect("handled")
+}
+
+#[test]
+fn review_diff_reads_the_recorded_file_in_both_layouts() {
+    let temp = init_jj_repo();
+    let root = temp.path().join("repo");
+    let file = root.join("a file.rs");
+    fs::write(&file, "fn old() {}\n").unwrap();
+    run_jj_in(&root, &["commit", "-m", "base"]);
+    fs::write(&file, "fn new() {}\n").unwrap();
+    fs::write(root.join("b.csv"), "name,count\none,1\n").unwrap();
+    run_jj_in(&root, &["status"]);
+    fs::write(&file, "unsnapshotted\n").unwrap();
+    let command = ["review", "diff", "--repo", root.to_str().unwrap()];
+    let render = |args: &[&str]| {
+        let outcome = run(&[command.as_slice(), args].concat());
+        assert!(!outcome.is_error(), "{}", outcome.message);
+        serde_json::from_str::<Value>(&outcome.message).unwrap()
+    };
+    let unified = render(&[]);
+    assert_eq!(unified["file"], "a file.rs");
+    assert_eq!(unified["rows"][0]["cells"][0]["style"], "removed");
+    assert_eq!(unified["rows"][1]["cells"][0]["style"], "added");
+    let list = render(&["--files"]);
+    assert_eq!(list["head"], unified["head"]);
+    assert_eq!(list["files"][0]["path"], unified["file"]);
+    assert_eq!(list["files"][0]["status"], "Modified");
+    assert_eq!(list["files"][0]["removed"], 1);
+    assert_eq!(list["files"][1]["added"], 2);
+    let second = render(&["--revision", list["head"].as_str().unwrap(), "--index", "1"]);
+    assert_eq!(second["file"], list["files"][1]["path"]);
+    assert_eq!(second["rows"][1]["cells"][0]["spans"][0]["text"], "one,1");
+    let split = render(&["--split", "--index", "2"]);
+    assert_eq!(split["head"], unified["head"]);
+    let cells = split["rows"][0]["cells"].as_array().unwrap();
+    assert_eq!(cells.len(), 2);
+    for (cell, expected) in cells.iter().zip(["fn old() {}", "fn new() {}"]) {
+        let text: String = cell["spans"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|span| span["text"].as_str().unwrap())
+            .collect();
+        assert_eq!(text, expected);
+    }
 }
 
 #[test]
@@ -243,6 +289,13 @@ fn workspace_changed_reports_workspaces_written_since_without_snapshotting() {
     fs::write(sib_root.join("new.txt"), "new\n").expect("write new file");
     touch(&sib_root.join("new.txt"), after);
     assert_eq!(changed(repo), std::slice::from_ref(sib_jj_root));
+    assert_eq!(
+        workspaces_written_since(&sib_root, since).unwrap(),
+        [Path::new(sib_jj_root)]
+    );
+
+    let activity = run(&["review", "activity", "--since", &since_ms, "--repo", repo]);
+    assert_eq!(activity.message.trim_end(), sib_jj_root);
 
     touch(&repo_path.join("build/keep"), after);
     assert_eq!(changed(repo), jj_roots);

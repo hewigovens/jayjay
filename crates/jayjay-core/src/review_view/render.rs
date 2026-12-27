@@ -3,7 +3,8 @@ use std::collections::HashMap;
 use jj_diff::{DiffSide, DiffSpan, DiffSpanStyle, MovedRow, RowSide};
 use serde_json::{Value, json};
 
-pub(super) fn diff(
+/// Presentation data only; diffing, syntax, and row pairing belong to jj-diff.
+pub fn diff(
     path: &str,
     before: &str,
     after: &str,

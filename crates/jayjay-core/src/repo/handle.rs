@@ -4,6 +4,8 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, RwLock};
 
 use jj_lib::backend::CommitId;
+#[cfg(feature = "review-server")]
+use jj_lib::object_id::ObjectId;
 use jj_lib::repo::ReadonlyRepo;
 use jj_lib::repo_path::RepoPathBuf;
 use jj_lib::transaction::Transaction;
@@ -49,6 +51,19 @@ impl Repo {
         let workspace = Self::open_workspace(path)?;
         let repo = load_repo_at_head(&workspace, "failed to load repo")?;
         Ok(Self::from_workspace(workspace, repo))
+    }
+
+    #[cfg(feature = "review-server")]
+    /// The current operation heads, without loading or reconciling them.
+    pub(crate) fn op_head_ids(path: &Path) -> JayResult<Vec<String>> {
+        let workspace = Self::open_workspace(path)?;
+        let heads = block_on_result(
+            "read operation heads",
+            workspace.repo_loader().op_heads_store().get_op_heads(),
+        )?;
+        let mut ids: Vec<_> = heads.iter().map(ObjectId::hex).collect();
+        ids.sort();
+        Ok(ids)
     }
 
     /// Never writes: jj-lib reconciles divergent operation heads by recording an operation, so those return `None`.

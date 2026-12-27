@@ -4555,6 +4555,7 @@ dependencies = [
  "hotpath",
  "icu_decimal",
  "jayjay-i18n",
+ "jayjay-markdown",
  "jayjay-network",
  "jayjay-primitives",
  "jayjay-review",

@@ -26,7 +26,7 @@ Review state (marks and notes) is persistent across app restarts and local to th
 
 Notes attach reviewer feedback to diff lines — an anchor of side, line, excerpt, context, and the `ignore_whitespace` mode the diff was rendered with — and are consumed by agents through the CLI:
 
-- Reconciliation (`ReviewStore::reconcile`) runs against a `ReviewDiffProvider`. Repository-backed GUI and CLI use `jayjay-core`'s provider (`repo/review_notes.rs`), keeping identity, rename pairing, and LFS/image placeholder content consistent. Remote sessions run the same provider on the client over the host's diffs; note bodies never go to the host. The browser's validated text-bundle provider (`web/review/wasm/src/bundle.rs`) implements the same trait and requires caller-supplied native review identities; it does not materialize repository objects or binary placeholders.
+- Reconciliation (`ReviewStore::reconcile`) runs against a `ReviewDiffProvider`. Repository-backed GUI and CLI use `jayjay-core`'s provider (`repo/review_notes.rs`), keeping identity, rename pairing, and LFS/image placeholder content consistent. Remote sessions run the same provider on the client over the host's diffs; note bodies never go to the host. The browser's validated text-bundle provider (`jayjay_core::review_view::bundle`) implements the same trait and requires caller-supplied native review identities; it does not materialize repository objects or binary placeholders.
 - Anchor matching replays the exact GUI render pipeline: Histogram `compute_file_diff` with the note's recorded `ignore_whitespace`, then display lines, then `change_group_for_anchor`. If you change any stage of the diff pipeline, note anchors are part of its contract.
 - GUI anchors are built shell-side from the rendered line (side/line from the line's span style, excerpt/context from the display lines and change group) and stamped with the ignore-whitespace mode the diff was actually rendered with. `Repo::review_note_anchor`/`build_note_anchor` are the CLI add-note path only — they hardcode `ignore_whitespace = false`, so calling them from a GUI with the whitespace toggle on either errors or records a wrong-mode anchor that can reconcile stale in the very diff it was created from.
 
@@ -38,9 +38,22 @@ Notes attach reviewer feedback to diff lines — an anchor of side, line, excerp
 
 `open_change(path, change_id)` gives the same view of another mutable change, such as an unpushed ancestor of `@`, keyed by that change; its writes re-resolve the full change id and are refused once it was rewritten. Bookmarks, revsets and divergent ids are refused.
 
-`notes(&store)` reconciles the change's notes against the inspected commit. `add_note(&mut store, &WorkingCopyReviewNote)` anchors with the same pipeline as reconciliation in the displayed whitespace mode and saves only if `@` is still the expected commit; `resolve_note` accepts only IDs belonging to the inspected change. Both write under the review-store lock and return errors on failed saves.
+`notes(&store)` reconciles the change's notes against the inspected commit. `add_note(&mut store, &WorkingCopyReviewNote)` anchors with the same pipeline as reconciliation in the displayed whitespace mode and saves only if `@` is still the expected commit; `update_note` and `resolve_note` accept only IDs belonging to the inspected change. All write under the review-store lock and return errors on failed saves.
 
 Connected Control Room clients must link this Rust API and use the shared native store as authority. The standalone browser PWA’s IndexedDB adapter remains an offline/local prototype; connected clients must route shared marks through the server rather than overwrite native state with a cached JSON document.
+
+## Review Server
+
+The default build of `jayjay-review` includes `review-server` for editor clients. Rex uses `--no-default-features --features repository,watchman` for the same binary without the live server or the web session engine. The WASM bindings use `review-view` alone.
+
+`jayjay review serve --stdio [--repo PATH]`, or `jayjay-review serve --stdio` from the standalone helper, serves one mutable change at a time to an editor as line-delimited JSON-RPC until stdin closes. `LiveReview` pairs `WorkingCopyReview`, which owns every write, with the shared `review_view` session, which builds the JSON. Requests run in order.
+
+- `changes {ifMoved = false}` lists the changes that accept marks, `@` first, without snapshotting. With `ifMoved` it returns null when no operation ran since the last list, so clients can poll it.
+- `open {change?, snapshot = true, file?, view?, options?, languages?}` returns a `ReviewResult` in a new session. `change` is a change id; without one the review follows `@`. `snapshot` records disk edits first; `file` keeps the reader's place by path.
+- `render {selection}` and `mutate {selection, action}` take the package's `ReviewSelection` and `ReviewAction`. A result leaves `overview` out when it equals the one sent last, since it lists every file. A selection from an earlier session is refused.
+- `outdated {snapshot = false}` says whether the change or the review store moved since the last open. Clients poll it and reopen on `true`; after a failed open it stays `false` until the next operation.
+- `source {path}` returns the file's text in the change, or null when the change is `@` and the file on disk is the one reviewed.
+- `image {selection, side}` returns one side as Base64, or null.
 
 ## Agent Workflow
 

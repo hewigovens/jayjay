@@ -4,6 +4,7 @@ use clap::{Args, Parser, Subcommand};
 use crate::{NoteSide, ReviewOutputFormat};
 
 use super::review::ReviewCommand;
+use super::workspace::WorkspaceActivityArgs;
 
 /// Whether a parsed command line starts the workflow or prints static text.
 #[derive(Debug)]
@@ -51,6 +52,10 @@ struct ReviewCli {
 
 #[derive(Subcommand)]
 enum ReviewSubcommand {
+    /// List local workspace roots written since a Unix timestamp without snapshotting
+    Activity(WorkspaceActivityArgs),
+    /// Render a recorded change's file as JSON without snapshotting
+    Diff(DiffArgs),
     /// List review notes
     Notes(NotesArgs),
     /// Resolve a review note
@@ -61,6 +66,9 @@ enum ReviewSubcommand {
     Status(StatusArgs),
     /// Mark a file, or one change group, reviewed on behalf of an agent
     Mark(MarkArgs),
+    #[cfg(feature = "review-server")]
+    /// Serve the working-copy review to an editor extension
+    Serve(ServeArgs),
     /// Drop agent review marks, leaving a person's marks in place
     Unmark(UnmarkArgs),
 }
@@ -68,6 +76,10 @@ enum ReviewSubcommand {
 impl From<ReviewSubcommand> for ReviewCommand {
     fn from(subcommand: ReviewSubcommand) -> Self {
         match subcommand {
+            ReviewSubcommand::Activity(args) => Self::Activity(args),
+            ReviewSubcommand::Diff(args) => Self::Diff(args),
+            #[cfg(feature = "review-server")]
+            ReviewSubcommand::Serve(args) => Self::Serve { repo: args.repo },
             ReviewSubcommand::Notes(args) => Self::Notes {
                 repo: args.repo,
                 revision: args.revision,
@@ -107,6 +119,35 @@ impl From<ReviewSubcommand> for ReviewCommand {
             },
         }
     }
+}
+
+#[derive(Args, Debug, PartialEq)]
+pub(super) struct DiffArgs {
+    #[arg(long, default_value = ".")]
+    pub repo: String,
+    #[arg(short, long, default_value = "@", allow_hyphen_values = true)]
+    pub revision: String,
+    /// Zero-based file index, wrapping at the end of the list
+    #[arg(long, default_value_t = 0)]
+    pub index: usize,
+    /// Pair old and new lines side by side
+    #[arg(long)]
+    pub split: bool,
+    /// List changed paths and line counts without rendering a file
+    #[arg(long, conflicts_with_all = ["split", "index"])]
+    pub files: bool,
+}
+
+#[cfg(feature = "review-server")]
+#[derive(Args)]
+struct ServeArgs {
+    /// Path to the jj repository (default: current directory)
+    #[arg(long, default_value = ".", allow_hyphen_values = true)]
+    repo: String,
+
+    /// Exchange line-delimited JSON-RPC over stdin and stdout, the only transport
+    #[arg(long, required = true)]
+    stdio: bool,
 }
 
 #[derive(Args)]

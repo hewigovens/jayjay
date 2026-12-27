@@ -204,11 +204,11 @@ export function DiffPane({
   const flush = () => {
     if (!pending) return;
     const { group, rows } = pending;
-    const state = review?.states[group] ?? "unreviewed";
+    const state = review?.states[group];
     const toggle = review?.toggle;
     blocks.push(
-      <div className={`jj-review-group jj-${state}`} key={`group:${blocks.length}`}>
-        {toggle && (
+      <div className={`jj-review-group jj-${state ?? "unreviewed"}`} key={`group:${blocks.length}`}>
+        {toggle && state !== undefined && (
           <input
             type="checkbox"
             className="jj-group-toggle"

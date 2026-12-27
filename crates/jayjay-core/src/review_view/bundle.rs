@@ -5,7 +5,7 @@ use jayjay_primitives::{
 };
 use serde::Deserialize;
 
-use crate::projection::{self, FileProjection};
+use super::file_projection::{self, FileProjection};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,6 +34,9 @@ pub(crate) struct ReviewFile {
     #[serde(default)]
     pub old_path: Option<String>,
     pub review_identity: String,
+    /// Notes follow source lines. Whole-file marks can refer to a processed projection instead.
+    #[serde(skip)]
+    pub mark_identity: Option<String>,
     /// Both sides are absent until the host loads the file with `ReviewSession::load`.
     #[serde(default)]
     pub before: Option<String>,
@@ -53,6 +56,9 @@ pub(crate) struct ReviewFile {
     pub new_mode: Option<String>,
     #[serde(skip)]
     pub projected: Option<FileProjection>,
+    /// False when the host shows text that cannot carry group marks, such as a placeholder.
+    #[serde(skip, default = "groupable")]
+    pub groupable: bool,
 }
 
 #[derive(Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
@@ -77,7 +83,17 @@ impl FileKind {
     }
 }
 
+fn groupable() -> bool {
+    true
+}
+
 impl ReviewFile {
+    pub fn mark_identity(&self) -> &str {
+        self.mark_identity
+            .as_deref()
+            .unwrap_or(&self.review_identity)
+    }
+
     pub fn content(&self) -> Option<(&str, &str)> {
         Some((self.before.as_deref()?, self.after.as_deref()?))
     }
@@ -138,7 +154,7 @@ impl ReviewFile {
         }
         self.before = Some(before.to_owned());
         self.after = Some(after.to_owned());
-        self.projected = projection::project_bytes(
+        self.projected = file_projection::project_bytes(
             &self.path,
             (!before.is_empty()).then_some(before.as_bytes()),
             (!after.is_empty()).then_some(after.as_bytes()),
@@ -149,7 +165,7 @@ impl ReviewFile {
     pub fn load_bytes(&mut self, before: Option<&[u8]>, after: Option<&[u8]>) {
         let old = before.filter(|bytes| !bytes.is_empty());
         let new = after.filter(|bytes| !bytes.is_empty());
-        self.projected = projection::project_bytes(&self.path, old, new);
+        self.projected = file_projection::project_bytes(&self.path, old, new);
         self.before = Some(decode_text(before));
         self.after = Some(decode_text(after));
     }
@@ -187,7 +203,7 @@ impl ReviewBundle {
                 return Err(format!("Invalid or duplicate review file: {}", file.path));
             }
             if let Some((before, after)) = file.content() {
-                file.projected = projection::project_bytes(
+                file.projected = file_projection::project_bytes(
                     &file.path,
                     (!before.is_empty()).then_some(before.as_bytes()),
                     (!after.is_empty()).then_some(after.as_bytes()),
