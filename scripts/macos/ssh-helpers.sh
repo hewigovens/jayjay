@@ -72,6 +72,7 @@ for target in "${targets[@]}"; do
     echo "The $target artifact must contain only the helper as a regular file." >&2
     exit 1
   fi
+  [[ "$target" == *-apple-darwin ]] && bash "$root/scripts/verify-ssh-helper.sh" "$target" "$executable"
   asset="jayjay-ssh-$target.gz"
   gzip -9 -n -c "$executable" > "$assets/$asset"
   sha256=$(shasum -a 256 "$executable" | cut -d' ' -f1)
