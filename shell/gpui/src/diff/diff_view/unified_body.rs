@@ -152,13 +152,7 @@ pub(super) fn unified_body(
     );
 
     let scrollbar = placement.scroll().and_then(|scroll| {
-        vertical_uniform_scrollbar(
-            scroll.clone(),
-            bounds.clone(),
-            px(count as f32 * row_height),
-            theme.as_ref(),
-            cx,
-        )
+        vertical_uniform_scrollbar(scroll, px(count as f32 * row_height), theme.as_ref(), cx)
     });
     let gutter = gutter_column(theme.as_ref(), widths, shows_review)
         .debug_selector(|| "diff-gutter".to_owned())
