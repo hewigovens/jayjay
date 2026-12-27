@@ -305,6 +305,7 @@ class SceneBase: XCTestCase {
     }
 
     func capture(_ element: XCUIElement, name: String) {
+        if ProcessInfo.processInfo.environment["JAYJAY_UI_TEST_SKIP_CAPTURES"] == "1" { return }
         let screenshot = element.screenshot()
         save(screenshot.pngRepresentation, as: "\(name).png")
         let attachment = XCTAttachment(screenshot: screenshot)

@@ -136,7 +136,7 @@ struct RepoWindow: View {
     /// Returns to the source while it can still be shown; otherwise fails the way a window without a source would.
     private func leaveSwitch(error: String, closingWindow: Bool) {
         if let previous = viewModel {
-            if windowManager.endSwitch(returningTo: previous) {
+            if windowManager.endSwitch(returningTo: previous, in: windowNumber) {
                 previous.error = error
                 onSwitchWorkspace(previous.repoPath)
                 return

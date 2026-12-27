@@ -17,7 +17,7 @@ list:
   @echo "just test-ui [test-ids] UI tests; pass test ids to run some scenes"
   @echo "just test-applescript   AppleScript automation test against an isolated app copy"
   @echo "just test-ui-vm [test-ids] UI tests in a macOS VM clone (VMPal)"
-  @echo "just test-ui-shard i n UI tests for shard i of n, balanced by test count; CI shards"
+  @echo "just test-ui-shard i n UI tests for slice i (or lo-hi) of n, balanced by test count; CI shards"
   @echo "just test              All workspace Rust tests (publish)"
   @echo "just test-app          Run macOS app tests"
   @echo "just test-gpui         Run GPUI shell tests (via shell::gpui-test, needs jj on PATH)"
@@ -86,7 +86,7 @@ test-applescript: build
 test-ui-vm *test_ids:
   just shell::ui-test-vm {{test_ids}}
 
-# Balance whole UI scene classes across count shards by test-method count (every test relaunches the app), so CI can split the serial XCUITest bundle across runners; index is 1-based and `recipe` selects the shell runner (ui-test builds, ui-test-prebuilt reuses a ui-test-build output).
+# Balance whole UI scene classes across count slices by test-method count (every test relaunches the app), so CI can split the serial XCUITest bundle across runners; index is a 1-based slice or inclusive range (e.g. 1-3) and `recipe` selects the shell runner (ui-test builds, ui-test-prebuilt reuses a ui-test-build output, --print lists scenes).
 test-ui-shard index count recipe="shell::ui-test":
   bash "{{root}}/scripts/test-ui-shard.sh" "$@"
 

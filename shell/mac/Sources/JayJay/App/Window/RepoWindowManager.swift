@@ -325,7 +325,7 @@ final class RepoWindowManager {
         return window.isKeyWindow || NSApp.keyWindow?.sheetParent === window
     }
 
-    private func repoWindows(at paths: Set<String>) -> [NSWindow] {
+    func repoWindows(at paths: Set<String>) -> [NSWindow] {
         liveRepoWindows.filter {
             guard let path = $0.representedURL?.repositoryLocationPath else { return false }
             return paths.contains(normalizedRepositoryPath(path: path))
