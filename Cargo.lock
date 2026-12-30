@@ -10683,10 +10683,11 @@ dependencies = [
 
 [[package]]
 name = "zbus-secret-service-keyring-store"
-version = "2.0.0"
+version = "2.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ef257ab0d97569e09b11c55218e88a120959b1ecbb9e265c0776e69b1026cf65"
+checksum = "e8339f3935326ecb70e6a4aed1b144e60a6e805c8b4da18f0e9fab9c798a3042"
 dependencies = [
+ "futures-util",
  "keyring-core",
  "secret-service",
  "zbus 6.10.0",
