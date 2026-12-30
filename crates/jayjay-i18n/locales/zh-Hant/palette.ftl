@@ -39,6 +39,7 @@ palette-open-jayjay-user-guide = 開啟 JayJay 使用者指南
 palette-open-the-full-web-guide-in = 在瀏覽器中開啟完整的網頁版指南。
 palette-mark-file-reviewed = 將檔案標記為已審查
 palette-find-in-diff = 在差異中尋找
+palette-go-to-definition-hint = 請先在差異中點一下名稱
 palette-shortcut = 快速鍵
 palette-raw-jj-commands-run-in-this-repository = 原始 jj 指令會在此儲存庫中執行。使用 ↑/↓ 檢視歷史記錄。
 palette-enter-sentence = Enter ↵

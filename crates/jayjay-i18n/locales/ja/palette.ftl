@@ -39,6 +39,7 @@ palette-open-jayjay-user-guide = JayJay ユーザー ガイドを開く
 palette-open-the-full-web-guide-in = Web 版の完全なガイドをブラウザーで開きます。
 palette-mark-file-reviewed = ファイルをレビュー済みにする
 palette-find-in-diff = 差分内を検索
+palette-go-to-definition-hint = 先に差分内の名前をクリックしてください
 palette-shortcut = ショートカット
 palette-raw-jj-commands-run-in-this-repository = jj コマンドをこのリポジトリでそのまま実行します。↑/↓ で履歴を表示します。
 palette-enter-sentence = Enter ↵

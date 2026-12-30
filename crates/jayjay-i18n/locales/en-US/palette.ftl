@@ -39,6 +39,7 @@ palette-open-jayjay-user-guide = Open JayJay User Guide
 palette-open-the-full-web-guide-in = Open the full web guide in your browser.
 palette-mark-file-reviewed = Mark File Reviewed
 palette-find-in-diff = Find in Diff
+palette-go-to-definition-hint = Click a name in the diff first
 palette-shortcut = Shortcut
 palette-raw-jj-commands-run-in-this-repository = Raw jj commands run in this repository. Use ↑/↓ for history.
 palette-enter-sentence = Enter ↵

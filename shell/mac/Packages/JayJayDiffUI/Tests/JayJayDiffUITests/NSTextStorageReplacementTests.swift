@@ -42,6 +42,19 @@ final class NSTextStorageReplacementTests: XCTestCase {
         }
     }
 
+    func testRestylingKeepsTheSelectionAndNewTextDropsIt() {
+        let view = makePane().textView
+        view.replaceContents(with: NSAttributedString(string: "let total = 3"))
+        let selection = NSRange(location: 4, length: 5)
+        view.setSelectedRange(selection)
+
+        view.replaceContents(with: NSAttributedString(string: "let total = 3", attributes: [.foregroundColor: NSColor.red]))
+        XCTAssertEqual(view.selectedRange(), selection)
+
+        view.replaceContents(with: NSAttributedString(string: "let count = 3"))
+        XCTAssertEqual(view.selectedRange().length, 0)
+    }
+
     func testReplacingManyAttributeRunsRemainsResponsive() throws {
         let pane = makePane()
         let storage = try XCTUnwrap(pane.textView.textStorage)

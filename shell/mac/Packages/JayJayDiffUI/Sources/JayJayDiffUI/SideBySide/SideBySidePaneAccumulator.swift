@@ -42,7 +42,9 @@ struct PaneAccumulator {
                 characterRange: NSRange(
                     location: textStart,
                     length: text.length - textStart
-                )
+                ),
+                spans: side.conflictKind == .none ? side.spans : [],
+                sourceLine: DiffSourceLine(style: side.style, identity: viewportIdentity)
             ))
         }
         gutterColors.append(theme.lineBg(side.style, conflictKind: side.conflictKind))
@@ -75,7 +77,7 @@ struct PaneAccumulator {
         pane.gutterLayout.lineBgColors = gutterColors
         pane.gutterLayout.lineStripeColors = stripes
         pane.gutterLayout.lineStripeWidth = 3
-        pane.textView.textStorage?.replaceContents(with: text)
+        pane.textView.replaceContents(with: text)
         pane.gutterTextView.textStorage?.setAttributedString(gutter)
         pane.gutterTextView.entries = entries
         pane.container.updateGutterWidth(max(DiffGutterMetrics.minimumUnifiedWidth, width))

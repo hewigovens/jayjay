@@ -50,6 +50,7 @@ mod shared_review_store;
 mod shortcuts;
 #[cfg(feature = "desktop")]
 mod ssh;
+mod symbol;
 mod theme;
 mod toast;
 mod tool_config;

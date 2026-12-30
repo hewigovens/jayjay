@@ -12,6 +12,8 @@ final class RepositoryMenuHandlerStub: RepositoryMenuHandler {
     }
 
     func performShortcut(_: AppShortcut) {}
+    let canGoToDefinition = false
+    func goToDefinition() {}
     func showCommandPalette() {}
     func showRevsetFilter() {}
     func showBookmarkManager() {}

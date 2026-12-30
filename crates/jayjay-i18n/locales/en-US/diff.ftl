@@ -152,3 +152,10 @@ diff-unchanged-rows =
         [one] { $count } unchanged row
        *[other] { $count } unchanged rows
     }
+diff-symbol-definitions = Definitions
+diff-symbol-references = References
+diff-symbol-not-defined = No definition of “{ $name }” found.
+diff-symbol-show-in-diff = Show in Diff
+diff-symbol-back-to = Back to { $place }
+diff-symbol-added = Added by this change
+diff-symbol-looking-for = Looking for “{ $name }”…

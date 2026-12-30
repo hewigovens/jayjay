@@ -77,12 +77,15 @@ extension ChangeDetailView {
                 lineStats: fileStats?.value?[hunk.path],
                 fitsContent: stacked,
                 showsSharedActions: false,
-                onShowAlone: stacked ? { selectSingleFile(hunk.path) } : nil,
+                onShowAlone: stacked ? { showAlone(hunk.path) } : nil,
                 stackedHeights: stacked ? stackedHeights : nil,
                 stackPlace: stacked ? stackPlace : nil,
                 isCollapsed: stacked && collapsedFiles.contains(hunk.path),
                 onToggleCollapse: stacked ? { collapsedFiles.formSymmetricDifference([hunk.path]) } : nil,
                 onRevealHeader: { proxy?.scrollTo(hunk.path, anchor: .top) },
+                onFindSymbol: symbolAction.map { find in { find($0, hunk.path) } },
+                lineReveal: lineReveal.flatMap { $0.path == hunk.path && !$0.waitsForStack ? $0 : nil },
+                onLineRevealed: { lineReveal = nil },
                 loadedDiff: stacked ? diffStore.initialSection(
                     hunk: hunk, commitId: detail.info.commitId.id, compareFromRev: comparison?.fromId,
                     ignoreWhitespace: appSettings.ignoreWhitespace, syntaxAware: appSettings.syntaxAwareDiff
@@ -138,6 +141,14 @@ extension ChangeDetailView {
                         .coordinateSpace(.named(ScrollPlaceKeeper.contentSpace))
                         .background(EnclosingScrollView(handle: stackScroll))
                     }
+                    .task(id: lineReveal?.id) {
+                        guard let reveal = lineReveal, reveal.waitsForStack else { return }
+                        proxy.scrollTo(reveal.path, anchor: .top)
+                        try? await Task.sleep(for: .milliseconds(120))
+                        if lineReveal?.id == reveal.id {
+                            lineReveal?.waitsForStack = false
+                        }
+                    }
                     // The stack only estimates the height of files it has not shown, so the jump repeats until the files it lands on stop resizing it.
                     .task(id: stackScrollEdge) {
                         guard let edge = stackScrollEdge, let target = edge == .bottom ? shown.last : shown.first else { return }
@@ -174,6 +185,7 @@ extension ChangeDetailView {
         }
         .frame(maxHeight: .infinity)
         .background(appSettings.readingBackground(colorScheme))
+        .overlay(alignment: .bottom) { symbolBackButton }
         .overlay {
             if conflictEditor?.isPreparing == true {
                 LoadingHUD(accessibilityIdentifier: AID.Conflict.editorPreparing)
@@ -221,7 +233,7 @@ extension ChangeDetailView {
         actions?.finishFileReveal(shown: shown)
     }
 
-    private func selectFile(_ path: String) {
+    func selectFile(_ path: String) {
         if !filteredDiff.contains(where: { $0.path == path }) {
             fileFilter = ""
             showNotedFilesOnly = false

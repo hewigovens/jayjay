@@ -9,19 +9,25 @@ public struct SideBySideDiffView: View {
     public var resetSelectionGeneration: UInt64
     public var revealFeedback: ContextExpansionReveal?
     public var onContentHeightChanged: ((CGFloat) -> Void)?
+    public var onFindSymbol: ((DiffSymbolClick) -> Void)?
+    public var lineReveal: DiffLineReveal?
 
     public init(
         diff: FileDiff,
         onExpandContext: ((ContextExpansionRequest) -> Void)? = nil,
         resetSelectionGeneration: UInt64 = 0,
         revealFeedback: ContextExpansionReveal? = nil,
-        onContentHeightChanged: ((CGFloat) -> Void)? = nil
+        onContentHeightChanged: ((CGFloat) -> Void)? = nil,
+        onFindSymbol: ((DiffSymbolClick) -> Void)? = nil,
+        lineReveal: DiffLineReveal? = nil
     ) {
         self.diff = diff
         self.onExpandContext = onExpandContext
         self.resetSelectionGeneration = resetSelectionGeneration
         self.revealFeedback = revealFeedback
         self.onContentHeightChanged = onContentHeightChanged
+        self.onFindSymbol = onFindSymbol
+        self.lineReveal = lineReveal
     }
 
     public var body: some View {
@@ -30,7 +36,9 @@ public struct SideBySideDiffView: View {
             onExpandContext: onExpandContext,
             resetSelectionGeneration: resetSelectionGeneration,
             revealFeedback: revealFeedback,
-            onContentHeightChanged: onContentHeightChanged
+            onContentHeightChanged: onContentHeightChanged,
+            onFindSymbol: onFindSymbol,
+            lineReveal: lineReveal
         )
     }
 }

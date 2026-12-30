@@ -19,6 +19,7 @@ mod review;
 mod settings;
 #[cfg(feature = "desktop")]
 mod stacked_pr;
+mod symbol;
 mod theme;
 mod workspace_info;
 
@@ -40,4 +41,5 @@ pub use review::*;
 pub use settings::*;
 #[cfg(feature = "desktop")]
 pub use stacked_pr::*;
+pub use symbol::*;
 pub use theme::*;

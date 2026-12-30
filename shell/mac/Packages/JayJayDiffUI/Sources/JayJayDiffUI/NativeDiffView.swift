@@ -26,6 +26,8 @@ public struct NativeDiffView: NSViewRepresentable {
     public var revealFeedback: ContextExpansionReveal?
     /// When set, the view sizes to its full content: inner scrolling is disabled and every laid-out height change is reported so the host can match its frame.
     public var onContentHeightChanged: ((CGFloat) -> Void)?
+    public var onFindSymbol: ((DiffSymbolClick) -> Void)?
+    public var lineReveal: DiffLineReveal?
 
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.diffPalettes) var diffPalettes
@@ -47,7 +49,9 @@ public struct NativeDiffView: NSViewRepresentable {
         contentGeneration: UInt64? = nil,
         reviewStateGeneration: UInt64 = 0,
         revealFeedback: ContextExpansionReveal? = nil,
-        onContentHeightChanged: ((CGFloat) -> Void)? = nil
+        onContentHeightChanged: ((CGFloat) -> Void)? = nil,
+        onFindSymbol: ((DiffSymbolClick) -> Void)? = nil,
+        lineReveal: DiffLineReveal? = nil
     ) {
         self.diff = diff
         self.stackedCache = stackedCache
@@ -64,5 +68,7 @@ public struct NativeDiffView: NSViewRepresentable {
         self.reviewStateGeneration = reviewStateGeneration
         self.revealFeedback = revealFeedback
         self.onContentHeightChanged = onContentHeightChanged
+        self.onFindSymbol = onFindSymbol
+        self.lineReveal = lineReveal
     }
 }

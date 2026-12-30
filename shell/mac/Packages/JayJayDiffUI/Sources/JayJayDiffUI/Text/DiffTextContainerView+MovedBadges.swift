@@ -45,8 +45,12 @@ extension DiffTextContainerView {
         let text = textView.string as NSString
         let starts = text.lineStarts()
         guard let range = characterRange(ofLine: index, in: text, starts: starts) else { return }
+        revealText(in: range)
+    }
+
+    func revealText(in range: NSRange) {
         textView.scrollRangeToVisible(range)
-        if (scrollView as? DiffScrollView)?.forwardsScrollWheel == true, let rect = lineRect(index, in: text, starts: starts) {
+        if (scrollView as? DiffScrollView)?.forwardsScrollWheel == true, let rect = lineRect(at: range.location) {
             centerInStack(convert(rect, from: textView))
         }
         textView.showFindIndicator(for: range)
@@ -66,10 +70,12 @@ extension DiffTextContainerView {
     }
 
     private func lineRect(_ index: Int, in text: NSString, starts: [Int]) -> NSRect? {
-        guard let range = characterRange(ofLine: index, in: text, starts: starts),
-              let layoutManager = textView.layoutManager
-        else { return nil }
-        let glyph = layoutManager.glyphIndexForCharacter(at: range.location)
+        characterRange(ofLine: index, in: text, starts: starts).flatMap { lineRect(at: $0.location) }
+    }
+
+    func lineRect(at location: Int) -> NSRect? {
+        guard let layoutManager = textView.layoutManager else { return nil }
+        let glyph = layoutManager.glyphIndexForCharacter(at: location)
         let rect = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
         return rect.offsetBy(dx: textView.textContainerOrigin.x, dy: textView.textContainerOrigin.y)
     }

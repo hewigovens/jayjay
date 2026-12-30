@@ -10,6 +10,8 @@ public struct SideBySideRepresentable: NSViewRepresentable {
     public var resetSelectionGeneration: UInt64
     public var revealFeedback: ContextExpansionReveal?
     public var onContentHeightChanged: ((CGFloat) -> Void)?
+    public var onFindSymbol: ((DiffSymbolClick) -> Void)?
+    public var lineReveal: DiffLineReveal?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.diffPalettes) private var diffPalettes
@@ -21,13 +23,17 @@ public struct SideBySideRepresentable: NSViewRepresentable {
         onExpandContext: ((ContextExpansionRequest) -> Void)? = nil,
         resetSelectionGeneration: UInt64 = 0,
         revealFeedback: ContextExpansionReveal? = nil,
-        onContentHeightChanged: ((CGFloat) -> Void)? = nil
+        onContentHeightChanged: ((CGFloat) -> Void)? = nil,
+        onFindSymbol: ((DiffSymbolClick) -> Void)? = nil,
+        lineReveal: DiffLineReveal? = nil
     ) {
         self.diff = diff
         self.onExpandContext = onExpandContext
         self.resetSelectionGeneration = resetSelectionGeneration
         self.revealFeedback = revealFeedback
         self.onContentHeightChanged = onContentHeightChanged
+        self.onFindSymbol = onFindSymbol
+        self.lineReveal = lineReveal
     }
 
     public func makeCoordinator() -> SideBySideCoordinator {
@@ -75,8 +81,11 @@ public struct SideBySideRepresentable: NSViewRepresentable {
         context.coordinator.applySelectionResetGeneration(resetSelectionGeneration)
         for container in [context.coordinator.leftContainer, context.coordinator.rightContainer] {
             container?.setFitsContent(onContentHeightChanged != nil)
+            container?.onFindSymbol = onFindSymbol
         }
         context.coordinator.leftContainer?.onContentHeightChanged = onContentHeightChanged
         context.coordinator.renderIfNeeded()
+        let revealContainer = lineReveal?.line.newLine == nil ? context.coordinator.leftContainer : context.coordinator.rightContainer
+        revealContainer?.scheduleLineReveal(lineReveal)
     }
 }

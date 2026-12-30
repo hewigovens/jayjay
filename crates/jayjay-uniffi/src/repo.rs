@@ -10,7 +10,8 @@ use jayjay_core::{
     EvologRow, FetchResult, FileDiffStats, FileEditorData, FixSummary, GraphEntry, InsertPosition,
     JjCommand, JjCommandResult, MutationEffect, PrInfo, PullRequestImportPreview, RebaseMode,
     RecentOperations, RecentRevsetStore, Repo, RevsetPreset, Stack, StackedPrResult,
-    SubmitStackLayer, SyncToken, ToolsConfig, UndoState, WorkspaceInfo, WorkspacePresence,
+    SubmitStackLayer, SymbolSearch, SyncToken, ToolsConfig, UndoState, WorkspaceInfo,
+    WorkspacePresence,
     diff::{self, FileDiff, ReviewFileSnapshot},
     review_display_group_map_from_hunk, review_snapshot_from_hunk,
 };
@@ -756,6 +757,15 @@ impl JayJayRepo {
 
     fn file_content(&self, rev: String, path: String) -> Result<String, JayError> {
         self.inner.file_content(&rev, &path)
+    }
+
+    fn find_symbol(
+        &self,
+        rev: String,
+        symbol: String,
+        from: Option<String>,
+    ) -> Result<SymbolSearch, JayError> {
+        self.inner.find_symbol(&rev, &symbol, from.as_deref())
     }
 
     fn working_copy_file_editor(&self, path: String) -> Result<FileEditorData, JayError> {

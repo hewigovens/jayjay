@@ -21,8 +21,9 @@ struct CodeTextView: NSViewRepresentable {
     let preparedLineStyles: [DiffSpanStyle]?
     let mergeScroll: MergeScrollCoordinator?
     let mergePane: MergePane?
-    /// 1-based line the caret starts on, centered once the text first loads.
+    /// 1-based line centered once the text first loads: the caret starts on it, or it is selected in read-only text.
     let initialLine: UInt32?
+    let showsLineNumbers: Bool
 
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.diffPalettes) var diffPalettes
@@ -46,7 +47,8 @@ struct CodeTextView: NSViewRepresentable {
         preparedLineStyles: [DiffSpanStyle]? = nil,
         mergeScroll: MergeScrollCoordinator? = nil,
         mergePane: MergePane? = nil,
-        initialLine: UInt32? = nil
+        initialLine: UInt32? = nil,
+        showsLineNumbers: Bool = false
     ) {
         self.path = path
         _text = text
@@ -61,6 +63,7 @@ struct CodeTextView: NSViewRepresentable {
         self.mergeScroll = mergeScroll
         self.mergePane = mergePane
         self.initialLine = initialLine
+        self.showsLineNumbers = showsLineNumbers || mergePane != nil
     }
 
     func makeCoordinator() -> Coordinator {
@@ -68,7 +71,7 @@ struct CodeTextView: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scrollView = NSScrollView()
+        let scrollView = CodeScrollView()
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
         Self.configurePresentation(presentation, scrollView: scrollView)
@@ -106,7 +109,7 @@ struct CodeTextView: NSViewRepresentable {
         textView.isAutomaticDashSubstitutionEnabled = false
         textView.isAutomaticTextReplacementEnabled = false
         scrollView.documentView = textView
-        if mergePane != nil {
+        if showsLineNumbers {
             let ruler = CodeLineNumberRuler(scrollView: scrollView, textView: textView)
             ruler.setAccessibilityIdentifier(accessibilityIdentifier.map { "\($0).lineNumbers" })
             scrollView.verticalRulerView = ruler

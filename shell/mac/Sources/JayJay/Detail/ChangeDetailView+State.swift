@@ -11,6 +11,7 @@ extension ChangeDetailView {
             showFileFilter = false
             fileFilter = ""
             fileEditor = nil
+            clearSymbolNavigation()
         }
         if !preservingFileContext || conflictEditor?.revision != detailRevision {
             conflictEditor = nil

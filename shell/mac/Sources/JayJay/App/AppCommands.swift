@@ -66,6 +66,11 @@ struct AppCommands: Commands {
                 Label(Localized.Menu.findEllipsis, systemImage: "magnifyingglass")
             }
             .keyboardShortcut(AppShortcut.findInDiff)
+
+            Button { ActiveRepoTracker.shared.handler?.goToDefinition() } label: {
+                Label(Localized.Menu.goToDefinition, systemImage: "arrow.turn.down.right")
+            }
+            .disabled(ActiveRepoTracker.shared.handler?.canGoToDefinition != true)
         }
 
         CommandGroup(replacing: .newItem) {
