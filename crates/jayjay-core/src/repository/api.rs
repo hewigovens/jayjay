@@ -208,6 +208,7 @@ api! {
         fn show_summary_deferring_renames(rev: Text) -> ChangeDetail;
         fn show(rev: Text) -> ChangeDetail;
         fn file_content(rev: Text, path: Text) -> String;
+        fn find_symbol(rev: Text, symbol: Text, from: OptionalText) -> SymbolSearch;
         fn show_file(rev: Text, path: Text) -> DiffHunk;
         fn show_file_rename(rev: Text, old_path: Text, new_path: Text) -> DiffHunk;
         fn show_file_raw(rev: Text, path: Text) -> DiffHunk;

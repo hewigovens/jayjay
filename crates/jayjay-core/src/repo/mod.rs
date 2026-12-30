@@ -42,6 +42,7 @@ mod set_parents;
 mod stacked_pr;
 mod state_symlinks;
 mod support;
+mod symbols;
 mod tags;
 #[cfg(test)]
 mod test_support;

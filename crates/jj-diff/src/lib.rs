@@ -13,12 +13,15 @@ mod highlight;
 mod highlights;
 mod line_diff;
 pub mod placeholders;
+mod pointed_symbol;
 mod render_highlights;
 mod review_fingerprint;
 pub mod side_by_side;
 mod source_cache;
 mod stats;
 mod structural;
+#[cfg(all(feature = "syntax", not(target_family = "wasm")))]
+pub mod symbols;
 pub mod syntax;
 mod types;
 mod word_diff;
@@ -52,6 +55,7 @@ pub use expand_session::{
 };
 pub use highlight::{highlight_file, highlight_file_against_base};
 pub use placeholders::{is_git_lfs, is_git_submodule};
+pub use pointed_symbol::{PointedSymbol, find_name, symbol_at};
 pub use review_fingerprint::{
     REVIEW_FINGERPRINT_VERSION, ReviewFileSnapshot, ReviewGroupFingerprint,
     canonical_review_snapshot, display_group_canonical_indices,

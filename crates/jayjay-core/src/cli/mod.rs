@@ -3,6 +3,7 @@ mod import;
 mod mcp;
 mod parser;
 mod review;
+mod symbol;
 mod workspace;
 
 pub use dispatch::run_app_cli_command;
