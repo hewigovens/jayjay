@@ -305,14 +305,14 @@ final class RepoWindowManagerTests: XCTestCase {
         let changePath = { (path: String) in window.representedURL = URL(fileURLWithPath: path) }
 
         manager.switchRepo(from: source, to: destination.path, changePath: changePath)
-        XCTAssertTrue(manager.endSwitch(returningTo: source))
+        XCTAssertTrue(manager.endSwitch(returningTo: source, in: window.windowNumber))
 
         changePath(directory.path)
         manager.switchRepo(from: source, to: destination.path, changePath: changePath)
         await manager.withWorkspaceRemoval(at: directory.path) {}
 
         XCTAssertTrue(window.isVisible, "the window already represents the destination, so the removal leaves it open")
-        XCTAssertFalse(manager.endSwitch(returningTo: source))
+        XCTAssertFalse(manager.endSwitch(returningTo: source, in: window.windowNumber))
     }
 
     func testClosingAWindowDuringASwitchShutsDownItsSource() throws {
@@ -563,5 +563,24 @@ final class RepoWindowManagerTests: XCTestCase {
         follow(false)
         XCTAssertEqual(asked.count, 2, "a recent location must open without asking")
         XCTAssertEqual(opened, [location, location])
+    }
+
+    func testEndSwitchIgnoresOwnWindowRepresentedURLButRetiresWhenShownElsewhere() throws {
+        let manager = try makeManager()
+        let (directory, repo) = try makeRepository(named: "end-switch")
+        let source = try makeViewModel(at: directory, repo: repo)
+        XCTAssertTrue(manager.register(source))
+        let sameWindow = makeWindow(representing: directory)
+        defer { sameWindow.close() }
+        source.switchTarget = directory.appending(path: "broken").path
+
+        XCTAssertTrue(manager.endSwitch(returningTo: source, in: sameWindow.windowNumber))
+        XCTAssertNil(source.switchTarget)
+        XCTAssertFalse(source.isShuttingDown)
+
+        let otherWindow = makeWindow(representing: directory)
+        defer { otherWindow.close() }
+        XCTAssertFalse(manager.endSwitch(returningTo: source, in: sameWindow.windowNumber))
+        XCTAssertTrue(source.isShuttingDown)
     }
 }
