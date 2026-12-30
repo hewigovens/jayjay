@@ -6,7 +6,7 @@ use super::converge::ConvergeSheet;
 use super::dag_drag::DagRebaseRequest;
 use super::move_picker::MovePickerState;
 use super::stacked_pr::StackedPrState;
-use super::{PrImportState, RepoWindow, TextModalState};
+use super::{PrImportState, RepoWindow, SymbolPanel, TextModalState};
 
 /// Sheets and prompts that cover the repo window one at a time.
 pub(crate) enum RepoModal {
@@ -19,6 +19,7 @@ pub(crate) enum RepoModal {
     StackedPr(StackedPrState),
     Converge(ConvergeSheet),
     RatingPrompt,
+    Symbol(SymbolPanel),
 }
 
 impl RepoWindow {
@@ -54,6 +55,7 @@ impl RepoWindow {
             Some(RepoModal::StackedPr(_)) => self.close_stacked_pr(cx),
             Some(RepoModal::Converge(_)) => self.close_converge(cx),
             Some(RepoModal::RatingPrompt) => self.close_rating_prompt(cx),
+            Some(RepoModal::Symbol(_)) => self.close_symbol_panel(cx),
             None => {}
         }
     }

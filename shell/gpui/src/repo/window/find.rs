@@ -18,6 +18,12 @@ impl RepoWindow {
         cx.notify();
     }
 
+    pub(crate) fn find_text(&mut self, text: &str, cx: &mut Context<Self>) {
+        self.open_find(cx);
+        self.find.query = Some(LineInput::new(text));
+        self.find_query_edited(cx);
+    }
+
     pub(crate) fn close_find(&mut self, cx: &mut Context<Self>) {
         LineInput::hide_for_owner(self, cx, Self::find_input);
         self.find.query = None;

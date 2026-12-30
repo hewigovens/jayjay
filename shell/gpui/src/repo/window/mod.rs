@@ -75,6 +75,7 @@ mod stacked_pr_results;
 mod stacked_pr_snapshot;
 mod stacked_pr_submit;
 mod status_bar;
+mod symbols;
 mod sync;
 mod tab;
 mod tag_menu;
@@ -124,6 +125,7 @@ pub(crate) use picker::{opener as picker_opener, opener_bounds as picker_opener_
 pub(crate) use pr_import::PrImportState;
 pub(crate) use repo_modal::RepoModal;
 pub(crate) use repo_switcher::{RepoSwitcherBounds, RepoSwitcherScope};
+pub(crate) use symbols::{DiffPointer, SymbolClick, SymbolNavigation, SymbolPanel};
 pub(crate) use view::{
     DiffRichPreviewKind, DiffRichPreviewSelection, DiffWrapCacheSlot, DragTarget,
     FileTreeCacheSlot, LayoutState, MarkdownExpandedSections, OPERATION_LOG_DEFAULT,

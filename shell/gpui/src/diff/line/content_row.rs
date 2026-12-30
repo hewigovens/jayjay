@@ -1,13 +1,17 @@
 use std::ops::Range;
 
-use gpui::{Div, FontWeight, ParentElement, Pixels, SharedString, Styled, div, px, rgb, rgba};
+use gpui::{
+    Div, FontWeight, InteractiveElement, ParentElement, Pixels, SharedString, Styled, div, px, rgb,
+};
 use jayjay_core::diff::{ConflictLineKind, DiffLine, DiffSpanStyle, conflict_display_text};
 
 use crate::app::fonts::CodeText as _;
-use crate::app::theme::{Theme, with_alpha};
+use crate::app::theme::Theme;
 
 use super::super::spans::line_text;
+use super::super::wrap::selection_cols_in_fragment;
 use super::colors::code_colors;
+use crate::ui::input::selection_bg;
 
 /// Keeps the first column clear of the 3px conflict stripe; column↔pixel math adds it back.
 pub const CODE_INSET: f32 = 6.;
@@ -89,14 +93,33 @@ pub fn conflict_stripe_overlay(kind: ConflictLineKind, theme: &Theme) -> Option<
 pub fn selection_overlay(cols: Range<usize>, advance: Pixels, theme: &Theme) -> Div {
     let left = CODE_INSET + cols.start as f32 * f32::from(advance);
     let width = (cols.end.saturating_sub(cols.start)) as f32 * f32::from(advance);
-    let bg = rgba(with_alpha(theme.selected_bg, 0x66));
     div()
         .absolute()
         .left(px(left))
         .top(px(0.))
         .w(px(width.max(2.)))
         .h(px(theme.code_line_height()))
-        .bg(bg)
+        .bg(selection_bg(theme))
+}
+
+/// Underlines `cols` of a source line in the `fragment` of it that a row shows.
+pub fn link_underline(
+    cols: &Range<usize>,
+    fragment: Range<usize>,
+    advance: Pixels,
+    theme: &Theme,
+) -> Option<Div> {
+    let cols = selection_cols_in_fragment(cols.clone(), fragment.start, fragment.end)?;
+    Some(
+        div()
+            .debug_selector(|| "diff-symbol-link".to_owned())
+            .absolute()
+            .left(px(CODE_INSET + cols.start as f32 * f32::from(advance)))
+            .bottom(px(1.))
+            .w(px(cols.len() as f32 * f32::from(advance)))
+            .h(px(1.))
+            .bg(rgb(theme.fg)),
+    )
 }
 
 pub(super) fn conflict_label(line: &DiffLine) -> Option<String> {

@@ -16,12 +16,14 @@ use super::review_stripe::review_stripe_cell;
 use super::row_anchor::{VisibleRows, scroll_to_row};
 use super::row_list::RowPlacement;
 use super::rows::{DiffRenderRow, DiffRenderRows};
+use super::source_rows::{LinePosition, SourceRows};
 use super::state::ReviewDisplayState;
 use crate::app::fonts;
 use crate::app::theme::{Theme, with_alpha};
 use crate::diff::line::{
     CODE_INSET, GutterWidths, content_row, content_row_tint, gutter_column, interactive_gutter_row,
-    line_bg_color, note_content_row, note_dot_cell, note_gutter_row, review_stripe_spacer,
+    line_bg_color, link_underline, note_content_row, note_dot_cell, note_gutter_row,
+    review_stripe_spacer,
 };
 use crate::diff::wrap::{selection_cols_in_fragment, wrap_cols_from_bounds};
 use crate::diff::{DiffSelection, GutterLineSelection, SbsSide};
@@ -120,7 +122,7 @@ pub(super) fn unified_body(
     let content_theme = theme.clone();
     let content_query = query;
     let content_bounds = bounds.clone();
-    let content_path = file_diff.path.clone();
+    let content_path: Arc<str> = file_diff.path.as_str().into();
     let content = placement.rows(
         "diff-content",
         count,
@@ -128,6 +130,7 @@ pub(super) fn unified_body(
         cx.processor(move |view, range: std::ops::Range<usize>, _window, cx| {
             let sel = view.diff.selection.filter(|_| shows_selection);
             let gutter_sel = view.diff.gutter_selection.clone();
+            let link = view.symbols.hovered_in(&content_path);
             range
                 .map(|ix| {
                     content_row_at(
@@ -137,6 +140,7 @@ pub(super) fn unified_body(
                             lines: &content_lines,
                             path: &content_path,
                             selection: sel,
+                            link: link.as_ref(),
                             gutter_selection: gutter_sel.as_ref(),
                             theme: &content_theme,
                             query: content_query.as_deref(),
@@ -281,9 +285,10 @@ fn gutter_row_at(state: GutterRowState<'_>, cx: &mut Context<RepoWindow>) -> Any
 struct ContentRowState<'a> {
     ix: usize,
     rendered: &'a DiffRenderRows,
-    lines: &'a [WrappedDiffLine],
-    path: &'a str,
+    lines: &'a Arc<Vec<WrappedDiffLine>>,
+    path: &'a Arc<str>,
     selection: Option<DiffSelection>,
+    link: Option<&'a (LinePosition, std::ops::Range<usize>)>,
     gutter_selection: Option<&'a GutterLineSelection>,
     theme: &'a Theme,
     query: Option<&'a str>,
@@ -299,6 +304,7 @@ fn content_row_at(state: ContentRowState<'_>, cx: &mut Context<RepoWindow>) -> A
         lines,
         path,
         selection,
+        link,
         gutter_selection,
         theme,
         query,
@@ -343,13 +349,26 @@ fn content_row_at(state: ContentRowState<'_>, cx: &mut Context<RepoWindow>) -> A
                     cx,
                 ));
             }
+            let at = LinePosition {
+                ix: line_ix,
+                side: SbsSide::Unified,
+            };
+            if let Some((_, cols)) = link.filter(|(line, _)| *line == at) {
+                row = row.cursor_pointer().children(link_underline(
+                    cols,
+                    col_start..col_end,
+                    advance,
+                    theme,
+                ));
+            }
             attach_selection_handlers(
                 row,
                 SelectionCell {
-                    ix: line_ix,
-                    side: SbsSide::Unified,
+                    path: path.clone(),
+                    rows: SourceRows::Unified(lines.clone()),
+                    at,
                     advance,
-                    col_offset: col_start,
+                    cols: col_start..col_end,
                     bounds: bounds.clone(),
                     extends: extends_selection,
                 },

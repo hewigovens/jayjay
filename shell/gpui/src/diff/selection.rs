@@ -1,10 +1,22 @@
 use std::ops::{Range, RangeInclusive};
 
+use super::DiffViewMode;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SbsSide {
     Unified,
     Old,
     New,
+}
+
+impl SbsSide {
+    /// The layout whose lines a selection on this side counts.
+    pub(crate) fn view_mode(self) -> DiffViewMode {
+        match self {
+            Self::Unified => DiffViewMode::Unified,
+            Self::Old | Self::New => DiffViewMode::SideBySide,
+        }
+    }
 }
 
 // `side` gates highlight rendering; old/new clicks are mutually exclusive.
@@ -35,12 +47,20 @@ impl DiffSelection {
         self.focus_col = col;
     }
 
-    pub(crate) fn extend_to_word(&mut self, line: usize, word: Range<usize>) {
-        self.anchor_line = line;
-        self.focus_line = line;
-        self.anchor_col = word.start;
-        self.focus_col = word.end;
-        self.dragging = false;
+    pub(crate) fn word(line: usize, word: Range<usize>, side: SbsSide) -> Self {
+        Self {
+            focus_col: word.end,
+            dragging: false,
+            ..Self::start(line, word.start, side)
+        }
+    }
+
+    /// The selected cells of a selection inside one line.
+    pub(crate) fn line_cols(&self) -> Option<(usize, Range<usize>)> {
+        (self.anchor_line == self.focus_line).then(|| {
+            let cols = self.anchor_col.min(self.focus_col)..self.anchor_col.max(self.focus_col);
+            (self.focus_line, cols)
+        })
     }
 
     pub(crate) fn line_range(&self) -> RangeInclusive<usize> {
@@ -160,6 +180,32 @@ pub fn word_at(text: &str, col: usize) -> Range<usize> {
     cells[start].cell_start..cells[end - 1].cell_end
 }
 
+/// The UTF-16 offset of the glyph drawn at display cell `col`, or `None` past the end of the text.
+pub(crate) fn utf16_at_cell(text: &str, col: usize) -> Option<u32> {
+    let cells = grapheme_cells(text);
+    let ix = cells.iter().position(|cell| col < cell.cell_end)?;
+    let units: usize = cells[..ix]
+        .iter()
+        .map(|cell| cell.text.encode_utf16().count())
+        .sum();
+    Some(units as u32)
+}
+
+pub(crate) fn cells_at_utf16(text: &str, units: Range<usize>) -> Range<usize> {
+    let mut unit = 0;
+    let mut cols = 0..0;
+    for cell in grapheme_cells(text) {
+        if unit <= units.start {
+            cols.start = cell.cell_start;
+        }
+        if unit < units.end {
+            cols.end = cell.cell_end;
+        }
+        unit += cell.text.encode_utf16().count();
+    }
+    cols
+}
+
 struct GraphemeCell<'a> {
     text: &'a str,
     cell_start: usize,
@@ -266,6 +312,14 @@ mod tests {
         assert!(sel.covers("a.txt", 2));
         assert!(!sel.covers("b.txt", 2));
         assert!(!sel.covers("a.txt", 3));
+    }
+
+    #[test]
+    fn cells_and_utf16_offsets_convert_across_wide_glyphs() {
+        let text = "你😀\tload()";
+        assert_eq!(utf16_at_cell(text, 9), Some(5));
+        assert_eq!(cells_at_utf16(text, 4..8), 8..12);
+        assert_eq!(utf16_at_cell(text, 14), None);
     }
 
     #[test]

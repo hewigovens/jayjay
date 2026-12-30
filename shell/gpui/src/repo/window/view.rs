@@ -71,6 +71,7 @@ pub struct RepoWindow {
     pub(crate) pending_reveal: Option<(String, String)>,
     pub(crate) activated_at: u64,
     pub(crate) diff: DiffPanelState,
+    pub(crate) symbols: super::SymbolNavigation,
     pub(crate) diff_edit: DiffEditState,
     pub(crate) conflict_editor: ConflictEditorState,
     pub(crate) file_editor: FileEditorState,
@@ -550,6 +551,7 @@ impl RepoWindow {
             pending_reveal: None,
             activated_at: unix_millis_now(),
             diff: DiffPanelState::default(),
+            symbols: super::SymbolNavigation::default(),
             diff_edit: DiffEditState::default(),
             conflict_editor: ConflictEditorState::default(),
             file_editor: FileEditorState::default(),
@@ -759,7 +761,12 @@ impl RepoWindow {
         !matches!(self.modal, None | Some(RepoModal::RatingPrompt))
             || self.overlays.is_open()
             || self.app_menu_open()
-            || self.diff_edit.active
+            || self.is_editing()
+    }
+
+    /// An editor covers the diff, or is about to; showing another file would close it.
+    pub(super) fn is_editing(&self) -> bool {
+        self.diff_edit.active
             || self.file_editor.active
             || self.file_editor.preparing
             || self.conflict_editor.active

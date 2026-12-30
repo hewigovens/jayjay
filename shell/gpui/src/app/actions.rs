@@ -16,6 +16,8 @@ actions!(
         OpenCommandPalette,
         OpenKeyboardShortcuts,
         OpenFind,
+        GoToDefinition,
+        GoBackFromDefinition,
         CopyDiffSelection,
         OpenUserGuide,
         OpenJujutsuDocumentation,
@@ -156,6 +158,15 @@ pub fn app_key_bindings(
     }
     bindings.push(gpui::KeyBinding::new("escape", Dismiss, None));
     bindings.extend(repo_tab_bindings());
+    bindings.push(gpui::KeyBinding::new(
+        if cfg!(target_os = "macos") {
+            "cmd-["
+        } else {
+            "alt-left"
+        },
+        GoBackFromDefinition,
+        Some("RepoWindow"),
+    ));
     bindings.push(gpui::KeyBinding::new(
         "enter",
         SubmitStackedPr,

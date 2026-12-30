@@ -221,7 +221,7 @@ impl RepoWindow {
             .collect()
     }
 
-    fn file_hunk_index(&self, path: &str, cx: &App) -> Option<usize> {
+    pub(crate) fn file_hunk_index(&self, path: &str, cx: &App) -> Option<usize> {
         self.vm
             .read(cx)
             .files

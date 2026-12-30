@@ -234,6 +234,8 @@ impl RepoWindow {
                 self.request_workspace_delete(name.to_string(), path.to_string(), cx)
             }
             ContextAction::CreateWorkspace => self.open_create_workspace(cx),
+            ContextAction::FindSymbol(click) => self.find_symbol(click.as_ref().clone(), cx),
+            ContextAction::FindSelection => self.find_selection(cx),
             ContextAction::OpenDiffEdit => self.enter_diff_edit(cx),
             ContextAction::EditFileAtLine(line) => self.enter_selected_file_editor(Some(line), cx),
             ContextAction::ResolveConflict(resolution) => self.resolve_conflict(resolution, cx),

@@ -15,6 +15,7 @@ mod row_list;
 mod rows;
 mod sbs_body;
 mod sbs_note_banner;
+mod source_rows;
 mod stacked;
 mod state;
 mod unified_body;
@@ -34,6 +35,7 @@ pub(crate) use placeholders::placeholder_row;
 pub use render::diff_view;
 pub(crate) use rows::row_index_for_line;
 pub use rows::{DiffRenderRow, DiffRenderRows, NoteDotKind};
+pub(crate) use source_rows::{LinePosition, PointedName, SourceLine, SourceRows};
 pub(crate) use stacked::{StackedFileHeader, StackedRows, stacked_file_header};
 pub use state::{DetailMode, DiffViewMode};
 pub(crate) use state::{

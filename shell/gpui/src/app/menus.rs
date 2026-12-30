@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use gpui::{App, AppContext, Menu, MenuItem, PathPromptOptions};
 
 use super::actions::{
-    ClearRecentRepositories, CloneRepository, FilterByRevset, NewWorkspace,
+    ClearRecentRepositories, CloneRepository, FilterByRevset, GoToDefinition, NewWorkspace,
     NewWorkspaceFromPullRequest, OpenAbout, OpenBookmarkManager, OpenCommandPalette, OpenFind,
     OpenJujutsuDocumentation, OpenKeyboardShortcuts, OpenOverview, OpenRecentRepository,
     OpenRemoteRepository, OpenRepoInEditor, OpenRepoInTerminal, OpenRepository, OpenSettings,
@@ -47,6 +47,7 @@ fn app_menus(cx: &mut App) -> Vec<Menu> {
             ),
             MenuItem::separator(),
             MenuItem::action(jayjay_i18n::menu::find_ellipsis(), OpenFind),
+            MenuItem::action(jayjay_i18n::menu::go_to_definition(), GoToDefinition),
         ]),
         Menu::new(jayjay_i18n::menu::view()).items([
             MenuItem::action(

@@ -1,5 +1,6 @@
 use gpui::{App, Context, point, px};
 
+use super::plan::StackBody;
 use crate::repo::window::RepoWindow;
 
 impl RepoWindow {
@@ -69,6 +70,22 @@ impl RepoWindow {
         self.reset_diff_panel_for_new_file(cx);
         let vm = self.vm.clone();
         vm.update(cx, |vm, cx| vm.select_file(hunk_ix, cx));
+    }
+
+    /// Whether the selected file's rows are built, so that a row of it can be scrolled to; brings the file into view to build them otherwise. True without a stack.
+    pub(crate) fn scroll_stack_to_selected_file(&self, cx: &App) -> bool {
+        let Some(plan) = &self.diff.stack.plan else {
+            return true;
+        };
+        let selected = self.vm.read(cx).selected_file_ix;
+        let is_built = plan.blocks.iter().any(|block| {
+            Some(block.hunk_ix) == selected && matches!(block.body, StackBody::Rows { .. })
+        });
+        if !is_built && let Some(block) = plan.order.iter().position(|ix| Some(*ix) == selected) {
+            let scroll = &self.diff.stack.scroll;
+            scroll.set_offset(point(scroll.offset().x, px(-plan.layout.top(block))));
+        }
+        is_built
     }
 
     pub(crate) fn scroll_diff_stack_to_row(&self, row: usize, cx: &App) -> bool {
