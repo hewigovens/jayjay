@@ -120,7 +120,7 @@ func appendTextLine(
 func appendGutterLine(
     to str: NSMutableAttributedString,
     entries: inout [DiffGutterTextView.Entry],
-    lineNo: String,
+    lineNumber: UInt32?,
     style: DiffSpanStyle,
     attrs: [NSAttributedString.Key: Any],
     inset: CGFloat,
@@ -138,8 +138,8 @@ func appendGutterLine(
         return
     }
 
-    let padded = lineNo.isEmpty ? "" : lineNo
-    let line = NSMutableAttributedString(string: padded, attributes: attrs)
+    let number = lineNumber.map(String.init) ?? ""
+    let line = NSMutableAttributedString(string: number, attributes: attrs)
     line.append(NSAttributedString(string: "\n", attributes: attrs))
     let start = str.length
     str.append(line)
@@ -149,6 +149,6 @@ func appendGutterLine(
         lineNumber: entries.count + 1
     ))
 
-    let numberWidth = (padded as NSString).size(withAttributes: attrs).width
+    let numberWidth = (number as NSString).size(withAttributes: attrs).width
     width = max(width, ceil(inset + numberWidth + trailingPadding + inset))
 }

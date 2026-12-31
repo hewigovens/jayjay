@@ -1,10 +1,12 @@
 use crate::conflicts::build_diff_display_lines;
-use crate::types::{ConflictLineKind, ContextRegion, DiffLine, DiffSpan, DiffSpanStyle, MovedRow};
+use crate::types::{
+    ConflictLineKind, ContextRegion, DiffLine, DiffSpan, DiffSpanStyle, LinePosition, MovedRow,
+};
 
 /// One side (old or new) of a side-by-side row.
 #[derive(Debug, Clone)]
 pub struct RowSide {
-    pub line_no: String,
+    pub line_position: Option<LinePosition>,
     pub spans: Vec<DiffSpan>,
     pub style: DiffSpanStyle,
     pub conflict_kind: ConflictLineKind,
@@ -15,7 +17,7 @@ pub struct RowSide {
 impl Default for RowSide {
     fn default() -> Self {
         Self {
-            line_no: String::new(),
+            line_position: None,
             spans: Vec::new(),
             // Empty/padded sides render as context background.
             style: DiffSpanStyle::Context,
@@ -62,14 +64,9 @@ fn build_regular_rows(lines: &[DiffLine], rows: &mut Vec<SideBySideRow>) {
         }
         match line.style {
             DiffSpanStyle::Context => {
-                let line_no = line
-                    .old_line_no
-                    .or(line.new_line_no)
-                    .map(|n| n.to_string())
-                    .unwrap_or_default();
                 rows.push(side_by_side_row(
                     RowSide {
-                        line_no: line_no.clone(),
+                        line_position: line.old_line_position.or(line.new_line_position),
                         spans: line.spans.clone(),
                         style: DiffSpanStyle::Context,
                         conflict_kind: line.conflict_kind,
@@ -77,7 +74,7 @@ fn build_regular_rows(lines: &[DiffLine], rows: &mut Vec<SideBySideRow>) {
                         reflowed: line.reflowed,
                     },
                     RowSide {
-                        line_no: stringify_line_no(line.new_line_no),
+                        line_position: line.new_line_position,
                         spans: line.spans.clone(),
                         style: DiffSpanStyle::Context,
                         conflict_kind: line.conflict_kind,
@@ -89,7 +86,7 @@ fn build_regular_rows(lines: &[DiffLine], rows: &mut Vec<SideBySideRow>) {
             }
             DiffSpanStyle::Separator => {
                 let separator = RowSide {
-                    line_no: String::new(),
+                    line_position: None,
                     spans: line.spans.clone(),
                     style: DiffSpanStyle::Separator,
                     conflict_kind: ConflictLineKind::None,
@@ -119,10 +116,10 @@ fn build_regular_rows(lines: &[DiffLine], rows: &mut Vec<SideBySideRow>) {
                 for j in 0..max_len {
                     rows.push(side_by_side_row(
                         row_side_for(removed.get(j).copied(), DiffSpanStyle::Removed, |l| {
-                            l.old_line_no
+                            l.old_line_position
                         }),
                         row_side_for(added.get(j).copied(), DiffSpanStyle::Added, |l| {
-                            l.new_line_no
+                            l.new_line_position
                         }),
                     ));
                 }
@@ -131,7 +128,7 @@ fn build_regular_rows(lines: &[DiffLine], rows: &mut Vec<SideBySideRow>) {
                 rows.push(side_by_side_row(
                     RowSide::default(),
                     RowSide {
-                        line_no: stringify_line_no(line.new_line_no),
+                        line_position: line.new_line_position,
                         spans: line.spans.clone(),
                         style: DiffSpanStyle::Added,
                         conflict_kind: line.conflict_kind,
@@ -166,7 +163,7 @@ fn full_width_conflict_row(line: &DiffLine) -> SideBySideRow {
     side_by_side_row(
         RowSide::default(),
         RowSide {
-            line_no: stringify_line_no(line.new_line_no.or(line.old_line_no)),
+            line_position: line.new_line_position.or(line.old_line_position),
             spans: line.spans.clone(),
             style: line.style,
             conflict_kind: line.conflict_kind,
@@ -176,18 +173,14 @@ fn full_width_conflict_row(line: &DiffLine) -> SideBySideRow {
     )
 }
 
-fn stringify_line_no(n: Option<u32>) -> String {
-    n.map(|n| n.to_string()).unwrap_or_default()
-}
-
 fn row_side_for(
     line: Option<&DiffLine>,
     style: DiffSpanStyle,
-    pick_no: impl FnOnce(&DiffLine) -> Option<u32>,
+    pick_position: impl FnOnce(&DiffLine) -> Option<LinePosition>,
 ) -> RowSide {
     match line {
         Some(l) => RowSide {
-            line_no: stringify_line_no(pick_no(l)),
+            line_position: pick_position(l),
             spans: l.spans.clone(),
             style,
             conflict_kind: l.conflict_kind,

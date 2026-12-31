@@ -84,9 +84,9 @@ struct ExternalDiffFileCard: View, DiffGutterSelectionActions {
                 mode: settings.imageDiffMode
             )
             .frame(height: 320)
-        } else if !file.displayDiff.lines.isEmpty {
+        } else if !file.collapsedDiff.lines.isEmpty {
             NativeDiffView(
-                diff: file.displayDiff,
+                diff: file.collapsedDiff,
                 gutterActions: editable && file.supportsEditing ? self : nil,
                 contentGeneration: UInt64(bitPattern: Int64(file.selectedLines.hashValue)),
                 onContentHeightChanged: { height in
@@ -95,7 +95,7 @@ struct ExternalDiffFileCard: View, DiffGutterSelectionActions {
                     }
                 }
             )
-            .frame(height: file.measuredHeight ?? file.displayDiff.estimatedCardHeight(typography: typography))
+            .frame(height: file.measuredHeight ?? file.collapsedDiff.estimatedCardHeight(typography: typography))
         } else {
             Text(Localized.Merge.theFileContentsDifferButNo)
                 .jayjayFont(12)
@@ -147,7 +147,7 @@ struct ExternalDiffFileCard: View, DiffGutterSelectionActions {
     }
 
     func lineCheckboxState(for lineNumber: Int) -> DiffGutterCheckboxState? {
-        guard let fullLine = file.displayToFull[lineNumber] else { return nil }
+        guard let fullLine = file.collapsedToFull[lineNumber] else { return nil }
         return file.selectedLines.contains(fullLine) ? .selected : .unselected
     }
 

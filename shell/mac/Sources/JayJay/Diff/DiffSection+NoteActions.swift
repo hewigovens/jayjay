@@ -113,8 +113,8 @@ extension DiffSection: DiffGutterNoteActions {
         guard let lines = loadedDisplayLines else { return nil }
         let index = lines.firstIndex { line in
             switch note.side {
-                case .new: line.style == .added && line.newLineNo == note.line
-                case .old: line.style == .removed && line.oldLineNo == note.line
+                case .new: line.style == .added && line.newLineNumber == note.line
+                case .old: line.style == .removed && line.oldLineNumber == note.line
             }
         }
         return index.map { $0 + 1 }

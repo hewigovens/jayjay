@@ -37,7 +37,9 @@ impl Harness {
 fn show_more(region_id: u32) -> ContextExpansionRequest {
     ContextExpansionRequest::Region {
         region_id,
-        expansion: ContextExpansion::ShowMore { line_count: 10 },
+        expansion: ContextExpansion::ShowMore {
+            line_count: LineCount::new(10),
+        },
     }
 }
 
@@ -225,10 +227,12 @@ fn applying_reports_the_revealed_lines_and_a_selection_token_that_survives_reset
         panic!("the request applies");
     };
     let reveal = reveal.expect("revealed lines");
-    assert_eq!(reveal.new_lines.count, 10);
+    assert_eq!(reveal.new_lines.count(), LineCount::new(10));
     assert_eq!(
-        reveal.new_lines.start,
-        region.new_start_line + region.line_count - 10,
+        reveal.new_lines.last(),
+        LineSpan::new(region.new_start_line, region.line_count)
+            .unwrap()
+            .last(),
         "Show more reveals the suffix nearest the hunk below"
     );
 

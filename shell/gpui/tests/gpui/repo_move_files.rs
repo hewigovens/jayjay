@@ -1,6 +1,7 @@
 use std::fs;
 
 use gpui::{Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext};
+use jayjay_core::diff::LinePosition;
 use jayjay_core::{ChangeInfo, Repo};
 use jayjay_gpui::app::actions::UndoOperation;
 use jayjay_gpui::repo::RepoWindow;
@@ -176,7 +177,7 @@ fn dragging_diff_edit_selection_moves_only_selected_lines_and_exits(cx: &mut Tes
     );
 
     view.update_in(cx, |view, _, cx| {
-        view.toggle_diff_edit_display_line("notes.txt", 2, cx);
+        view.toggle_diff_edit_line("notes.txt", LinePosition::from_index(1), cx);
     });
     settle_visual(cx);
     assert!(cx.debug_bounds("diff-edit-drag-handle").is_some());
@@ -296,7 +297,7 @@ fn a_move_whose_source_or_selection_changed_since_it_was_shown_is_cancelled(
     view.update_in(cx, |view, _, cx| view.toggle_diff_edit_all(cx));
     settle_visual(cx);
     view.update_in(cx, |view, _, cx| {
-        view.toggle_diff_edit_display_line("notes.txt", 2, cx);
+        view.toggle_diff_edit_line("notes.txt", LinePosition::from_index(1), cx);
     });
     settle_visual(cx);
     let handle = cx.debug_bounds("diff-edit-drag-handle").expect("handle");
@@ -306,7 +307,7 @@ fn a_move_whose_source_or_selection_changed_since_it_was_shown_is_cancelled(
     cx.simulate_mouse_down(handle.center(), MouseButton::Left, Modifiers::default());
     cx.simulate_mouse_move(row.center(), MouseButton::Left, Modifiers::default());
     view.update_in(cx, |view, _, cx| {
-        view.toggle_diff_edit_display_line("notes.txt", 8, cx);
+        view.toggle_diff_edit_line("notes.txt", LinePosition::from_index(7), cx);
     });
     cx.simulate_mouse_up(row.center(), MouseButton::Left, Modifiers::default());
     settle_visual(cx);
@@ -335,7 +336,7 @@ fn keys_cannot_swap_the_line_selection_under_a_drag(cx: &mut TestAppContext) {
     view.update_in(cx, |view, _, cx| view.toggle_diff_edit_all(cx));
     settle_visual(cx);
     view.update_in(cx, |view, _, cx| {
-        view.toggle_diff_edit_display_line("a.txt", 2, cx);
+        view.toggle_diff_edit_line("a.txt", LinePosition::from_index(1), cx);
     });
     settle_visual(cx);
     let handle = cx.debug_bounds("diff-edit-drag-handle").expect("handle");
@@ -583,7 +584,7 @@ fn move_into_change_picker_filters_navigates_and_moves_by_keyboard(cx: &mut Test
     view.update_in(cx, |view, _, cx| view.toggle_diff_edit_all(cx));
     settle_visual(cx);
     view.update_in(cx, |view, _, cx| {
-        view.toggle_diff_edit_display_line("notes.txt", 2, cx);
+        view.toggle_diff_edit_line("notes.txt", LinePosition::from_index(1), cx);
     });
     settle_visual(cx);
     click(cx, "diff-edit-move-into-change");

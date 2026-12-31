@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use crate::{
-    JayResult, NoteSide, ReviewOutputFormat, add_review_note, mark_review_file,
+    JayResult, LinePosition, NoteSide, ReviewOutputFormat, add_review_note, mark_review_file,
     resolve_review_note, review_notes_output, review_status_output, unmark_review_files,
 };
 
@@ -22,7 +22,7 @@ pub(super) enum ReviewCommand {
         repo: String,
         revision: String,
         file: String,
-        line: u32,
+        line: LinePosition,
         side: NoteSide,
         message: String,
     },
@@ -35,7 +35,7 @@ pub(super) enum ReviewCommand {
         repo: String,
         revision: String,
         file: String,
-        line: Option<u32>,
+        line: Option<LinePosition>,
         side: NoteSide,
         expected_commit: String,
     },

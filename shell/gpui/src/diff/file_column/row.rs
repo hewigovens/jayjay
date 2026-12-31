@@ -5,6 +5,7 @@ use gpui::{
     Rgba, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px, rgb,
 };
 use jayjay_core::DiffHunk;
+use jayjay_core::diff::ColumnCount;
 use jayjay_core::theme::mix;
 use jayjay_review::ReviewFileRollup;
 
@@ -131,7 +132,7 @@ where
 pub(super) fn file_text_content(
     name: impl Into<SharedString>,
     hunk: &DiffHunk,
-    path_chars: usize,
+    path_cols: ColumnCount,
     name_opacity: f32,
     agent_badge: Option<AnyElement>,
     t: &Theme,
@@ -145,7 +146,7 @@ pub(super) fn file_text_content(
             .text_color(rgb(t.fg_dim))
             .truncate()
             .child(SharedString::from(elided_path_detail(
-                hunk, &detail, path_chars,
+                hunk, &detail, path_cols,
             )))
     });
     div()
@@ -175,18 +176,20 @@ pub(super) fn file_text_content(
         .children(path_line)
 }
 
+const ARROW_COLS: ColumnCount = ColumnCount::new(3);
+
 /// A move elides each side on its own, so the arrow and the destination never fall into the elided middle.
-fn elided_path_detail(hunk: &DiffHunk, detail: &str, path_chars: usize) -> String {
+fn elided_path_detail(hunk: &DiffHunk, detail: &str, path_cols: ColumnCount) -> String {
     match hunk.moved_from() {
         Some(old) => {
-            let side = path_chars.saturating_sub(3) / 2;
+            let side = ColumnCount::new(path_cols.saturating_sub(ARROW_COLS).get() / 2);
             format!(
                 "{} → {}",
                 super::flat::middle_elide(old, side),
                 super::flat::middle_elide(&hunk.path, side)
             )
         }
-        None => super::flat::middle_elide(detail, path_chars),
+        None => super::flat::middle_elide(detail, path_cols),
     }
 }
 
@@ -201,11 +204,11 @@ pub(crate) fn file_row_height(t: &Theme) -> f32 {
     t.scaled_font_size(46. - PATH_LINE_HEIGHT) + t.scaled_code_font_size(PATH_LINE_HEIGHT)
 }
 
-pub(super) fn file_text_limits(width: f32, t: &Theme) -> (usize, usize) {
-    (
-        ((width / t.scaled_font_size(7.2)) as usize).max(8),
-        ((width / t.scaled_font_size(6.)) as usize).max(10),
-    )
+pub(super) fn file_text_limits(width: f32, t: &Theme) -> (ColumnCount, ColumnCount) {
+    let cols = |advance, min| {
+        ColumnCount::new((width / t.scaled_font_size(advance)) as u32).max(ColumnCount::new(min))
+    };
+    (cols(7.2, 8), cols(6., 10))
 }
 
 pub(super) const FILE_TEXT_INSET: f32 = 14.;
@@ -275,6 +278,7 @@ pub(super) fn agent_badge(path: &str, t: &Theme) -> AnyElement {
 #[cfg(test)]
 mod tests {
     use jayjay_core::HunkType;
+    use jayjay_core::diff::ColumnCount;
     use jayjay_core::mock::diff_hunk;
 
     #[test]
@@ -285,7 +289,7 @@ mod tests {
             ..diff_hunk("docs/reference/getting-started.md")
         };
         let detail = hunk.path_detail().expect("move detail");
-        let elided = super::elided_path_detail(&hunk, &detail, 40);
+        let elided = super::elided_path_detail(&hunk, &detail, ColumnCount::new(40));
         assert!(elided.chars().count() <= 40, "{elided}");
         let (old, new) = elided.split_once(" → ").expect("arrow kept");
         assert!(old.starts_with("docs/") && old.ends_with(".md"), "{elided}");

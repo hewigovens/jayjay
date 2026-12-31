@@ -4,6 +4,7 @@ use crate::harness::{
 use gpui::{Entity, Focusable, TestAppContext, VisualTestContext};
 use jayjay_core::DiffHunk;
 use jayjay_core::compare;
+use jayjay_core::diff::LinePosition;
 use jayjay_gpui::diff::{DiffRenderRow, NoteDotKind};
 use jayjay_gpui::repo::RepoWindow;
 use jayjay_review::{NoteAnchor, NoteEntry, NoteSide};
@@ -20,7 +21,15 @@ fn svg_with_a_note_stays_on_its_source(cx: &mut TestAppContext) {
     assert!(cx.debug_bounds("svg-preview-pane").is_some());
 
     let change_id = selected_change_id(&view, cx);
-    add_note_via_store(cx, &change_id, &hunk, NoteSide::New, 1, svg, "check this");
+    add_note_via_store(
+        cx,
+        &change_id,
+        &hunk,
+        NoteSide::New,
+        LinePosition::START,
+        svg,
+        "check this",
+    );
     view.update_in(cx, |view, _, cx| view.refresh_review_notes(cx));
     settle_visual(cx);
 
@@ -42,7 +51,7 @@ fn add_note_creates_a_note_text_row_right_after_its_anchor_line(cx: &mut TestApp
         &change_id,
         &hunk,
         NoteSide::New,
-        2,
+        LinePosition::from_index(1),
         "Edited in GPUI test",
         "check this",
     );
@@ -82,7 +91,7 @@ fn resolved_note_keeps_a_dimmed_dot_and_drops_its_row(cx: &mut TestAppContext) {
         &change_id,
         &hunk,
         NoteSide::New,
-        2,
+        LinePosition::from_index(1),
         "Edited in GPUI test",
         "check this",
     );
@@ -124,7 +133,7 @@ fn notes_on_another_file_never_appear_on_the_selected_files_rows(cx: &mut TestAp
         &change_id,
         &feature_hunk,
         NoteSide::New,
-        2,
+        LinePosition::from_index(1),
         "Edited in GPUI test",
         "wrong file",
     );
@@ -155,7 +164,7 @@ fn notes_rows_absent_in_compare_mode(cx: &mut TestAppContext) {
         &change_id,
         &hunk,
         NoteSide::New,
-        2,
+        LinePosition::from_index(1),
         "Edited in GPUI test",
         "check this",
     );
@@ -210,7 +219,7 @@ fn note_resolved_by_an_external_review_store_write_drops_from_rows(cx: &mut Test
         &change_id,
         &hunk,
         NoteSide::New,
-        2,
+        LinePosition::from_index(1),
         "Edited in GPUI test",
         "check this",
     );
@@ -303,7 +312,7 @@ fn jump_to_findme_offset(cx: &mut TestAppContext, add_note: bool) -> gpui::Pixel
             &change_id,
             &hunk,
             NoteSide::New,
-            5,
+            LinePosition::from_index(4),
             "line 5",
             "look here",
         );
@@ -375,7 +384,7 @@ fn add_note_via_store(
     change_id: &str,
     hunk: &DiffHunk,
     side: NoteSide,
-    line: u32,
+    line: LinePosition,
     anchor_excerpt: &str,
     body: &str,
 ) -> NoteEntry {

@@ -1,4 +1,5 @@
 use gpui::{Focusable, Modifiers, TestAppContext, VisualTestContext};
+use jayjay_core::diff::LineCount;
 use jayjay_gpui::repo::RepoWindow;
 
 use super::fixtures::*;
@@ -28,7 +29,9 @@ fn switching_files_discards_an_in_flight_expansion_and_restarts_collapsed(cx: &m
     view.update_in(cx, |view, _, cx| {
         view.expand_context(
             original.id,
-            jayjay_core::diff::ContextExpansion::ShowMore { line_count: 10 },
+            jayjay_core::diff::ContextExpansion::ShowMore {
+                line_count: LineCount::new(10),
+            },
             cx,
         );
         view.select_file(other_ix, cx);
@@ -70,7 +73,9 @@ fn rapid_show_more_then_show_all_applies_the_latest_request(cx: &mut TestAppCont
     view.update_in(cx, |view, _, cx| {
         view.expand_context(
             original.id,
-            jayjay_core::diff::ContextExpansion::ShowMore { line_count: 10 },
+            jayjay_core::diff::ContextExpansion::ShowMore {
+                line_count: LineCount::new(10),
+            },
             cx,
         );
         view.expand_context(

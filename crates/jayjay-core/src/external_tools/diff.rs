@@ -2,7 +2,10 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use crate::diff::{DiffSpanStyle, FileDiff, collapse_context_with_mapping, compute_file_diff_full};
-use crate::{DiffEditFileSelection, DiffHunk, FileDiffStats, JayResult, diff::DisplayLineMapping};
+use crate::{
+    DiffEditFileSelection, DiffHunk, FileDiffStats, JayResult, LineCount, LinePosition,
+    diff::CollapsedLineMapping,
+};
 
 use super::scan::{ScannedExternalDiff, scan_external_diff};
 
@@ -10,9 +13,9 @@ use super::scan::{ScannedExternalDiff, scan_external_diff};
 pub struct ExternalDiffFile {
     pub hunk: DiffHunk,
     pub topology_group: Option<String>,
-    pub display_diff: FileDiff,
-    pub display_to_full: Vec<DisplayLineMapping>,
-    pub changed_lines: Vec<u32>,
+    pub collapsed_diff: FileDiff,
+    pub collapsed_to_full: Vec<CollapsedLineMapping>,
+    pub changed_lines: Vec<LinePosition>,
     pub supports_editing: bool,
     pub old_exists: bool,
     pub new_exists: bool,
@@ -74,17 +77,16 @@ fn prepare_file(scanned: ScannedExternalDiff) -> ExternalDiffFile {
     let full_diff = compute_file_diff_full(&hunk.path, old, new, false);
     let insertions = changed_line_count(&full_diff, DiffSpanStyle::Added);
     let deletions = changed_line_count(&full_diff, DiffSpanStyle::Removed);
-    let changed_lines: Vec<u32> = full_diff
-        .lines
-        .iter()
-        .enumerate()
-        .filter_map(|(index, line)| line.is_changed().then_some(index as u32 + 1))
+    let changed_lines: Vec<LinePosition> = LinePosition::all()
+        .zip(&full_diff.lines)
+        .filter(|(_, line)| line.is_changed())
+        .map(|(position, _)| position)
         .collect();
     let mut collapsed = collapse_context_with_mapping(&full_diff);
-    collapsed.display_to_full.retain(|mapping| {
+    collapsed.collapsed_to_full.retain(|mapping| {
         full_diff
             .lines
-            .get(mapping.full_line.saturating_sub(1) as usize)
+            .get(mapping.full_line.index() as usize)
             .is_some_and(|line| line.is_changed())
     });
     let executable_changed = matches!(
@@ -108,8 +110,8 @@ fn prepare_file(scanned: ScannedExternalDiff) -> ExternalDiffFile {
     ExternalDiffFile {
         hunk,
         topology_group: None,
-        display_diff: collapsed.diff,
-        display_to_full: collapsed.display_to_full,
+        collapsed_diff: collapsed.diff,
+        collapsed_to_full: collapsed.collapsed_to_full,
         changed_lines,
         supports_editing,
         old_exists,
@@ -154,8 +156,8 @@ fn proper_ancestors(path: &str) -> impl Iterator<Item = &str> {
         .filter(|ancestor| !ancestor.is_empty())
 }
 
-fn changed_line_count(diff: &FileDiff, style: DiffSpanStyle) -> u32 {
-    diff.lines.iter().filter(|line| line.style == style).count() as u32
+fn changed_line_count(diff: &FileDiff, style: DiffSpanStyle) -> LineCount {
+    LineCount::from_len(diff.lines.iter().filter(|line| line.style == style).count())
 }
 
 #[cfg(test)]
@@ -209,9 +211,9 @@ mod tests {
             ..diff_hunk("file.txt")
         }));
 
-        assert_eq!(file.display_to_full.len(), file.changed_lines.len());
+        assert_eq!(file.collapsed_to_full.len(), file.changed_lines.len());
         assert!(
-            file.display_to_full
+            file.collapsed_to_full
                 .iter()
                 .all(|mapping| file.changed_lines.contains(&mapping.full_line))
         );

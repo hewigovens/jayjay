@@ -31,11 +31,11 @@ fn moved_rows(diff: &FileDiff) -> Vec<(char, u32, u32, bool)> {
                 starts_block,
             } = line.moved?;
             let (sign, own) = if line.style == DiffSpanStyle::Removed {
-                ('-', line.old_line_no?)
+                ('-', line.old_line_position?.number())
             } else {
-                ('+', line.new_line_no?)
+                ('+', line.new_line_position?.number())
             };
-            Some((sign, own, counterpart_line, starts_block))
+            Some((sign, own, counterpart_line.number(), starts_block))
         })
         .collect()
 }

@@ -5,7 +5,7 @@ use gpui::{
     div, px, rgb, uniform_list,
 };
 use jayjay_core::AnnotationLine;
-use jayjay_core::diff::{DiffSpan, TAB_SPACES, highlight_file};
+use jayjay_core::diff::{DiffSpan, LinePosition, TAB_SPACES, highlight_file};
 
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{ANNOTATE_PALETTE, Theme};
@@ -91,7 +91,7 @@ fn annotate_row(line: &AnnotationLine, spans: Option<&[DiffSpan]>, t: &Theme) ->
         .code_text(12., t)
         .line_height(px(t.code_line_height()))
         .child(stripe(stripe_color, t))
-        .child(line_no_cell(line.line_number, t))
+        .child(line_position_cell(line.line_position, t))
         .child(change_cell(id_prefix, id_rest, t))
         .child(author_cell(&author_initials, t))
         .child(date_cell(&line.timestamp, t))
@@ -107,7 +107,7 @@ fn stripe(color: u32, t: &Theme) -> Div {
         .bg(rgb(color))
 }
 
-fn line_no_cell(line_no: u32, t: &Theme) -> Div {
+fn line_position_cell(line_position: LinePosition, t: &Theme) -> Div {
     div()
         .flex_none()
         .w(px(t.scaled_code_font_size(36.)))
@@ -115,7 +115,7 @@ fn line_no_cell(line_no: u32, t: &Theme) -> Div {
         .px(px(t.scaled_code_font_size(4.)))
         .text_color(rgb(t.diff_gutter_fg))
         .bg(rgb(t.diff_gutter_bg))
-        .child(SharedString::from(line_no.to_string()))
+        .child(SharedString::from(line_position.to_string()))
 }
 
 fn change_cell(id_prefix: String, id_rest: String, t: &Theme) -> Div {
@@ -189,14 +189,14 @@ fn text_cell(text: &str, spans: Option<&[DiffSpan]>, t: &Theme) -> Div {
 mod tests {
     use super::Annotation;
     use jayjay_core::AnnotationLine;
-    use jayjay_core::diff::syntax::SyntaxToken;
+    use jayjay_core::diff::{LinePosition, syntax::SyntaxToken};
 
     fn line(text: &str, n: u32) -> AnnotationLine {
         AnnotationLine {
             change_id: jayjay_core::ShortId::new("zzzzzz".to_owned(), 4),
             author: "Ada".to_owned(),
             timestamp: "2024-01-01".to_owned(),
-            line_number: n,
+            line_position: LinePosition::from_number(n).unwrap(),
             text: text.to_owned(),
         }
     }

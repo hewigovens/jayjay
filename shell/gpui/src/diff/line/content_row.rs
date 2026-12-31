@@ -1,7 +1,7 @@
-use std::ops::Range;
-
 use gpui::{Div, FontWeight, ParentElement, Pixels, SharedString, Styled, div, px, rgb, rgba};
-use jayjay_core::diff::{ConflictLineKind, DiffLine, DiffSpanStyle, conflict_display_text};
+use jayjay_core::diff::{
+    ColumnSpan, ConflictLineKind, DiffLine, DiffSpanStyle, conflict_display_text,
+};
 
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, with_alpha};
@@ -16,7 +16,7 @@ pub fn content_row(
     line: &DiffLine,
     theme: &Theme,
     find_query: Option<&str>,
-    selection_cols: Option<Range<usize>>,
+    selection_cols: Option<ColumnSpan>,
     advance: Pixels,
 ) -> Div {
     if line.style == DiffSpanStyle::Separator {
@@ -86,9 +86,9 @@ pub fn conflict_stripe_overlay(kind: ConflictLineKind, theme: &Theme) -> Option<
 }
 
 // MUST be the row's last child — siblings paint in declaration order.
-pub fn selection_overlay(cols: Range<usize>, advance: Pixels, theme: &Theme) -> Div {
-    let left = CODE_INSET + cols.start as f32 * f32::from(advance);
-    let width = (cols.end.saturating_sub(cols.start)) as f32 * f32::from(advance);
+pub fn selection_overlay(cols: ColumnSpan, advance: Pixels, theme: &Theme) -> Div {
+    let left = CODE_INSET + cols.start().index() as f32 * f32::from(advance);
+    let width = cols.count().get() as f32 * f32::from(advance);
     let bg = rgba(with_alpha(theme.selected_bg, 0x66));
     div()
         .absolute()

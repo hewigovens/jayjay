@@ -309,11 +309,11 @@ pub(super) fn file_list(
                         .child(SharedString::from(file.path.clone())),
                 )
                 .children(
-                    (file.insertions > 0)
+                    (!file.insertions.is_zero())
                         .then(|| stat(format!("+{}", file.insertions), t.file_added_color, t)),
                 )
                 .children(
-                    (file.deletions > 0)
+                    (!file.deletions.is_zero())
                         .then(|| stat(format!("−{}", file.deletions), t.file_removed_color, t)),
                 )
         }))

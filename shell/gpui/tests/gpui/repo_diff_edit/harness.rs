@@ -2,7 +2,7 @@ use std::fs;
 
 use gpui::{Entity, TestAppContext, VisualTestContext};
 use jayjay_core::DiffEditDestination;
-use jayjay_core::diff::DiffSpanStyle;
+use jayjay_core::diff::{DiffSpanStyle, LinePosition};
 use jayjay_gpui::repo::window::RepoWindow;
 use jj_test::LinearFixture;
 
@@ -30,13 +30,9 @@ pub(super) fn enter_and_select_line(
 ) {
     let (path, line) = view.read_with(cx, |view, cx| {
         let vm = view.view_model().read(cx);
-        let line = vm
-            .shown
-            .diff()
-            .expect("diff loaded")
-            .lines
-            .iter()
-            .position(|line| line.style == DiffSpanStyle::Added && line.text() == text)
+        let (line, _) = LinePosition::all()
+            .zip(&vm.shown.diff().expect("diff loaded").lines)
+            .find(|(_, line)| line.style == DiffSpanStyle::Added && line.text() == text)
             .unwrap_or_else(|| panic!("added line '{text}' present"));
         (
             vm.selected_hunk().expect("hunk selected").path.clone(),
@@ -45,7 +41,7 @@ pub(super) fn enter_and_select_line(
     });
     enter_unselected(view, cx);
     view.update_in(cx, |view, _, cx| {
-        view.toggle_diff_edit_display_line(&path, line as u32 + 1, cx);
+        view.toggle_diff_edit_line(&path, line, cx);
     });
 }
 
@@ -56,13 +52,9 @@ pub(super) fn enter_and_select_group(
 ) {
     let (path, line) = view.read_with(cx, |view, cx| {
         let vm = view.view_model().read(cx);
-        let line = vm
-            .shown
-            .diff()
-            .expect("diff loaded")
-            .lines
-            .iter()
-            .position(|line| line.style == DiffSpanStyle::Added && line.text() == added_text)
+        let (line, _) = LinePosition::all()
+            .zip(&vm.shown.diff().expect("diff loaded").lines)
+            .find(|(_, line)| line.style == DiffSpanStyle::Added && line.text() == added_text)
             .unwrap_or_else(|| panic!("added line '{added_text}' present"));
         (
             vm.selected_hunk().expect("hunk selected").path.clone(),
@@ -71,7 +63,7 @@ pub(super) fn enter_and_select_group(
     });
     enter_unselected(view, cx);
     view.update_in(cx, |view, _, cx| {
-        view.select_diff_edit_display_group(&path, line as u32 + 1, cx);
+        view.select_diff_edit_group(&path, line, cx);
     });
 }
 
@@ -139,18 +131,14 @@ pub(super) fn assert_toast(view: &Entity<RepoWindow>, cx: &mut VisualTestContext
 pub(super) fn select_first_changed_line(view: &Entity<RepoWindow>, cx: &mut VisualTestContext) {
     let (path, line) = view.read_with(cx, |view, cx| {
         let vm = view.view_model().read(cx);
-        let line = vm
-            .shown
-            .diff()
-            .unwrap()
-            .lines
-            .iter()
-            .position(|line| line.is_changed())
+        let (line, _) = LinePosition::all()
+            .zip(&vm.shown.diff().unwrap().lines)
+            .find(|(_, line)| line.is_changed())
             .unwrap();
         (vm.selected_hunk().unwrap().path.clone(), line)
     });
     view.update_in(cx, |view, _, cx| {
-        view.toggle_diff_edit_display_line(&path, line as u32 + 1, cx)
+        view.toggle_diff_edit_line(&path, line, cx)
     });
 }
 

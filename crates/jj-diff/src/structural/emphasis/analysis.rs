@@ -5,7 +5,7 @@ use super::mark::EditMarks;
 use crate::structural::reflow::Reflow;
 use crate::structural::side::{Instant, Side, analysis_deadline};
 use crate::syntax;
-use crate::types::FileDiff;
+use crate::types::{FileDiff, LineCount, LinePosition, LineSpan};
 
 impl FileDiff {
     pub(super) fn syntax_emphasis(&self, old: &str, new: &str) -> Option<Reflow> {
@@ -18,21 +18,20 @@ impl FileDiff {
         let (anchors, moved) = old.matches(&new, self);
         let mut marks = EditMarks::new(sides, &grammar);
         let mut edits = Vec::new();
-        let mut next_row = 0;
+        let mut next_row = LinePosition::START;
         for rows in self.lines.split(|line| !line.is_changed()) {
-            let first_row = next_row;
-            next_row += rows.len() + 1;
+            let span = LineSpan::new(next_row, LineCount::from_len(rows.len()))?;
+            next_row = next_row.checked_add(span.count())?.next()?;
             if !ChangedRun::is_eligible(rows) {
                 continue;
             }
             check()?;
-            if let Some(run) = ChangedRun::new(rows, sides, &anchors, deadline) {
-                let emphasis = run.emphasis(&mut marks)?;
-                edits.extend(emphasis.into_iter().map(|(row, m)| (first_row + row, m)));
+            if let Some(run) = ChangedRun::new(rows, span, sides, &anchors, deadline) {
+                edits.append(&mut run.emphasis(&mut marks)?);
             }
         }
         let mut reflow = self.reflow(sides, &anchors, moved, deadline);
-        let replaced: HashSet<usize> = reflow.edits.iter().map(|(row, _)| *row).collect();
+        let replaced: HashSet<LinePosition> = reflow.edits.iter().map(|(row, _)| *row).collect();
         edits.retain(|(row, _)| !replaced.contains(row));
         reflow.edits.append(&mut edits);
         reflow.edits.sort_unstable_by_key(|(row, _)| *row);

@@ -5,6 +5,8 @@
 use gpui::{App, AppContext, SharedString, Task};
 use std::path::{Component, Path, PathBuf};
 
+use jayjay_core::diff::LinePosition;
+
 use crate::app::config;
 use crate::platform::reveal_path;
 use jayjay_core::ssh::RemoteLocation;
@@ -40,7 +42,7 @@ pub(crate) fn open_in_terminal_label(cx: &App) -> String {
 pub(crate) fn open_in_editor(
     repo_path: &str,
     file_path: &str,
-    line: Option<u32>,
+    line: Option<LinePosition>,
     cx: &App,
 ) -> bool {
     jayjay_core::open_in_editor(repo_path, file_path, line, &cfg(cx))

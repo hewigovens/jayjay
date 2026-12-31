@@ -12,6 +12,7 @@ mod file_tree;
 mod mutation_effect;
 mod network;
 mod overview;
+mod position;
 mod rebase_mode;
 #[cfg(feature = "desktop")]
 mod repo;

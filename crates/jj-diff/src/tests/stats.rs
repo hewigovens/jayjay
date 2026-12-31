@@ -19,19 +19,13 @@ fn counts_match_rendered_diff_rows() {
     for ignore_whitespace in [false, true] {
         for (old, new) in cases {
             let rendered = compute_file_diff_full("t.txt", old, new, ignore_whitespace);
-            let added = rendered
-                .lines
-                .iter()
-                .filter(|l| l.style == DiffSpanStyle::Added)
-                .count() as u32;
-            let removed = rendered
-                .lines
-                .iter()
-                .filter(|l| l.style == DiffSpanStyle::Removed)
-                .count() as u32;
+            let rows = |style| {
+                let rows = rendered.lines.iter().filter(|line| line.style == style);
+                LineCount::from_len(rows.count())
+            };
             assert_eq!(
                 count_changed_lines(old, new, ignore_whitespace),
-                (added, removed),
+                (rows(DiffSpanStyle::Added), rows(DiffSpanStyle::Removed)),
                 "case {old:?} -> {new:?} (ignore_whitespace: {ignore_whitespace})"
             );
         }
@@ -58,7 +52,7 @@ fn appending_to_a_terminated_file_adds_rows_only() {
         );
         assert_eq!(
             count_changed_lines("one\ntwo\n", "one\ntwo\nthree\nfour\n", ignore_whitespace),
-            (2, 0)
+            (LineCount::new(2), LineCount::ZERO)
         );
     }
 }

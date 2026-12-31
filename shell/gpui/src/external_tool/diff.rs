@@ -2,12 +2,12 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use jayjay_core::diff::FileDiff;
+use jayjay_core::diff::{FileDiff, LinePosition};
 use jayjay_core::external_tools::{
     ExternalDiffFile as CoreExternalDiffFile, ExternalDiffSelection, ExternalDiffSide,
     apply_external_diff_selections, load_external_diff,
 };
-use jayjay_core::{DiffEditFileSelection, DiffHunk, JayResult, diff_edit_ranges};
+use jayjay_core::{DiffEditFileSelection, DiffHunk, JayResult, diff_edit_spans};
 
 pub(super) struct ExternalDiffSession {
     pub left: PathBuf,
@@ -86,10 +86,10 @@ impl ExternalDiffSave {
 pub(super) struct ExternalDiffFile {
     pub hunk: DiffHunk,
     pub topology_group: Option<String>,
-    pub display: Arc<FileDiff>,
-    pub display_to_full: HashMap<usize, u32>,
-    pub changed: BTreeSet<u32>,
-    pub selected: BTreeSet<u32>,
+    pub collapsed_diff: Arc<FileDiff>,
+    pub collapsed_to_full: HashMap<LinePosition, LinePosition>,
+    pub changed: BTreeSet<LinePosition>,
+    pub selected: BTreeSet<LinePosition>,
     pub supports_editing: bool,
     pub old_exists: bool,
     pub new_exists: bool,
@@ -102,19 +102,19 @@ pub(super) struct ExternalDiffFile {
 
 impl ExternalDiffFile {
     fn new(file: CoreExternalDiffFile) -> Self {
-        let display_to_full = file
-            .display_to_full
+        let collapsed_to_full = file
+            .collapsed_to_full
             .into_iter()
-            .map(|mapping| ((mapping.display_line - 1) as usize, mapping.full_line))
+            .map(|mapping| (mapping.collapsed_line, mapping.full_line))
             .collect();
-        let changed: BTreeSet<u32> = file.changed_lines.into_iter().collect();
+        let changed: BTreeSet<LinePosition> = file.changed_lines.into_iter().collect();
         Self {
             hunk: file.hunk,
             topology_group: file.topology_group,
-            display: Arc::new(file.display_diff),
+            collapsed_diff: Arc::new(file.collapsed_diff),
             selected: changed.clone(),
             changed,
-            display_to_full,
+            collapsed_to_full,
             supports_editing: file.supports_editing,
             old_exists: file.old_exists,
             new_exists: file.new_exists,
@@ -126,8 +126,8 @@ impl ExternalDiffFile {
         }
     }
 
-    pub fn toggle_line(&mut self, display_index: usize) {
-        let Some(full_line) = self.display_to_full.get(&display_index).copied() else {
+    pub fn toggle_line(&mut self, collapsed_line: LinePosition) {
+        let Some(full_line) = self.collapsed_to_full.get(&collapsed_line).copied() else {
             return;
         };
         if !self.selected.remove(&full_line) {
@@ -199,9 +199,9 @@ impl ExternalDiffFile {
             || (self.executable_changed() && self.selected_executable == self.new_executable)
     }
 
-    pub fn is_display_line_selected(&self, index: usize) -> bool {
-        self.display_to_full
-            .get(&index)
+    pub fn is_line_selected(&self, collapsed_line: LinePosition) -> bool {
+        self.collapsed_to_full
+            .get(&collapsed_line)
             .is_some_and(|line| self.selected.contains(line))
     }
 
@@ -213,7 +213,7 @@ impl ExternalDiffFile {
                 old_content: self.hunk.old.content.clone(),
                 new_content: self.hunk.new.content.clone(),
                 hunk_type: self.hunk.hunk_type,
-                line_ranges: diff_edit_ranges(self.selected.iter().copied().collect()),
+                line_spans: diff_edit_spans(self.selected.iter().copied().collect()),
             },
             selected_exists: self.selected_exists,
             selected_executable: self.selected_executable,
@@ -250,7 +250,7 @@ mod tests {
             .iter_mut()
             .find(|file| file.hunk.path == "added.rs")
             .expect("added diff");
-        let added_line = *added.display_to_full.keys().next().expect("added line");
+        let added_line = *added.collapsed_to_full.keys().next().expect("added line");
         added.toggle_line(added_line);
         assert!(!added.selected_exists);
 
@@ -259,7 +259,11 @@ mod tests {
             .iter_mut()
             .find(|file| file.hunk.path == "deleted.rs")
             .expect("deleted diff");
-        let deleted_line = *deleted.display_to_full.keys().next().expect("deleted line");
+        let deleted_line = *deleted
+            .collapsed_to_full
+            .keys()
+            .next()
+            .expect("deleted line");
         deleted.toggle_line(deleted_line);
         assert!(deleted.selected_exists);
         #[cfg(unix)]

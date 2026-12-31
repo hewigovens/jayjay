@@ -71,7 +71,7 @@ extension NativeDiffView {
         }
         if let editActions = gutterActions as? any DiffGutterEditActions,
            editActions.canEditFile,
-           let line = displayLines[safe: selection.menuLineNumber - 1]?.newLineNo
+           let line = displayLines[safe: selection.menuLineNumber - 1]?.newLineNumber
         {
             items.append(
                 DiffGutterMenuItem(title: Localized.Menu.editFileAtLine(line: String(line)), enabled: true, action: { editActions.editFile(atLine: line) })
@@ -121,7 +121,7 @@ extension NativeDiffView {
         groups: [UInt32: ChangeGroup]
     ) -> [Int: DiffReviewNoteAnchor] {
         groups.values.reduce(into: [Int: DiffReviewNoteAnchor]()) { result, group in
-            for lineNumber in Int(group.startLine) ... Int(group.endLine) {
+            for lineNumber in group.lines.lineNumbers {
                 if let anchor = noteAnchor(at: lineNumber, lines: lines, group: group) {
                     result[lineNumber] = anchor
                 }
@@ -148,12 +148,12 @@ extension NativeDiffView {
 
         var result: [Int: [DiffReviewNoteSummary]] = [:]
         for group in groups {
-            for lineNumber in Int(group.startLine) ... Int(group.endLine) {
+            for lineNumber in group.lines.lineNumbers {
                 guard displayLines.indices.contains(lineNumber - 1) else { continue }
                 let line = displayLines[lineNumber - 1]
                 let key: AnchorKey? = switch line.style {
-                    case .added: line.newLineNo.map { AnchorKey(old: false, line: $0) }
-                    case .removed: line.oldLineNo.map { AnchorKey(old: true, line: $0) }
+                    case .added: line.newLineNumber.map { AnchorKey(old: false, line: $0) }
+                    case .removed: line.oldLineNumber.map { AnchorKey(old: true, line: $0) }
                     default: nil
                 }
                 if let key, let matches = notesByAnchor[key] {
@@ -170,8 +170,7 @@ extension NativeDiffView {
         groups: [UInt32: ChangeGroup]
     ) -> DiffReviewNoteAnchor? {
         let group = groups.values.first { group in
-            let range = Int(group.startLine) ... Int(group.endLine)
-            return range.contains(lineNumber)
+            group.lines.lineNumbers.contains(lineNumber)
         }
         guard let group else { return nil }
         return noteAnchor(at: lineNumber, lines: lines, group: group)
@@ -188,22 +187,22 @@ extension NativeDiffView {
         let line = lines[lineNumber - 1]
         switch line.style {
             case .added:
-                guard let newLineNo = line.newLineNo else { return nil }
+                guard let newLineNumber = line.newLineNumber else { return nil }
                 return DiffReviewNoteAnchor(
                     groupIndex: group.index,
                     displayLine: UInt32(lineNumber),
                     side: .new,
-                    line: newLineNo,
+                    line: newLineNumber,
                     excerpt: line.rawText,
                     context: group.anchorContext
                 )
             case .removed:
-                guard let oldLineNo = line.oldLineNo else { return nil }
+                guard let oldLineNumber = line.oldLineNumber else { return nil }
                 return DiffReviewNoteAnchor(
                     groupIndex: group.index,
                     displayLine: UInt32(lineNumber),
                     side: .old,
-                    line: oldLineNo,
+                    line: oldLineNumber,
                     excerpt: line.rawText,
                     context: group.anchorContext
                 )

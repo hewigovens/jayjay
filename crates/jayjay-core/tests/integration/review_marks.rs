@@ -4,7 +4,7 @@ use jayjay_core::{
     Repo, ReviewOutputFormat, ReviewPrune, add_review_note, mark_review_file, review_notes_output,
     review_status_output, unmark_review_files,
 };
-use jayjay_primitives::{NoteSide, ReviewGroupState, ReviewStoreSummary};
+use jayjay_primitives::{LinePosition, NoteSide, ReviewGroupState, ReviewStoreSummary};
 use jayjay_review::ReviewStore;
 use jj_test::{add_two_group_edit, init_jj_repo, review_store_env, run_jj_in};
 
@@ -32,12 +32,13 @@ fn agent_marks_groups_and_files_the_app_recognizes() {
         "{text}"
     );
 
+    let mark_line = |line, side| mark_review_file(&repo_path, "@", path, line, side, &commit);
     assert!(
         mark_review_file(&repo_path, "@", "missing.txt", None, NoteSide::New, &commit).is_err()
     );
-    assert!(mark_review_file(&repo_path, "@", path, Some(3), NoteSide::New, &commit).is_err());
+    assert!(mark_line(LinePosition::from_number(3), NoteSide::New).is_err());
 
-    let marked = mark_review_file(&repo_path, "@", path, Some(1), NoteSide::New, &commit).unwrap();
+    let marked = mark_line(LinePosition::from_number(1), NoteSide::New).unwrap();
     assert_eq!(marked, "Marked review.txt:1 reviewed (1/2 groups)\n");
     let file = &serde_json::from_str::<serde_json::Value>(
         &review_status_output(&repo_path, "@", ReviewOutputFormat::Json).unwrap(),
@@ -55,7 +56,7 @@ fn agent_marks_groups_and_files_the_app_recognizes() {
         review_status_output(&repo_path, "@", ReviewOutputFormat::Text).unwrap()
     );
 
-    let marked = mark_review_file(&repo_path, "@", path, Some(7), NoteSide::Old, &commit).unwrap();
+    let marked = mark_line(LinePosition::from_number(7), NoteSide::Old).unwrap();
     assert_eq!(marked, "Marked review.txt:7 reviewed (2/2 groups)\n");
     let text = review_status_output(&repo_path, "@", ReviewOutputFormat::Text).unwrap();
     assert!(
@@ -307,7 +308,15 @@ fn a_revision_reviews_a_change_below_the_working_copy() {
     assert_eq!(status("@-")["reviewed"], 1);
     assert_eq!(status("@")["reviewed"], 0);
 
-    add_review_note(&repo, "@-", path, 1, NoteSide::New, "below the tip").unwrap();
+    add_review_note(
+        &repo,
+        "@-",
+        path,
+        LinePosition::START,
+        NoteSide::New,
+        "below the tip",
+    )
+    .unwrap();
     let notes = |revision: &str| {
         review_notes_output(&repo, revision, ReviewOutputFormat::Text, false).unwrap()
     };
@@ -320,7 +329,15 @@ fn a_revision_reviews_a_change_below_the_working_copy() {
     let immutable =
         mark_review_file(&repo, "root()", path, None, NoteSide::New, commit).unwrap_err();
     assert!(immutable.to_string().contains("immutable"), "{immutable}");
-    let immutable = add_review_note(&repo, "root()", path, 1, NoteSide::New, "no").unwrap_err();
+    let immutable = add_review_note(
+        &repo,
+        "root()",
+        path,
+        LinePosition::START,
+        NoteSide::New,
+        "no",
+    )
+    .unwrap_err();
     assert!(immutable.to_string().contains("immutable"), "{immutable}");
 
     fs::write(repo.join("tip.txt"), "rewritten tip\n").unwrap();

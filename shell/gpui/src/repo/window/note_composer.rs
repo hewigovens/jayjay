@@ -1,10 +1,10 @@
 //! An overlay, not a `uniform_list` row: a row would clip and lose focus once note rows scroll out of the list.
 
 use gpui::{App, AppContext, Context, SharedString};
-use jayjay_core::diff::{DiffSpanStyle, build_diff_display_lines};
+use jayjay_core::diff::{DiffSpanStyle, LineCount, LinePosition, build_diff_display_lines};
 use jayjay_review::{NoteAnchor, NoteEntry, NoteSide};
 
-use super::note_menu::{AddNoteRequest, display_line_index_for};
+use super::note_menu::{AddNoteRequest, display_line_for};
 use super::{RepoModal, RepoWindow, TextModalAction, TextModalContext, TextModalState};
 use crate::ui::overlay::TextPrompt;
 use crate::ui::text_area::TextArea;
@@ -29,7 +29,7 @@ pub(crate) struct NoteComposerTarget {
 #[derive(Clone)]
 pub(crate) struct NoteAnchorDraft {
     side: NoteSide,
-    line: u32,
+    line: LinePosition,
     anchor_excerpt: String,
     anchor_context: Vec<String>,
     ignore_whitespace: bool,
@@ -154,9 +154,17 @@ impl RepoWindow {
             .map(|line| line.text.as_str())
             .collect::<Vec<_>>()
             .join("\n");
-        let emphasized_line = context.iter().position(|line| line.is_anchor);
+        let emphasized_line = LinePosition::all()
+            .zip(&context)
+            .find(|(_, line)| line.is_anchor)
+            .map(|(position, _)| position);
         let context_input = cx.new(|cx| {
-            TextArea::selectable_code_block(context_text, context.len(), emphasized_line, cx)
+            TextArea::selectable_code_block(
+                context_text,
+                LineCount::from_len(context.len()),
+                emphasized_line,
+                cx,
+            )
         });
         self.present_modal(
             RepoModal::Text(TextModalState {
@@ -191,15 +199,21 @@ impl RepoWindow {
             .map(|s| s.note.clone())
     }
 
-    fn note_context_lines_at(&self, line: u32, side: NoteSide, cx: &App) -> Vec<NoteContextLine> {
+    fn note_context_lines_at(
+        &self,
+        line: LinePosition,
+        side: NoteSide,
+        cx: &App,
+    ) -> Vec<NoteContextLine> {
         let vm = self.vm.read(cx);
         let Some(fd) = vm.shown.diff() else {
             return Vec::new();
         };
         let display_lines = build_diff_display_lines(&fd.lines);
-        let Some(anchor_ix) = display_line_index_for(&display_lines, side, line) else {
+        let Some(anchor) = display_line_for(&display_lines, side, line) else {
             return Vec::new();
         };
+        let anchor_ix = anchor.index() as usize;
         let lo = anchor_ix.saturating_sub(2);
         let hi = (anchor_ix + 2).min(display_lines.len().saturating_sub(1));
         (lo..=hi)

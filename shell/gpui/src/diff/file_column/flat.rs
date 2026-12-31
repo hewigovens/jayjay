@@ -7,6 +7,7 @@ use gpui::{
     UniformListScrollHandle, Window, div, px, uniform_list,
 };
 use jayjay_core::DiffHunk;
+use jayjay_core::diff::ColumnCount;
 use jayjay_review::ReviewFileRollup;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
@@ -21,16 +22,18 @@ use crate::app::theme::{Theme, ui_size};
 use crate::repo::window::RepoWindow;
 use crate::ui::primitives::no_scrollbar_gutter;
 
-pub(crate) fn middle_elide(s: &str, max_cells: usize) -> String {
-    if s.width() <= max_cells {
+pub(crate) fn middle_elide(s: &str, max_cols: ColumnCount) -> String {
+    if ColumnCount::from_len(s.width()) <= max_cols {
         return s.to_owned();
     }
-    let keep = max_cells.saturating_sub(1);
-    if keep == 0 {
+    let keep = max_cols.saturating_sub(ColumnCount::ONE);
+    if keep.is_zero() {
         return "…".to_owned();
     }
-    let head: String = fit_cells(s.graphemes(true), keep / 2).concat();
-    let tail: String = fit_cells(s.graphemes(true).rev(), keep - keep / 2)
+    let head_cols = ColumnCount::new(keep.get() / 2);
+    let tail_cols = keep.saturating_sub(head_cols);
+    let head: String = fit_cols(s.graphemes(true), head_cols).concat();
+    let tail: String = fit_cols(s.graphemes(true).rev(), tail_cols)
         .into_iter()
         .rev()
         .collect();
@@ -38,26 +41,26 @@ pub(crate) fn middle_elide(s: &str, max_cells: usize) -> String {
 }
 
 /// GPUI text only tail-truncates, so elide the leading run manually where the tail matters.
-pub(crate) fn head_elide(s: &str, max_cells: usize) -> String {
-    if s.width() <= max_cells {
+pub(crate) fn head_elide(s: &str, max_cols: ColumnCount) -> String {
+    if ColumnCount::from_len(s.width()) <= max_cols {
         return s.to_owned();
     }
-    let keep = max_cells.saturating_sub(1);
-    if keep == 0 {
+    let keep = max_cols.saturating_sub(ColumnCount::ONE);
+    if keep.is_zero() {
         return "…".to_owned();
     }
-    let tail: String = fit_cells(s.graphemes(true).rev(), keep)
+    let tail: String = fit_cols(s.graphemes(true).rev(), keep)
         .into_iter()
         .rev()
         .collect();
     format!("…{tail}")
 }
 
-fn fit_cells<'a>(graphemes: impl Iterator<Item = &'a str>, budget: usize) -> Vec<&'a str> {
-    let mut used = 0;
+fn fit_cols<'a>(graphemes: impl Iterator<Item = &'a str>, budget: ColumnCount) -> Vec<&'a str> {
+    let mut used = ColumnCount::ZERO;
     graphemes
         .take_while(|grapheme| {
-            used += grapheme.width();
+            used = used.saturating_add(ColumnCount::from_len(grapheme.width()));
             used <= budget
         })
         .collect()
@@ -102,7 +105,7 @@ pub(super) fn flat_body(state: FlatBodyState, cx: &mut Context<RepoWindow>) -> A
     let count = visible_indices.len();
     let fixed_chrome = if show_review { 80.0 } else { 56.0 };
     let text_px = (column_width - theme.scaled_font_size(fixed_chrome)).max(80.0);
-    let (basename_chars, path_chars) = file_text_limits(text_px, &theme);
+    let (basename_cols, path_cols) = file_text_limits(text_px, &theme);
     let list = uniform_list(
         "files-flat",
         count,
@@ -147,8 +150,8 @@ pub(super) fn flat_body(state: FlatBodyState, cx: &mut Context<RepoWindow>) -> A
                             ix: hunk_ix,
                             theme: &theme,
                         },
-                        basename_chars,
-                        path_chars,
+                        basename_cols,
+                        path_cols,
                         FileRowHandlers {
                             menu_anchor: (selected_ix == Some(hunk_ix))
                                 .then(|| this.selected_file_bounds.clone()),
@@ -190,8 +193,8 @@ pub(super) fn flat_body(state: FlatBodyState, cx: &mut Context<RepoWindow>) -> A
 
 fn flat_file_row<F, FR, FRev>(
     state: FileRowState<'_>,
-    basename_chars: usize,
-    path_chars: usize,
+    basename_cols: ColumnCount,
+    path_cols: ColumnCount,
     handlers: FileRowHandlers<F, FR, FRev>,
 ) -> AnyElement
 where
@@ -221,13 +224,13 @@ where
 
     let basename = middle_elide(
         hunk.path.rsplit('/').next().unwrap_or(&hunk.path),
-        basename_chars,
+        basename_cols,
     );
     let name_opacity = file_name_opacity(show_review, review_rollup);
     let content = file_text_content(
         SharedString::from(basename),
         hunk,
-        path_chars,
+        path_cols,
         name_opacity,
         agent_marked.then(|| agent_badge(&hunk.path, theme)),
         theme,
@@ -269,16 +272,30 @@ where
 
 #[cfg(test)]
 mod tests {
+    use jayjay_core::diff::ColumnCount;
+
     #[test]
     fn head_elide_keeps_the_tail() {
-        assert_eq!(super::head_elide("src/main.rs", 20), "src/main.rs");
-        assert_eq!(super::head_elide("very/deep/path/file.rs", 9), "…/file.rs");
-        assert_eq!(super::head_elide("abcdef", 1), "…");
+        assert_eq!(
+            super::head_elide("src/main.rs", ColumnCount::new(20)),
+            "src/main.rs"
+        );
+        assert_eq!(
+            super::head_elide("very/deep/path/file.rs", ColumnCount::new(9)),
+            "…/file.rs"
+        );
+        assert_eq!(super::head_elide("abcdef", ColumnCount::ONE), "…");
     }
 
     #[test]
     fn elide_budgets_wide_glyphs_as_two_cells() {
-        assert_eq!(super::head_elide("文档/设计说明.md", 12), "…设计说明.md");
-        assert_eq!(super::middle_elide("设计说明书.md", 9), "设计….md");
+        assert_eq!(
+            super::head_elide("文档/设计说明.md", ColumnCount::new(12)),
+            "…设计说明.md"
+        );
+        assert_eq!(
+            super::middle_elide("设计说明书.md", ColumnCount::new(9)),
+            "设计….md"
+        );
     }
 }

@@ -61,7 +61,7 @@ public extension NativeDiffView {
         let groups = displayGroups ?? changeGroups(lines: displayLines)
         let groupsByIndex = Dictionary(uniqueKeysWithValues: groups.map { ($0.index, $0) })
         for group in groups {
-            for lineNumber in Int(group.startLine) ... Int(group.endLine) {
+            for lineNumber in group.lines.lineNumbers {
                 groupIndexAtLineNumber[lineNumber] = group.index
             }
         }
@@ -170,7 +170,7 @@ public extension NativeDiffView {
         let gutterHorizontalInset = gutterTextView.textContainerInset.width
         let gutterTrailingPadding: CGFloat = 10
         let measuredLineDigits = displayLines.reduce(into: 1) { digits, line in
-            let lineNumber = max(line.oldLineNo ?? 0, line.newLineNo ?? 0)
+            let lineNumber = max(line.oldLineNumber ?? 0, line.newLineNumber ?? 0)
             digits = max(digits, String(lineNumber).count)
         }
         let maxLineDigits = compactGutterWidth ? 1 : measuredLineDigits

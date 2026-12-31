@@ -1,3 +1,4 @@
+use crate::diff::{ColumnPosition, FilePosition, LinePosition};
 use crate::types::*;
 
 use super::super::{
@@ -176,17 +177,17 @@ fn message_text(message: Option<&SarifMessage>) -> Option<&str> {
 fn primary_location(result: &SarifResult) -> Option<String> {
     let location = result.locations.first()?.physical_location.as_ref()?;
     let artifact = location.artifact_location.as_ref()?.uri.as_deref()?;
-    let line = location
-        .region
-        .as_ref()
-        .and_then(|region| region.start_line);
-    let column = location
-        .region
-        .as_ref()
-        .and_then(|region| region.start_column);
+    let region = location.region.as_ref();
+    let number = |value: Option<u64>| u32::try_from(value?).ok();
+    let line = region
+        .and_then(|region| number(region.start_line))
+        .and_then(LinePosition::from_number);
+    let column = region
+        .and_then(|region| number(region.start_column))
+        .and_then(ColumnPosition::from_number);
     Some(match (line, column) {
-        (Some(line), Some(column)) => format!("{artifact}:{line}:{column}"),
-        (Some(line), None) => format!("{artifact}:{line}"),
+        (Some(line), Some(column)) => format!("{artifact}:{}", FilePosition::new(line, column)),
+        (Some(line), None) => format!("{artifact}:{}", line.number()),
         _ => artifact.to_owned(),
     })
 }
@@ -251,5 +252,35 @@ mod tests {
         assert!(projected.contains("- Location: `Sources/App.swift:42:7`"));
         assert!(projected.contains("- Location: `Sources/App.swift:9`"));
         assert!(projected.contains("- Message: Potential issue."));
+    }
+
+    #[test]
+    fn a_line_or_column_of_zero_is_left_out_of_the_location() {
+        let projected = project_sarif(
+            br#"{
+              "version": "2.1.0",
+              "runs": [{
+                "results": [{
+                  "locations": [{
+                    "physicalLocation": {
+                      "artifactLocation": {"uri": "Sources/ZeroLine.swift"},
+                      "region": {"startLine": 0, "startColumn": 7}
+                    }
+                  }]
+                }, {
+                  "locations": [{
+                    "physicalLocation": {
+                      "artifactLocation": {"uri": "Sources/ZeroColumn.swift"},
+                      "region": {"startLine": 5, "startColumn": 0}
+                    }
+                  }]
+                }]
+              }]
+            }"#,
+        )
+        .expect("project SARIF");
+
+        assert!(projected.contains("- Location: `Sources/ZeroLine.swift`"));
+        assert!(projected.contains("- Location: `Sources/ZeroColumn.swift:5`"));
     }
 }

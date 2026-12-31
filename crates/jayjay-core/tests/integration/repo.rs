@@ -1,7 +1,7 @@
 use std::fs;
 
 use jayjay_core::dag::ChangeCommand;
-use jayjay_core::diff::{ConflictLineKind, compute_file_diff_full};
+use jayjay_core::diff::{ConflictLineKind, LinePosition, compute_file_diff_full};
 use jayjay_core::{
     OpLogEntry, RecentOperations, Repo, ReviewOutputFormat, review_notes_output, workspace_root,
 };
@@ -138,7 +138,7 @@ fn annotate_attributes_each_line_to_the_change_that_last_touched_it() {
         .iter()
         .map(|line| {
             (
-                line.line_number,
+                line.line_position,
                 line.text.as_str(),
                 line.change_id.id.as_str(),
             )
@@ -147,8 +147,16 @@ fn annotate_attributes_each_line_to_the_change_that_last_touched_it() {
     assert_eq!(
         attributed,
         [
-            (1, "hello from jayjay", initial.change_id.id.as_str()),
-            (2, "second line", edit.change_id.id.as_str()),
+            (
+                LinePosition::START,
+                "hello from jayjay",
+                initial.change_id.id.as_str()
+            ),
+            (
+                LinePosition::from_index(1),
+                "second line",
+                edit.change_id.id.as_str()
+            ),
         ]
     );
     assert_eq!(lines[1].author, "test@example.com");

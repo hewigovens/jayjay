@@ -10,8 +10,8 @@ final class NativeDiffViewScrollOriginTests: XCTestCase {
     func testFreshDiffStartsAtTopWhenFirstLineWraps() {
         let lines = (0 ..< 30).map { index in
             DiffLine(
-                oldLineNo: nil,
-                newLineNo: UInt32(index + 1),
+                oldLineNumber: nil,
+                newLineNumber: UInt32(index + 1),
                 style: .added,
                 spans: [DiffSpan(
                     text: index == 0 ? "func fibonacciReport(limit: Int) -> String { // long enough to wrap" : "line \(index)",
@@ -51,8 +51,8 @@ final class NativeDiffViewScrollOriginTests: XCTestCase {
     func testCompactGutterUsesPreviewWidthForLargeLineNumbers() {
         let lines = [
             DiffLine(
-                oldLineNo: nil,
-                newLineNo: 1024,
+                oldLineNumber: nil,
+                newLineNumber: 1024,
                 style: .added,
                 spans: [DiffSpan(text: "value", style: .added, token: .plain)],
                 conflictKind: .none,

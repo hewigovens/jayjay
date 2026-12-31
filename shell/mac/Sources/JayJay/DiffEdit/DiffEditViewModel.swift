@@ -59,7 +59,7 @@ final class DiffEditViewModel {
         let paths = detail.diff.map(\.path)
         core.seedCollapse(
             paths: paths,
-            totalChangedLines: diffStats.map { UInt64($0.insertions) + UInt64($0.deletions) }
+            stats: diffStats
         )
         collapsedPaths = Set(core.collapsedPaths(paths: paths))
         selectionSummary = core.summaryText()

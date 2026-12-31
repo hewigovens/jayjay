@@ -1,5 +1,5 @@
 use gpui::{AppContext as _, Context};
-use jayjay_core::diff::highlight_file;
+use jayjay_core::diff::{LinePosition, highlight_file};
 use jayjay_core::{DiffHunk, HunkType};
 
 use crate::ui::text_area::TextArea;
@@ -48,7 +48,11 @@ impl RepoWindow {
             && !vm.selected_file_has_conflict()
     }
 
-    pub(crate) fn enter_selected_file_editor(&mut self, line: Option<u32>, cx: &mut Context<Self>) {
+    pub(crate) fn enter_selected_file_editor(
+        &mut self,
+        line: Option<LinePosition>,
+        cx: &mut Context<Self>,
+    ) {
         if self.file_editor.preparing || self.conflict_editor.preparing {
             return;
         }
@@ -63,7 +67,12 @@ impl RepoWindow {
         self.enter_file_editor(path, line, cx);
     }
 
-    fn enter_file_editor(&mut self, path: String, line: Option<u32>, cx: &mut Context<Self>) {
+    fn enter_file_editor(
+        &mut self,
+        path: String,
+        line: Option<LinePosition>,
+        cx: &mut Context<Self>,
+    ) {
         self.file_editor.session = self.file_editor.session.wrapping_add(1);
         let session = self.file_editor.session;
         self.file_editor.active = false;

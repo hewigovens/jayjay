@@ -4,7 +4,7 @@ use gpui::{
     App, Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable, Font, Hsla, Pixels,
     ShapedLine, SharedString, Subscription, px,
 };
-use jayjay_core::diff::DiffSpanStyle;
+use jayjay_core::diff::{DiffSpanStyle, LineCount, LinePosition};
 
 use crate::app::theme::Theme;
 use crate::ui::input::{CaretBlink, EditHistory, TextSelection, line_ranges};
@@ -63,7 +63,9 @@ impl EventEmitter<TextAreaScrolled> for TextArea {}
 #[derive(Clone, Copy)]
 enum TextAreaMode {
     Editable,
-    SelectableCode { emphasized_line: Option<usize> },
+    SelectableCode {
+        emphasized_line: Option<LinePosition>,
+    },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -90,7 +92,7 @@ pub(crate) struct TextLayoutKey {
 }
 
 pub(crate) struct LineLayout {
-    pub(super) logical_line: usize,
+    pub(super) logical_line: LinePosition,
     pub(super) range: Range<usize>,
     pub(super) shaped: ShapedLine,
     pub(super) number: Option<ShapedLine>,
@@ -157,14 +159,14 @@ impl TextArea {
         self
     }
 
-    /// `line` is 1-based; past the end it lands on the last line.
-    pub(crate) fn starting_at_line(self, line: Option<u32>) -> Self {
+    /// Past the end it lands on the last line.
+    pub(crate) fn starting_at_line(self, line: Option<LinePosition>) -> Self {
         let mut view = self.starting_at_top();
         let Some(line) = line else {
             return view;
         };
         let lines = line_ranges(&view.content);
-        let ix = (line.saturating_sub(1) as usize).min(lines.len() - 1);
+        let ix = (line.index() as usize).min(lines.len() - 1);
         view.selection = TextSelection::at(lines[ix].start);
         view.center_caret = true;
         view
@@ -196,12 +198,12 @@ impl TextArea {
         self
     }
 
-    pub fn line_number_rows(&self) -> Vec<Option<usize>> {
+    pub fn line_number_rows(&self) -> Vec<Option<LinePosition>> {
         self.last_layout.as_ref().map_or_else(Vec::new, |layout| {
             layout
                 .lines
                 .iter()
-                .map(|line| line.number.as_ref().map(|_| line.logical_line + 1))
+                .map(|line| line.number.as_ref().map(|_| line.logical_line))
                 .collect()
         })
     }
@@ -213,12 +215,12 @@ impl TextArea {
 
     pub(crate) fn selectable_code_block(
         content: impl Into<SharedString>,
-        line_count: usize,
-        emphasized_line: Option<usize>,
+        line_count: LineCount,
+        emphasized_line: Option<LinePosition>,
         cx: &mut Context<Self>,
     ) -> Self {
         let line_height = 22.;
-        let mut view = Self::new(content, "", true, line_height * line_count as f32, cx);
+        let mut view = Self::new(content, "", true, line_height * line_count.get() as f32, cx);
         view.mode = TextAreaMode::SelectableCode { emphasized_line };
         view.line_height = line_height;
         view
@@ -258,7 +260,7 @@ impl TextArea {
         self.syntax.is_some() || self.is_selectable_code()
     }
 
-    pub(super) fn emphasized_line(&self) -> Option<usize> {
+    pub(super) fn emphasized_line(&self) -> Option<LinePosition> {
         match self.mode {
             TextAreaMode::Editable => None,
             TextAreaMode::SelectableCode { emphasized_line } => emphasized_line,
@@ -283,8 +285,8 @@ impl TextArea {
         self.scroll_y
     }
 
-    pub(crate) fn logical_line_count(&self) -> usize {
-        self.content.matches('\n').count() + 1
+    pub(crate) fn logical_line_count(&self) -> LineCount {
+        LineCount::from_len(self.content.matches('\n').count() + 1)
     }
 
     pub fn set_text(&mut self, text: impl Into<SharedString>, cx: &mut Context<Self>) {

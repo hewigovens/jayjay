@@ -2,7 +2,7 @@ use std::hint::black_box;
 use std::time::Instant;
 
 use jj_diff::{
-    ContextExpansion, DiffSpanStyle, ExpandableDiff, FileDiff, SyntaxToken,
+    ColumnCount, ContextExpansion, DiffSpanStyle, ExpandableDiff, FileDiff, LineCount, SyntaxToken,
     build_side_by_side_rows, compute_file_diff, compute_file_diff_full, highlight_file,
     wrap_diff_lines, wrap_sbs_rows,
 };
@@ -43,7 +43,7 @@ fn main() {
         .collect();
     let old = lines.join("\n") + "\n";
     let edit_spacing = if scenario == "edits" { 20 } else { 6000 };
-    let edited_lines = 6000 / edit_spacing;
+    let edited_lines = LineCount::from_len(6000 / edit_spacing);
     for i in (edit_spacing / 2..6000).step_by(edit_spacing) {
         lines[i] = format!("let value_{i}: u32 = 9999 + 2; // changed");
     }
@@ -86,13 +86,18 @@ fn main() {
                 .filter_map(|line| line.context_region)
                 .max_by_key(|region| region.line_count)
                 .expect("fixture has collapsed context");
-            assert!(region.line_count > 1000);
+            assert!(region.line_count > LineCount::new(1000));
             let mut expandable = ExpandableDiff::new(diff, old, new);
             for step in 1..=100 {
                 let result = expandable
-                    .expand(region.id, ContextExpansion::ShowMore { line_count: 10 })
+                    .expand(
+                        region.id,
+                        ContextExpansion::ShowMore {
+                            line_count: LineCount::new(10),
+                        },
+                    )
                     .unwrap();
-                assert_eq!(result.inserted.count, 10);
+                assert_eq!(result.inserted.count(), LineCount::new(10));
                 assert_eq!(result.diff.lines.len(), initial_len + step * 10);
                 black_box(result);
             }
@@ -101,7 +106,7 @@ fn main() {
             let diff = prepared.unwrap();
             assert_eq!(diff.lines.len(), 6001);
             for _ in 0..100 {
-                let wrapped = wrap_diff_lines(&diff.lines, 80, 0);
+                let wrapped = wrap_diff_lines(&diff.lines, ColumnCount::new(80), ColumnCount::ZERO);
                 assert!(wrapped.len() > diff.lines.len());
                 black_box(wrapped);
             }
@@ -110,9 +115,10 @@ fn main() {
             let diff = prepared.unwrap();
             assert_eq!(diff.lines.len(), 6001);
             for cols in (40..=89).chain((40..=89).rev()) {
+                let cols = ColumnCount::new(cols);
                 let rows = build_side_by_side_rows(&diff.lines);
                 assert_eq!(rows.len(), 6000);
-                let wrapped = wrap_sbs_rows(&rows, cols, cols, 0);
+                let wrapped = wrap_sbs_rows(&rows, cols, cols, ColumnCount::ZERO);
                 assert!(wrapped.len() > rows.len());
                 black_box(wrapped);
             }
@@ -189,13 +195,13 @@ fn run_highlight_bench() {
     }
 }
 
-fn check_diff(diff: &FileDiff, edited_lines: usize) {
+fn check_diff(diff: &FileDiff, edited_lines: LineCount) {
     assert_eq!(
         diff.lines
             .iter()
             .filter(|line| matches!(line.style, DiffSpanStyle::Added | DiffSpanStyle::Removed))
             .count(),
-        edited_lines * 2
+        edited_lines.to_usize() * 2
     );
     assert!(
         diff.lines

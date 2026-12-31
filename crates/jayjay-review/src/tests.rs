@@ -1,3 +1,5 @@
+use jayjay_primitives::LinePosition;
+
 use super::*;
 use crate::store::{ReviewEntryState, StoredReviews};
 use crate::test_util::SequentialIds;
@@ -21,7 +23,7 @@ fn anchor() -> NoteAnchor {
         path: "a.txt".to_string(),
         identity: "id-v1".to_string(),
         side: NoteSide::New,
-        line: 2,
+        line: LinePosition::from_index(1),
         anchor_excerpt: "new line".to_string(),
         anchor_context: vec!["new line".to_string()],
         ignore_whitespace: false,

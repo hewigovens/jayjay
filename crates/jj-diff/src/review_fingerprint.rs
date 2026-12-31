@@ -2,13 +2,13 @@ use std::collections::HashSet;
 
 use crate::hex_sha256;
 
-use super::change_groups::change_group_ranges;
+use super::change_groups::change_group_spans;
 use super::compute::{compute_file_diff, compute_file_diff_full_plain};
 use super::conflicts::build_diff_display_lines;
-use super::types::{DiffLine, DiffSpanStyle};
+use super::types::{DiffLine, DiffSpanStyle, LineCount, LinePosition, LineSpan};
 
 pub const REVIEW_FINGERPRINT_VERSION: u32 = 1;
-const REVIEW_FINGERPRINT_CONTEXT_LINES: usize = 3;
+const REVIEW_FINGERPRINT_CONTEXT_LINES: LineCount = LineCount::new(3);
 
 /// Stable identity for one canonical contiguous changed-line group.
 ///
@@ -58,14 +58,14 @@ pub(crate) fn map_display_groups_to_canonical(
     canonical_lines: &[DiffLine],
     display_lines: &[DiffLine],
 ) -> Vec<Vec<u32>> {
-    let canonical_keys: Vec<HashSet<ChangedLineKey>> = change_group_ranges(canonical_lines)
+    let canonical_keys: Vec<HashSet<ChangedLineKey>> = change_group_spans(canonical_lines)
         .into_iter()
-        .map(|(_, start, end)| changed_line_keys(canonical_lines, start, end))
+        .map(|span| changed_line_keys(canonical_lines, span))
         .collect();
-    change_group_ranges(display_lines)
+    change_group_spans(display_lines)
         .into_iter()
-        .map(|(_, start, end)| {
-            let display_keys = changed_line_keys(display_lines, start, end);
+        .map(|span| {
+            let display_keys = changed_line_keys(display_lines, span);
             canonical_keys
                 .iter()
                 .enumerate()
@@ -79,9 +79,9 @@ pub(crate) fn map_display_groups_to_canonical(
 fn fingerprint_snapshot(old: &str, new: &str, lines: &[DiffLine]) -> ReviewFileSnapshot {
     let old_lines = SourceLines::from_text(old);
     let new_lines = SourceLines::from_text(new);
-    let fingerprints = change_group_ranges(lines)
+    let fingerprints = change_group_spans(lines)
         .into_iter()
-        .map(|(_, start, end)| fingerprint_group(lines, start, end, &old_lines, &new_lines))
+        .map(|span| fingerprint_group(lines, span, &old_lines, &new_lines))
         .collect();
     ReviewFileSnapshot {
         algorithm_version: REVIEW_FINGERPRINT_VERSION,
@@ -91,8 +91,7 @@ fn fingerprint_snapshot(old: &str, new: &str, lines: &[DiffLine]) -> ReviewFileS
 
 fn fingerprint_group(
     lines: &[DiffLine],
-    start: usize,
-    end: usize,
+    span: LineSpan,
     old_lines: &SourceLines<'_>,
     new_lines: &SourceLines<'_>,
 ) -> ReviewGroupFingerprint {
@@ -101,7 +100,7 @@ fn fingerprint_group(
     encoded.push(0);
     encoded.extend_from_slice(&REVIEW_FINGERPRINT_VERSION.to_le_bytes());
     encoded.extend_from_slice(b"\0payload\0");
-    for line in &lines[start..=end] {
+    for line in &lines[span.indexes()] {
         if !line.is_changed() {
             continue;
         }
@@ -110,9 +109,9 @@ fn fingerprint_group(
         encode_source_line(
             &mut encoded,
             if added {
-                new_lines.get(line.new_line_no)
+                new_lines.get(line.new_line_position)
             } else {
-                old_lines.get(line.old_line_no)
+                old_lines.get(line.old_line_position)
             },
         );
         encoded.push(if line.no_eof_newline { 1 } else { 0 });
@@ -120,12 +119,12 @@ fn fingerprint_group(
     encoded.extend_from_slice(b"\0before\0");
     encode_context(
         &mut encoded,
-        context_before(lines, start, old_lines, new_lines),
+        context_before(lines, span, old_lines, new_lines),
     );
     encoded.extend_from_slice(b"\0after\0");
     encode_context(
         &mut encoded,
-        context_after(lines, end, old_lines, new_lines),
+        context_after(lines, span, old_lines, new_lines),
     );
     ReviewGroupFingerprint {
         digest: hex_sha256(&encoded),
@@ -155,22 +154,26 @@ fn encode_context(encoded: &mut Vec<u8>, lines: Vec<Option<SourceLine<'_>>>) {
 
 fn context_before<'a>(
     lines: &[DiffLine],
-    start: usize,
+    span: LineSpan,
     old_lines: &SourceLines<'a>,
     new_lines: &SourceLines<'a>,
 ) -> Vec<Option<SourceLine<'a>>> {
-    let mut collected = adjacent_context(lines[..start].iter().rev(), old_lines, new_lines);
+    let mut collected = adjacent_context(
+        lines[..span.indexes().start].iter().rev(),
+        old_lines,
+        new_lines,
+    );
     collected.reverse();
     collected
 }
 
 fn context_after<'a>(
     lines: &[DiffLine],
-    end: usize,
+    span: LineSpan,
     old_lines: &SourceLines<'a>,
     new_lines: &SourceLines<'a>,
 ) -> Vec<Option<SourceLine<'a>>> {
-    adjacent_context(lines[end + 1..].iter(), old_lines, new_lines)
+    adjacent_context(lines[span.indexes().end..].iter(), old_lines, new_lines)
 }
 
 fn adjacent_context<'a, 'b, I>(
@@ -188,7 +191,7 @@ where
             continue;
         }
         collected.push(context_text(line, old_lines, new_lines));
-        if collected.len() == REVIEW_FINGERPRINT_CONTEXT_LINES {
+        if collected.len() == REVIEW_FINGERPRINT_CONTEXT_LINES.to_usize() {
             break;
         }
     }
@@ -200,27 +203,27 @@ fn context_text<'a>(
     old_lines: &SourceLines<'a>,
     new_lines: &SourceLines<'a>,
 ) -> Option<SourceLine<'a>> {
-    if line.new_line_no.is_some() {
-        new_lines.get(line.new_line_no)
+    if line.new_line_position.is_some() {
+        new_lines.get(line.new_line_position)
     } else {
-        old_lines.get(line.old_line_no)
+        old_lines.get(line.old_line_position)
     }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct ChangedLineKey {
-    old: Option<u32>,
-    new: Option<u32>,
+    old: Option<LinePosition>,
+    new: Option<LinePosition>,
     added: bool,
 }
 
-fn changed_line_keys(lines: &[DiffLine], start: usize, end: usize) -> HashSet<ChangedLineKey> {
-    lines[start..=end]
+fn changed_line_keys(lines: &[DiffLine], span: LineSpan) -> HashSet<ChangedLineKey> {
+    lines[span.indexes()]
         .iter()
         .filter(|line| line.is_changed())
         .map(|line| ChangedLineKey {
-            old: line.old_line_no,
-            new: line.new_line_no,
+            old: line.old_line_position,
+            new: line.new_line_position,
             added: line.style == DiffSpanStyle::Added,
         })
         .collect()
@@ -250,9 +253,8 @@ impl<'a> SourceLines<'a> {
         }
     }
 
-    fn get(&self, line_no: Option<u32>) -> Option<SourceLine<'a>> {
-        let line_no = line_no?;
-        self.lines.get(line_no.saturating_sub(1) as usize).copied()
+    fn get(&self, line: Option<LinePosition>) -> Option<SourceLine<'a>> {
+        self.lines.get(line?.index() as usize).copied()
     }
 }
 

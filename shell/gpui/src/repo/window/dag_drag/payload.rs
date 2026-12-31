@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use jayjay_core::diff::LineCount;
 use jayjay_core::{ChangeInfo, DiffHunk, GraphEntry};
 
 use super::selection::DagDragSelection;
@@ -58,7 +59,7 @@ pub(crate) enum DagDrag {
     Files(Arc<MoveFilesPayload>),
     DiffSelection {
         source_commit_id: String,
-        line_count: usize,
+        line_count: LineCount,
     },
 }
 

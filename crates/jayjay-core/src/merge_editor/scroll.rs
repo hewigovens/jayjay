@@ -71,9 +71,9 @@ impl LineMap {
     fn between(old: &str, new: &str) -> Self {
         let mut anchors = vec![(0.0, 0.0)];
         for line in compute_file_diff_full_plain("", old, new, false).lines {
-            if let (Some(a), Some(b)) = (line.old_line_no, line.new_line_no) {
-                anchors.push((f64::from(a - 1), f64::from(b - 1)));
-                anchors.push((f64::from(a), f64::from(b)));
+            if let (Some(a), Some(b)) = (line.old_line_position, line.new_line_position) {
+                anchors.push((f64::from(a.index()), f64::from(b.index())));
+                anchors.push((f64::from(a.number()), f64::from(b.number())));
             }
         }
         anchors.push((old.lines().count() as f64, new.lines().count() as f64));

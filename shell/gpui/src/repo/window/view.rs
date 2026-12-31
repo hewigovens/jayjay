@@ -12,6 +12,7 @@ use gpui::{
     App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, Pixels, ScrollHandle,
     ScrollStrategy, SharedString, Subscription, UniformListScrollHandle, WeakEntity, Window, point,
 };
+use jayjay_core::diff::LinePosition;
 
 use jayjay_core::DiffHunk;
 use jayjay_markdown::MarkdownDiffDocument;
@@ -157,7 +158,7 @@ pub(crate) struct FileColumnUiState {
 #[derive(Default)]
 pub(crate) struct FindState {
     pub(crate) query: Option<LineInput>,
-    pub(crate) matches: Vec<usize>,
+    pub(crate) matches: Vec<LinePosition>,
     pub(crate) current: usize,
 }
 

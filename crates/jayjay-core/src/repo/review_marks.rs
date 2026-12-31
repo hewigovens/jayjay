@@ -36,7 +36,7 @@ pub fn mark_review_file(
     repo: &Path,
     revision: &str,
     file: &str,
-    line: Option<u32>,
+    line: Option<LinePosition>,
     side: NoteSide,
     expected_commit: &str,
 ) -> JayResult<String> {

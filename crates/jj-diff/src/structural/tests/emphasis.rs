@@ -12,8 +12,8 @@ fn wrapped_statement_keeps_its_tokens_and_review_groups() {
             .iter()
             .map(|l| {
                 (
-                    l.old_line_no,
-                    l.new_line_no,
+                    l.old_line_position,
+                    l.new_line_position,
                     l.text(),
                     l.style,
                     l.spans

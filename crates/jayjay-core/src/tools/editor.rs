@@ -1,3 +1,5 @@
+use crate::types::LinePosition;
+
 /// External editors recognized by the "Open in Editor" actions.
 /// Shared IDs mirror SwiftUI's `AppSettings.ExternalEditor`; system default uses the host platform.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,8 +64,8 @@ impl Editor {
         !matches!(self, Self::SystemDefault | Self::Custom)
     }
 
-    /// Trailing arguments naming `path`, positioned at the 1-based `line` when the editor has a syntax for it.
-    pub(super) fn target_args(self, path: &str, line: Option<u32>) -> Vec<String> {
+    /// Trailing arguments naming `path`, positioned at `line` when the editor has a syntax for it.
+    pub(super) fn target_args(self, path: &str, line: Option<LinePosition>) -> Vec<String> {
         let Some(line) = line else {
             return vec![path.to_owned()];
         };
@@ -121,7 +123,7 @@ mod tests {
 
     #[test]
     fn target_args_follow_each_editor_line_syntax() {
-        let at_line = |editor: Editor| editor.target_args("/r/a.rs", Some(7));
+        let at_line = |editor: Editor| editor.target_args("/r/a.rs", LinePosition::from_number(7));
         assert_eq!(at_line(Editor::Cursor), ["-g", "/r/a.rs:7"]);
         assert_eq!(at_line(Editor::Zed), ["/r/a.rs:7"]);
         assert_eq!(at_line(Editor::Xcode), ["-l", "7", "/r/a.rs"]);
@@ -135,7 +137,7 @@ mod tests {
     #[test]
     fn macvim_opens_special_paths_at_the_requested_line() {
         let path = "/r/a +&?#%.rs";
-        let args = Editor::MacVim.target_args(path, Some(42));
+        let args = Editor::MacVim.target_args(path, LinePosition::from_number(42));
         let url = url::Url::parse(&args[0]).unwrap();
         assert_eq!(url.scheme(), "mvim");
         assert_eq!(url.host_str(), Some("open"));
@@ -151,12 +153,15 @@ mod tests {
     #[test]
     fn colon_suffix_editors_fall_back_to_plain_open_for_colon_paths() {
         assert_eq!(
-            Editor::VsCode.target_args("/r/report:2026", Some(7)),
+            Editor::VsCode.target_args("/r/report:2026", LinePosition::from_number(7)),
             ["/r/report:2026"]
         );
-        assert_eq!(Editor::Zed.target_args("/r/a::b", Some(7)), ["/r/a::b"]);
         assert_eq!(
-            Editor::VsCode.target_args(r"C:\r\a.rs", Some(7)),
+            Editor::Zed.target_args("/r/a::b", LinePosition::from_number(7)),
+            ["/r/a::b"]
+        );
+        assert_eq!(
+            Editor::VsCode.target_args(r"C:\r\a.rs", LinePosition::from_number(7)),
             ["-g", r"C:\r\a.rs:7"]
         );
     }

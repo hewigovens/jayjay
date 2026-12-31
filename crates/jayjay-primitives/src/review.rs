@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{DiffHunk, HunkType, JayResult};
+use crate::{DiffHunk, HunkType, JayResult, LinePosition};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -24,7 +24,7 @@ pub struct NoteAnchor {
     pub path: String,
     pub identity: String,
     pub side: NoteSide,
-    pub line: u32,
+    pub line: LinePosition,
     pub anchor_excerpt: String,
     pub anchor_context: Vec<String>,
     // The whitespace mode the diff was rendered with when the note was created; reconcile must replay the same mode or the anchor can land in a different change group.
@@ -38,7 +38,7 @@ pub struct NoteEntry {
     pub path: String,
     pub identity: String,
     pub side: NoteSide,
-    pub line: u32,
+    pub line: LinePosition,
     pub anchor_excerpt: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub anchor_context: Vec<String>,

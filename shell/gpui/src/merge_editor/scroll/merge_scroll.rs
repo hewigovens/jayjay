@@ -212,10 +212,13 @@ impl MergeScroll {
 
 #[cfg(test)]
 mod tests {
+    use jayjay_core::diff::LineCount;
+
     use super::*;
 
-    fn uniform_map(lines: usize) -> MergeScrollMap {
-        let text = (0..lines).fold(String::new(), |text, line| text + &format!("line {line}\n"));
+    fn uniform_map(lines: LineCount) -> MergeScrollMap {
+        let text =
+            (0..lines.get()).fold(String::new(), |text, line| text + &format!("line {line}\n"));
         MergeScrollMap::new(&text, &text, &text, &text, &[])
     }
 
@@ -242,7 +245,7 @@ mod tests {
     #[test]
     fn leader_scroll_centers_mapped_lines_on_followers() {
         let mut scroll = MergeScroll::default();
-        scroll.load(uniform_map(100), 0, true);
+        scroll.load(uniform_map(LineCount::new(100)), 0, true);
         let targets = scroll.did_scroll(MergePane::Left, 20.4);
         assert_eq!(
             targets.positions,
@@ -257,7 +260,7 @@ mod tests {
     #[test]
     fn result_participates_only_in_raw_mode() {
         let mut scroll = MergeScroll::default();
-        scroll.load(uniform_map(100), 0, false);
+        scroll.load(uniform_map(LineCount::new(100)), 0, false);
         let targets = scroll.did_scroll(MergePane::Left, 55.);
         assert_eq!(
             targets.positions,
@@ -312,7 +315,7 @@ mod tests {
     #[test]
     fn newly_mounted_pane_adopts_the_last_position() {
         let mut scroll = MergeScroll::default();
-        scroll.load(uniform_map(100), 0, false);
+        scroll.load(uniform_map(LineCount::new(100)), 0, false);
         let _ = scroll.did_scroll(MergePane::Left, 42.);
         assert_eq!(
             scroll.adopt(MergePane::Base).positions,
@@ -332,7 +335,7 @@ mod tests {
         let source = (0..120).fold(String::new(), |text, line| text + &format!("line {line}\n"));
         let edited = format!("{}{}", "inserted\n".repeat(10), source);
         let mut scroll = MergeScroll::default();
-        scroll.load(uniform_map(120), 0, true);
+        scroll.load(uniform_map(LineCount::new(120)), 0, true);
         let _ = scroll.did_scroll(MergePane::Result, 30.);
         scroll.invalidate_result();
         let targets = scroll.did_scroll(MergePane::Left, 60.);
@@ -357,7 +360,7 @@ mod tests {
         let source = (0..120).fold(String::new(), |text, line| text + &format!("line {line}\n"));
         let edited = format!("{}{}", "inserted\n".repeat(10), source);
         let mut scroll = MergeScroll::default();
-        scroll.load(uniform_map(120), 0, true);
+        scroll.load(uniform_map(LineCount::new(120)), 0, true);
         let _ = scroll.did_scroll(MergePane::Result, 30.);
         scroll.invalidate_result();
         let _ = scroll.did_scroll(MergePane::Left, 60.);

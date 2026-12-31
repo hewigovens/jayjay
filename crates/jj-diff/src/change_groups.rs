@@ -1,63 +1,50 @@
-use super::types::{ChangeGroup, DiffLine, DiffSide, DiffSpanStyle};
+use super::types::{ChangeGroup, DiffLine, DiffSide, DiffSpanStyle, LinePosition, LineSpan};
 
 /// The canonical group index used by review marks and notes across SwiftUI and CLI surfaces.
 pub fn change_groups(lines: &[DiffLine]) -> Vec<ChangeGroup> {
-    change_group_ranges(lines)
+    change_group_spans(lines)
         .into_iter()
-        .map(|(index, start, end)| build_change_group(index, start, end, lines))
+        .zip(0..)
+        .map(|(span, index)| build_change_group(index, span, lines))
         .collect()
 }
 
-/// Scans ranges first and materializes only the matching group's payload, so reconciling a note does not clone every changed line's text.
+/// Scans spans first and materializes only the matching group's payload, so reconciling a note does not clone every changed line's text.
 pub fn change_group_for_anchor(
     lines: &[DiffLine],
     side: DiffSide,
-    line_number: u32,
+    line_position: LinePosition,
     anchor_excerpt: &str,
 ) -> Option<ChangeGroup> {
-    change_group_ranges(lines)
+    change_group_spans(lines)
         .into_iter()
-        .find(|(_, start, end)| {
-            lines[*start..=*end]
+        .zip(0..)
+        .find(|(span, _)| {
+            lines[span.indexes()]
                 .iter()
-                .any(|line| line_matches_anchor(line, side, line_number, anchor_excerpt))
+                .any(|line| line_matches_anchor(line, side, line_position, anchor_excerpt))
         })
-        .map(|(index, start, end)| build_change_group(index, start, end, lines))
+        .map(|(span, index)| build_change_group(index, span, lines))
 }
 
-/// 0-based inclusive (index, start, end) spans of contiguous changed lines.
-pub(crate) fn change_group_ranges(lines: &[DiffLine]) -> Vec<(u32, usize, usize)> {
-    let mut ranges: Vec<(u32, usize, usize)> = Vec::new();
-    let mut start: Option<usize> = None;
-
-    for (line_index, line) in lines.iter().enumerate() {
-        if line.is_changed() {
-            if start.is_none() {
-                start = Some(line_index);
-            }
-        } else if let Some(start_index) = start.take() {
-            ranges.push((ranges.len() as u32, start_index, line_index - 1));
+/// Each run of changed lines.
+pub(crate) fn change_group_spans(lines: &[DiffLine]) -> Vec<LineSpan> {
+    let mut start = 0;
+    let mut spans = Vec::new();
+    for run in lines.chunk_by(|a, b| a.is_changed() == b.is_changed()) {
+        let end = start + run.len();
+        if run[0].is_changed() {
+            let [first, last] =
+                [start, end - 1].map(|index| LinePosition::from_index(index as u32));
+            spans.push(LineSpan::through(first, last));
         }
+        start = end;
     }
-
-    if let Some(start_index) = start {
-        ranges.push((
-            ranges.len() as u32,
-            start_index,
-            lines.len().saturating_sub(1),
-        ));
-    }
-
-    ranges
+    spans
 }
 
-fn build_change_group(
-    index: u32,
-    start_index: usize,
-    end_index: usize,
-    lines: &[DiffLine],
-) -> ChangeGroup {
-    let group_lines = &lines[start_index..=end_index];
+fn build_change_group(index: u32, span: LineSpan, lines: &[DiffLine]) -> ChangeGroup {
+    let group_lines = &lines[span.indexes()];
     let anchor = group_lines
         .iter()
         .find_map(anchor_for_line)
@@ -65,8 +52,7 @@ fn build_change_group(
 
     ChangeGroup {
         index,
-        start_line: (start_index + 1) as u32,
-        end_line: (end_index + 1) as u32,
+        lines: span,
         anchor_side: anchor.0,
         anchor_line: anchor.1,
         anchor_excerpt: anchor.2,
@@ -74,32 +60,23 @@ fn build_change_group(
     }
 }
 
-// (side, line number) anchor identity for a changed line (None for context) — matched against a note's recorded (side, line); also used by shell-side note-to-display-line lookups.
-pub fn anchor_side_and_number(line: &DiffLine) -> Option<(DiffSide, u32)> {
-    match line.style {
-        DiffSpanStyle::Removed => line.old_line_no.map(|line_no| (DiffSide::Old, line_no)),
-        DiffSpanStyle::Added => line.new_line_no.map(|line_no| (DiffSide::New, line_no)),
-        _ => None,
-    }
-}
-
-fn anchor_for_line(line: &DiffLine) -> Option<(DiffSide, u32, String)> {
-    let (side, line_no) = anchor_side_and_number(line)?;
-    Some((side, line_no, line.text()))
+fn anchor_for_line(line: &DiffLine) -> Option<(DiffSide, LinePosition, String)> {
+    let (side, line_position) = line.anchor_side_and_position()?;
+    Some((side, line_position, line.text()))
 }
 
 fn line_matches_anchor(
     line: &DiffLine,
     side: DiffSide,
-    line_number: u32,
+    line_position: LinePosition,
     anchor_excerpt: &str,
 ) -> bool {
     match (side, line.style) {
         (DiffSide::Old, DiffSpanStyle::Removed) => {
-            line.old_line_no == Some(line_number) && line.text() == anchor_excerpt
+            line.old_line_position == Some(line_position) && line.text() == anchor_excerpt
         }
         (DiffSide::New, DiffSpanStyle::Added) => {
-            line.new_line_no == Some(line_number) && line.text() == anchor_excerpt
+            line.new_line_position == Some(line_position) && line.text() == anchor_excerpt
         }
         _ => false,
     }

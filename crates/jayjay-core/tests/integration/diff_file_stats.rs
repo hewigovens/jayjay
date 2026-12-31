@@ -1,6 +1,6 @@
 use std::fs;
 
-use jayjay_core::{HunkType, Repo};
+use jayjay_core::{HunkType, LineCount, Repo};
 use jj_test::{FormatFixture, init_jj_repo, run_jj_in};
 
 #[test]
@@ -21,13 +21,22 @@ fn diff_stats_totals_the_per_file_counts() {
     let files = repo.diff_file_stats("@", false).expect("diff file stats");
     let mut counts: Vec<_> = files
         .iter()
-        .map(|file| (file.path.as_str(), file.insertions, file.deletions))
+        .map(|file| (file.path.as_str(), [file.insertions, file.deletions]))
         .collect();
     counts.sort_unstable();
-    assert_eq!(counts, [("added.txt", 3, 0), ("hello.txt", 2, 1)]);
+    assert_eq!(
+        counts,
+        [
+            ("added.txt", [3, 0].map(LineCount::new)),
+            ("hello.txt", [2, 1].map(LineCount::new))
+        ]
+    );
     let stats = repo.diff_stats("@").expect("diff stats");
     assert_eq!(stats.files_changed, 2);
-    assert_eq!((stats.insertions, stats.deletions), (5, 1));
+    assert_eq!(
+        [stats.insertions, stats.deletions],
+        [5, 1].map(LineCount::new)
+    );
 }
 
 #[test]
@@ -48,7 +57,10 @@ fn diff_file_stats_pairs_same_basename_moves_like_the_card_list() {
     let stats = repo.diff_file_stats("@", false).expect("diff file stats");
     assert_eq!(stats.len(), 1, "same-basename move pairs: {stats:?}");
     assert_eq!(stats[0].path, "moved/hello.txt");
-    assert_eq!((stats[0].insertions, stats[0].deletions), (0, 0));
+    assert_eq!(
+        [stats[0].insertions, stats[0].deletions],
+        [LineCount::ZERO; 2]
+    );
 }
 
 #[test]
@@ -164,7 +176,10 @@ fn copies_diff_against_their_source() {
         .iter()
         .find(|s| s.path == "copy.txt")
         .expect("copy stats");
-    assert_eq!((copy_stats.insertions, copy_stats.deletions), (1, 0));
+    assert_eq!(
+        [copy_stats.insertions, copy_stats.deletions],
+        [1, 0].map(LineCount::new)
+    );
 }
 
 #[test]
@@ -252,9 +267,12 @@ fn merge_parents_pairing_a_removed_file_with_different_targets_keep_one_rename()
     let stats = repo.diff_file_stats("@", false).expect("diff file stats");
     let counts: Vec<_> = stats
         .iter()
-        .map(|file| (file.path.as_str(), file.insertions, file.deletions))
+        .map(|file| (file.path.as_str(), [file.insertions, file.deletions]))
         .collect();
-    assert_eq!(counts, [("a.txt", 1, 1), ("b.txt", 1, 1)]);
+    assert_eq!(
+        counts,
+        ["a.txt", "b.txt"].map(|path| (path, [LineCount::ONE; 2]))
+    );
 }
 
 #[cfg(unix)]
@@ -272,7 +290,7 @@ fn diff_file_stats_counts_symlinks_as_zero() {
         .iter()
         .find(|file| file.path == "link.txt")
         .expect("missing stats for link.txt");
-    assert_eq!((link.insertions, link.deletions), (0, 0));
+    assert_eq!([link.insertions, link.deletions], [LineCount::ZERO; 2]);
 }
 
 #[test]
@@ -291,18 +309,16 @@ fn diff_file_stats_count_processed_default_formats_in_processed_mode() {
             .iter()
             .find(|file| file.path == path)
             .unwrap_or_else(|| panic!("missing stats for {path}"));
-        let projected_lines = repo
+        let projected = repo
             .show_file("@", path)
             .expect("projected hunk")
             .new
             .content
-            .as_deref()
-            .expect("projected content")
-            .lines()
-            .count() as u32;
+            .expect("projected content");
+        let projected_lines = LineCount::from_len(projected.lines().count());
         assert_eq!(
-            (file.insertions, file.deletions),
-            (projected_lines, 0),
+            [file.insertions, file.deletions],
+            [projected_lines, LineCount::ZERO],
             "{path}"
         );
     }
@@ -322,5 +338,5 @@ fn diff_file_stats_counts_binary_files_as_zero() {
         .iter()
         .find(|file| file.path == "blob.bin")
         .expect("missing stats for blob.bin");
-    assert_eq!((blob.insertions, blob.deletions), (0, 0));
+    assert_eq!([blob.insertions, blob.deletions], [LineCount::ZERO; 2]);
 }

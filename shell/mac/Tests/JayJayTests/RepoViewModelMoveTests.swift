@@ -86,7 +86,7 @@ final class RepoViewModelMoveTests: RepoViewModelTestCase {
             oldContent: diff.oldContent,
             newContent: diff.newContent,
             hunkType: diff.hunkType,
-            lineRanges: diffEditRanges(lines: [fullLine])
+            lineSpans: diffEditSpans(lines: [fullLine])
         )
 
         viewModel.moveDiffSelection(

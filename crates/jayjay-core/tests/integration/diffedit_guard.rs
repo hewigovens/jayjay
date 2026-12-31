@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use jayjay_core::{DiffEditDestination, JayError, Repo};
+use jayjay_core::{DiffEditDestination, JayError, LinePosition, LineSpan, Repo};
 use jj_test::{
     DestinationPlacement, MoveFixture, init_colocated, init_jj_repo, run_jj_in,
     selection_for_lines, setup_source_change_with_child, whole_file_selection,
@@ -42,7 +42,15 @@ fn diffedit_rejects_selection_when_source_changed_since_render() {
     repo.refresh_working_copy()
         .expect("snapshot working copy changes");
 
-    let selection = selection_for_lines(&repo, "@", "notes.md", &[(2, 2)]);
+    let selection = selection_for_lines(
+        &repo,
+        "@",
+        "notes.md",
+        &[LineSpan::through(
+            LinePosition::from_index(1),
+            LinePosition::from_index(1),
+        )],
+    );
 
     let changed = "first line\nremove me\nlast line\nappended after render\n";
     fs::write(repo_path.join("notes.md"), changed).expect("simulate edit after diff rendered");

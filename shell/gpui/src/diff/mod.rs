@@ -26,7 +26,7 @@ pub(crate) use annotate_view::Annotation;
 pub(crate) use bounds::{bounds_capture, column_bounds_capture};
 pub(crate) use diff_view::{
     DETAIL_INSET, DiffShape, DiffViewState, DiffWrapCache, FindState, ReviewDisplayState,
-    SvgPreviewContent, collapse_chevron, diff_view, display_range_to_diff_edit_range,
+    SvgPreviewContent, collapse_chevron, diff_view, display_span_to_diff_edit_spans,
     edit_diff_button, file_collapse_buttons, file_icon, file_path_label, hunk_status_pill,
     mode_label, path_copy_button, row_index_for_line, selection_covers_whole_change_group,
     source_path_label, stale_notes_banner, view_mode_button,

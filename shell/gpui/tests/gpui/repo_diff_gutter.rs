@@ -6,6 +6,7 @@ use crate::harness::{
 };
 use gpui::{Entity, Modifiers, MouseButton, Point, TestAppContext, VisualTestContext, point, px};
 use jayjay_core::compare;
+use jayjay_core::diff::{FilePosition, LinePosition};
 use jayjay_core::mock::{diff_hunk, diff_projection};
 use jayjay_core::{DiffHunk, DiffProjection, DiffProjectionMode, HunkType};
 use jayjay_gpui::app::fs_watcher::FsEvent;
@@ -19,26 +20,27 @@ fn gutter_shift_click_extends_from_anchor(cx: &mut TestAppContext) {
     let (_fixture, view, cx) = open_repo_with_files(cx);
 
     view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("a.txt".to_owned(), 1, cx);
-        view.shift_extend_gutter_selection("a.txt".to_owned(), 4, cx);
+        view.start_gutter_selection("a.txt".to_owned(), LinePosition::from_index(1), cx);
+        view.shift_extend_gutter_selection("a.txt".to_owned(), LinePosition::from_index(4), cx);
     });
     let sel = view
         .read_with(cx, |view, _| view.gutter_selection())
         .expect("gutter selection after shift-click");
     assert_eq!(
-        sel.anchor_line_ix, 1,
+        sel.anchor,
+        LinePosition::from_index(1),
         "shift-click keeps the original anchor"
     );
-    assert_eq!(sel.focus_line_ix, 4);
+    assert_eq!(sel.focus, LinePosition::from_index(4));
 
     view.update_in(cx, |view, _, cx| {
-        view.shift_extend_gutter_selection("a.txt".to_owned(), 0, cx);
+        view.shift_extend_gutter_selection("a.txt".to_owned(), LinePosition::START, cx);
     });
     let sel = view
         .read_with(cx, |view, _| view.gutter_selection())
         .expect("gutter selection after second shift-click");
-    assert_eq!(sel.anchor_line_ix, 1);
-    assert_eq!(sel.focus_line_ix, 0);
+    assert_eq!(sel.anchor, LinePosition::from_index(1));
+    assert_eq!(sel.focus, LinePosition::START);
 }
 
 #[gpui::test]
@@ -46,7 +48,7 @@ fn switching_files_clears_gutter_selection(cx: &mut TestAppContext) {
     let (_fixture, view, cx) = open_repo_with_files(cx);
 
     view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("a.txt".to_owned(), 1, cx);
+        view.start_gutter_selection("a.txt".to_owned(), LinePosition::from_index(1), cx);
         view.select_file(1, cx);
     });
 
@@ -62,8 +64,8 @@ fn starting_gutter_and_content_selection_are_mutually_exclusive(cx: &mut TestApp
     let (_fixture, view, cx) = open_repo_with_files(cx);
 
     view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("a.txt".to_owned(), 1, cx);
-        view.start_diff_selection(1, 0, SbsSide::Unified, cx);
+        view.start_gutter_selection("a.txt".to_owned(), LinePosition::from_index(1), cx);
+        view.start_diff_selection(FilePosition::from_indexes(1, 0), SbsSide::Unified, cx);
     });
     view.read_with(cx, |view, _| {
         assert!(view.has_diff_selection());
@@ -75,7 +77,7 @@ fn starting_gutter_and_content_selection_are_mutually_exclusive(cx: &mut TestApp
     });
 
     view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("a.txt".to_owned(), 2, cx);
+        view.start_gutter_selection("a.txt".to_owned(), LinePosition::from_index(2), cx);
     });
     view.read_with(cx, |view, _| {
         assert!(
@@ -91,15 +93,20 @@ fn right_click_outside_selection_moves_it_to_the_clicked_line(cx: &mut TestAppCo
     let (_fixture, view, cx) = open_repo_with_files(cx);
 
     view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("a.txt".to_owned(), 1, cx);
-        view.open_gutter_context_menu("a.txt".to_owned(), 5, anchor(), cx);
+        view.start_gutter_selection("a.txt".to_owned(), LinePosition::from_index(1), cx);
+        view.open_gutter_context_menu(
+            "a.txt".to_owned(),
+            LinePosition::from_index(5),
+            anchor(),
+            cx,
+        );
     });
 
     let sel = view
         .read_with(cx, |view, _| view.gutter_selection())
         .expect("gutter selection after right-click outside range");
-    assert_eq!(sel.anchor_line_ix, 5);
-    assert_eq!(sel.focus_line_ix, 5);
+    assert_eq!(sel.anchor, LinePosition::from_index(5));
+    assert_eq!(sel.focus, LinePosition::from_index(5));
 }
 
 #[gpui::test]
@@ -107,16 +114,21 @@ fn right_click_inside_selection_leaves_it_untouched(cx: &mut TestAppContext) {
     let (_fixture, view, cx) = open_repo_with_files(cx);
 
     view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("a.txt".to_owned(), 1, cx);
-        view.shift_extend_gutter_selection("a.txt".to_owned(), 3, cx);
-        view.open_gutter_context_menu("a.txt".to_owned(), 2, anchor(), cx);
+        view.start_gutter_selection("a.txt".to_owned(), LinePosition::from_index(1), cx);
+        view.shift_extend_gutter_selection("a.txt".to_owned(), LinePosition::from_index(3), cx);
+        view.open_gutter_context_menu(
+            "a.txt".to_owned(),
+            LinePosition::from_index(2),
+            anchor(),
+            cx,
+        );
     });
 
     let sel = view
         .read_with(cx, |view, _| view.gutter_selection())
         .expect("gutter selection after right-click inside range");
-    assert_eq!(sel.anchor_line_ix, 1);
-    assert_eq!(sel.focus_line_ix, 3);
+    assert_eq!(sel.anchor, LinePosition::from_index(1));
+    assert_eq!(sel.focus, LinePosition::from_index(3));
 }
 
 #[gpui::test]
@@ -161,15 +173,21 @@ fn abandon_selected_lines_absent_for_renamed_projected_and_compared_hunks(cx: &m
     };
 
     view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("feature.txt".to_owned(), 0, cx);
-        view.extend_gutter_selection("feature.txt", 1, cx);
-        assert!(abandon_item(&view.build_diff_gutter_menu(&hunk, 0, cx)).is_some());
-        assert!(no_abandon_item(
-            &view.build_diff_gutter_menu(&renamed, 0, cx)
-        ));
-        assert!(no_abandon_item(
-            &view.build_diff_gutter_menu(&projected, 0, cx)
-        ));
+        view.start_gutter_selection("feature.txt".to_owned(), LinePosition::START, cx);
+        view.extend_gutter_selection("feature.txt", LinePosition::from_index(1), cx);
+        assert!(
+            abandon_item(&view.build_diff_gutter_menu(&hunk, LinePosition::START, cx)).is_some()
+        );
+        assert!(no_abandon_item(&view.build_diff_gutter_menu(
+            &renamed,
+            LinePosition::START,
+            cx
+        )));
+        assert!(no_abandon_item(&view.build_diff_gutter_menu(
+            &projected,
+            LinePosition::START,
+            cx
+        )));
 
         let change = view
             .view_model()
@@ -180,7 +198,11 @@ fn abandon_selected_lines_absent_for_renamed_projected_and_compared_hunks(cx: &m
         view.view_model().update(cx, |vm, _| {
             vm.compare = Some(compare::CompareState::new(&change))
         });
-        assert!(no_abandon_item(&view.build_diff_gutter_menu(&hunk, 0, cx)));
+        assert!(no_abandon_item(&view.build_diff_gutter_menu(
+            &hunk,
+            LinePosition::START,
+            cx
+        )));
     });
 }
 
@@ -190,8 +212,8 @@ fn abandon_selected_lines_absent_when_selection_has_no_changed_lines(cx: &mut Te
 
     // Display line 0/1/2 are "second"/"third"/"fourth" (added); line 3 is "feature" (context).
     let items = view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("feature.txt".to_owned(), 3, cx);
-        view.build_diff_gutter_menu(&hunk, 3, cx)
+        view.start_gutter_selection("feature.txt".to_owned(), LinePosition::from_index(3), cx);
+        view.build_diff_gutter_menu(&hunk, LinePosition::from_index(3), cx)
     });
     assert!(no_abandon_item(&items));
 }
@@ -202,9 +224,9 @@ fn abandon_change_group_title_when_selection_covers_whole_group(cx: &mut TestApp
 
     // Display indices 0..=2 are "second".."fourth" — the whole (single) added run.
     let items = view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("feature.txt".to_owned(), 0, cx);
-        view.extend_gutter_selection("feature.txt", 2, cx);
-        view.build_diff_gutter_menu(&hunk, 0, cx)
+        view.start_gutter_selection("feature.txt".to_owned(), LinePosition::START, cx);
+        view.extend_gutter_selection("feature.txt", LinePosition::from_index(2), cx);
+        view.build_diff_gutter_menu(&hunk, LinePosition::START, cx)
     });
     let item = abandon_item(&items).expect("abandon item present for the whole change group");
     assert_eq!(item.label.as_ref(), "Abandon Change Group");
@@ -217,7 +239,9 @@ fn gutter_menu_offers_editing_the_file_at_the_clicked_line(cx: &mut TestAppConte
         cx.update(|_, cx| {
             jayjay_gpui::app::config::update(cx, |c| c.tools.external_editor = editor.to_owned())
         });
-        view.update_in(cx, |view, _, cx| view.build_diff_gutter_menu(&hunk, 2, cx))
+        view.update_in(cx, |view, _, cx| {
+            view.build_diff_gutter_menu(&hunk, LinePosition::from_index(2), cx)
+        })
     };
 
     let items = menu("zed", cx);
@@ -226,7 +250,7 @@ fn gutter_menu_offers_editing_the_file_at_the_clicked_line(cx: &mut TestAppConte
     assert!(labels.contains(&"Open in Zed at Line 3"));
     assert!(items.iter().any(|item| matches!(
         &item.action,
-        ContextAction::OpenInEditor { path, line: Some(3) } if path.as_ref() == "feature.txt"
+        ContextAction::OpenInEditor { path, line } if path.as_ref() == "feature.txt" && *line == LinePosition::from_number(3)
     )));
 
     let items = menu("custom", cx);
@@ -257,9 +281,9 @@ fn abandon_selected_lines_reverts_only_selected_lines(cx: &mut TestAppContext) {
 
     // Display indices 0..=1 are "second"/"third" — a sub-range of the added run, not the whole group.
     let items = view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("feature.txt".to_owned(), 0, cx);
-        view.extend_gutter_selection("feature.txt", 1, cx);
-        view.build_diff_gutter_menu(&hunk, 0, cx)
+        view.start_gutter_selection("feature.txt".to_owned(), LinePosition::START, cx);
+        view.extend_gutter_selection("feature.txt", LinePosition::from_index(1), cx);
+        view.build_diff_gutter_menu(&hunk, LinePosition::START, cx)
     });
     let item = abandon_item(&items).expect("abandon item present for a partial selection");
     assert_eq!(item.label.as_ref(), "Abandon Selected Lines");
@@ -294,9 +318,9 @@ fn abandon_selected_lines_rejects_stale_selection_and_refreshes(cx: &mut TestApp
     let (fixture, view, cx, hunk) = open_repo_with_multiline_feature_edit(cx);
 
     let items = view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("feature.txt".to_owned(), 0, cx);
-        view.extend_gutter_selection("feature.txt", 1, cx);
-        view.build_diff_gutter_menu(&hunk, 0, cx)
+        view.start_gutter_selection("feature.txt".to_owned(), LinePosition::START, cx);
+        view.extend_gutter_selection("feature.txt", LinePosition::from_index(1), cx);
+        view.build_diff_gutter_menu(&hunk, LinePosition::START, cx)
     });
     let item = abandon_item(&items).expect("abandon item present for a partial selection");
 
@@ -335,8 +359,8 @@ fn abandon_change_group_restores_a_deleted_file(cx: &mut TestAppContext) {
     );
 
     let items = view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("hello.txt".to_owned(), 0, cx);
-        view.build_diff_gutter_menu(&hunk, 0, cx)
+        view.start_gutter_selection("hello.txt".to_owned(), LinePosition::START, cx);
+        view.build_diff_gutter_menu(&hunk, LinePosition::START, cx)
     });
     let item =
         abandon_item(&items).expect("abandon item present for a deleted file's removed lines");
@@ -388,8 +412,8 @@ fn abandon_change_group_removes_a_newly_added_file(cx: &mut TestAppContext) {
     );
 
     let items = view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("wip1.txt".to_owned(), 0, cx);
-        view.build_diff_gutter_menu(&hunk, 0, cx)
+        view.start_gutter_selection("wip1.txt".to_owned(), LinePosition::START, cx);
+        view.build_diff_gutter_menu(&hunk, LinePosition::START, cx)
     });
     let item = abandon_item(&items).expect("abandon item present for an added file's lines");
 
@@ -410,9 +434,9 @@ fn abandon_selected_lines_reselects_the_same_file_after_refresh(cx: &mut TestApp
 
     // Display indices 0..=1 are "second"/"third" — a sub-range of the added run, not the whole group.
     let items = view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("feature.txt".to_owned(), 0, cx);
-        view.extend_gutter_selection("feature.txt", 1, cx);
-        view.build_diff_gutter_menu(&hunk, 0, cx)
+        view.start_gutter_selection("feature.txt".to_owned(), LinePosition::START, cx);
+        view.extend_gutter_selection("feature.txt", LinePosition::from_index(1), cx);
+        view.build_diff_gutter_menu(&hunk, LinePosition::START, cx)
     });
     let item = abandon_item(&items).expect("abandon item present for a partial selection");
 
@@ -444,9 +468,9 @@ fn abandon_change_group_falls_back_to_default_selection_when_the_file_disappears
 
     // Display indices 0..=2 are "second".."fourth" — abandoning the whole run reverts feature.txt to its parent's content, so its diff disappears.
     let items = view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("feature.txt".to_owned(), 0, cx);
-        view.extend_gutter_selection("feature.txt", 2, cx);
-        view.build_diff_gutter_menu(&hunk, 0, cx)
+        view.start_gutter_selection("feature.txt".to_owned(), LinePosition::START, cx);
+        view.extend_gutter_selection("feature.txt", LinePosition::from_index(2), cx);
+        view.build_diff_gutter_menu(&hunk, LinePosition::START, cx)
     });
     let item = abandon_item(&items).expect("abandon item present for the whole change group");
     assert_eq!(item.label.as_ref(), "Abandon Change Group");
@@ -476,23 +500,23 @@ fn abandon_selected_lines_completion_preserves_a_newer_selection(cx: &mut TestAp
     let (_fixture, view, cx, hunk) = open_repo_with_multiline_feature_edit(cx);
 
     let items = view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("feature.txt".to_owned(), 0, cx);
-        view.extend_gutter_selection("feature.txt", 1, cx);
-        view.build_diff_gutter_menu(&hunk, 0, cx)
+        view.start_gutter_selection("feature.txt".to_owned(), LinePosition::START, cx);
+        view.extend_gutter_selection("feature.txt", LinePosition::from_index(1), cx);
+        view.build_diff_gutter_menu(&hunk, LinePosition::START, cx)
     });
     let item = abandon_item(&items).expect("abandon item present for a partial selection");
 
     view.update_in(cx, |view, _, cx| {
         view.dispatch_context_action(item.action.clone(), cx);
-        view.start_gutter_selection("feature.txt".to_owned(), 2, cx);
+        view.start_gutter_selection("feature.txt".to_owned(), LinePosition::from_index(2), cx);
     });
     settle_visual(cx);
 
     let sel = view
         .read_with(cx, |view, _| view.gutter_selection())
         .expect("a selection started during the async gap must survive the earlier completion");
-    assert_eq!(sel.anchor_line_ix, 2);
-    assert_eq!(sel.focus_line_ix, 2);
+    assert_eq!(sel.anchor, LinePosition::from_index(2));
+    assert_eq!(sel.focus, LinePosition::from_index(2));
 }
 
 #[gpui::test]
@@ -501,8 +525,8 @@ fn abandon_selected_lines_absent_for_conflicted_hunk(cx: &mut TestAppContext) {
 
     // Display line 0 is the collapsed conflict-block summary; the raw diff has one more line than the display basis, which is the index mismatch the conflict gate exists to avoid.
     let items = view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("feature.txt".to_owned(), 0, cx);
-        view.build_diff_gutter_menu(&hunk, 0, cx)
+        view.start_gutter_selection("feature.txt".to_owned(), LinePosition::START, cx);
+        view.build_diff_gutter_menu(&hunk, LinePosition::START, cx)
     });
     assert!(no_abandon_item(&items));
 }
@@ -707,8 +731,8 @@ fn agent_marks_tag_the_file_row_until_every_agent_group_is_cleared(cx: &mut Test
 fn context_menu_defers_background_refresh_until_it_closes(cx: &mut TestAppContext) {
     let (fixture, view, cx) = open_repo_with_files(cx);
     view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("a.txt".to_owned(), 0, cx);
-        view.open_gutter_context_menu("a.txt".to_owned(), 0, anchor(), cx);
+        view.start_gutter_selection("a.txt".to_owned(), LinePosition::START, cx);
+        view.open_gutter_context_menu("a.txt".to_owned(), LinePosition::START, anchor(), cx);
     });
     settle_visual(cx);
     assert!(view.read_with(cx, |view, cx| {

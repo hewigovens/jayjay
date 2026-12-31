@@ -6,7 +6,7 @@ use crate::structural::anchors::Match;
 use crate::structural::emphasis::Emphasis;
 use crate::structural::moved_lines::MovedLines;
 use crate::structural::side::{Instant, Side};
-use crate::types::{ConflictLineKind, DiffSpanStyle, FileDiff, MovedRow};
+use crate::types::{ConflictLineKind, DiffSpanStyle, FileDiff, LinePosition, MovedRow};
 
 /// Languages where indentation, line breaks or spaces are part of the code.
 const LAYOUT_SENSITIVE: &[&str] = &[
@@ -22,8 +22,8 @@ const LAYOUT_SENSITIVE: &[&str] = &[
 #[derive(Default)]
 pub(crate) struct Reflow {
     pub(crate) edits: Emphasis,
-    pub(crate) rows: Vec<usize>,
-    pub(crate) moved: Vec<(usize, MovedRow)>,
+    pub(crate) rows: Vec<LinePosition>,
+    pub(crate) moved: Vec<(LinePosition, MovedRow)>,
 }
 
 impl FileDiff {
@@ -72,7 +72,7 @@ impl FileDiff {
                     && matched.iter().flatten().all(|&atom| displayed[other][atom].is_some())
                     && !row.is_edited_in_place(sides[other], &partners)
                     && !row.joins_differently(sides, &partners)
-                    && (moves.iter().any(|block| block.row(&self.lines[row.index]).is_some())
+                    && (moves.iter().any(|block| block.row(row.line(self)).is_some())
                         || !row.passes(matched, &passed))
             })
             .collect();
@@ -85,8 +85,8 @@ impl FileDiff {
             // The word diff pairs rows by position, which compares unrelated lines here.
             if reflowed[first..last].contains(&true) {
                 edits.extend(block.iter().map(|row| {
-                    let marks = row.marks(&self.lines[row.index], sides, &partners);
-                    (row.index, marks)
+                    let marks = row.marks(row.line(self), sides, &partners);
+                    (row.diff_line_position, marks)
                 }));
             }
             first = last;
@@ -101,9 +101,9 @@ impl FileDiff {
         let moved = rows
             .iter()
             .filter_map(|row| {
-                let line = &self.lines[row.index];
+                let line = row.line(self);
                 let moved = blocks.iter().find_map(|lines| MovedRow::of(line, *lines))?;
-                Some((row.index, moved))
+                Some((row.diff_line_position, moved))
             })
             .collect();
         Reflow {
@@ -111,7 +111,7 @@ impl FileDiff {
             rows: rows
                 .iter()
                 .zip(reflowed)
-                .filter_map(|(row, reflowed)| reflowed.then_some(row.index))
+                .filter_map(|(row, reflowed)| reflowed.then_some(row.diff_line_position))
                 .collect(),
             moved,
         }
@@ -119,20 +119,21 @@ impl FileDiff {
 
     fn reflow_rows(&self, sides: [&Side<'_>; 2]) -> Option<Vec<Row>> {
         let mut rows = Vec::new();
-        for (index, line) in self.lines.iter().enumerate() {
-            let (side, number) = match (line.style, line.old_line_no, line.new_line_no) {
-                (DiffSpanStyle::Removed, Some(number), _) => (0, number),
-                (DiffSpanStyle::Added, _, Some(number)) => (1, number),
-                _ => continue,
-            };
+        for (diff_line_position, line) in LinePosition::all().zip(&self.lines) {
+            let (side, file_line_position) =
+                match (line.style, line.old_line_position, line.new_line_position) {
+                    (DiffSpanStyle::Removed, Some(position), _) => (0, position),
+                    (DiffSpanStyle::Added, _, Some(position)) => (1, position),
+                    _ => continue,
+                };
             if line.conflict_kind != ConflictLineKind::None {
                 return None;
             }
             rows.push(Row {
-                index,
+                diff_line_position,
                 side,
-                number,
-                atoms: sides[side].atoms_on(number),
+                file_line_position,
+                atoms: sides[side].atoms_on(file_line_position),
             });
         }
         Some(rows)

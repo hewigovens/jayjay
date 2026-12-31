@@ -29,21 +29,24 @@ fn line_styles_and_numbers_for_add_remove_modify_and_empty_sides() {
             styles,
             "{old:?} -> {new:?}"
         );
-        let mut old_no = 0;
-        let mut new_no = 0;
+        let mut old_lines = LinePosition::all();
+        let mut new_lines = LinePosition::all();
         for line in &diff.lines {
-            if line.style != Added {
-                old_no += 1;
-                assert_eq!(line.old_line_no, Some(old_no), "{old:?} -> {new:?}");
+            let old_line = if line.style == Added {
+                None
             } else {
-                assert_eq!(line.old_line_no, None);
-            }
-            if line.style != Removed {
-                new_no += 1;
-                assert_eq!(line.new_line_no, Some(new_no), "{old:?} -> {new:?}");
+                old_lines.next()
+            };
+            let new_line = if line.style == Removed {
+                None
             } else {
-                assert_eq!(line.new_line_no, None);
-            }
+                new_lines.next()
+            };
+            assert_eq!(
+                (line.old_line_position, line.new_line_position),
+                (old_line, new_line),
+                "{old:?} -> {new:?}"
+            );
         }
     }
 }
@@ -135,23 +138,44 @@ fn change_groups_are_contiguous_runs_of_changed_lines() {
 
     assert_eq!(groups.len(), 2);
     assert_eq!(groups[0].index, 0);
-    assert_eq!(groups[0].start_line, 2);
+    assert_eq!(groups[0].lines.start(), LinePosition::from_index(1));
     assert_eq!(groups[0].anchor_side, DiffSide::Old);
-    assert_eq!(groups[0].anchor_line, 2);
+    assert_eq!(groups[0].anchor_line, LinePosition::from_index(1));
     assert_eq!(groups[0].anchor_excerpt, "old");
     assert_eq!(groups[1].index, 1);
-    assert_eq!(groups[1].start_line, 5);
+    assert_eq!(groups[1].lines.start(), LinePosition::from_index(4));
 }
 
 #[test]
 fn change_group_for_anchor_requires_matching_side_line_and_excerpt() {
     let diff = compute_file_diff("test.txt", "a\nold\nc\n", "a\nnew\nc\n", false);
 
-    let group = change_group_for_anchor(&diff.lines, DiffSide::New, 2, "new")
-        .expect("new-side anchor maps");
+    let group = change_group_for_anchor(
+        &diff.lines,
+        DiffSide::New,
+        LinePosition::from_index(1),
+        "new",
+    )
+    .expect("new-side anchor maps");
     assert_eq!(group.index, 0);
-    assert!(change_group_for_anchor(&diff.lines, DiffSide::New, 2, "other").is_none());
-    assert!(change_group_for_anchor(&diff.lines, DiffSide::Old, 2, "new").is_none());
+    assert!(
+        change_group_for_anchor(
+            &diff.lines,
+            DiffSide::New,
+            LinePosition::from_index(1),
+            "other"
+        )
+        .is_none()
+    );
+    assert!(
+        change_group_for_anchor(
+            &diff.lines,
+            DiffSide::Old,
+            LinePosition::from_index(1),
+            "new"
+        )
+        .is_none()
+    );
 }
 
 #[test]
@@ -204,22 +228,22 @@ fn unified_replacements_group_sides_without_changing_pairs_or_anchors() {
             .lines
             .iter()
             .find(|original| {
-                original.old_line_no == line.old_line_no && original.new_line_no == line.new_line_no
+                original.old_line_position == line.old_line_position
+                    && original.new_line_position == line.new_line_position
             })
             .unwrap();
         assert_eq!(span_info(line), span_info(original));
-        if let Some((side, number)) = anchor_side_and_number(line) {
-            let before = change_group_for_anchor(&diff.lines, side, number, &line.text()).unwrap();
-            let after = change_group_for_anchor(&display, side, number, &line.text()).unwrap();
-            assert_eq!(
-                (before.index, before.start_line, before.end_line),
-                (after.index, after.start_line, after.end_line)
-            );
+        if let Some((side, line_position)) = line.anchor_side_and_position() {
+            let before =
+                change_group_for_anchor(&diff.lines, side, line_position, &line.text()).unwrap();
+            let after =
+                change_group_for_anchor(&display, side, line_position, &line.text()).unwrap();
+            assert_eq!((before.index, before.lines), (after.index, after.lines));
         }
     }
     assert_eq!(
         sbs_line_to_row(&diff.lines),
-        vec![0, 1, 2, 1, 2, 3, 4, 5, 6, 7, 5, 8]
+        [0, 1, 2, 1, 2, 3, 4, 5, 6, 7, 5, 8].map(LinePosition::from_index)
     );
     let rows = build_side_by_side_rows(&diff.lines);
     assert_eq!(
@@ -245,7 +269,10 @@ fn unified_replacements_group_sides_without_changing_pairs_or_anchors() {
 fn invisible_line_changes_render_as_distinct_rows() {
     let diff = compute_file_diff("t.txt", "a\r\nb\r\n", "a\nb\n", false);
     assert_eq!(diff.lines.iter().filter(|l| l.is_changed()).count(), 4);
-    assert_eq!(count_changed_lines("a\r\nb\r\n", "a\nb\n", false), (2, 2));
+    assert_eq!(
+        count_changed_lines("a\r\nb\r\n", "a\nb\n", false),
+        (LineCount::new(2), LineCount::new(2))
+    );
     let diff = compute_file_diff("t.txt", "a\r\nb\r\n", "a\nb\n", true);
     assert!(diff.lines.iter().all(|l| !l.is_changed()));
     assert!(diff.whitespace_only_hidden);

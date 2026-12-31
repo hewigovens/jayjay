@@ -175,10 +175,7 @@ export function DiffPane({
   };
   const lastLine = view.rows.reduce(
     (last, row) =>
-      row.cells.reduce(
-        (line, cell) => Math.max(line, Number(cell.oldLine) || 0, cell.newLine ?? 0),
-        last,
-      ),
+      row.cells.reduce((line, cell) => Math.max(line, cell.oldLine ?? 0, cell.newLine ?? 0), last),
     0,
   );
   const groupAt = (index: number) =>

@@ -201,21 +201,16 @@ fn revealed_lines(
     result: &ContextExpansionResult,
     generation: u64,
 ) -> Option<ContextExpansionReveal> {
-    let start = result.inserted.start as usize;
-    let end = start.checked_add(result.inserted.count as usize)?;
     let first_new_line = result
         .diff
         .lines
-        .get(start..end)?
+        .get(result.inserted.indexes())?
         .iter()
-        .filter_map(|line| line.new_line_no)
+        .filter_map(|line| line.new_line_position)
         .min()?;
     Some(ContextExpansionReveal {
         generation,
-        new_lines: LineSpan {
-            start: first_new_line,
-            count: result.inserted.count,
-        },
+        new_lines: LineSpan::new(first_new_line, result.inserted.count())?,
     })
 }
 
