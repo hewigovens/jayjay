@@ -2,8 +2,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use jayjay_core::diff::{
-    ColumnSpan, DiffLine, FileDiff, FilePosition, FindMatch, LinePosition, find_matches,
+    ColumnSpan, DiffLine, DiffSide, FileDiff, FilePosition, FindMatch, LinePosition, find_matches,
 };
+
+use super::SbsSide;
 
 /// Which match of a query, counted in the order next visits them.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -37,9 +39,10 @@ pub(crate) struct FindResults {
     lines: HashMap<LinePosition, Vec<FindLineMatch>>,
 }
 
-/// One of the matches on a display line.
+/// The part of a match one display line shows.
 struct FindLineMatch {
     index: FindMatchIndex,
+    side: Option<DiffSide>,
     columns: ColumnSpan,
 }
 
@@ -48,10 +51,22 @@ impl FindResults {
         let matches = find_matches(display_lines, query);
         let mut lines: HashMap<_, Vec<_>> = HashMap::new();
         for (index, found) in FindMatchIndex::all().zip(&matches) {
-            lines.entry(found.line).or_default().push(FindLineMatch {
-                index,
-                columns: found.columns,
-            });
+            // A blank line has nothing to highlight.
+            let visible = found
+                .fragments
+                .iter()
+                .filter(|part| !part.columns.is_empty());
+            for fragment in visible {
+                lines.entry(fragment.line).or_default().push(FindLineMatch {
+                    index,
+                    side: found.side,
+                    columns: fragment.columns,
+                });
+            }
+        }
+        // Matches in the old and in the new version can overlap; in this order both their starts and their ends ascend.
+        for parts in lines.values_mut() {
+            parts.sort_by_key(|part| part.columns);
         }
         Self {
             diff,
@@ -122,8 +137,13 @@ pub(crate) struct FindHighlights {
 }
 
 impl FindHighlights {
-    /// The matches in the `cols` of a display line that one visual row shows.
-    pub(crate) fn in_row(&self, display_line: LinePosition, cols: ColumnSpan) -> Vec<FindRowMatch> {
+    /// The matches in the `cols` of a display line that one visual row of `side` shows.
+    pub(crate) fn in_row(
+        &self,
+        display_line: LinePosition,
+        side: SbsSide,
+        cols: ColumnSpan,
+    ) -> Vec<FindRowMatch> {
         let Some(matches) = self.results.lines.get(&display_line) else {
             return Vec::new();
         };
@@ -132,6 +152,7 @@ impl FindHighlights {
         let last = matches.partition_point(|part| part.columns.start() < cols.end());
         matches[first..last]
             .iter()
+            .filter(|part| side.shows(part.side))
             .filter_map(|part| {
                 Some(FindRowMatch {
                     cols: part.columns.within(cols)?,
@@ -151,6 +172,23 @@ mod tests {
     use jayjay_core::diff::compute_file_diff;
 
     use super::*;
+
+    #[test]
+    fn a_side_draws_only_the_matches_in_its_version() {
+        let diff = Arc::new(compute_file_diff("a.txt", "x\nold\n", "x\nnew\n", false));
+        let shown = |query: &str, side| {
+            let find = FindHighlights {
+                results: Arc::new(FindResults::new(diff.clone(), &diff.lines, query)),
+                current: FindMatchIndex::FIRST,
+            };
+            let cols = ColumnSpan::from_indexes(0..10);
+            find.in_row(LinePosition::START, side, cols).len()
+        };
+        let sides = [SbsSide::Unified, SbsSide::Old, SbsSide::New];
+        assert_eq!(sides.map(|side| shown("x\nold", side)), [1, 1, 0]);
+        assert_eq!(sides.map(|side| shown("x\nnew", side)), [1, 0, 1]);
+        assert_eq!(sides.map(|side| shown("x", side)), [1, 1, 1]);
+    }
 
     #[test]
     fn next_and_previous_wrap_around_the_matches() {

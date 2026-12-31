@@ -8,7 +8,7 @@ mod selection;
 pub use caret::CaretBlink;
 pub(crate) use edit_history::{EditHistory, HistoryStep, TextSnapshot};
 pub use line_edit::LineEdit;
-pub(crate) use line_edit::LineEditKeyResult;
+pub(crate) use line_edit::{LineBreaks, LineEditKeyResult};
 pub use line_input::LineInput;
 pub(crate) use render::{line_input_content, selection_bg};
 pub use selection::TextSelection;

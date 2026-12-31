@@ -87,6 +87,14 @@ impl DiffLine {
         matches!(self.style, DiffSpanStyle::Added | DiffSpanStyle::Removed)
     }
 
+    /// Where the line is in the `side` version of the file, if it is in it.
+    pub(crate) fn position_in(&self, side: DiffSide) -> Option<LinePosition> {
+        match side {
+            DiffSide::Old => self.old_line_position,
+            DiffSide::New => self.new_line_position,
+        }
+    }
+
     /// Where a changed line is in its version of the file, which is what a note on it records; `None` for unchanged lines.
     pub fn anchor_side_and_position(&self) -> Option<(DiffSide, LinePosition)> {
         match self.style {

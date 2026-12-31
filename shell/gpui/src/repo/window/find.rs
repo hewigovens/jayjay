@@ -5,7 +5,7 @@ use jayjay_core::diff::{FilePosition, FindMatch};
 
 use super::RepoWindow;
 use crate::diff::{FindHighlights, FindMatchIndex, FindResults};
-use crate::ui::input::LineInput;
+use crate::ui::input::{LineBreaks, LineInput};
 
 #[derive(Default)]
 pub(crate) struct FindState {
@@ -74,7 +74,7 @@ impl RepoWindow {
     }
 
     pub fn open_find(&mut self, cx: &mut Context<Self>) {
-        self.find.query = Some(LineInput::default());
+        self.find.query = Some(LineInput::with_line_breaks(LineBreaks::Kept));
         self.find.clear_matches();
         LineInput::show_for_owner(self, cx, Self::find_input);
         cx.notify();
@@ -198,6 +198,8 @@ mod tests {
         for (text, query, edited) in [
             ("charge\ncharge\n", "arge", "harge"),
             ("aaab\naaab\n", "aab", "aa"),
+            ("{\n  a\n}\n{\n  a\n}\n", "a\n}", "{\n  a\n}"),
+            ("{\n  a\n}\n{\n  a\n}\n", "\n  a", "{\n  a"),
         ] {
             let diff = Arc::new(compute_file_diff("a.txt", "", text, false));
             let mut find = FindState::default();

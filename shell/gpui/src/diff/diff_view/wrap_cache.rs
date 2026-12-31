@@ -105,18 +105,20 @@ impl CachedSbsRows {
         let Some(row) = self.rows.get(ix) else {
             return Vec::new();
         };
-        let line = if row.row.full_width {
-            // Both panes continue one line, which may be in only one version.
-            self.display_line(ix, SbsSide::New)
-                .or_else(|| self.display_line(ix, SbsSide::Old))
-        } else {
-            self.display_line(ix, side)
-        };
         let columns = match side {
             SbsSide::Old => row.old.columns,
             _ => row.new.columns,
         };
-        line.map_or_else(Vec::new, |line| find.in_row(line, columns))
+        let (line, side) = if row.row.full_width {
+            // Both panes continue one line, which may be in only one version.
+            let line = self
+                .display_line(ix, SbsSide::New)
+                .or_else(|| self.display_line(ix, SbsSide::Old));
+            (line, SbsSide::Unified)
+        } else {
+            (self.display_line(ix, side), side)
+        };
+        line.map_or_else(Vec::new, |line| find.in_row(line, side, columns))
     }
 }
 

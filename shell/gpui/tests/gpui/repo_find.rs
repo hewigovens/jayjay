@@ -1,6 +1,6 @@
 use std::fs;
 
-use gpui::{Entity, TestAppContext, VisualTestContext};
+use gpui::{ClipboardItem, Entity, TestAppContext, VisualTestContext};
 use jayjay_gpui::app::config;
 use jayjay_gpui::repo::RepoWindow;
 use jj_test::{LinearFixture, run_jj_in};
@@ -95,4 +95,21 @@ fn a_match_deep_in_a_wrapped_side_scrolls_to_its_own_row(cx: &mut TestAppContext
     settle_visual(cx);
     assert_eq!(position(&view, cx), (0, 1));
     assert!(cx.debug_bounds("sbs-new-gutter-row-0").is_none());
+}
+
+#[gpui::test]
+fn pasted_lines_are_found_as_lines_and_enter_still_advances(cx: &mut TestAppContext) {
+    let (_fixture, view, cx) = open_find_over(
+        "",
+        "if a {\n    b();\n}\nif a {\n    b();\n}\nif a { b(); }\n",
+        cx,
+    );
+    cx.write_to_clipboard(ClipboardItem::new_string("a {\r\n    b();".into()));
+    cx.simulate_keystrokes("secondary-v");
+    assert_eq!(position(&view, cx), (0, 2));
+
+    cx.simulate_keystrokes("enter");
+    assert_eq!(position(&view, cx), (1, 2));
+    let query = view.read_with(cx, |view, _| view.find_query_text().map(str::to_owned));
+    assert_eq!(query.as_deref(), Some("a {\n    b();"));
 }

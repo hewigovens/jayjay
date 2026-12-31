@@ -1,5 +1,6 @@
 use jayjay_core::diff::{
-    ColumnCount, ColumnPosition, ColumnSpan, FilePosition, GraphemeCell, LinePosition, LineSpan,
+    ColumnCount, ColumnPosition, ColumnSpan, DiffSide, FilePosition, GraphemeCell, LinePosition,
+    LineSpan,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -7,6 +8,16 @@ pub enum SbsSide {
     Unified,
     Old,
     New,
+}
+
+impl SbsSide {
+    /// Whether text in one version of the file is on this side; both sides show text with no version of its own.
+    pub(crate) fn shows(self, version: Option<DiffSide>) -> bool {
+        !matches!(
+            (self, version),
+            (Self::Old, Some(DiffSide::New)) | (Self::New, Some(DiffSide::Old))
+        )
+    }
 }
 
 // `side` gates highlight rendering; old/new clicks are mutually exclusive.

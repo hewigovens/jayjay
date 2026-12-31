@@ -4,7 +4,6 @@ use jayjay_core::shortcuts::KeyPlatform;
 use super::LineEdit;
 use crate::ui::input::{
     HistoryStep, next_boundary, next_word_boundary, previous_boundary, previous_word_boundary,
-    sanitize_single_line,
 };
 
 #[derive(Debug, Default)]
@@ -50,7 +49,7 @@ impl LineEdit {
                 }
                 "v" => {
                     if let Some(text) = clipboard_text() {
-                        self.replace_selection(&sanitize_single_line(&text));
+                        self.replace_selection(&self.incoming_text(&text));
                         return LineEditKeyResult::handled(true);
                     }
                     return LineEditKeyResult::handled(false);

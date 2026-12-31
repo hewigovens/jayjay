@@ -53,17 +53,36 @@ impl FoldedLine {
     /// The column at a folded offset, or `None` inside a character.
     pub(super) fn column_at(&self, offset: usize) -> Option<ColumnPosition> {
         match &self.columns {
-            Columns::Ascii { tabs } => {
-                let tabs = tabs.partition_point(|&tab| tab < offset);
-                let columns = offset + tabs * (TAB_SPACES.len() - 1);
-                ColumnPosition::START.checked_add(ColumnCount::from_len(columns))
-            }
+            Columns::Ascii { tabs } => Some(ascii_column(tabs, offset)),
             Columns::Characters(columns) => columns
                 .binary_search_by_key(&offset, |&(offset, _)| offset)
                 .ok()
                 .map(|ix| columns[ix].1),
         }
     }
+
+    /// The column where the text ends.
+    pub(super) fn end_column(&self) -> ColumnPosition {
+        let end = self.text.len();
+        match &self.columns {
+            Columns::Ascii { tabs } => ascii_column(tabs, end),
+            Columns::Characters(columns) => {
+                let ix = columns.partition_point(|&(offset, _)| offset < end);
+                columns[ix].1
+            }
+        }
+    }
+
+    /// Drops trailing whitespace from the text, and with it from `end_column`.
+    pub(super) fn trim_end(&mut self) {
+        self.text.truncate(self.text.trim_end().len());
+    }
+}
+
+fn ascii_column(tabs: &[usize], offset: usize) -> ColumnPosition {
+    let tabs = tabs.partition_point(|&tab| tab < offset);
+    let columns = ColumnCount::from_len(offset + tabs * (TAB_SPACES.len() - 1));
+    ColumnPosition::from_index(columns.get())
 }
 
 /// The source offset and column of each cell boundary, measured span by span as wrapping does.

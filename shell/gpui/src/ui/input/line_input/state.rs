@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use gpui::{ClipboardItem, Context, KeyDownEvent, ScrollHandle, point, px};
 
-use super::super::{CaretBlink, LineEdit, LineEditKeyResult};
+use super::super::{CaretBlink, LineBreaks, LineEdit, LineEditKeyResult};
 
 pub type LineInputSelector<T> = for<'a> fn(&'a mut T) -> Option<&'a mut LineInput>;
 
@@ -21,6 +21,13 @@ impl LineInput {
             marked: None,
             caret: CaretBlink::default(),
             scroll: ScrollHandle::new(),
+        }
+    }
+
+    pub(crate) fn with_line_breaks(line_breaks: LineBreaks) -> Self {
+        Self {
+            edit: LineEdit::with_line_breaks(line_breaks),
+            ..Self::default()
         }
     }
 

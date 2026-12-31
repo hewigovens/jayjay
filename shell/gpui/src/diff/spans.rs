@@ -122,6 +122,7 @@ mod tests {
 
     use jayjay_core::diff::{ColumnCount, FileDiff, SyntaxToken, wrap_diff_lines};
 
+    use super::super::SbsSide;
     use super::super::find_highlights::{FindHighlights, FindMatchIndex, FindResults};
     use super::*;
 
@@ -156,7 +157,7 @@ mod tests {
         wrap_diff_lines(&diff.lines, cols, ColumnCount::ZERO)
             .iter()
             .map(|row| {
-                let matches = find.in_row(row.line_position, row.columns);
+                let matches = find.in_row(row.line_position, SbsSide::Unified, row.columns);
                 let (text, highlights) = highlighted_text(
                     &row.line.spans,
                     theme.fg,

@@ -323,7 +323,7 @@ fn content_row_at(state: ContentRowState<'_>, cx: &mut Context<RepoWindow>) -> A
                 }
             });
             let matches = find.map_or_else(Vec::new, |find| {
-                find.in_row(line.line_position, line.columns)
+                find.in_row(line.line_position, SbsSide::Unified, line.columns)
             });
             let mut row = content_row(&line.line, theme, &matches, selection_cols, advance)
                 .debug_selector(move || format!("diff-content-row-{ix}"));

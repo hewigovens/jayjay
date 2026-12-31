@@ -35,7 +35,7 @@ Each `DiffLine` carries its old and new line numbers, a `DiffSpanStyle` (added, 
 | `ExpandableDiff`, `ContextExpansionSession` | Reveal collapsed context incrementally |
 | `build_side_by_side_rows(&lines)` | Pair lines into `SideBySideRow`s |
 | `wrap_diff_lines`, `wrap_sbs_rows` | Soft-wrap unified or side-by-side lines to a column width |
-| `find_matches(&lines, query)` | Every occurrence of a query, as display columns |
+| `find_matches(&lines, query)` | Where a query, which may span lines, occurs in the old and new versions |
 | `highlight_file`, `highlight_file_against_base` | Syntax spans for a whole file |
 | `count_changed_lines(old, new, ignore_whitespace)` | Insertion and deletion counts |
 | `change_groups`, `canonical_review_snapshot` | Hunk grouping and stable fingerprints for review state |
