@@ -1,6 +1,7 @@
 use crate::side_by_side::{RowSide, SideBySideRow, build_side_by_side_rows};
 use crate::types::{
-    ColumnCount, ColumnSpan, ConflictLineKind, DiffSpanStyle, LinePosition, MovedRow,
+    ColumnCount, ColumnSpan, ConflictLineKind, DiffSide, DiffSpanStyle, FilePosition, LinePosition,
+    MovedRow,
 };
 
 use super::super::{
@@ -79,7 +80,7 @@ fn side_cols(side: &WrappedSide) -> (ColumnCount, ColumnSpan) {
 }
 
 #[test]
-fn visual_index_finds_first_wrapped_position_for_unified_and_sbs() {
+fn visual_index_finds_the_wrapped_position_of_a_column() {
     // Unified: a long Added line in the middle inflates the visual count.
     let lines = vec![
         diff_line(
@@ -102,13 +103,28 @@ fn visual_index_finds_first_wrapped_position_for_unified_and_sbs() {
         ),
     ];
     let unified = wrap_diff_lines(&lines, ColumnCount::new(3), ColumnCount::ZERO);
-    assert_eq!(visual_index_for_line(&unified, LinePosition::START), 0);
     assert_eq!(
-        visual_index_for_line(&unified, LinePosition::from_index(1)),
+        visual_index_for_line(&unified, FilePosition::from_indexes(0, 0)),
+        0
+    );
+    assert_eq!(
+        visual_index_for_line(&unified, FilePosition::from_indexes(1, 0)),
         1
     );
     assert_eq!(
-        visual_index_for_line(&unified, LinePosition::from_index(2)),
+        visual_index_for_line(&unified, FilePosition::from_indexes(1, 2)),
+        1
+    );
+    assert_eq!(
+        visual_index_for_line(&unified, FilePosition::from_indexes(1, 3)),
+        2
+    );
+    assert_eq!(
+        visual_index_for_line(&unified, FilePosition::from_indexes(1, 8)),
+        3
+    );
+    assert_eq!(
+        visual_index_for_line(&unified, FilePosition::from_indexes(2, 0)),
         4
     );
 
@@ -137,14 +153,26 @@ fn visual_index_finds_first_wrapped_position_for_unified_and_sbs() {
         ColumnCount::new(3),
         ColumnCount::ZERO,
     );
-    assert_eq!(visual_index_for_sbs_row(&sbs, LinePosition::START), 0);
     assert_eq!(
-        visual_index_for_sbs_row(&sbs, LinePosition::from_index(1)),
+        visual_index_for_sbs_row(&sbs, FilePosition::from_indexes(0, 0), DiffSide::Old),
+        0
+    );
+    assert_eq!(
+        visual_index_for_sbs_row(&sbs, FilePosition::from_indexes(0, 7), DiffSide::Old),
+        2
+    );
+    // The new side ends a row earlier, so its padding row holds none of its columns.
+    assert_eq!(
+        visual_index_for_sbs_row(&sbs, FilePosition::from_indexes(0, 4), DiffSide::New),
+        1
+    );
+    assert_eq!(
+        visual_index_for_sbs_row(&sbs, FilePosition::from_indexes(1, 0), DiffSide::New),
         3
     );
     // Out-of-range falls back to the requested ix.
     assert_eq!(
-        visual_index_for_sbs_row(&sbs, LinePosition::from_index(99)),
+        visual_index_for_sbs_row(&sbs, FilePosition::from_indexes(99, 0), DiffSide::New),
         99
     );
 }
@@ -204,6 +232,55 @@ fn wrap_sbs_rows_splits_full_width_conflicts_across_both_panes() {
             .iter()
             .all(|row| row.row.new.conflict_kind == ConflictLineKind::Content)
     );
+}
+
+#[test]
+fn a_wide_glyph_across_the_pane_boundary_moves_the_start_of_the_new_pane() {
+    let row = SideBySideRow {
+        old: RowSide::default(),
+        new: row_side(None, "abcdefg中needle", DiffSpanStyle::Added),
+        full_width: true,
+        context_region: None,
+    };
+    let wrapped = wrap_sbs_rows(
+        &[row],
+        ColumnCount::new(8),
+        ColumnCount::new(8),
+        ColumnCount::ZERO,
+    );
+    assert_eq!(wrapped.len(), 1);
+    assert_eq!(wrapped[0].row.old.text(), "abcdefg中");
+    assert_eq!(wrapped[0].old.columns, ColumnSpan::from_indexes(0..9));
+    assert_eq!(wrapped[0].row.new.text(), "needle");
+    assert_eq!(wrapped[0].new.columns, ColumnSpan::from_indexes(9..15));
+}
+
+#[test]
+fn a_position_in_a_wrapped_full_width_line_is_on_the_row_that_starts_before_it() {
+    let row = SideBySideRow {
+        old: RowSide::default(),
+        new: row_side(None, "abcdefghijkl", DiffSpanStyle::Added),
+        full_width: true,
+        context_region: None,
+    };
+    let wrapped = wrap_sbs_rows(
+        &[row],
+        ColumnCount::new(4),
+        ColumnCount::new(4),
+        ColumnCount::ZERO,
+    );
+    assert_eq!(wrapped.len(), 2);
+    for (column, expected) in [(0, 0), (4, 0), (7, 0), (8, 1), (11, 1)] {
+        assert_eq!(
+            visual_index_for_sbs_row(
+                &wrapped,
+                FilePosition::from_indexes(0, column),
+                DiffSide::New
+            ),
+            expected,
+            "column {column}"
+        );
+    }
 }
 
 #[test]

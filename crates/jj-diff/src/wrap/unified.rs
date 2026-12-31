@@ -1,7 +1,7 @@
 use super::chunks::{line_columns, side_chunks_after_first};
 use super::cols::cols_for;
 use super::types::WrappedDiffLine;
-use crate::types::{ColumnCount, ColumnSpan, DiffLine, DiffSpanStyle, LinePosition};
+use crate::types::{ColumnCount, ColumnSpan, DiffLine, DiffSpanStyle, FilePosition, LinePosition};
 
 /// Wrap unified lines into visual rows. Continuation rows share `line_position`, start
 /// past the first column, and carry no line numbers. `cols` counts display cells, so
@@ -51,12 +51,12 @@ pub fn wrap_diff_lines(
     wrapped
 }
 
-/// The first wrapped row of `line_position`, or its own index when it has none.
-/// O(log N) via `partition_point`: `wrap_diff_lines` emits lines in order.
-pub fn visual_index_for_line(wrapped: &[WrappedDiffLine], line_position: LinePosition) -> usize {
-    let index = wrapped.partition_point(|row| row.line_position < line_position);
-    match wrapped.get(index) {
-        Some(row) if row.line_position == line_position => index,
-        _ => line_position.index() as usize,
+/// The wrapped row showing `position` in the display lines, or its line's own index when it has none.
+/// O(log N) via `partition_point`: `wrap_diff_lines` emits rows in line and column order.
+pub fn visual_index_for_line(wrapped: &[WrappedDiffLine], position: FilePosition) -> usize {
+    let after = wrapped.partition_point(|row| row.start() <= position);
+    match after.checked_sub(1) {
+        Some(index) if wrapped[index].line_position == position.line() => index,
+        _ => position.line().index() as usize,
     }
 }

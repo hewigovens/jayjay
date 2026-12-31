@@ -15,6 +15,7 @@ use super::state::{DiffViewMode, ReviewDisplayState};
 use super::unified_body::{UnifiedBodyState, unified_body};
 use crate::app::fonts;
 use crate::app::theme::Theme;
+use crate::diff::FindHighlights;
 use crate::diff::wrap::wrap_cols_from_bounds;
 use crate::repo::window::{DiffWrapCacheSlot, PanelBoundsSlot, RepoWindow};
 
@@ -75,7 +76,7 @@ impl StackedRows<'_> {
     pub(crate) fn render(
         &self,
         active: bool,
-        query: Option<String>,
+        find: Option<FindHighlights>,
         shows_review: bool,
         review: Option<Arc<ReviewDisplayState>>,
         theme: &Theme,
@@ -87,7 +88,7 @@ impl StackedRows<'_> {
                 UnifiedBodyState {
                     file_diff: self.file_diff,
                     theme: theme.clone(),
-                    query,
+                    find,
                     placement,
                     bounds: self.unified_bounds.clone(),
                     wrap_cache: self.wrap_cache,
@@ -103,7 +104,7 @@ impl StackedRows<'_> {
                     SideBySideBodyState {
                         file_diff: self.file_diff,
                         theme: theme.clone(),
-                        query,
+                        find,
                         placement,
                         old_bounds: self.sbs_old_bounds.clone(),
                         new_bounds: self.sbs_new_bounds.clone(),

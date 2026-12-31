@@ -12,7 +12,6 @@ use gpui::{
     App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable, Pixels, ScrollHandle,
     ScrollStrategy, SharedString, Subscription, UniformListScrollHandle, WeakEntity, Window, point,
 };
-use jayjay_core::diff::LinePosition;
 
 use jayjay_core::DiffHunk;
 use jayjay_markdown::MarkdownDiffDocument;
@@ -37,6 +36,7 @@ use crate::ui::text_area::TextArea;
 use super::bisect::BisectControls;
 use super::commit_ai::CommitAiState;
 use super::commit_box::CommitBoxState;
+use super::find::FindState;
 use super::overlay_state::OverlayState;
 use super::revset_filter::RevsetEditorState;
 use super::workspace_drafts::WorkspaceDrafts;
@@ -153,13 +153,6 @@ pub(crate) struct FileColumnUiState {
     pub(crate) notes_only: bool,
     pub(crate) filter: Option<LineInput>,
     pub(crate) multi_select: super::file_select::FileMultiSelect,
-}
-
-#[derive(Default)]
-pub(crate) struct FindState {
-    pub(crate) query: Option<LineInput>,
-    pub(crate) matches: Vec<LinePosition>,
-    pub(crate) current: usize,
 }
 
 pub(crate) type DiffWrapCacheSlot = Rc<RefCell<DiffWrapCache>>;

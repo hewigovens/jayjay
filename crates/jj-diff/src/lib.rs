@@ -9,6 +9,7 @@ mod conflicts;
 mod context;
 mod expand;
 mod expand_session;
+mod find;
 mod highlight;
 mod highlights;
 mod line_diff;
@@ -50,6 +51,7 @@ pub use expand_session::{
     ContextExpansionRequest, ContextExpansionReveal, ContextExpansionSession,
     ContextExpansionSource,
 };
+pub use find::{FindMatch, find_matches};
 pub use highlight::{highlight_file, highlight_file_against_base};
 pub use placeholders::{is_git_lfs, is_git_submodule};
 pub use review_fingerprint::{

@@ -1,5 +1,7 @@
 use gpui::{App, Context, KeyDownEvent, ScrollStrategy, point, px};
-use jayjay_core::diff::{DiffSpanStyle, LinePosition, build_diff_display_lines};
+use jayjay_core::diff::{
+    DiffSide, DiffSpanStyle, FilePosition, LinePosition, build_diff_display_lines,
+};
 
 use super::RepoWindow;
 use crate::app::fonts;
@@ -41,9 +43,11 @@ impl RepoWindow {
         true
     }
 
-    pub(super) fn scroll_diff_to_line(&self, display_line: LinePosition, cx: &App) {
+    /// Shows a position in the display lines, which may be on a row its line wraps to.
+    pub(super) fn scroll_diff_to(&self, position: FilePosition, cx: &App) {
         let vm = self.vm.read(cx);
         let advance = fonts::mono_advance(cx, px(theme(cx).code_font_size()));
+        let display_line = position.line();
         let item_ix = vm
             .shown
             .diff()
@@ -57,18 +61,23 @@ impl RepoWindow {
                         .wrap_cache
                         .borrow_mut()
                         .unified(diff, cols, label_cols);
-                    let w_ix = visual_index_for_line(&wrapped, display_line);
+                    let w_ix = visual_index_for_line(&wrapped, position);
                     // Route through the row list `unified_body` renders, or a note above the target shifts the scroll.
                     self.diff_render_rows(cx)
                         .map(|rendered| row_index_for_line(&rendered.rows, w_ix))
                         .unwrap_or(w_ix)
                 } else {
                     // SBS pairs Removed/Added and may wrap each side, so translate the line through pairing first, then through wrap.
-                    let line_to_row = sbs_line_to_row(&build_diff_display_lines(&diff.lines));
-                    let row = line_to_row
-                        .get(display_line.index() as usize)
-                        .copied()
-                        .unwrap_or(display_line);
+                    let index = display_line.index() as usize;
+                    let position = match sbs_line_to_row(&diff.lines).get(index) {
+                        Some(&row) => position.with_line(row),
+                        None => position,
+                    };
+                    let display_lines = self.diff.wrap_cache.borrow_mut().display_lines(diff);
+                    let side = match display_lines.get(index) {
+                        Some(line) if line.style == DiffSpanStyle::Removed => DiffSide::Old,
+                        _ => DiffSide::New,
+                    };
                     let old_cols = wrap_cols_from_bounds(self.diff.sbs_old_bounds.get(), advance);
                     let new_cols = wrap_cols_from_bounds(self.diff.sbs_new_bounds.get(), advance);
                     let wrapped = self
@@ -76,7 +85,7 @@ impl RepoWindow {
                         .wrap_cache
                         .borrow_mut()
                         .side_by_side(diff, old_cols, new_cols, label_cols);
-                    visual_index_for_sbs_row(&wrapped, row)
+                    visual_index_for_sbs_row(&wrapped, position, side)
                 }
             })
             .unwrap_or(display_line.index() as usize);
@@ -110,7 +119,7 @@ impl RepoWindow {
                 }
             });
         if let Some(index) = target {
-            self.scroll_diff_to_line(LinePosition::from_index(index as u32), cx);
+            self.scroll_diff_to(FilePosition::from_indexes(index as u32, 0), cx);
             cx.notify();
         }
     }

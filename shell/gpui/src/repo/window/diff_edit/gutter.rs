@@ -68,7 +68,7 @@ pub(super) fn diff_edit_line_row(
                 .flex_1()
                 .min_w_0()
                 .pl(px(t.scaled_code_font_size(4.)))
-                .child(content_row(line, t, None, None, advance)),
+                .child(content_row(line, t, &[], None, advance)),
         )
         .into_any_element()
 }

@@ -78,6 +78,12 @@ fn catalog_color_themes_have_unique_ids_names_and_meet_contrast_thresholds() {
             ("dim", c.text_dim, c.context_bg, 4.5),
             ("find", c.find_match_fg, c.find_match_bg, 4.5),
             (
+                "other find",
+                c.find_other_match_fg(),
+                c.find_other_match_bg(),
+                4.5,
+            ),
+            (
                 "conflict header",
                 c.conflict_header_fg,
                 c.conflict_header_bg,

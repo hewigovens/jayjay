@@ -7,8 +7,8 @@ use super::types::{WrappedSbsRow, WrappedSide};
 use crate::conflicts::{build_diff_display_items, build_diff_display_lines};
 use crate::side_by_side::{RowSide, SideBySideRow};
 use crate::types::{
-    ColumnCount, ColumnPosition, ColumnSpan, ConflictLineKind, DiffDisplayItem, DiffLine, DiffSpan,
-    DiffSpanStyle, LinePosition, LineSpan,
+    ColumnCount, ColumnPosition, ColumnSpan, ConflictLineKind, DiffDisplayItem, DiffLine, DiffSide,
+    DiffSpan, DiffSpanStyle, FilePosition, LinePosition, LineSpan,
 };
 
 /// Wrap SBS rows, padding the shorter side so both panes advance in lock-step. `moved_label_cols` reserves the shell-measured jump-label width; pass zero when no labels are rendered.
@@ -80,13 +80,32 @@ pub fn wrap_sbs_rows(
     wrapped
 }
 
-/// The first wrapped row of `row_position`, or its own index when it has none.
-/// O(log N) via `partition_point`: `wrap_sbs_rows` emits rows in order.
-pub fn visual_index_for_sbs_row(wrapped: &[WrappedSbsRow], row_position: LinePosition) -> usize {
-    let index = wrapped.partition_point(|row| row.row_position < row_position);
-    match wrapped.get(index) {
-        Some(row) if row.row_position == row_position => index,
-        _ => row_position.index() as usize,
+/// The wrapped row showing `position` on `side`, whose line is the source row, or that row's own index when it has none.
+/// O(log N) to the row via `partition_point`: `wrap_sbs_rows` emits rows in order.
+pub fn visual_index_for_sbs_row(
+    wrapped: &[WrappedSbsRow],
+    position: FilePosition,
+    side: DiffSide,
+) -> usize {
+    let first = wrapped.partition_point(|row| row.row_position < position.line());
+    let continuations = wrapped[first..]
+        .iter()
+        .take_while(|row| row.row_position == position.line())
+        .skip(1)
+        .take_while(|row| {
+            let side = match side {
+                // A full-width row starts in the old pane, whichever version its line is in.
+                _ if row.row.full_width => &row.old,
+                DiffSide::Old => &row.old,
+                DiffSide::New => &row.new,
+            };
+            // Rows that only pad this side start over at column zero.
+            side.columns.start() > ColumnPosition::START
+                && side.columns.start() <= position.column()
+        });
+    match wrapped.get(first) {
+        Some(row) if row.row_position == position.line() => first + continuations.count(),
+        _ => position.line().index() as usize,
     }
 }
 
@@ -189,8 +208,10 @@ fn wrap_full_width_row(
     let cols = old_cols.saturating_add(new_cols);
     let chunks = side_chunks(&source.spans, cols);
     for chunk in chunks {
-        let (old_columns, new_columns) = chunk.columns.split_at(old_cols);
+        let (old_columns, _) = chunk.columns.split_at(old_cols);
         let old_spans = spans_within(&source.spans, old_columns);
+        // A wide glyph across the boundary is drawn whole in the old pane, so the new one starts after it.
+        let (old_columns, new_columns) = chunk.columns.split_at(spans_columns(&old_spans));
         let new_spans = spans_within(&source.spans, new_columns);
         wrapped.push(WrappedSbsRow {
             row_position,

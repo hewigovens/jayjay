@@ -3,6 +3,7 @@ mod bounds;
 mod diff_view;
 mod file_column;
 pub(crate) mod file_status;
+mod find_highlights;
 mod image_adjustment;
 mod image_diff;
 mod image_diff_split;
@@ -37,6 +38,7 @@ pub(crate) use diff_view::{
 };
 pub(crate) use file_column::{FileColumnState, FileDragSource, file_column};
 pub(crate) use file_column::{FileTreeCache, file_row_height, middle_elide};
+pub(crate) use find_highlights::{FindHighlights, FindMatchIndex, FindResults};
 pub(crate) use image_diff::{hunk_is_image, image_diff_view};
 pub(crate) use line_stats::line_stats;
 pub(crate) use read_only::read_only_diff;

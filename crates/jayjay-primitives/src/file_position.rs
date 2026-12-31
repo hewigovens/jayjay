@@ -187,6 +187,11 @@ impl FilePosition {
     pub const fn with_column(self, column: ColumnPosition) -> Self {
         Self::new(self.line, column)
     }
+
+    /// The same column of another line.
+    pub const fn with_line(self, line: LinePosition) -> Self {
+        Self::new(line, self.column)
+    }
 }
 
 impl fmt::Display for FilePosition {
@@ -266,6 +271,8 @@ mod tests {
             position.advance_columns(ColumnCount::new(2)),
             Some(FilePosition::from_indexes(3, 7))
         );
+        let line = LinePosition::from_index(8);
+        assert_eq!(position.with_line(line), FilePosition::from_indexes(8, 5));
         assert_eq!(
             position.with_column(ColumnPosition::START),
             FilePosition::from_indexes(3, 0)

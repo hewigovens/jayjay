@@ -41,7 +41,7 @@ pub(crate) fn read_only_diff<V: 'static>(
                         .code_text(12., &theme)
                         .child(widths.number_cell(line.old_line_position, &theme, bg))
                         .child(widths.number_cell(line.new_line_position, &theme, bg))
-                        .child(content_row(line, &theme, None, None, advance).flex_1())
+                        .child(content_row(line, &theme, &[], None, advance).flex_1())
                 })
                 .collect()
         }),

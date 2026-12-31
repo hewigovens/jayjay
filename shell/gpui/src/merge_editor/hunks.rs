@@ -357,6 +357,6 @@ fn merge_hunk_diff_line(line: &DiffLine, t: &Theme) -> AnyElement {
                 .text_center()
                 .child(marker),
         )
-        .child(content_row(line, t, None, None, px(7.2)))
+        .child(content_row(line, t, &[], None, px(7.2)))
         .into_any_element()
 }

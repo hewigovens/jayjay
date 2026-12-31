@@ -99,6 +99,8 @@ pub struct Theme {
     pub(crate) warning_bar_bg: u32,
     pub(crate) find_match_bg: u32,
     pub(crate) find_match_fg: u32,
+    pub(crate) find_other_match_bg: u32,
+    pub(crate) find_other_match_fg: u32,
     pub(crate) switch_active_bg: u32,
     pub(crate) switch_inactive_bg: u32,
     pub(crate) switch_thumb: u32,

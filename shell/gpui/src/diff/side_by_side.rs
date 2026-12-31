@@ -5,6 +5,7 @@ use jayjay_core::diff::{ConflictLineKind, DiffSpanStyle, LinePosition};
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::Theme;
 
+use super::find_highlights::FindRowMatch;
 use super::line::{CODE_INSET, GutterWidths, code_colors, conflict_stripe_overlay, line_bg_color};
 use super::spans::line_text;
 
@@ -47,18 +48,18 @@ pub fn sbs_new_gutter(row: &SideBySideRow, theme: &Theme, widths: GutterWidths) 
     )
 }
 
-pub fn sbs_old_content(row: &SideBySideRow, theme: &Theme, find_query: Option<&str>) -> Div {
+pub fn sbs_old_content(row: &SideBySideRow, theme: &Theme, matches: &[FindRowMatch]) -> Div {
     if sbs_row_is_separator(row) {
         return separator_content(sbs_separator_label(row), theme);
     }
-    side_content(&row.old, theme, find_query)
+    side_content(&row.old, theme, matches)
 }
 
-pub fn sbs_new_content(row: &SideBySideRow, theme: &Theme, find_query: Option<&str>) -> Div {
+pub fn sbs_new_content(row: &SideBySideRow, theme: &Theme, matches: &[FindRowMatch]) -> Div {
     if sbs_row_is_separator(row) {
         return separator_content(sbs_separator_label(row), theme);
     }
-    side_content(&row.new, theme, find_query)
+    side_content(&row.new, theme, matches)
 }
 
 fn side_gutter(
@@ -74,7 +75,7 @@ fn side_gutter(
         .code_text(12., theme)
 }
 
-fn side_content(side: &RowSide, theme: &Theme, find_query: Option<&str>) -> Div {
+fn side_content(side: &RowSide, theme: &Theme, matches: &[FindRowMatch]) -> Div {
     let (bg, base_text_fg) = code_colors(side.style, side.conflict_kind, side.reflowed, theme);
 
     div()
@@ -95,7 +96,7 @@ fn side_content(side: &RowSide, theme: &Theme, find_query: Option<&str>) -> Div 
             side.style,
             side.reflowed,
             theme,
-            find_query,
+            matches,
         ))
 }
 

@@ -1,9 +1,11 @@
 use super::*;
 use jayjay_core::diff::syntax::SyntaxToken;
 use jayjay_core::diff::{
-    ColumnCount, ConflictLineKind, ContextRegion, DiffLine, DiffSpan, DiffSpanStyle, LineCount,
-    LinePosition,
+    ColumnCount, ColumnSpan, ConflictLineKind, ContextRegion, DiffLine, DiffSpan, DiffSpanStyle,
+    LineCount, LinePosition, compute_file_diff,
 };
+
+use crate::diff::find_highlights::{FindMatchIndex, FindResults};
 
 fn line(text: &str) -> DiffLine {
     DiffLine {
@@ -462,4 +464,35 @@ fn label_width_changes_reflow_both_layouts_and_their_render_rows() {
             .len(),
         2
     );
+}
+
+#[test]
+fn a_match_in_a_side_by_side_conflict_continues_across_both_panes() {
+    let conflict =
+        "<<<<<<< conflict 1 of 1\n+++++++ ours\nsome needle\n>>>>>>> conflict 1 of 1 ends\n";
+    let without = conflict.replace("some needle\n", "");
+    for (old, new) in [("", conflict), (conflict, &without)] {
+        let diff = Arc::new(compute_file_diff("a.txt", old, new, false));
+        let mut cache = DiffWrapCache::default();
+        let display_lines = cache.display_lines(&diff);
+        let find = FindHighlights {
+            results: Arc::new(FindResults::new(diff.clone(), &display_lines, "needle")),
+            current: FindMatchIndex::FIRST,
+        };
+        assert_eq!(find.results.matches().len(), 1);
+        let rows = cache.side_by_side(
+            &diff,
+            ColumnCount::new(8),
+            ColumnCount::new(8),
+            ColumnCount::ZERO,
+        );
+        let drawn = |side| -> Vec<ColumnSpan> {
+            (0..rows.len())
+                .flat_map(|ix| rows.find_matches(ix, side, &find))
+                .map(|found| found.cols)
+                .collect()
+        };
+        assert_eq!(drawn(SbsSide::Old), [ColumnSpan::from_indexes(5..8)]);
+        assert_eq!(drawn(SbsSide::New), [ColumnSpan::from_indexes(0..3)]);
+    }
 }

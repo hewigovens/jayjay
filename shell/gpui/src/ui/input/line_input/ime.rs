@@ -196,13 +196,16 @@ impl<T: 'static> InputHandler for LineInputHandler<T> {
     }
 }
 
-/// Unhandled keys such as Tab also arrive as text: control-only input is no edit, while an empty string still clears a composition.
+/// Unhandled keys such as Tab and Enter also arrive as text: control-only input is no edit, while an empty string still clears a composition.
 fn field_text(text: &str) -> Option<String> {
-    let kept: String = sanitize_single_line(text)
+    if !text.is_empty() && text.chars().all(char::is_control) {
+        return None;
+    }
+    let kept = sanitize_single_line(text)
         .chars()
         .filter(|ch| !ch.is_control())
         .collect();
-    (kept.is_empty() == text.is_empty()).then_some(kept)
+    Some(kept)
 }
 
 #[cfg(test)]

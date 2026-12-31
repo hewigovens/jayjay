@@ -18,17 +18,17 @@ use super::state::ReviewDisplayState;
 use super::wrap_cache::CachedSbsRows;
 use crate::app::fonts;
 use crate::app::theme::Theme;
-use crate::diff::SbsSide;
 use crate::diff::line::{GutterWidths, REVIEW_STRIPE_WIDTH};
 use crate::diff::side_by_side::{sbs_new_content, sbs_new_gutter, sbs_old_content, sbs_old_gutter};
 use crate::diff::wrap::wrap_cols_from_bounds;
+use crate::diff::{FindHighlights, SbsSide};
 use crate::repo::window::{DiffWrapCacheSlot, PanelBoundsSlot, RepoWindow};
 use crate::ui::scrollbar::{SCROLLBAR_WIDTH, vertical_uniform_scrollbar};
 
 pub(super) struct SideBySideBodyState<'a> {
     pub(super) file_diff: &'a Arc<FileDiff>,
     pub(super) theme: Theme,
-    pub(super) query: Option<String>,
+    pub(super) find: Option<FindHighlights>,
     pub(super) placement: RowPlacement,
     pub(super) old_bounds: PanelBoundsSlot,
     pub(super) new_bounds: PanelBoundsSlot,
@@ -45,7 +45,7 @@ pub(super) fn side_by_side_body(
     let SideBySideBodyState {
         file_diff,
         theme,
-        query,
+        find,
         placement,
         old_bounds,
         new_bounds,
@@ -55,7 +55,7 @@ pub(super) fn side_by_side_body(
         review,
     } = state;
     let theme = Arc::new(theme);
-    let query = Arc::new(query);
+    let find = find.filter(|find| find.results.is_for(file_diff));
     let advance = fonts::mono_advance(cx, px(theme.code_font_size()));
     let old_cols = wrap_cols_from_bounds(old_bounds.get(), advance);
     let new_cols = wrap_cols_from_bounds(new_bounds.get(), advance);
@@ -84,7 +84,7 @@ pub(super) fn side_by_side_body(
             count,
             rows: rows.clone(),
             theme: theme.clone(),
-            query: query.clone(),
+            find: find.clone(),
             placement: placement.clone(),
             side: SbsSide::Old,
             bounds: old_bounds.clone(),
@@ -98,7 +98,7 @@ pub(super) fn side_by_side_body(
             count,
             rows,
             theme: theme.clone(),
-            query,
+            find,
             placement: placement.clone(),
             side: SbsSide::New,
             bounds: new_bounds.clone(),
@@ -201,7 +201,7 @@ fn new_gutter_list(
                 .map(|ix| {
                     let gutter = sbs_new_gutter(&rows[ix].row, &theme, widths)
                         .debug_selector(move || format!("sbs-new-gutter-row-{ix}"));
-                    match rows.new_display_line(ix) {
+                    match rows.display_line(ix, SbsSide::New) {
                         Some(line) => with_right_click_menu(gutter, path.clone(), line, cx),
                         None => gutter,
                     }
@@ -288,7 +288,7 @@ struct SbsContentState {
     count: usize,
     rows: Arc<CachedSbsRows>,
     theme: Arc<Theme>,
-    query: Arc<Option<String>>,
+    find: Option<FindHighlights>,
     placement: RowPlacement,
     side: SbsSide,
     bounds: PanelBoundsSlot,
@@ -301,7 +301,7 @@ fn sbs_content_list(state: SbsContentState, cx: &mut Context<RepoWindow>) -> Any
         count,
         rows,
         theme,
-        query,
+        find,
         placement,
         side,
         bounds,
@@ -330,10 +330,13 @@ fn sbs_content_list(state: SbsContentState, cx: &mut Context<RepoWindow>) -> Any
                             None
                         }
                     });
+                    let matches = find
+                        .as_ref()
+                        .map_or_else(Vec::new, |find| rows.find_matches(ix, side, find));
                     let cell = if matches!(side, SbsSide::Old) {
-                        sbs_old_content(&row.row, &theme, query.as_deref())
+                        sbs_old_content(&row.row, &theme, &matches)
                     } else {
-                        sbs_new_content(&row.row, &theme, query.as_deref())
+                        sbs_new_content(&row.row, &theme, &matches)
                     };
                     if let Some(region) = row.row.context_region {
                         let scope = if matches!(side, SbsSide::Old) {

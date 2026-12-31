@@ -46,6 +46,8 @@ uuid = { version = "1", features = ["v4"] }
 similar = "3.2.1"
 unicode-width = "0.2"
 unicode-segmentation = "1"
+unicode-normalization = "0.1"
+unicase = "2.9"
 nucleo-matcher = "0.3"
 toml = "1.1"
 pulldown-cmark = { version = "0.13.6", default-features = false }

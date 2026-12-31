@@ -24,14 +24,14 @@ use crate::diff::line::{
     line_bg_color, note_content_row, note_dot_cell, note_gutter_row, review_stripe_spacer,
 };
 use crate::diff::wrap::wrap_cols_from_bounds;
-use crate::diff::{DiffSelection, GutterLineSelection, SbsSide};
+use crate::diff::{DiffSelection, FindHighlights, GutterLineSelection, SbsSide};
 use crate::repo::window::{DiffWrapCacheSlot, PanelBoundsSlot, RepoWindow};
 use crate::ui::scrollbar::{SCROLLBAR_WIDTH, vertical_uniform_scrollbar};
 
 pub(super) struct UnifiedBodyState<'a> {
     pub(super) file_diff: &'a Arc<FileDiff>,
     pub(super) theme: Theme,
-    pub(super) query: Option<String>,
+    pub(super) find: Option<FindHighlights>,
     pub(super) placement: RowPlacement,
     pub(super) bounds: PanelBoundsSlot,
     pub(super) wrap_cache: &'a DiffWrapCacheSlot,
@@ -48,7 +48,7 @@ pub(super) fn unified_body(
     let UnifiedBodyState {
         file_diff,
         theme,
-        query,
+        find,
         placement,
         bounds,
         wrap_cache,
@@ -58,7 +58,7 @@ pub(super) fn unified_body(
         review,
     } = state;
     let theme = Arc::new(theme);
-    let query = Arc::new(query);
+    let find = find.filter(|find| find.results.is_for(file_diff));
     let advance = fonts::mono_advance(cx, px(theme.code_font_size()));
     let wrap_cols = wrap_cols_from_bounds(bounds.get(), advance);
     let widths = GutterWidths::new(largest_line_position, advance);
@@ -118,7 +118,6 @@ pub(super) fn unified_body(
     let content_lines = lines;
     let content_rendered = rendered;
     let content_theme = theme.clone();
-    let content_query = query;
     let content_bounds = bounds.clone();
     let content_path = file_diff.path.clone();
     let content = placement.rows(
@@ -139,7 +138,7 @@ pub(super) fn unified_body(
                             selection: sel,
                             gutter_selection: gutter_sel.as_ref(),
                             theme: &content_theme,
-                            query: content_query.as_deref(),
+                            find: find.as_ref(),
                             advance,
                             bounds: &content_bounds,
                             extends_selection: shows_selection,
@@ -286,7 +285,7 @@ struct ContentRowState<'a> {
     selection: Option<DiffSelection>,
     gutter_selection: Option<&'a GutterLineSelection>,
     theme: &'a Theme,
-    query: Option<&'a str>,
+    find: Option<&'a FindHighlights>,
     advance: Pixels,
     bounds: &'a PanelBoundsSlot,
     extends_selection: bool,
@@ -301,7 +300,7 @@ fn content_row_at(state: ContentRowState<'_>, cx: &mut Context<RepoWindow>) -> A
         selection,
         gutter_selection,
         theme,
-        query,
+        find,
         advance,
         bounds,
         extends_selection,
@@ -310,7 +309,7 @@ fn content_row_at(state: ContentRowState<'_>, cx: &mut Context<RepoWindow>) -> A
         DiffRenderRow::Line(w_ix) => {
             let line = &lines[*w_ix];
             if let Some(region) = line.line.context_region {
-                return content_row(&line.line, theme, query, None, advance)
+                return content_row(&line.line, theme, &[], None, advance)
                     .debug_selector(move || format!("diff-content-row-{ix}"))
                     .child(context_controls("unified", region, theme, cx))
                     .into_any_element();
@@ -323,7 +322,10 @@ fn content_row_at(state: ContentRowState<'_>, cx: &mut Context<RepoWindow>) -> A
                     None
                 }
             });
-            let mut row = content_row(&line.line, theme, query, selection_cols, advance)
+            let matches = find.map_or_else(Vec::new, |find| {
+                find.in_row(line.line_position, line.columns)
+            });
+            let mut row = content_row(&line.line, theme, &matches, selection_cols, advance)
                 .debug_selector(move || format!("diff-content-row-{ix}"));
             if gutter_selection.is_some_and(|s| s.covers(path, line.line_position)) {
                 row = row.child(content_row_tint(theme));

@@ -58,8 +58,7 @@ impl RepoWindow {
             ActivePane::Sidebar
         };
         self.focused_control = None;
-        self.find.matches.clear();
-        self.find.current = 0;
+        self.find.clear_matches();
     }
 
     pub(crate) fn reveal_change_id(&mut self, change_id: &str, cx: &mut Context<Self>) {

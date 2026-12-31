@@ -11,6 +11,7 @@ use super::review_row_map::ReviewRowMap;
 use crate::diff::Annotation;
 use crate::diff::MarkdownImageCacheSlot;
 use crate::diff::projection::ProjectionView;
+use crate::diff::{FindHighlights, FindMatchIndex};
 use crate::repo::window::{
     ConflictResolution, DiffWrapCacheSlot, FocusStop, MarkdownExpandedSections, PanelBoundsSlot,
 };
@@ -157,7 +158,8 @@ pub struct FindState<'a> {
     pub(crate) query: Option<&'a LineInput>,
     pub(crate) ime_focus: Option<FocusHandle>,
     pub(crate) match_count: usize,
-    pub(crate) match_current: usize,
+    pub(crate) match_current: FindMatchIndex,
+    pub(crate) highlights: Option<FindHighlights>,
 }
 
 #[cfg(test)]

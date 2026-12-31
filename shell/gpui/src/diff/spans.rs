@@ -4,8 +4,9 @@ use gpui::{
     AnyElement, HighlightStyle, InteractiveElement, IntoElement, ParentElement, SharedString,
     StyledText, div, rgb,
 };
-use jayjay_core::diff::{DiffSpan, DiffSpanStyle, TAB_SPACES};
+use jayjay_core::diff::{ColumnPosition, DiffSpan, DiffSpanStyle, GraphemeCell, TAB_SPACES};
 
+use super::find_highlights::{FindMatchKind, FindRowMatch};
 use crate::app::theme::Theme;
 use crate::ui::primitives::HelpTag;
 
@@ -17,10 +18,9 @@ pub fn line_text(
     line_style: DiffSpanStyle,
     reflowed: bool,
     theme: &Theme,
-    find_query: Option<&str>,
+    matches: &[FindRowMatch],
 ) -> AnyElement {
-    let (text, highlights) =
-        highlighted_text(spans, base_fg, line_style, reflowed, theme, find_query);
+    let (text, highlights) = highlighted_text(spans, base_fg, line_style, reflowed, theme, matches);
     let text = SharedString::from(text);
     let line = StyledText::new(text.clone()).with_highlights(highlights);
     match spans.iter().find_map(|span| span.tooltip.as_ref()) {
@@ -41,16 +41,22 @@ fn highlighted_text(
     line_style: DiffSpanStyle,
     reflowed: bool,
     theme: &Theme,
-    find_query: Option<&str>,
+    matches: &[FindRowMatch],
 ) -> (String, Vec<(Range<usize>, HighlightStyle)>) {
-    let query = find_query.map(str::to_lowercase);
-    let find_match = HighlightStyle {
-        color: Some(rgb(theme.find_match_fg).into()),
-        background_color: Some(rgb(theme.find_match_bg).into()),
-        ..Default::default()
+    let match_style = |kind| {
+        let (fg, bg) = match kind {
+            FindMatchKind::Current => (theme.find_match_fg, theme.find_match_bg),
+            FindMatchKind::Other => (theme.find_other_match_fg, theme.find_other_match_bg),
+        };
+        HighlightStyle {
+            color: Some(rgb(fg).into()),
+            background_color: Some(rgb(bg).into()),
+            ..Default::default()
+        }
     };
     let mut line = String::new();
     let mut highlights = Vec::with_capacity(spans.len());
+    let mut column = ColumnPosition::START;
     for span in spans {
         let style = HighlightStyle {
             color: Some(rgb(theme.syntax.color(span.token).unwrap_or(base_fg)).into()),
@@ -58,53 +64,47 @@ fn highlighted_text(
             fade_out: reflowed.then_some(REFLOWED_TEXT_FADE),
             ..Default::default()
         };
-        // DirectWrite gives a tab no advance.
-        let start = line.len();
-        if span.text.contains('\t') {
-            line.push_str(&span.text.replace('\t', TAB_SPACES));
-        } else {
-            line.push_str(&span.text);
-        }
-        let mut cursor = start;
-        if let Some(query) = &query {
-            for range in match_ranges(&line[start..], query) {
-                let from = start + range.start;
-                let to = start + range.end;
-                if cursor < from {
-                    highlights.push((cursor..from, style));
-                }
-                highlights.push((from..to, find_match));
-                cursor = to;
+        for (part, kind) in split_at_matches(&span.text, &mut column, matches) {
+            let start = line.len();
+            // DirectWrite gives a tab no advance.
+            if part.contains('\t') {
+                line.push_str(&part.replace('\t', TAB_SPACES));
+            } else {
+                line.push_str(part);
             }
-        }
-        if cursor < line.len() {
-            highlights.push((cursor..line.len(), style));
+            highlights.push((start..line.len(), kind.map_or(style, match_style)));
         }
     }
     (line, highlights)
 }
 
-fn match_ranges(text: &str, lower_query: &str) -> Vec<Range<usize>> {
-    if lower_query.is_empty() {
-        return Vec::new();
+/// Splits a span that starts at `column` of its row wherever a match starts or ends, and moves `column` past it.
+fn split_at_matches<'a>(
+    text: &'a str,
+    column: &mut ColumnPosition,
+    matches: &[FindRowMatch],
+) -> Vec<(&'a str, Option<FindMatchKind>)> {
+    if matches.is_empty() {
+        return vec![(text, None)];
     }
-    if text.is_ascii() {
-        return text
-            .to_ascii_lowercase()
-            .match_indices(lower_query)
-            .map(|(i, matched)| i..i + matched.len())
-            .collect();
+    let mut runs: Vec<(Range<usize>, Option<FindMatchKind>)> = Vec::new();
+    let mut end = 0;
+    for cell in GraphemeCell::all_in(text, *column) {
+        let start = end;
+        end += cell.text.len();
+        let kind = matches
+            .iter()
+            .filter(|found| found.cols.contains(cell.columns.start()))
+            .map(|found| found.kind)
+            .max();
+        *column = cell.columns.end();
+        match runs.last_mut() {
+            Some((run, last)) if *last == kind => run.end = end,
+            _ => runs.push((start..end, kind)),
+        }
     }
-    // A partial match inside a lowercase expansion (İ → i plus combining dot) covers the original character.
-    let mut lower = String::with_capacity(text.len());
-    let mut source = Vec::with_capacity(text.len());
-    for (start, ch) in text.char_indices() {
-        lower.extend(ch.to_lowercase());
-        source.resize(lower.len(), start..start + ch.len_utf8());
-    }
-    lower
-        .match_indices(lower_query)
-        .map(|(i, matched)| source[i].start..source[i + matched.len() - 1].end)
+    runs.into_iter()
+        .map(|(run, kind)| (&text[run], kind))
         .collect()
 }
 
@@ -118,61 +118,118 @@ pub fn word_bg(line_style: DiffSpanStyle, span_style: DiffSpanStyle, theme: &The
 
 #[cfg(test)]
 mod tests {
-    use jayjay_core::diff::SyntaxToken;
+    use std::sync::Arc;
 
+    use jayjay_core::diff::{ColumnCount, FileDiff, SyntaxToken, wrap_diff_lines};
+
+    use super::super::find_highlights::{FindHighlights, FindMatchIndex, FindResults};
     use super::*;
 
-    #[test]
-    fn find_ranges_cover_the_original_characters() {
-        fn matches<'a>(text: &'a str, query: &str) -> Vec<&'a str> {
-            match_ranges(text, query)
-                .into_iter()
-                .map(|range| &text[range])
-                .collect()
-        }
-
-        assert_eq!(matches("Hello World", "world"), ["World"]);
-        assert!(matches("Hello", "xyz").is_empty());
-        assert_eq!(matches("İstanbul", "i"), ["İ"]);
-        assert_eq!(matches("İstanbul", "stan"), ["stan"]);
-        assert_eq!(matches("café Café", "café"), ["café", "Café"]);
-    }
-
-    #[test]
-    fn a_line_keeps_each_spans_colours_around_tabs_and_find_matches() {
-        let theme = Theme::light();
-        let span = |text: &str, style| DiffSpan {
+    fn span(text: &str, style: DiffSpanStyle) -> DiffSpan {
+        DiffSpan {
             text: text.to_owned(),
             style,
             token: SyntaxToken::Plain,
             tooltip: None,
-        };
+        }
+    }
+
+    /// The text and background each run of a line is drawn with, for every row it wraps to at `cols`, once next is pressed `advances` times.
+    fn drawn(
+        spans: &[DiffSpan],
+        query: &str,
+        advances: usize,
+        cols: ColumnCount,
+    ) -> Vec<Vec<(String, Option<u32>)>> {
+        let theme = Theme::light();
+        let mut diff = jayjay_core::diff::compute_file_diff("a.txt", "", "x\n", false);
+        diff.lines[0].spans = spans.to_vec();
+        let diff: Arc<FileDiff> = Arc::new(diff);
+        let results = Arc::new(FindResults::new(diff.clone(), &diff.lines, query));
+        let current = (0..advances).fold(FindMatchIndex::FIRST, |index, _| results.after(index));
+        let find = FindHighlights { results, current };
+        let backgrounds = [
+            theme.diff_added_word_bg,
+            theme.find_match_bg,
+            theme.find_other_match_bg,
+        ];
+        wrap_diff_lines(&diff.lines, cols, ColumnCount::ZERO)
+            .iter()
+            .map(|row| {
+                let matches = find.in_row(row.line_position, row.columns);
+                let (text, highlights) = highlighted_text(
+                    &row.line.spans,
+                    theme.fg,
+                    DiffSpanStyle::Added,
+                    false,
+                    &theme,
+                    &matches,
+                );
+                highlights
+                    .into_iter()
+                    .map(|(range, style)| {
+                        let bg = style.background_color.map(|drawn| {
+                            *backgrounds
+                                .iter()
+                                .find(|bg| gpui::Hsla::from(rgb(**bg)) == drawn)
+                                .expect("a known background")
+                        });
+                        (text[range].to_owned(), bg)
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    fn run(text: &str, bg: Option<u32>) -> (String, Option<u32>) {
+        (text.to_owned(), bg)
+    }
+
+    #[test]
+    fn a_match_across_spans_keeps_the_colours_around_it_and_expands_tabs() {
+        let theme = Theme::light();
         let spans = [
             span("\tlet ", DiffSpanStyle::Unchanged),
             span("café", DiffSpanStyle::Added),
+            span("(中", DiffSpanStyle::Unchanged),
+            span("文)", DiffSpanStyle::Unchanged),
         ];
-        let (text, highlights) = highlighted_text(
-            &spans,
-            theme.fg,
-            DiffSpanStyle::Added,
-            false,
-            &theme,
-            Some("FÉ"),
-        );
-
-        assert_eq!(text, format!("{TAB_SPACES}let café"));
-        let painted: Vec<_> = highlights
-            .into_iter()
-            .map(|(range, style)| (&text[range], style.background_color))
-            .collect();
-        let bg = |color: u32| Some(rgb(color).into());
+        let find_bg = Some(theme.find_match_bg);
         assert_eq!(
-            painted,
+            drawn(&spans, "FÉ(中", 0, ColumnCount::new(120)),
+            [[
+                run(&format!("{TAB_SPACES}let "), None),
+                run("ca", Some(theme.diff_added_word_bg)),
+                run("fé", find_bg),
+                run("(中", find_bg),
+                run("文)", None),
+            ]]
+        );
+    }
+
+    #[test]
+    fn a_match_across_a_soft_wrap_is_drawn_on_both_rows() {
+        let find_bg = Some(Theme::light().find_match_bg);
+        let spans = [span("0123456中文ab", DiffSpanStyle::Unchanged)];
+        assert_eq!(
+            drawn(&spans, "6中文a", 0, ColumnCount::new(9)),
             [
-                (format!("{TAB_SPACES}let ").as_str(), None),
-                ("ca", bg(theme.diff_added_word_bg)),
-                ("fé", bg(theme.find_match_bg)),
+                vec![run("012345", None), run("6中", find_bg)],
+                vec![run("文a", find_bg), run("b", None)],
             ]
+        );
+    }
+
+    #[test]
+    fn only_the_current_match_on_a_line_is_drawn_as_current() {
+        let theme = Theme::light();
+        let spans = [span("aa", DiffSpanStyle::Unchanged)];
+        assert_eq!(
+            drawn(&spans, "a", 1, ColumnCount::new(120)),
+            [[
+                run("a", Some(theme.find_other_match_bg)),
+                run("a", Some(theme.find_match_bg)),
+            ]]
         );
     }
 }

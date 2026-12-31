@@ -6,6 +6,7 @@ use jayjay_core::diff::{
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::{Theme, with_alpha};
 
+use super::super::find_highlights::FindRowMatch;
 use super::super::spans::line_text;
 use super::colors::code_colors;
 
@@ -15,7 +16,7 @@ pub const CODE_INSET: f32 = 6.;
 pub fn content_row(
     line: &DiffLine,
     theme: &Theme,
-    find_query: Option<&str>,
+    matches: &[FindRowMatch],
     selection_cols: Option<ColumnSpan>,
     advance: Pixels,
 ) -> Div {
@@ -65,7 +66,7 @@ pub fn content_row(
             line.style,
             line.reflowed,
             theme,
-            find_query,
+            matches,
         ));
     if let Some(cols) = selection_cols {
         row = row.child(selection_overlay(cols, advance, theme));

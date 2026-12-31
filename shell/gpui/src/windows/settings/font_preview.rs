@@ -34,7 +34,7 @@ fn specimen_diff_rows<'a>(
             .code_text(12., t)
             .child(widths.number_cell(line.old_line_position, t, bg))
             .child(widths.number_cell(line.new_line_position, t, bg))
-            .child(content_row(line, t, None, None, advance).flex_1())
+            .child(content_row(line, t, &[], None, advance).flex_1())
     })
 }
 

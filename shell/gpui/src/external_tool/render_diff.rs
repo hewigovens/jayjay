@@ -279,7 +279,7 @@ fn external_diff_row(
         )
         .child(widths.number_cell(line.old_line_position, t, bg))
         .child(widths.number_cell(line.new_line_position, t, bg))
-        .child(content_row(line, t, None, None, px(7.2)));
+        .child(content_row(line, t, &[], None, px(7.2)));
     if selectable {
         row.cursor_pointer()
             .on_click(cx.listener(move |view, _, _, cx| {
