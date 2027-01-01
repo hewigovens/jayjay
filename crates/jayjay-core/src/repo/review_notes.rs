@@ -16,8 +16,13 @@ pub struct ReviewNotesReport {
 
 /// The file diffs notes are reconciled against, so a remote session can reconcile on this machine from the host's diffs.
 pub(crate) trait ReviewDiffSource {
-    fn show_file(&self, rev: &str, path: &str) -> JayResult<DiffHunk>;
-    fn show_file_rename(&self, rev: &str, old_path: &str, new_path: &str) -> JayResult<DiffHunk>;
+    fn show_file_raw(&self, rev: &str, path: &str) -> JayResult<DiffHunk>;
+    fn show_file_rename_raw(
+        &self,
+        rev: &str,
+        old_path: &str,
+        new_path: &str,
+    ) -> JayResult<DiffHunk>;
 }
 
 pub(crate) struct CoreReviewDiffProvider<'a, S> {
@@ -125,11 +130,16 @@ impl Repo {
 }
 
 impl ReviewDiffSource for Repo {
-    fn show_file(&self, rev: &str, path: &str) -> JayResult<DiffHunk> {
-        Repo::show_file(self, rev, path)
+    fn show_file_raw(&self, rev: &str, path: &str) -> JayResult<DiffHunk> {
+        Repo::show_file_raw(self, rev, path)
     }
-    fn show_file_rename(&self, rev: &str, old_path: &str, new_path: &str) -> JayResult<DiffHunk> {
-        Repo::show_file_rename(self, rev, old_path, new_path)
+    fn show_file_rename_raw(
+        &self,
+        rev: &str,
+        old_path: &str,
+        new_path: &str,
+    ) -> JayResult<DiffHunk> {
+        Repo::show_file_rename_raw(self, rev, old_path, new_path)
     }
 }
 
@@ -146,8 +156,8 @@ impl<S: ReviewDiffSource> ReviewDiffProvider for CoreReviewDiffProvider<'_, S> {
         let diff = match source {
             Some(old_path) => self
                 .source
-                .show_file_rename(self.rev, old_path, &hunk.path)?,
-            None => self.source.show_file(self.rev, &hunk.path)?,
+                .show_file_rename_raw(self.rev, old_path, &hunk.path)?,
+            None => self.source.show_file_raw(self.rev, &hunk.path)?,
         };
         Ok(ReviewFileDiff::from(&diff))
     }

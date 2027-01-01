@@ -6,7 +6,7 @@ use clap::{Parser, Subcommand};
 
 use super::dispatch::describe_error;
 use crate::repo::{Repo, WorkspacePrune};
-use crate::{JayError, JayResult};
+use crate::{JayError, JayResult, workspaces_written_since};
 
 pub(super) const STALE_WORKSPACE: &str =
     "working copy is stale; run `jj workspace update-stale` there first";
@@ -47,15 +47,28 @@ pub(super) enum WorkspaceCommand {
         repo: String,
     },
     /// Print the root of each workspace with a working-copy file written at or after --since
-    Changed {
-        /// Unix time in milliseconds
-        #[arg(long, value_parser = unix_millis)]
-        since: SystemTime,
+    Changed(WorkspaceActivityArgs),
+}
 
-        /// Path to the jj repository (default: current directory)
-        #[arg(long, default_value = ".", allow_hyphen_values = true)]
-        repo: String,
-    },
+#[derive(clap::Args, Debug, PartialEq)]
+pub(super) struct WorkspaceActivityArgs {
+    /// Unix time in milliseconds
+    #[arg(long, value_parser = unix_millis)]
+    since: SystemTime,
+
+    /// Path to the jj repository (default: current directory)
+    #[arg(long, default_value = ".", allow_hyphen_values = true)]
+    repo: String,
+}
+
+impl WorkspaceActivityArgs {
+    pub(super) fn run(&self) -> JayResult<String> {
+        let roots = workspaces_written_since(Path::new(&self.repo), self.since)?;
+        Ok(roots
+            .iter()
+            .map(|root| format!("{}\n", root.display()))
+            .collect())
+    }
 }
 
 impl WorkspaceCommand {
@@ -106,17 +119,7 @@ impl WorkspaceCommand {
                 }
                 Ok(output)
             }
-            Self::Changed { since, repo } => {
-                // jj resolves recorded roots against the store path it was opened through; open canonically to print jj's spelling.
-                let repo = dunce::canonicalize(repo).unwrap_or_else(|_| repo.into());
-                let repo = Repo::open_at_single_op_head(&repo)?.ok_or_else(|| {
-                    JayError::internal(
-                        "concurrent operations are not reconciled yet; run any jj command, then retry",
-                    )
-                })?;
-                let roots = repo.workspaces_written_since(*since);
-                Ok(roots.iter().map(|root| format!("{root}\n")).collect())
-            }
+            Self::Changed(args) => args.run(),
         }
     }
 }

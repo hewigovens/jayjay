@@ -37,6 +37,8 @@ mod review_identity;
 mod review_marks;
 mod review_note_output;
 mod review_notes;
+#[cfg(feature = "review-server")]
+mod review_serve;
 mod revsets;
 #[cfg(feature = "jj-server")]
 mod server_workspace;

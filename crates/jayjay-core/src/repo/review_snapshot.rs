@@ -22,9 +22,15 @@ pub fn review_display_group_map_from_hunk(
     }
 }
 
-fn review_text_pair(hunk: &DiffHunk) -> Option<(&str, &str)> {
-    if hunk.projection.is_some()
-        || hunk.is_content_free_rename_or_copy()
+pub(super) fn review_text_pair(hunk: &DiffHunk) -> Option<(&str, &str)> {
+    if hunk.projection.is_some() {
+        return None;
+    }
+    raw_text_pair(hunk)
+}
+
+pub(super) fn raw_text_pair(hunk: &DiffHunk) -> Option<(&str, &str)> {
+    if hunk.is_content_free_rename_or_copy()
         || hunk.is_conflict_only_placeholder()
         || hunk.old.preview.is_some()
         || hunk.new.preview.is_some()

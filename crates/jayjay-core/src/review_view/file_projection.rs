@@ -1,4 +1,4 @@
-use jayjay_core::projection::{self, ProjectionView, formats};
+use crate::projection::{self, ProjectionView, formats};
 use jayjay_markdown::MarkdownImages;
 use jayjay_primitives::{DiffProjection, DiffProjectionMode, DiffRenderKind};
 use serde_json::{Value, json};
@@ -8,11 +8,32 @@ pub(crate) struct FileProjection {
     pub before: Option<String>,
     pub after: Option<String>,
     pub default_view: ProjectionView,
-    pub opens_automatically: bool,
-    pub shows_source_toggle: bool,
 }
 
 impl FileProjection {
+    pub(crate) fn new(
+        projection: DiffProjection,
+        before: Option<String>,
+        after: Option<String>,
+    ) -> Self {
+        let default_view = ProjectionView::default_for(&projection);
+        Self {
+            projection,
+            before,
+            after,
+            default_view,
+        }
+    }
+
+    pub(crate) fn fallback(projection: DiffProjection) -> Self {
+        Self {
+            projection,
+            before: None,
+            after: None,
+            default_view: ProjectionView::Source,
+        }
+    }
+
     pub fn has_processed_content(&self) -> bool {
         self.before.is_some() || self.after.is_some()
     }
@@ -40,8 +61,8 @@ impl FileProjection {
             "renderKind": render_kind_str(self.projection.render_kind),
             "virtualPath": self.projection.virtual_path,
             "defaultView": view_str(self.default_view),
-            "opensAutomatically": self.opens_automatically,
-            "showsSourceToggle": self.shows_source_toggle,
+            "opensAutomatically": projection::opens_automatically(&self.projection),
+            "showsSourceToggle": projection::shows_source_toggle(&self.projection),
             "diagnostics": self.projection.diagnostics,
             "showBanner": projection::shows_banner(&active_projection, view),
             "bannerTitle": projection::title(&active_projection),
@@ -58,32 +79,15 @@ pub(crate) fn project_bytes(
 ) -> Option<FileProjection> {
     let input = formats::FormatInput { path, old, new };
     match formats::project_pair(input)? {
-        Ok(pair) => {
-            let default_view = ProjectionView::default_for(&pair.projection);
-            let opens_automatically = projection::opens_automatically(&pair.projection);
-            let shows_source_toggle = projection::shows_source_toggle(&pair.projection);
-            Some(FileProjection {
-                projection: pair.projection,
-                before: pair.old_content,
-                after: pair.new_content,
-                default_view,
-                opens_automatically,
-                shows_source_toggle,
-            })
-        }
+        Ok(pair) => Some(FileProjection::new(
+            pair.projection,
+            pair.old_content,
+            pair.new_content,
+        )),
         Err(error) => {
             let mut meta = formats::projection_for_input(input, DiffProjectionMode::Raw)?;
             meta.diagnostics.push(error.to_string());
-            let opens_automatically = projection::opens_automatically(&meta);
-            let shows_source_toggle = projection::shows_source_toggle(&meta);
-            Some(FileProjection {
-                projection: meta,
-                before: None,
-                after: None,
-                default_view: ProjectionView::Source,
-                opens_automatically,
-                shows_source_toggle,
-            })
+            Some(FileProjection::fallback(meta))
         }
     }
 }

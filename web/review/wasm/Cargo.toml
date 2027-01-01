@@ -18,7 +18,7 @@ name = "export-web-grammars"
 path = "src/bin/export_web_grammars.rs"
 
 [dependencies]
-jayjay-core = { path = "../../../crates/jayjay-core", default-features = false, features = ["projections"] }
+jayjay-core = { path = "../../../crates/jayjay-core", default-features = false, features = ["review-view"] }
 jayjay-i18n = { path = "../../../crates/jayjay-i18n" }
 jayjay-markdown = { path = "../../../crates/jayjay-markdown", default-features = false }
 jj-diff = { path = "../../../crates/jj-diff" }

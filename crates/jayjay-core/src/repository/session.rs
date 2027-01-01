@@ -185,10 +185,15 @@ impl Repo {
 }
 
 impl ReviewDiffSource for Repo {
-    fn show_file(&self, rev: &str, path: &str) -> JayResult<DiffHunk> {
-        Repo::show_file(self, rev, path)
+    fn show_file_raw(&self, rev: &str, path: &str) -> JayResult<DiffHunk> {
+        Repo::show_file_raw(self, rev, path)
     }
-    fn show_file_rename(&self, rev: &str, old_path: &str, new_path: &str) -> JayResult<DiffHunk> {
-        Repo::show_file_rename(self, rev, old_path, new_path)
+    fn show_file_rename_raw(
+        &self,
+        rev: &str,
+        old_path: &str,
+        new_path: &str,
+    ) -> JayResult<DiffHunk> {
+        Repo::show_file_rename_raw(self, rev, old_path, new_path)
     }
 }

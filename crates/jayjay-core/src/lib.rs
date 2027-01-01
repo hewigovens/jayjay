@@ -70,6 +70,10 @@ pub mod ssh;
 pub use repository::{Repo, RepositoryContext};
 #[cfg(feature = "repository")]
 pub mod repositories;
+#[cfg(any(feature = "repository", feature = "review-view"))]
+pub mod review_view;
+#[cfg(feature = "review-server")]
+pub use repo::{LiveReview, LiveReviewOptions, LiveReviewSelection, ReviewableChange};
 #[cfg(feature = "repository")]
 pub mod revset;
 pub mod shortcuts;
@@ -82,8 +86,10 @@ mod types;
 pub mod utf16;
 
 pub use bookmark_sync::BookmarkSync;
+#[cfg(feature = "review-server")]
+pub use cli::serve_review;
 #[cfg(feature = "repository")]
-pub use cli::{McpClientSetup, run_app_cli_command, serve_mcp};
+pub use cli::{McpClientSetup, run_app_cli_command, run_review_command, serve_mcp};
 pub use file_collapse::FileCollapse;
 #[cfg(feature = "repository")]
 pub use file_display::MAX_IMAGE_BYTES;
@@ -114,7 +120,7 @@ pub use repo::{
     mark_review_file, pull_request_identifier, resolve_review_note,
     review_display_group_map_from_hunk, review_notes_output, review_snapshot_from_hunk,
     review_status_output, unmark_review_files, use_system_keychain, workspace_primary_root,
-    workspace_root,
+    workspace_root, workspaces_written_since,
 };
 #[cfg(feature = "repository")]
 pub use revset::{

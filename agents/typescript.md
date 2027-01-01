@@ -14,7 +14,7 @@ web/
 │   │   ├── local/        optional worker + IndexedDB backend
 │   │   ├── styles/       one stylesheet per area, imported by styles.css
 │   │   └── react.ts, local.ts, types.ts, styles.css   package entry points
-│   └── wasm/      jj-diff-web crate: wasm-bindgen bindings, no business logic
+│   └── wasm/      jj-diff-web crate: wasm-bindgen bindings over `jayjay_core::review_view`, no business logic
 ├── review-host/   Playwright host for the package: src/ mounts it, tests/ one spec per workflow
 └── diff/          JayJay Diff (diff.hewig.dev)
     ├── src/

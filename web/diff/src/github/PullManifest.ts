@@ -59,5 +59,5 @@ export interface PullFile {
 
 export type PullError = "not-found" | "rate-limited" | "unauthorized" | "too-large" | "unavailable";
 
-// The bundle loader's limit in web/review/wasm/src/bundle.rs.
+// The bundle loader's limit in crates/jayjay-core/src/review_view/bundle.rs.
 export const maxFiles = 5000;

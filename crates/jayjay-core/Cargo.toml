@@ -13,8 +13,13 @@ name = "jayjay-ssh"
 path = "src/bin/jayjay-ssh.rs"
 required-features = ["repository"]
 
+[[bin]]
+name = "jayjay-review"
+path = "src/bin/jayjay-review.rs"
+required-features = ["repository"]
+
 [features]
-default = ["repository", "watchman"]
+default = ["repository", "watchman", "review-server"]
 mock = []
 projections = [
     "dep:csv",
@@ -22,6 +27,8 @@ projections = [
     "dep:serde",
     "dep:serde_json",
 ]
+review-view = ["projections", "dep:jayjay-markdown", "dep:jayjay-review"]
+review-server = ["repository", "review-view"]
 repository = [
     "projections",
     "dep:base64",
@@ -35,7 +42,6 @@ repository = [
     "dep:gix-url",
     "jayjay-network/blocking",
     "jayjay-network/json",
-    "dep:jayjay-review",
     "dep:jiff",
     "dep:jj-lib",
     "dep:keyring-core",
@@ -59,6 +65,7 @@ repository = [
     "dep:stacker",
     "dep:tempfile",
     "dep:url",
+    "jayjay-review/all-languages",
     "jayjay-review/storage",
     "jj-lib/git",
 ]
@@ -100,7 +107,8 @@ percent-encoding = { workspace = true, optional = true }
 jj-diff = { version = "0.1.0", path = "../jj-diff" }
 jayjay-i18n = { version = "0.1.0", path = "../jayjay-i18n" }
 jayjay-primitives = { version = "0.1.0", path = "../jayjay-primitives" }
-jayjay-review = { version = "0.1.0", path = "../jayjay-review", optional = true }
+jayjay-markdown = { version = "0.1.0", path = "../jayjay-markdown", default-features = false, optional = true }
+jayjay-review = { version = "0.1.0", path = "../jayjay-review", default-features = false, optional = true }
 jayjay-network = { version = "0.1.0", path = "../jayjay-network", default-features = false, optional = true }
 nucleo-matcher = { workspace = true }
 parking_lot = { workspace = true, optional = true }

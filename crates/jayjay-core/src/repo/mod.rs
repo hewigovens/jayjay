@@ -93,11 +93,16 @@ pub(crate) use review_notes::{CoreReviewDiffProvider, ReviewDiffSource};
 pub use review_prune::ReviewPrune;
 pub use review_snapshot::{review_display_group_map_from_hunk, review_snapshot_from_hunk};
 pub use stacked_pr::branch_name_slug;
+#[cfg(feature = "review-server")]
+pub use working_copy_review::{
+    LiveReview, LiveReviewOptions, LiveReviewSelection, ReviewableChange,
+};
 pub use working_copy_review::{
     WorkingCopyReview, WorkingCopyReviewFile, WorkingCopyReviewMark, WorkingCopyReviewNote,
     WorkingCopyReviewStatus,
 };
 pub(crate) use workspace::WorkspacePrune;
+pub use workspace::workspaces_written_since;
 pub use workspace_path::{
     enclosing_workspace_root, is_valid_workspace_name, workspace_primary_root, workspace_root,
 };

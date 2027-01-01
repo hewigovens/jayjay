@@ -1,5 +1,11 @@
+#[cfg(feature = "review-server")]
+use std::io;
 use std::path::Path;
 
+use super::parser::DiffArgs;
+#[cfg(feature = "review-server")]
+use super::review_server::serve_review;
+use super::workspace::WorkspaceActivityArgs;
 use crate::{
     JayResult, NoteSide, ReviewOutputFormat, add_review_note, mark_review_file,
     resolve_review_note, review_notes_output, review_status_output, unmark_review_files,
@@ -7,6 +13,12 @@ use crate::{
 
 #[derive(Debug, PartialEq)]
 pub(super) enum ReviewCommand {
+    Activity(WorkspaceActivityArgs),
+    Diff(DiffArgs),
+    #[cfg(feature = "review-server")]
+    Serve {
+        repo: String,
+    },
     Notes {
         repo: String,
         revision: String,
@@ -49,6 +61,21 @@ pub(super) enum ReviewCommand {
 impl ReviewCommand {
     pub(super) fn run(&self) -> JayResult<String> {
         match self {
+            Self::Activity(args) => args.run(),
+            Self::Diff(args) => crate::WorkingCopyReview::render_recorded_diff(
+                Path::new(&args.repo),
+                &args.revision,
+                args.index,
+                args.split,
+                args.files,
+            ),
+            #[cfg(feature = "review-server")]
+            Self::Serve { repo } => {
+                serve_review(Path::new(repo), io::stdin().lock(), io::stdout()).map_err(
+                    |error| crate::JayError::internal(format!("review stdio failed: {error}")),
+                )?;
+                Ok(String::new())
+            }
             Self::Notes {
                 repo,
                 revision,
