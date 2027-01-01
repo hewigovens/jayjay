@@ -617,6 +617,7 @@ repo-bisect-first-bad =
 repo-bisect-none = (none)
 repo-bisect-working-copy-moved = The working copy moved away from the bisect candidate. Stop and start a new bisect.
 repo-empty-placeholder = (empty)
+repo-also-committed-as = Also committed as { $email }
 repo-no-email-set = (no email set)
 repo-rebased-with-conflicts = { $message } Conflicts need resolution.
 repo-bookmark-vs-remote = { $name } vs { $remote }

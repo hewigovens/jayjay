@@ -1604,23 +1604,47 @@ fn co_authors_credit_trailers_and_a_distinct_committer_but_not_github_web_flow_o
     run_jj(&[
         "-R",
         repo_str,
+        "new",
+        "-m",
+        "from home\n\nCo-authored-by: Alice <alice@other.example>",
+    ]);
+    run_jj(&[
+        "-R",
+        repo_str,
+        "--config=user.name=Alice",
+        "--config=user.email=alice@home.example",
+        "metaedit",
+        "--author",
+        "Alice <alice@example.com>",
+    ]);
+    run_jj(&[
+        "-R",
+        repo_str,
         "--config=user.name=''",
         "--config=user.email=''",
         "new",
     ]);
 
     let repo = Repo::open(&repo_path).expect("open repo");
+    let info = |rev: &str| repo.show_summary(rev).expect("show summary").info;
     let co_authors = |rev: &str| {
-        let detail = repo.show_summary(rev).expect("show summary");
-        detail
-            .info
+        info(rev)
             .co_authors
             .into_iter()
             .map(|p| p.email)
             .collect::<Vec<_>>()
     };
-    assert_eq!(co_authors("@--"), ["bob@example.com", "test@example.com"]);
-    assert!(co_authors("@-").is_empty());
+    assert_eq!(co_authors("@---"), ["bob@example.com", "test@example.com"]);
+    assert!(co_authors("@--").is_empty());
+    assert_eq!(
+        co_authors("@-"),
+        ["alice@other.example"],
+        "a trailer credits another Alice, but the committer is the author"
+    );
+    assert_eq!(
+        info("@-").author.committed_as.as_deref(),
+        Some("alice@home.example")
+    );
     assert!(co_authors("@").is_empty());
 }
 

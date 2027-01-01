@@ -16,7 +16,7 @@ pub(super) fn person(person: &CommitAuthor, id: impl Into<ElementId>, t: &Theme)
     crate::ui::avatar::with_name(person, FONT_ID, t.fg)
         .id(id)
         .flex_none()
-        .help(identity(person))
+        .help(person.tooltip())
         .child(
             div()
                 .min_w_0()
@@ -80,15 +80,11 @@ pub(super) fn byline_authors(change: &ChangeInfo, t: &Theme) -> AnyElement {
         .help(
             people
                 .into_iter()
-                .map(identity)
+                .map(CommitAuthor::tooltip)
                 .collect::<Vec<_>>()
                 .join("\n"),
         )
         .into_any_element()
-}
-
-fn identity(person: &CommitAuthor) -> String {
-    format!("{} {}", person.display_name(), email_label(person))
 }
 
 fn email_label(person: &CommitAuthor) -> String {
