@@ -301,6 +301,21 @@ pub(super) const ACTIONS: &[PaletteAction] = &[
         dispatch: |ctx, cx| with_repo_window(ctx, cx, RepoWindow::toggle_review_mode),
     },
     PaletteAction {
+        id: "expand-collapse-description",
+        shortcut: Some(ShortcutCommand::RepoToggleDescription),
+        label: jayjay_i18n::palette::expand_collapse_description,
+        keywords: &[
+            "description",
+            "commit",
+            "message",
+            "expand",
+            "collapse",
+            "fold",
+        ],
+        glyph_str: glyph::UNFOLD_VERTICAL,
+        dispatch: |ctx, cx| with_repo_window(ctx, cx, RepoWindow::toggle_shown_description),
+    },
+    PaletteAction {
         id: "toggle-auto-expand-descriptions",
         shortcut: None,
         label: jayjay_i18n::palette::toggle_auto_expand_descriptions,

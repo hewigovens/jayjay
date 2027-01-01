@@ -25,6 +25,10 @@ pub fn custom_terminal_label() -> String {
 }
 pub const JJ_PACKAGE_MANAGER: Option<(&str, &str)> = Some(("Homebrew", "brew install jj"));
 
+pub fn menu_bar_height(_t: &Theme) -> f32 {
+    0.
+}
+
 pub fn append_menu_bar(
     root: gpui::Div,
     _view: &RepoWindow,

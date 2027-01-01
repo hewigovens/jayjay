@@ -6,7 +6,8 @@ use jayjay_core::{BookmarkInfo, ChangeInfo, DiffStats};
 
 use super::super::DetailHeaderState;
 use super::cells::{
-    bookmark_chip, byline_authors, byline_avatars_width, diff_stats, separator, tag_chip,
+    bookmark_chip, byline_authors, byline_avatars_width, diff_stats, diff_stats_width, separator,
+    tag_chip,
 };
 use crate::app::fonts;
 use crate::app::theme::{FONT_ID, Theme, ui_size};
@@ -16,7 +17,7 @@ use crate::repo::RepoWindow;
 use crate::repo::window::dag_row::{change_date, compact_id, compact_id_len, id_cell};
 use crate::repo::window::ref_chips::copy_feedback_button;
 
-pub(super) fn byline(
+pub(crate) fn byline(
     state: &DetailHeaderState<'_>,
     t: &Theme,
     cx: &mut Context<RepoWindow>,
@@ -110,17 +111,14 @@ pub(super) fn byline(
     row = row
         .child(div().flex_1().min_w(ui_size(8.)))
         .children(diff_actions.render(!labelled, focused, t, cx));
-    if let Some(stats) = stats.and_then(|stats| diff_stats(stats, false, t)) {
+    if let Some(stats) = stats.and_then(|stats| diff_stats(stats, t)) {
         row = row.child(stats);
     }
     for name in &change.bookmarks {
         row = row.child(bookmark_chip(
             name,
             BookmarkInfo::is_conflicted_name(bookmarks, name),
-            false,
-            recently_copied,
             t,
-            cx,
         ));
     }
     for name in &change.tags {
@@ -162,21 +160,9 @@ fn byline_width(
         children += 2;
         width += ui_text("·") + ui_text(&change_date(change));
     }
-    if let Some(stats) = stats
-        && (stats.insertions > 0 || stats.deletions > 0)
-    {
+    let stats_width = stats.map_or(0., |stats| diff_stats_width(stats, t, cx));
+    if stats_width > 0. {
         children += 1;
-        let number = |n: u32| (1. + n.ilog10() as f32) * mono_char;
-        let mut stats_width = 0.;
-        if stats.insertions > 0 {
-            stats_width += number(stats.insertions);
-        }
-        if stats.deletions > 0 {
-            stats_width += number(stats.deletions);
-        }
-        if stats.insertions > 0 && stats.deletions > 0 {
-            stats_width += t.scaled_font_size(4.);
-        }
         width += stats_width;
     }
     for name in &change.bookmarks {

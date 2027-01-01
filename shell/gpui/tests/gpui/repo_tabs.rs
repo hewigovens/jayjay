@@ -13,7 +13,7 @@ use jayjay_gpui::app::config;
 use jayjay_gpui::repo::{RepoTabs, RepoWindow, open_repo_window};
 use jayjay_gpui::windows::command_palette::CommandPalette;
 use jayjay_gpui::windows::repo_list::RepoListWindow;
-use jj_test::LinearFixture;
+use jj_test::{LinearFixture, run_jj_in};
 
 const MOD: &str = if cfg!(target_os = "macos") {
     "cmd"
@@ -535,4 +535,20 @@ fn application_menus_cascade_from_the_menu_button(cx: &mut TestAppContext) {
         cx.debug_bounds("app-menu-root").is_none(),
         "Enter ran an item"
     );
+}
+
+#[gpui::test]
+fn a_description_panel_leaves_the_diff_in_sight_under_a_tab_strip(cx: &mut TestAppContext) {
+    let repos = &fixtures::<2>();
+    let long = format!("Long\n{}End", "description line\n".repeat(100));
+    run_jj_in(&repos[1].path, &["describe", "-r", "@", "-m", &long]);
+    let (_, mut cx) = open_tabs(repos, cx);
+    let cx = &mut cx;
+    cx.simulate_resize(size(px(1000.), px(420.)));
+    settle_visual(cx);
+    click(cx, "description-expansion");
+
+    assert!(cx.debug_bounds("repo-tab-strip").is_some());
+    let panel = cx.debug_bounds("description-panel").expect("panel");
+    assert!(panel.bottom() <= px(420. - 24.), "{panel:?}");
 }

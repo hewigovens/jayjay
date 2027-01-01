@@ -10,7 +10,9 @@ use super::open::open_repo_rows;
 use crate::app::config;
 use crate::app::menus::prompt_open_repository;
 use crate::app::repositories::repository_name;
-use crate::repo::tabs::{RepoTabs, TabCommand, TabIdentity};
+use crate::app::theme::Theme;
+use crate::platform::{TOOLBAR_HEIGHT, menu_bar_height};
+use crate::repo::tabs::{RepoTabs, TAB_STRIP_HEIGHT, TabCommand, TabIdentity};
 use crate::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::glyph;
 use crate::windows::clone_repository::CloneRepositoryView;
@@ -91,6 +93,16 @@ impl RepoWindow {
     pub(crate) fn shows_tab_strip(&self, cx: &App) -> bool {
         self.tab_host()
             .is_some_and(|host| host.read(cx).shows_strip(cx))
+    }
+
+    /// The panes start below the tab strip or menu bar and the toolbar.
+    pub(crate) fn pane_height(&self, t: &Theme, window: &Window, cx: &App) -> f32 {
+        let top_bar = if self.shows_tab_strip(cx) {
+            t.scaled_font_size(TAB_STRIP_HEIGHT)
+        } else {
+            menu_bar_height(t)
+        };
+        f32::from(window.viewport_size().height) - top_bar - t.scaled_font_size(TOOLBAR_HEIGHT)
     }
 
     pub fn repo_path(&self, cx: &App) -> PathBuf {

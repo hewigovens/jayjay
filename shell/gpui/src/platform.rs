@@ -18,14 +18,14 @@ pub use macos::MOD_KEY;
 pub(crate) use macos::{
     JJ_PACKAGE_MANAGER, REPO_TRAFFIC_LIGHTS, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_HEIGHT,
     TOOLBAR_ICON_SIZE, TOOLBAR_LEADING_INSET, append_menu_bar, custom_terminal_label,
-    file_manager_name, reveal_path, send_notification,
+    file_manager_name, menu_bar_height, reveal_path, send_notification,
 };
 #[cfg(not(target_os = "macos"))]
 pub use non_macos::MOD_KEY;
 #[cfg(not(target_os = "macos"))]
 pub(crate) use non_macos::{
     REPO_TRAFFIC_LIGHTS, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_HEIGHT, TOOLBAR_ICON_SIZE,
-    TOOLBAR_LEADING_INSET, append_menu_bar,
+    TOOLBAR_LEADING_INSET, append_menu_bar, menu_bar_height,
 };
 #[cfg(windows)]
 pub(crate) use windows::{
