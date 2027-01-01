@@ -4,6 +4,7 @@ import SwiftUI
 struct FileCollapseButtons: View {
     /// Off in the repository window, where these chords may belong to a repository action.
     var bindsShortcuts = true
+    var showsTitles = true
     let onExpandAll: () -> Void
     let onCollapseAll: () -> Void
 
@@ -18,10 +19,8 @@ struct FileCollapseButtons: View {
 
     private func button(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: systemImage)
-                Text(title)
-            }
+            HeaderActionLabel(title: title, systemImage: systemImage, showsTitle: showsTitles)
         }
+        .help(title)
     }
 }

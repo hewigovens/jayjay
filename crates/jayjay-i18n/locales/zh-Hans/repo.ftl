@@ -190,6 +190,7 @@ repo-commit = 提交
 repo-describe-start-new-change-jj-commit = 编辑说明并开始新变更（jj commit）
 repo-loading-ellipsis = 正在加载…
 repo-load-more = 加载更多
+repo-more-values = 另外 { $count } 个
 repo-not-a-valid-bookmark-name = 书签名称无效
 repo-duplicate-bookmark-name = 书签名称重复
 repo-no-ai-cli-found-install-codex-or = 未找到 AI CLI。请安装 codex 或 claude 以生成名称。
