@@ -26,6 +26,7 @@ impl ShortcutCommand {
             Self::RepoOverview => "shift-mod-o",
             Self::RepoShowInFileManager => "alt-mod-f",
             Self::RepoFindInDiff => "mod-f",
+            Self::RepoToggleDescription if platform == KeyPlatform::Mac => "cmd-i",
             Self::OverviewFilterLanes => "mod-f",
             Self::DiffEditorExpandAllFiles => "alt-mod-e",
             Self::DiffEditorCollapseAllFiles => "alt-mod-c",

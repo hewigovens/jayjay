@@ -1,13 +1,13 @@
-import AppKit
+import JayJayCore
 import SwiftUI
 
-/// Places the details card beside a description at least as tall as the card, and as plain rows under a shorter one or in a narrow pane.
+/// Places the details beside a description as a card, or under it as plain rows.
 struct DescriptionDetailsLayout: Layout {
-    static let columnGap: CGFloat = 24
     static let rowGap: CGFloat = 12
 
-    let scale: CGFloat
-    let minimumTextWidth: CGFloat
+    let layout: DescriptionLayout?
+    /// The most the text and details may take together; the text gives way first.
+    var maximumHeight: CGFloat?
 
     private struct Plan {
         let text: CGRect
@@ -27,53 +27,30 @@ struct DescriptionDetailsLayout: Layout {
         }
     }
 
-    /// Nil when the pane is too narrow for the card to stand beside the text.
-    func textWidthBesideCard(in width: CGFloat) -> CGFloat? {
-        let textWidth = width - cardWidth - Self.columnGap
-        return textWidth >= minimumTextWidth ? textWidth : nil
-    }
-
-    private var cardWidth: CGFloat {
-        DetailsCardLayout.columnWidth * scale
-    }
-
     private func plan(width: CGFloat, subviews: Subviews) -> Plan {
         guard let text = subviews.first else { return Plan(text: .zero, card: .zero) }
-        func height(_ subview: LayoutSubview, width: CGFloat) -> CGFloat {
-            subview.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        func height(_ subview: LayoutSubview, width: CGFloat, limit: CGFloat? = nil) -> CGFloat {
+            subview.sizeThatFits(ProposedViewSize(width: width, height: limit.map { max(0, $0) })).height
         }
-        guard subviews.count > 1 else {
+        guard let layout, subviews.count > 1 else {
             return Plan(text: CGRect(x: 0, y: 0, width: width, height: height(text, width: width)), card: .zero)
         }
-        if let textWidth = textWidthBesideCard(in: width) {
-            let textHeight = height(text, width: textWidth)
-            let cardHeight = height(subviews[1], width: cardWidth)
-            if textHeight >= cardHeight - DetailsCardLayout(scale: scale).actionsHeight {
-                // As tall as the text, so the actions under the card end the header.
-                return Plan(
-                    text: CGRect(x: 0, y: 0, width: textWidth, height: textHeight),
-                    card: CGRect(x: width - cardWidth, y: 0, width: cardWidth, height: max(textHeight, cardHeight))
-                )
-            }
+        if layout.cardBesideText {
+            let cardWidth = CGFloat(layout.cardWidth)
+            let textWidth = max(0, width - cardWidth - CGFloat(layout.columnGap))
+            let textHeight = height(text, width: textWidth, limit: maximumHeight)
+            // As tall as the text, so the actions under the card end the header.
+            let cardHeight = max(textHeight, height(subviews[1], width: cardWidth))
+            return Plan(
+                text: CGRect(x: 0, y: 0, width: textWidth, height: textHeight),
+                card: CGRect(x: width - cardWidth, y: 0, width: cardWidth, height: cardHeight)
+            )
         }
-        let textHeight = height(text, width: width)
+        let cardHeight = height(subviews[1], width: width)
+        let textHeight = height(text, width: width, limit: maximumHeight.map { $0 - Self.rowGap - cardHeight })
         return Plan(
             text: CGRect(x: 0, y: 0, width: width, height: textHeight),
-            card: CGRect(x: 0, y: textHeight + Self.rowGap, width: width, height: height(subviews[1], width: width))
+            card: CGRect(x: 0, y: textHeight + Self.rowGap, width: width, height: cardHeight)
         )
-    }
-}
-
-extension DescriptionDetailsLayout {
-    init(typography: Typography) {
-        self.init(scale: typography.detailsScale, minimumTextWidth: typography.nsFont(12).wrappedLineWidth)
-    }
-}
-
-private extension NSFont {
-    /// Room for a line hard-wrapped at 72 columns.
-    var wrappedLineWidth: CGFloat {
-        let sample = "the quick brown fox jumps over the lazy dog"
-        return ceil((sample as NSString).size(withAttributes: [.font: self]).width / CGFloat(sample.count) * 72)
     }
 }

@@ -137,14 +137,14 @@ struct RepoContentView: View {
             // The system otherwise fills the toolbar with its own background once a pane has toggled.
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .background(TitleBarDoubleClick().frame(width: 0, height: 0).allowsHitTesting(false))
-            .environment(\.passesUnhandledEscape, viewModel.evolog != nil)
+            .environment(\.passesUnhandledEscape, windowHandlesEscape)
             .environment(keyboardFocus)
             .environment(moveCoordinator)
             .background(
                 KeyDownMonitor(
                     yieldsToText: { _ in keyboardFocus.control?.ownsKeys != true },
                     swallowsUnhandledKeys: keyboardFocus.control.map { !$0.ownsKeys } ?? false,
-                    handlesOwnedEscape: viewModel.evolog != nil,
+                    handlesOwnedEscape: windowHandlesEscape,
                     onKeyDown: { event in
                         if keyboardFocus.handleKey(event) { return true }
                         guard event.keyCode == KeyCode.escape, showsOperationLog,
@@ -202,6 +202,10 @@ struct RepoContentView: View {
                 moveCoordinator.dismissPicker()
                 viewModel.setBackgroundRefreshSuspended(false)
             }
+    }
+
+    private var windowHandlesEscape: Bool {
+        viewModel.evolog != nil || keyboardFocus.isPanelOpen
     }
 
     private var availableMenuShortcuts: Set<AppShortcut> {

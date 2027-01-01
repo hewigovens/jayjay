@@ -2,13 +2,15 @@ import JayJayCore
 import SwiftUI
 
 extension ChangeDetailView {
-    var detailsCard: some View {
+    func detailsCard(_ description: DescriptionLayout) -> some View {
         let info = detail.info
-        return DetailsCardLayout(scale: typography.detailsScale) {
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color.primary.opacity(0.03))
-                .strokeBorder(.separator)
-                .layoutValue(key: DetailsCardLayout.Role.self, value: .frame)
+        return DetailsCardLayout(scale: typography.detailsScale, isCard: description.cardBesideText) {
+            if description.cardBesideText {
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(Color.primary.opacity(0.03))
+                    .strokeBorder(.separator)
+                    .layoutValue(key: DetailsCardLayout.Role.self, value: .frame)
+            }
             person(info.author)
                 .layoutValue(key: DetailsCardLayout.Role.self, value: .person)
             if let coAuthor = info.coAuthors.first {

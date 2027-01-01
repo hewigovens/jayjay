@@ -12,6 +12,19 @@ extension ChangeDetailView {
         }
         .padding(.horizontal, PaneLayout.detailInset)
         .padding(.bottom, descriptionExpanded.wrappedValue ? 10 : 0)
+        .fixedSize(horizontal: false, vertical: panelHeaderHeight != nil)
+        .background {
+            if panelHeaderHeight != nil {
+                DescriptionPanelBackground()
+                    .background(FilterFocusRelease())
+            }
+        }
+        .frame(height: panelHeaderHeight, alignment: .top)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            if !descriptionExpanded.wrappedValue {
+                collapsedHeaderHeight = height
+            }
+        }
         .zIndex(1)
     }
 

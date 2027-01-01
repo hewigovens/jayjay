@@ -238,6 +238,20 @@ impl ChangeInfo {
         bookmarks
     }
 
+    /// The lines of the details card: author, date, change and commit, then what else the change has.
+    pub fn details_line_count(&self) -> u32 {
+        let optional = [
+            self.co_authors.is_empty(),
+            self.parents.is_empty(),
+            self.bookmarks.is_empty(),
+            self.tags.is_empty(),
+        ];
+        4 + optional
+            .iter()
+            .map(|absent| u32::from(!absent))
+            .sum::<u32>()
+    }
+
     /// "Alice", "Alice and Bob", or "Alice and 2 others", as GitHub credits a commit.
     pub fn credit_line(&self) -> String {
         let author = self.author.display_name();

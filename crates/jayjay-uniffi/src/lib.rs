@@ -16,6 +16,7 @@ mod config;
 #[cfg(feature = "desktop")]
 mod converge;
 mod dag;
+mod description_layout;
 mod details_grid;
 mod diff;
 mod diff_edit;

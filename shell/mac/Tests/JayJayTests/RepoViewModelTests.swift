@@ -276,6 +276,22 @@ final class RepoViewModelTests: RepoViewModelTestCase {
         }
     }
 
+    func testTheLoadedChangeStopsCountingOnceTheSelectionMovesOn() throws {
+        let viewModel = try XCTUnwrap(viewModel)
+        try viewModel.repo.newChange(parent: "@", message: "newest")
+        try viewModel.setGraph(viewModel.repo.logGraph(revset: "all()"))
+        let selected = viewModel.changes.prefix(2).map(\.selectionRevision)
+        try viewModel.applySingleSelectedChange(viewModel.repo.showSummary(rev: selected[0]))
+        XCTAssertTrue(viewModel.showsLoadedSingleChange)
+
+        viewModel.selectedChangeId = selected[1]
+        XCTAssertFalse(viewModel.showsLoadedSingleChange, "the next change is still loading")
+
+        viewModel.selectedChangeId = selected[0]
+        viewModel.selectedChangeIds = selected
+        XCTAssertFalse(viewModel.showsLoadedSingleChange, "several changes are selected")
+    }
+
     func testRemovingNonPrimarySelectionPreservesPrimary() throws {
         let viewModel = try XCTUnwrap(viewModel)
         try viewModel.repo.newChange(parent: "@", message: "middle")

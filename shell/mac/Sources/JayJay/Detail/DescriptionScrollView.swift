@@ -68,11 +68,14 @@ final class DescriptionScrollView: NSScrollView {
         needsScrollReset = false
         contentView.scroll(to: .zero)
         reflectScrolledClipView(contentView)
+        if expanded {
+            flashScrollers()
+        }
     }
 
     func wholeLines(fitting height: CGFloat) -> CGFloat {
         guard let font = textView.font, let lineHeight = textView.layoutManager?.defaultLineHeight(for: font) else { return height }
-        return max(1, floor(height / lineHeight)) * lineHeight
+        return max(1, floor(height / lineHeight + 0.01)) * lineHeight
     }
 
     func contentHeight(for width: CGFloat) -> CGFloat {

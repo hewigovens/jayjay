@@ -50,6 +50,27 @@ final class KeyboardFocusTests: XCTestCase {
         XCTAssertEqual(focus.activePane, .fileColumn)
     }
 
+    func testAnOpenPanelTakesTheControlsItCoversOutOfTheTabCycle() {
+        let focus = KeyboardFocus()
+        for stop in [KeyboardFocusStop.fileList, .treeToggle, .expandDescription, .editDiff, .markReviewed, .terminal] {
+            focus.register(stop, token: UUID()) {}
+        }
+        focus.activePane = .fileColumn
+        XCTAssertTrue(focus.handleKey(Self.key(KeyCode.tab)))
+        XCTAssertEqual(focus.control, .treeToggle)
+
+        var isOpen = true
+        focus.openPanel(id: UUID()) { isOpen = false }
+        XCTAssertEqual(focus.control, .expandDescription)
+        XCTAssertTrue(focus.handleKey(Self.key(KeyCode.tab)))
+        XCTAssertEqual(focus.control, .editDiff)
+        XCTAssertTrue(focus.handleKey(Self.key(KeyCode.tab)))
+        XCTAssertEqual(focus.control, .terminal)
+
+        XCTAssertTrue(focus.handleKey(Self.key(KeyCode.escape)))
+        XCTAssertFalse(isOpen)
+    }
+
     func testHiddenSidebarLeavesTheTabCycleAndGivesUpFocus() {
         let focus = KeyboardFocus()
         var activated: [KeyboardFocusStop] = []

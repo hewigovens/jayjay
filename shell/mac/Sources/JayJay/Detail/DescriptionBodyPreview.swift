@@ -19,7 +19,7 @@ struct DescriptionBodyPreview: NSViewRepresentable {
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: DescriptionScrollView, context _: Context) -> CGSize? {
         guard let width = proposal.width, width > 0, width.isFinite else { return nil }
         let height = nsView.contentHeight(for: width)
-        let cap = expanded ? expandedHeight : collapsedHeight
+        let cap = min(expanded ? expandedHeight : collapsedHeight, proposal.height ?? .infinity)
         return CGSize(width: width, height: min(height, nsView.wholeLines(fitting: cap)))
     }
 }

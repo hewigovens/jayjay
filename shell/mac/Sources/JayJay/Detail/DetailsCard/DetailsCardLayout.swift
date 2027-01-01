@@ -1,7 +1,7 @@
 import JayJayCore
 import SwiftUI
 
-/// One set of details in two shapes: a card with a line each at `columnWidth`, or aligned columns when wider. The diff actions end either one.
+/// One set of details in two shapes: a card with a line each, or aligned columns. The diff actions end either one.
 struct DetailsCardLayout: Layout {
     enum Role: LayoutValueKey {
         case item
@@ -27,7 +27,6 @@ struct DetailsCardLayout: Layout {
         let width: CGFloat
     }
 
-    static let columnWidth: CGFloat = 340
     private static let padding = CGSize(width: 14, height: 8)
     private static let lineHeight: CGFloat = 20
     private static let lineSpacing: CGFloat = 2
@@ -35,16 +34,17 @@ struct DetailsCardLayout: Layout {
     private static let actionsSpacing: CGFloat = 6
 
     let scale: CGFloat
+    let isCard: Bool
 
-    /// What the actions add under a card.
-    var actionsHeight: CGFloat {
-        Self.actionsSpacing + line
+    /// The card without the actions under it.
+    func height(cardLines: Int) -> CGFloat {
+        lineTop(cardLines) - Self.lineSpacing + 2 * Self.padding.height
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         let width = proposal.replacingUnspecifiedDimensions().width
         let height = frames(items: items(subviews), width: width).map(\.maxY).max() ?? 0
-        return CGSize(width: width, height: isCard(width: width) ? max(height, proposal.height ?? 0) : height)
+        return CGSize(width: width, height: isCard ? max(height, proposal.height ?? 0) : height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
@@ -63,16 +63,12 @@ struct DetailsCardLayout: Layout {
 
     /// One frame per item, each as tall as its line. The actions of a card go to the bottom of a taller `height`.
     func frames(items: [Item], width: CGFloat, height: CGFloat = 0) -> [CGRect] {
-        isCard(width: width) ? cardFrames(items, width: width, height: height) : columnFrames(items, width: width)
-    }
-
-    private func isCard(width: CGFloat) -> Bool {
-        width <= Self.columnWidth * scale + 0.5
+        isCard ? cardFrames(items, width: width, height: height) : columnFrames(items, width: width)
     }
 
     private func cardFrames(_ items: [Item], width: CGFloat, height: CGFloat) -> [CGRect] {
         let lines = items.count { $0.role.isValue }
-        let cardHeight = lineTop(lines) - Self.lineSpacing + 2 * Self.padding.height
+        let cardHeight = self.height(cardLines: lines)
         let room = width - 2 * Self.padding.width
         var next = 0
         return items.enumerated().map { index, item in

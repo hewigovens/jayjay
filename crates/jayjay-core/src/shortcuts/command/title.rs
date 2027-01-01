@@ -45,6 +45,7 @@ impl ShortcutCommand {
             Self::RepoToggleIgnoreWhitespace => palette::toggle_ignore_whitespace(),
             Self::RepoToggleTreeFileList => palette::toggle_tree_file_list(),
             Self::RepoToggleReviewMode => palette::toggle_review_mode(),
+            Self::RepoToggleDescription => palette::expand_collapse_description(),
             Self::RepoCopyDiffSelection => shortcuts::copy_diff_selection(),
             Self::RepoSwitchPane => shortcuts::switch_active_pane(),
             Self::RepoCyclePanes => shortcuts::cycle_focused_pane(),
