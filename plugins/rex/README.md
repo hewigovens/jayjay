@@ -1,70 +1,70 @@
-# JayJay actions for Rex
+# JayJay for Rex
 
-Command palette actions for [Rex](https://www.superlogical.com/rex) that connect its panes to jj workspaces and JayJay. They watch files, not an agent's tool calls, so they work with any agent or shell.
-
-- **JayJay: Session Workspaces…** lists the jj workspaces of the repositories this session's panes work in, with those written to in the last 12 hours first, and shows the one you pick in JayJay.
-- **jj: Open Workspace…** opens a tab in a workspace of the focused pane's repository, or creates one from `trunk()` when you type a new name.
-- **JayJay: Review Notes…** lists the review notes on the focused pane's working-copy change and shows the picked note's file in JayJay.
+Browse jj workspaces and review diffs from a Rex terminal. The package includes the shared `jayjay-review` helper. Opening a workspace or a review note in JayJay requires the desktop app. Browsing workspaces, reviewing diffs and opening terminals work without it.
 
 ## Install
 
-The actions are one Lua file. Rex has no plugin manager: it loads `init.lua` from its configuration directory, and `init.lua` loads the file with `require`.
+Install `jj` and Rex on the Mac running the session. The dashboard and diff panes require the Lua Block SDK in Rex Server 1.1 (tested on macOS with 1.1.0-preview.2). Rex 1.0 gets the three palette actions below.
 
-1. Check the [requirements](#requirements):
+From a JayJay checkout with Rust and just installed, run:
 
-   ```bash
-   jayjay --version
-   jj --version
-   ```
+```sh
+just install-rex
+rex config reload
+```
 
-2. Download the file beside `init.lua`. The directory is `~/.config/rex`, or `$XDG_CONFIG_HOME/rex` when that variable is set:
+Choose `darwin-arm64` for Apple silicon or `darwin-x64` for Intel. For a prebuilt archive, verify the SHA-256 checksum, extract the archive and run `bash install.sh` inside the extracted directory. Then run `rex config reload` on that server. No Rust toolchain is needed.
 
-   ```bash
-   mkdir -p ~/.config/rex
-   curl -fsSL https://raw.githubusercontent.com/hewigovens/jayjay/main/plugins/rex/jayjay.lua -o ~/.config/rex/jayjay.lua
-   ```
+The installer checks the helper, installs into `plugins/jayjay/` beside Rex’s `init.lua`, adds the setup line once and runs `rex config check`. It uses `REX_CONFIG` or the default `$XDG_CONFIG_HOME/rex/init.lua` (normally `~/.config/rex/init.lua`). Use an absolute `REX_CONFIG` for a custom config, including when starting the server. If upgrading from the single-file plugin, remove the old `require("jayjay")` and any separate registration of `org.jayjay.review.diff` first.
 
-3. Load it from `init.lua`. This adds the line once and creates the file when it is missing:
+Run the same installer to update. Keep custom settings in the server’s config because updates replace the managed plugin directory. To uninstall, remove the setup call and the installed `plugins/jayjay/` directory, then reload Rex.
 
-   ```bash
-   grep -qxF 'require("jayjay")' ~/.config/rex/init.lua 2>/dev/null || echo 'require("jayjay")' >> ~/.config/rex/init.lua
-   ```
+## Review a workspace
 
-4. Make Rex read the configuration again:
+In a terminal inside a jj workspace, press **Option+Command+J** or choose **JayJay: Workspace Dashboard** from the palette. The dashboard covers repositories found in local terminal panes of this session. It refreshes every 30 seconds. A blue ● means a write in the last 12 hours and an amber ! means a conflict. File counts and diffs reflect the last recorded jj snapshot. The plugin does not snapshot disk edits when you browse.
 
-   ```bash
-   rex config reload
-   ```
+| Key | Dashboard action |
+| --- | --- |
+| ↑ / ↓ or k / j | Select a workspace |
+| d | Open or reuse a diff pane on the right |
+| Shift+D | Open a separate full-width diff tab |
+| Enter | Show the workspace in JayJay |
+| t | Open a terminal tab in the workspace |
+| n | Create a sibling from `trunk()` and open a terminal there |
+| r | Refresh now |
 
-5. Confirm the three actions are there:
+In the diff, press `f` to toggle files, Tab to switch focus, then ↑ / ↓ and Enter to open a file. Use `[` and `]` to step through files, `s` to switch between unified and split views, arrows to scroll, and `r` to reload the snapshot. Files load individually from the same recorded commit until a refresh. Skip unsupported files with `]`. Text diffs are limited to 500,000 bytes across both sides.
 
-   ```bash
-   rex actions | grep -E 'jayjay_|jj_workspace'
-   ```
+Esc returns to the dashboard, then the originating pane. A split stays open and a separate preview tab closes. Press `q` to close just the focused JayJay pane.
 
-   If nothing is listed, `rex config check` ends with the error that stopped the file from loading.
+## Configure
 
-Open the command palette in a pane that sits inside a jj repository and type `JayJay` or `jj` to find the actions.
-
-### Update
-
-Run the `curl` command of step 2 again, then `rex config reload`.
-
-### Uninstall
-
-Delete `~/.config/rex/jayjay.lua`, remove the `require("jayjay")` line from `init.lua`, and run `rex config reload`.
-
-## Requirements
-
-- JayJay 0.3.26-beta.1 or later, with the `jayjay` command on `PATH`.
-- `jj` on `PATH`.
-- macOS or Linux, with JayJay installed on the machine whose Rex server loads the file.
-- A session on that machine. Rex for Mac runs actions on the Mac even when the session is on a remote host, so the actions refuse a remote session instead of running `jj` in the wrong place.
-
-## Options
-
-Session Workspaces takes `hours`, the window that counts as recently changed. Bind a key to use another one:
+Replace the installer’s `require("plugins.jayjay").setup()` line to customize these defaults:
 
 ```lua
-rex.bind("ctrl+b>w", "jayjay_session_workspaces", { hours = 2 })
+require("plugins.jayjay").setup({
+  shortcut = "alt+cmd+j",
+  diff = { placement = "right", sidebar = "auto" },
+})
 ```
+
+Set `shortcut = false` for palette-only access or supply a Rex shortcut string. Placement `"tab"` swaps the actions of `d` and Shift+D. Sidebar `"auto"` opens at 96 columns in unified view and 130 in split view. Use `"show"` or `"hide"` to override it. Set `helper` to an absolute binary path to override the bundled helper.
+
+## Palette actions
+
+- **JayJay: Session Workspaces…** lists sibling workspaces, prioritizing recent writes. Pick one to show it in JayJay.
+- **jj: Open Workspace…** opens a terminal in a workspace or creates one from `trunk()`.
+- **JayJay: Review Notes…** lists notes on the working-copy change and opens the selected file in JayJay.
+
+## Package
+
+Run `just package-rex` on macOS to write the native archive and SHA-256 checksum to `build/rex/`. To build both architectures, install the Rust targets and run:
+
+```sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+just package-rex aarch64-apple-darwin
+just package-rex x86_64-apple-darwin
+(cd build/rex && shasum -a 256 -c *.sha256)
+```
+
+Both packages contain the same Lua modules and the matching build of `jayjay-review`. The Rex build includes the recorded diff and review commands and omits the live editor server. For example, `jayjay-review diff --files` corresponds to `jayjay review diff --files`. Packaging locally does not sign the helper with a Developer ID or notarize the archive.

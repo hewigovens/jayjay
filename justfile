@@ -34,6 +34,8 @@ list:
   @echo "just run /path/to/repo Build and launch the app for a repo"
   @echo "just release           Build, sign, notarize, and package for release"
   @echo "just release-dry-run   Build and package without signing/notarization"
+  @echo "just package-rex [target]  Package the Rex plugin and review helper"
+  @echo "just install-rex       Install the Rex plugin in the local config"
   @echo "just install-cli       Install the jayjay launcher into ~/.local/bin"
   @echo "just gpui [path]       Build and launch GPUI; reopen the last repo when no path is given"
   @echo "just gpui-appimage     Build the GPUI Linux AppImage"
@@ -45,6 +47,12 @@ list:
 # just test-rust jayjay-core --lib wrap
 test-rust crate *args:
   cargo test -p "{{crate}}" {{args}}
+
+package-rex target="":
+  bash "{{root}}/scripts/package-rex.sh" "$1"
+
+install-rex:
+  bash "{{root}}/scripts/package-rex.sh" "" --install
 
 ssh-helper target="" profile="debug":
   bash "{{root}}/scripts/ssh-helper.sh" "{{target}}" "{{profile}}"
