@@ -6,7 +6,7 @@ use crate::render_highlights::{SideHighlights, apply_side_highlights};
 #[cfg(not(target_family = "wasm"))]
 use crate::structural::side::{Side, analysis_deadline};
 use crate::syntax;
-use crate::types::{DiffSpanStyle, FileDiff, LineIndex};
+use crate::types::{DiffSpanStyle, FileDiff, LineCount, LineIndex};
 use crate::word_diff::emphasize;
 
 impl FileDiff {
@@ -50,14 +50,15 @@ impl FileDiff {
         let Some(analysis) = analysis else {
             return;
         };
-        for index in analysis.rows {
-            self.lines[index].reflowed = true;
+        for position in analysis.rows {
+            self.lines[position.index() as usize].reflowed = true;
         }
-        for (index, moved) in analysis.moved {
-            self.lines[index].moved = Some(moved);
+        for (position, moved) in analysis.moved {
+            self.lines[position.index() as usize].moved = Some(moved);
         }
         let mut rewrite = false;
-        for (index, marks) in analysis.edits {
+        for (position, marks) in analysis.edits {
+            let index = position.index() as usize;
             if self.lines[index].style == DiffSpanStyle::Removed {
                 rewrite = self.is_word_diff_rewrite(index);
             }
@@ -73,12 +74,13 @@ impl FileDiff {
 
     /// A lone edited line keeps its word diff, so skip parsing for it.
     fn may_be_rewritten(&self) -> bool {
-        let changed = |style| self.lines.iter().filter(move |l| l.style == style).count();
+        let changed =
+            |style| LineCount::from_len(self.lines.iter().filter(|l| l.style == style).count());
         let (removed, added) = (
             changed(DiffSpanStyle::Removed),
             changed(DiffSpanStyle::Added),
         );
-        removed > 0 && added > 0 && removed + added > 2
+        !removed.is_zero() && !added.is_zero() && removed.saturating_add(added) > LineCount::new(2)
     }
 
     /// The word diff clears both rows of a pair it finds rewritten; one empty row can be a pure insertion or deletion.

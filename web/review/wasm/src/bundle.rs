@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use jayjay_primitives::{
-    HunkType, JayError, JayResult, ReviewDiffProvider, ReviewFileDiff, ReviewHunk,
+    HunkType, JayError, JayResult, LineCount, ReviewDiffProvider, ReviewFileDiff, ReviewHunk,
 };
 use serde::Deserialize;
 
@@ -42,9 +42,9 @@ pub(crate) struct ReviewFile {
     #[serde(default)]
     pub kind: Option<FileKind>,
     #[serde(default)]
-    pub added: Option<u32>,
+    pub added: Option<LineCount>,
     #[serde(default)]
-    pub removed: Option<u32>,
+    pub removed: Option<LineCount>,
     #[serde(default)]
     pub binary: bool,
     #[serde(default)]
@@ -125,8 +125,8 @@ impl ReviewFile {
         !self.binary
             && matches!(self.kind(), FileKind::Renamed | FileKind::Copied)
             && self.mode_change().is_none()
-            && self.added.unwrap_or(0) == 0
-            && self.removed.unwrap_or(0) == 0
+            && self.added.unwrap_or_default().is_zero()
+            && self.removed.unwrap_or_default().is_zero()
             && self
                 .content()
                 .is_some_and(|(before, after)| before == after)

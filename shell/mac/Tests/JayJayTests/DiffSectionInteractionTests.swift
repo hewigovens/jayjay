@@ -21,7 +21,7 @@ final class DiffSectionInteractionTests: XCTestCase {
         let text = String(repeating: "long line of text ", count: 20)
         let hunk = testHunk(path: "wrapped.txt", newContent: text)
         let line = DiffLine(
-            oldLineNo: nil, newLineNo: 1, style: .added,
+            oldLineNumber: nil, newLineNumber: 1, style: .added,
             spans: [DiffSpan(text: text, style: .unchanged, token: .plain)],
             conflictKind: .none, noEofNewline: false, contextRegion: nil
         )

@@ -10,8 +10,8 @@ final class NativeDiffViewPerformanceTests: XCTestCase {
         let lines: [DiffLine] = (0 ..< 1500).map { i in
             let style: DiffSpanStyle = (i % 6 == 0 || i % 6 == 1) ? .added : .context
             return DiffLine(
-                oldLineNo: UInt32(i + 1),
-                newLineNo: UInt32(i + 1),
+                oldLineNumber: UInt32(i + 1),
+                newLineNumber: UInt32(i + 1),
                 style: style,
                 spans: [],
                 conflictKind: .none,

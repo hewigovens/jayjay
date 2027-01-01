@@ -4949,6 +4949,8 @@ dependencies = [
  "tree-sitter-swift",
  "tree-sitter-typescript",
  "tree-sitter-zig",
+ "unicase",
+ "unicode-normalization",
  "unicode-segmentation",
  "unicode-width",
  "web-time",

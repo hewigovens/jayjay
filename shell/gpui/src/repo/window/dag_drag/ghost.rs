@@ -44,7 +44,7 @@ impl Render for DagDragGhost {
             }
             DagDrag::DiffSelection { line_count, .. } => pill_ghost(
                 glyph::DIFF,
-                jayjay_i18n::repo::line_count(*line_count),
+                jayjay_i18n::repo::line_count(line_count.get()),
                 true,
                 t,
             ),

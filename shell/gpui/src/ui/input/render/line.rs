@@ -3,9 +3,11 @@ use gpui::{
     Styled, div, px, rgb,
 };
 
+use jayjay_core::diff::TAB_SPACES;
+
 use super::selection_bg;
 use crate::app::theme::{Theme, ui_size};
-use crate::ui::input::{LineEdit, LineInput};
+use crate::ui::input::{LineBreaks, LineEdit, LineInput};
 
 pub fn line_input_content(
     input: &LineInput,
@@ -84,11 +86,17 @@ pub fn line_edit_content(
     row
 }
 
+fn shown_text(text: &str) -> SharedString {
+    text.replace('\n', LineBreaks::SYMBOL)
+        .replace('\t', TAB_SPACES)
+        .into()
+}
+
 fn text_segment(text: &str, color: u32) -> Div {
     div()
         .flex_none()
         .text_color(rgb(color))
-        .child(SharedString::from(text.to_owned()))
+        .child(shown_text(text))
 }
 
 fn selection_segment(text: &str, theme: &Theme) -> Div {
@@ -97,7 +105,7 @@ fn selection_segment(text: &str, theme: &Theme) -> Div {
         .flex_none()
         .bg(selection_bg(theme))
         .text_color(rgb(theme.fg))
-        .child(SharedString::from(text.to_owned()))
+        .child(shown_text(text))
 }
 
 fn caret_slot(visible: bool, theme: &Theme, id: Option<&'static str>, reserve_width: bool) -> Div {
@@ -125,4 +133,14 @@ fn caret_slot(visible: bool, theme: &Theme, id: Option<&'static str>, reserve_wi
         };
     }
     slot
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shown_text;
+
+    #[test]
+    fn line_breaks_and_tabs_are_visible_on_one_line() {
+        assert_eq!(shown_text("if a {\n\tb();"), "if a {↵    b();");
+    }
 }

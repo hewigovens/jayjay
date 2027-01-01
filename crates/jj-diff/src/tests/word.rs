@@ -62,8 +62,8 @@ fn word_diff_marks_only_the_minimal_changed_run_of_paired_lines() {
                 span_info(line)
             );
         }
-        assert_eq!(rem.text(), source_line(old, rem.old_line_no));
-        assert_eq!(add.text(), source_line(new, add.new_line_no));
+        assert_eq!(rem.text(), source_line(old, rem.old_line_position));
+        assert_eq!(add.text(), source_line(new, add.new_line_position));
     }
 }
 
@@ -117,9 +117,9 @@ fn rewritten_pairs_keep_syntax_colors_instead_of_word_marks() {
     }
 }
 
-fn source_line(text: &str, line_no: Option<u32>) -> &str {
+fn source_line(text: &str, line_position: Option<LinePosition>) -> &str {
     text.lines()
-        .nth(line_no.unwrap() as usize - 1)
+        .nth(line_position.unwrap().index() as usize)
         .unwrap()
         .trim_end()
 }

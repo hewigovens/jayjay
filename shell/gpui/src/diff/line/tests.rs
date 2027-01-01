@@ -1,4 +1,4 @@
-use jayjay_core::diff::{ConflictLineKind, DiffLine, DiffSpan, DiffSpanStyle};
+use jayjay_core::diff::{ConflictLineKind, DiffLine, DiffSpan, DiffSpanStyle, LinePosition};
 use jayjay_core::syntax::SyntaxToken;
 
 use super::content_row::conflict_label;
@@ -26,8 +26,8 @@ fn conflict_content_rows_keep_content_text() {
 
 fn diff_line(text: &str, conflict_kind: ConflictLineKind) -> DiffLine {
     DiffLine {
-        old_line_no: None,
-        new_line_no: Some(1),
+        old_line_position: None,
+        new_line_position: LinePosition::from_number(1),
         style: DiffSpanStyle::Added,
         spans: vec![DiffSpan {
             text: text.to_owned(),
@@ -45,18 +45,24 @@ fn diff_line(text: &str, conflict_kind: ConflictLineKind) -> DiffLine {
 
 #[test]
 fn gutter_fits_the_largest_line_number_of_either_side() {
-    let numbered = |old: Option<u32>, new: Option<u32>| DiffLine {
-        old_line_no: old,
-        new_line_no: new,
+    let numbered = |old_line_position, new_line_position| DiffLine {
+        old_line_position,
+        new_line_position,
         ..diff_line("x", ConflictLineKind::None)
     };
     let advance = gpui::px(7.);
     let short = GutterWidths::new(
-        GutterWidths::largest_line_number(&[numbered(Some(9), Some(9))]),
+        GutterWidths::largest_line_position(&[numbered(
+            LinePosition::from_number(9),
+            LinePosition::from_number(9),
+        )]),
         advance,
     );
     let long = GutterWidths::new(
-        GutterWidths::largest_line_number(&[numbered(Some(9999), None), numbered(None, Some(12))]),
+        GutterWidths::largest_line_position(&[
+            numbered(LinePosition::from_number(9999), None),
+            numbered(None, LinePosition::from_number(12)),
+        ]),
         advance,
     );
 

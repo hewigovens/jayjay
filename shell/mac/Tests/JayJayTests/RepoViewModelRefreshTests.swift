@@ -82,7 +82,7 @@ final class RepoViewModelRefreshTests: RepoViewModelTestCase {
                 oldContent: hunk.oldContent,
                 newContent: hunk.newContent,
                 hunkType: hunk.hunkType,
-                lineRanges: [DiffEditRange(startLine: 1, endLine: 1)]
+                lineSpans: [DiffEditSpan(lines: LineSpan(start: 1, count: 1))]
             )],
             message: "",
             ignoreWhitespace: false

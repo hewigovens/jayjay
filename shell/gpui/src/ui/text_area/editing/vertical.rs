@@ -1,4 +1,7 @@
+use std::ops::Range;
+
 use gpui::{Context, Window};
+use jayjay_core::diff::ColumnPosition;
 
 use super::super::TextArea;
 use super::super::action::{Down, SelectDown, SelectUp, Up};
@@ -60,17 +63,19 @@ impl TextArea {
         let Some(target) = ranges.get(target_ix) else {
             return if delta < 0 { 0 } else { self.content.len() };
         };
-        let column = self.content[current.start..cursor.min(current.end)]
-            .chars()
-            .count();
+        let column = ColumnPosition::from_index(
+            self.content[current.start..cursor.min(current.end)]
+                .chars()
+                .count() as u32,
+        );
         offset_for_char_column(self.content.as_ref(), target, column)
     }
 }
 
-fn offset_for_char_column(text: &str, range: &std::ops::Range<usize>, column: usize) -> usize {
+fn offset_for_char_column(text: &str, range: &Range<usize>, column: ColumnPosition) -> usize {
     text[range.clone()]
         .char_indices()
-        .nth(column)
+        .nth(column.index() as usize)
         .map(|(ix, _)| range.start + ix)
         .unwrap_or(range.end)
 }

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use gpui::{AppContext, Context, UniformListScrollHandle};
-use jayjay_core::diff::FileDiff;
+use jayjay_core::diff::{FileDiff, LinePosition};
 use jayjay_core::diff_edit::{DiffEditFile, DiffEditFileDiff, DiffEditSession};
 use jayjay_core::placeholder::is_editable_text;
 use jayjay_core::{DiffHunk, FileDiffStats, HunkType};
@@ -21,8 +21,8 @@ pub(super) fn next_diff_edit_epoch() -> u64 {
 
 #[derive(Clone)]
 pub(super) struct DiffEditLoadedFile {
-    pub(super) display_diff: Arc<FileDiff>,
-    pub(super) display_to_full: Arc<HashMap<u32, u32>>,
+    pub(super) collapsed_diff: Arc<FileDiff>,
+    pub(super) collapsed_to_full: Arc<HashMap<LinePosition, LinePosition>>,
 }
 
 struct DiffEditLoadResult {
@@ -179,12 +179,12 @@ impl RepoWindow {
         self.diff_edit.loaded_files.insert(
             hunk.path.clone(),
             DiffEditLoadedFile {
-                display_diff: Arc::new(computed.display),
-                display_to_full: Arc::new(
+                collapsed_diff: Arc::new(computed.collapsed_diff),
+                collapsed_to_full: Arc::new(
                     computed
-                        .display_to_full
+                        .collapsed_to_full
                         .into_iter()
-                        .map(|mapping| (mapping.display_line, mapping.full_line))
+                        .map(|mapping| (mapping.collapsed_line, mapping.full_line))
                         .collect(),
                 ),
             },

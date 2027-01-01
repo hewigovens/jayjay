@@ -2,7 +2,8 @@ use std::collections::HashMap;
 
 use gpui::SharedString;
 use jayjay_core::diff::{
-    DiffLine, DiffSide, TAB_SPACES, WrappedDiffLine, anchor_side_and_number, change_groups,
+    ColumnCount, ColumnPosition, DiffLine, DiffSide, LinePosition, TAB_SPACES, WrappedDiffLine,
+    change_groups,
 };
 use jayjay_review::{NoteSide, NoteStatus, ReviewNoteStatus};
 use unicode_segmentation::UnicodeSegmentation;
@@ -15,7 +16,7 @@ pub fn build_diff_render_rows(
     wrapped: &[WrappedDiffLine],
     display_lines: &[DiffLine],
     notes: &[ReviewNoteStatus],
-    cols: u32,
+    cols: ColumnCount,
 ) -> DiffRenderRows {
     let by_line = notes_by_display_line(display_lines, notes);
     let mut rows = Vec::with_capacity(wrapped.len());
@@ -25,10 +26,10 @@ pub fn build_diff_render_rows(
     for (ix, fragment) in wrapped.iter().enumerate() {
         rows.push(DiffRenderRow::Line(ix));
         // Only the wrap head anchors notes; continuation fragments carry no line number.
-        if fragment.col_start != 0 {
+        if fragment.columns.start() != ColumnPosition::START {
             continue;
         }
-        let Some(matches) = by_line.get(&(fragment.line_ix as usize)) else {
+        let Some(matches) = by_line.get(&fragment.line_position) else {
             continue;
         };
         if matches.iter().any(|m| m.status == NoteStatus::Current) {
@@ -37,9 +38,9 @@ pub fn build_diff_render_rows(
             dots.insert(ix, NoteDotKind::Resolved);
         }
         let indent_cols = display_lines
-            .get(fragment.line_ix as usize)
+            .get(fragment.line_position.index() as usize)
             .map(leading_indent_cols)
-            .unwrap_or(0);
+            .unwrap_or_default();
         for note in matches
             .iter()
             .filter(|m| m.status == NoteStatus::Current && !m.note.resolved)
@@ -55,15 +56,15 @@ pub fn build_diff_render_rows(
     }
 }
 
-fn leading_indent_cols(line: &DiffLine) -> u32 {
+fn leading_indent_cols(line: &DiffLine) -> ColumnCount {
     line.text()
         .chars()
         .take_while(|c| *c == ' ' || *c == '\t')
         .map(|c| {
             if c == '\t' {
-                TAB_SPACES.len() as u32
+                ColumnCount::from_len(TAB_SPACES.len())
             } else {
-                1
+                ColumnCount::ONE
             }
         })
         .sum()
@@ -71,13 +72,13 @@ fn leading_indent_cols(line: &DiffLine) -> u32 {
 
 fn push_note_rows(
     rows: &mut Vec<DiffRenderRow>,
-    note_indents: &mut HashMap<usize, u32>,
+    note_indents: &mut HashMap<usize, ColumnCount>,
     note: &ReviewNoteStatus,
-    cols: u32,
-    indent_cols: u32,
+    cols: ColumnCount,
+    indent_cols: ColumnCount,
 ) {
     // Narrow by the indent or the note text would overflow the diff's wrap column.
-    let wrap_cols = cols.saturating_sub(indent_cols).max(1);
+    let wrap_cols = cols.saturating_sub(indent_cols);
     let body_lines = wrap_note_body(&note.note.body, wrap_cols);
     let last_ix = body_lines.len().saturating_sub(1);
     let note_id: SharedString = note.note.id.clone().into();
@@ -96,11 +97,11 @@ fn push_note_rows(
 fn notes_by_display_line<'a>(
     display_lines: &[DiffLine],
     notes: &'a [ReviewNoteStatus],
-) -> HashMap<usize, Vec<&'a ReviewNoteStatus>> {
+) -> HashMap<LinePosition, Vec<&'a ReviewNoteStatus>> {
     if notes.is_empty() {
         return HashMap::new();
     }
-    let mut by_anchor: HashMap<(DiffSide, u32), Vec<&ReviewNoteStatus>> = HashMap::new();
+    let mut by_anchor: HashMap<(DiffSide, LinePosition), Vec<&ReviewNoteStatus>> = HashMap::new();
     for note in notes {
         let side = match note.note.side {
             NoteSide::Old => DiffSide::Old,
@@ -112,18 +113,17 @@ fn notes_by_display_line<'a>(
             .push(note);
     }
 
-    let mut result: HashMap<usize, Vec<&ReviewNoteStatus>> = HashMap::new();
+    let mut result: HashMap<LinePosition, Vec<&ReviewNoteStatus>> = HashMap::new();
     for group in change_groups(display_lines) {
-        for line_number in group.start_line..=group.end_line {
-            let ix = (line_number - 1) as usize;
-            let Some(line) = display_lines.get(ix) else {
+        for position in group.lines.lines() {
+            let Some(line) = display_lines.get(position.index() as usize) else {
                 continue;
             };
-            let Some(key) = anchor_side_and_number(line) else {
+            let Some(key) = line.anchor_side_and_position() else {
                 continue;
             };
             if let Some(matches) = by_anchor.get(&key) {
-                result.insert(ix, matches.clone());
+                result.insert(position, matches.clone());
             }
         }
     }
@@ -131,36 +131,41 @@ fn notes_by_display_line<'a>(
 }
 
 /// Pre-wraps at the diff's `cols` in display cells: `uniform_list` rows are fixed-height and cannot reflow.
-fn wrap_note_body(body: &str, cols: u32) -> Vec<String> {
-    let cols = cols.max(1) as usize;
+fn wrap_note_body(body: &str, cols: ColumnCount) -> Vec<String> {
+    let cols = cols.max(ColumnCount::ONE);
     let mut out = Vec::new();
     for paragraph in body.split('\n') {
         let mut line = String::new();
-        let mut width = 0;
+        let mut width = ColumnCount::ZERO;
         for word in paragraph.split_whitespace() {
-            let word_width = word.width();
-            let gap = usize::from(width > 0);
-            if width + gap + word_width <= cols {
-                if gap == 1 {
+            let word_width = ColumnCount::from_len(word.width());
+            let after_gap = if width.is_zero() {
+                width
+            } else {
+                width.saturating_add(ColumnCount::ONE)
+            };
+            let after_word = after_gap.saturating_add(word_width);
+            if after_word <= cols {
+                if after_gap > width {
                     line.push(' ');
                 }
                 line.push_str(word);
-                width += gap + word_width;
+                width = after_word;
                 continue;
             }
-            if width > 0 {
+            if !width.is_zero() {
                 out.push(std::mem::take(&mut line));
-                width = 0;
+                width = ColumnCount::ZERO;
             }
             // A word wider than the note, such as a CJK sentence without spaces, breaks between graphemes.
             for grapheme in word.graphemes(true) {
-                let grapheme_width = grapheme.width();
-                if width > 0 && width + grapheme_width > cols {
+                let grapheme_width = ColumnCount::from_len(grapheme.width());
+                if !width.is_zero() && width.saturating_add(grapheme_width) > cols {
                     out.push(std::mem::take(&mut line));
-                    width = 0;
+                    width = ColumnCount::ZERO;
                 }
                 line.push_str(grapheme);
-                width += grapheme_width;
+                width = width.saturating_add(grapheme_width);
             }
         }
         out.push(line);

@@ -1,17 +1,18 @@
 use jayjay_core::diff::{
-    ConflictLineKind, DiffLine, DiffSpan, DiffSpanStyle, WrappedDiffLine, syntax::SyntaxToken,
+    ColumnSpan, ConflictLineKind, DiffLine, DiffSpan, DiffSpanStyle, LinePosition, WrappedDiffLine,
+    syntax::SyntaxToken,
 };
 use jayjay_review::{NoteEntry, NoteSide, NoteStatus, ReviewNoteStatus};
 
 pub(super) fn line(
     style: DiffSpanStyle,
-    old_line_no: Option<u32>,
-    new_line_no: Option<u32>,
+    old_line_position: Option<LinePosition>,
+    new_line_position: Option<LinePosition>,
     text: &str,
 ) -> DiffLine {
     DiffLine {
-        old_line_no,
-        new_line_no,
+        old_line_position,
+        new_line_position,
         style,
         spans: vec![DiffSpan {
             text: text.to_owned(),
@@ -30,21 +31,32 @@ pub(super) fn line(
 /// A tiny two-line diff: line 1 unchanged context, line 2 added; short enough that wrap never splits the added line.
 pub(super) fn display_lines() -> Vec<DiffLine> {
     vec![
-        line(DiffSpanStyle::Context, Some(1), Some(1), "unchanged"),
-        line(DiffSpanStyle::Added, None, Some(2), "added line"),
+        line(
+            DiffSpanStyle::Context,
+            LinePosition::from_number(1),
+            LinePosition::from_number(1),
+            "unchanged",
+        ),
+        line(
+            DiffSpanStyle::Added,
+            None,
+            LinePosition::from_number(2),
+            "added line",
+        ),
     ]
 }
 
 pub(super) fn wrapped(lines: &[DiffLine]) -> Vec<WrappedDiffLine> {
-    lines
-        .iter()
-        .enumerate()
-        .map(|(ix, line)| WrappedDiffLine {
-            line_ix: ix as u32,
-            line_len: line.text().chars().count() as u32,
-            col_start: 0,
-            col_end: line.text().chars().count() as u32,
-            line: line.clone(),
+    LinePosition::all()
+        .zip(lines)
+        .map(|(line_position, line)| {
+            let columns = ColumnSpan::from_indexes(0..line.text().chars().count());
+            WrappedDiffLine {
+                line_position,
+                line_columns: columns.count(),
+                columns,
+                line: line.clone(),
+            }
         })
         .collect()
 }
@@ -52,7 +64,7 @@ pub(super) fn wrapped(lines: &[DiffLine]) -> Vec<WrappedDiffLine> {
 pub(super) fn note(
     id: &str,
     side: NoteSide,
-    line: u32,
+    line: LinePosition,
     body: &str,
     status: NoteStatus,
     resolved: bool,

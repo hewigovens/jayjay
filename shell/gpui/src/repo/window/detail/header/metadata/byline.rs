@@ -2,6 +2,7 @@ use gpui::{
     AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement, SharedString, Styled,
     div, px, rgb,
 };
+use jayjay_core::diff::LineCount;
 use jayjay_core::{BookmarkInfo, ChangeInfo, DiffStats};
 
 use super::super::DetailHeaderState;
@@ -163,18 +164,18 @@ fn byline_width(
         width += ui_text("·") + ui_text(&change_date(change));
     }
     if let Some(stats) = stats
-        && (stats.insertions > 0 || stats.deletions > 0)
+        && !stats.changed_lines().is_zero()
     {
         children += 1;
-        let number = |n: u32| (1. + n.ilog10() as f32) * mono_char;
+        let number = |lines: LineCount| (1. + lines.get().ilog10() as f32) * mono_char;
         let mut stats_width = 0.;
-        if stats.insertions > 0 {
+        if !stats.insertions.is_zero() {
             stats_width += number(stats.insertions);
         }
-        if stats.deletions > 0 {
+        if !stats.deletions.is_zero() {
             stats_width += number(stats.deletions);
         }
-        if stats.insertions > 0 && stats.deletions > 0 {
+        if !stats.insertions.is_zero() && !stats.deletions.is_zero() {
             stats_width += t.scaled_font_size(4.);
         }
         width += stats_width;

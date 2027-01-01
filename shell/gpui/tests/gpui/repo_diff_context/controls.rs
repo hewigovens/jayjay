@@ -1,6 +1,7 @@
 use std::fs;
 
 use gpui::{Modifiers, TestAppContext, VisualTestContext};
+use jayjay_core::diff::{FilePosition, LineCount, LinePosition};
 use jayjay_gpui::diff::{DiffSelection, SbsSide};
 use jayjay_gpui::repo::RepoWindow;
 use jj_test::{LinearFixture, run_jj_in};
@@ -32,7 +33,10 @@ fn small_region_offers_only_show_all(cx: &mut TestAppContext) {
     select_file(&view, "context.txt", cx);
 
     let region = largest_region(&view, cx);
-    assert!(region.line_count <= 10, "fixture keeps regions chunk-sized");
+    assert!(
+        region.line_count <= LineCount::new(10),
+        "fixture keeps regions chunk-sized"
+    );
     assert!(
         cx.debug_bounds(selector(format!(
             "diff-context-unified-{}-show-all",
@@ -74,7 +78,10 @@ fn context_controls_expand_in_unified_and_side_by_side_and_clear_selections(
         "unified separator exposes exactly the paired expansion actions"
     );
     view.update_in(cx, |view, _, _| {
-        view.set_diff_selection(Some(DiffSelection::start(0, 0, SbsSide::Unified)));
+        view.set_diff_selection(Some(DiffSelection::start(
+            FilePosition::from_indexes(0, 0),
+            SbsSide::Unified,
+        )));
     });
 
     cx.simulate_click(show_ten.center(), Modifiers::default());
@@ -98,7 +105,10 @@ fn context_controls_expand_in_unified_and_side_by_side_and_clear_selections(
                     .filter(|region| region.id == original.id)
             })
             .expect("partially expanded region remains");
-        assert_eq!(region.line_count, original.line_count - 10);
+        assert_eq!(
+            region.line_count,
+            original.line_count.saturating_sub(LineCount::new(10))
+        );
     });
 
     view.update_in(cx, |view, _, cx| view.toggle_view_mode(cx));
@@ -110,7 +120,7 @@ fn context_controls_expand_in_unified_and_side_by_side_and_clear_selections(
         .debug_bounds(new_show_all_id)
         .expect("new-side Show all control");
     view.update_in(cx, |view, _, cx| {
-        view.start_gutter_selection("context.txt".to_owned(), 0, cx);
+        view.start_gutter_selection("context.txt".to_owned(), LinePosition::START, cx);
     });
 
     cx.simulate_click(show_all.center(), Modifiers::default());
@@ -162,7 +172,7 @@ fn buttons_stay_stable_when_reveals_shrink_a_large_region(cx: &mut TestAppContex
     select_file(&view, "context.txt", cx);
 
     let region = largest_region(&view, cx);
-    assert!(region.line_count > 10 && region.line_count <= 20);
+    assert!(region.line_count > LineCount::new(10) && region.line_count <= LineCount::new(20));
     let show_ten_id = selector(format!("diff-context-unified-{}-show-10", region.id));
     let show_ten = cx
         .debug_bounds(show_ten_id)
@@ -184,7 +194,7 @@ fn buttons_stay_stable_when_reveals_shrink_a_large_region(cx: &mut TestAppContex
             .expect("the reduced region persists")
     });
     assert!(
-        remaining.line_count <= 10,
+        remaining.line_count <= LineCount::new(10),
         "the reveal shrank the region below one chunk"
     );
     assert!(

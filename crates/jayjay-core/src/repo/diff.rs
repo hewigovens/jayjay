@@ -122,7 +122,7 @@ fn hunk_line_stats(hunk: &DiffHunk, ignore_whitespace: bool) -> FileDiffStats {
             ignore_whitespace,
         )
     } else {
-        (0, 0)
+        (LineCount::ZERO, LineCount::ZERO)
     };
     FileDiffStats {
         path: hunk.path.clone(),

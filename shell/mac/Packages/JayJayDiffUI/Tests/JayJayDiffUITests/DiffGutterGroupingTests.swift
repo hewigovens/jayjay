@@ -173,8 +173,8 @@ final class DiffGutterGroupingTests: XCTestCase {
 
     private func line(_ style: DiffSpanStyle, old: UInt32? = nil, new: UInt32? = nil) -> DiffLine {
         DiffLine(
-            oldLineNo: old,
-            newLineNo: new,
+            oldLineNumber: old,
+            newLineNumber: new,
             style: style,
             spans: [],
             conflictKind: .none,

@@ -1,4 +1,5 @@
 use jayjay_core as core;
+use jayjay_core::diff::{CollapsedLineMapping, FileDiff, LinePosition};
 use jayjay_core::external_tools::{
     ExternalDiffFile, ExternalDiffSelection, ExternalDiffSide, ExternalMerge,
     ExternalToolInvocation,
@@ -25,9 +26,9 @@ pub enum ExternalToolInvocation {
 pub struct ExternalDiffFile {
     pub hunk: core::DiffHunk,
     pub topology_group: Option<String>,
-    pub display_diff: core::diff::FileDiff,
-    pub display_to_full: Vec<core::diff::DisplayLineMapping>,
-    pub changed_lines: Vec<u32>,
+    pub collapsed_diff: FileDiff,
+    pub collapsed_to_full: Vec<CollapsedLineMapping>,
+    pub changed_lines: Vec<LinePosition>,
     pub supports_editing: bool,
     pub old_exists: bool,
     pub new_exists: bool,

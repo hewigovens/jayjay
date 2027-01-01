@@ -11,6 +11,8 @@ const LOCK_FILE_NAMES: [&str; 4] = [
     "Package.resolved",
 ];
 
+const MAX_BAR_LINES: LineCount = LineCount::new(40);
+
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct DiffExcerpt {
     pub stat: String,
@@ -72,19 +74,20 @@ fn is_lock_file(path: &str) -> bool {
 fn format_stat(files: &[FileDiffStats]) -> String {
     let mut stat = String::new();
     for file in files {
+        let bar = |sign: &str, lines: LineCount| sign.repeat(lines.min(MAX_BAR_LINES).to_usize());
         stat.push_str(&format!(
             "{} | {} {}{}\n",
             file.path,
-            file.insertions + file.deletions,
-            "+".repeat(file.insertions.min(40) as usize),
-            "-".repeat(file.deletions.min(40) as usize)
+            file.changed_lines(),
+            bar("+", file.insertions),
+            bar("-", file.deletions)
         ));
     }
     stat.push_str(&format!(
         "{} files changed, {} insertions(+), {} deletions(-)",
         files.len(),
-        files.iter().map(|file| file.insertions).sum::<u32>(),
-        files.iter().map(|file| file.deletions).sum::<u32>()
+        files.iter().map(|file| file.insertions).sum::<LineCount>(),
+        files.iter().map(|file| file.deletions).sum::<LineCount>()
     ));
     stat
 }

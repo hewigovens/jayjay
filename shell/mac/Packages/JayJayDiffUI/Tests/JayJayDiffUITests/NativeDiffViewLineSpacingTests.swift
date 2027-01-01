@@ -52,8 +52,8 @@ final class NativeDiffViewLineSpacingTests: XCTestCase {
 
     private func line(old: UInt32?, new: UInt32?, style: DiffSpanStyle, text: String) -> DiffLine {
         DiffLine(
-            oldLineNo: old,
-            newLineNo: new,
+            oldLineNumber: old,
+            newLineNumber: new,
             style: style,
             spans: [DiffSpan(text: text, style: style, token: .plain)],
             conflictKind: .none,

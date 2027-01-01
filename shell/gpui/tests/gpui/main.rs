@@ -32,6 +32,7 @@ mod repo_file_filter;
 mod repo_file_history;
 mod repo_file_multi_select;
 mod repo_file_split;
+mod repo_find;
 mod repo_fix;
 mod repo_keyboard_focus;
 mod repo_layout;

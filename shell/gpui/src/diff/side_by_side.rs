@@ -1,10 +1,11 @@
 use gpui::{Div, ParentElement, SharedString, Styled, div, px, rgb};
 use jayjay_core::diff::side_by_side::{RowSide, SideBySideRow};
-use jayjay_core::diff::{ConflictLineKind, DiffSpanStyle};
+use jayjay_core::diff::{ConflictLineKind, DiffSpanStyle, LinePosition};
 
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::Theme;
 
+use super::find_highlights::FindRowMatch;
 use super::line::{CODE_INSET, GutterWidths, code_colors, conflict_stripe_overlay, line_bg_color};
 use super::spans::line_text;
 
@@ -26,7 +27,7 @@ pub fn sbs_old_gutter(row: &SideBySideRow, theme: &Theme, widths: GutterWidths) 
         return separator_gutter(theme, widths);
     }
     side_gutter(
-        row.old.line_no.clone(),
+        row.old.line_position,
         row.old.style,
         row.old.conflict_kind,
         theme,
@@ -39,7 +40,7 @@ pub fn sbs_new_gutter(row: &SideBySideRow, theme: &Theme, widths: GutterWidths) 
         return separator_gutter(theme, widths);
     }
     side_gutter(
-        row.new.line_no.clone(),
+        row.new.line_position,
         row.new.style,
         row.new.conflict_kind,
         theme,
@@ -47,32 +48,34 @@ pub fn sbs_new_gutter(row: &SideBySideRow, theme: &Theme, widths: GutterWidths) 
     )
 }
 
-pub fn sbs_old_content(row: &SideBySideRow, theme: &Theme, find_query: Option<&str>) -> Div {
+pub fn sbs_old_content(row: &SideBySideRow, theme: &Theme, matches: &[FindRowMatch]) -> Div {
     if sbs_row_is_separator(row) {
         return separator_content(sbs_separator_label(row), theme);
     }
-    side_content(&row.old, theme, find_query)
+    side_content(&row.old, theme, matches)
 }
 
-pub fn sbs_new_content(row: &SideBySideRow, theme: &Theme, find_query: Option<&str>) -> Div {
+pub fn sbs_new_content(row: &SideBySideRow, theme: &Theme, matches: &[FindRowMatch]) -> Div {
     if sbs_row_is_separator(row) {
         return separator_content(sbs_separator_label(row), theme);
     }
-    side_content(&row.new, theme, find_query)
+    side_content(&row.new, theme, matches)
 }
 
 fn side_gutter(
-    line_no: String,
+    line_position: Option<LinePosition>,
     style: DiffSpanStyle,
     conflict_kind: ConflictLineKind,
     theme: &Theme,
     widths: GutterWidths,
 ) -> Div {
     let bg = line_bg_color(style, conflict_kind, theme);
-    widths.number_cell(line_no, theme, bg).code_text(12., theme)
+    widths
+        .number_cell(line_position, theme, bg)
+        .code_text(12., theme)
 }
 
-fn side_content(side: &RowSide, theme: &Theme, find_query: Option<&str>) -> Div {
+fn side_content(side: &RowSide, theme: &Theme, matches: &[FindRowMatch]) -> Div {
     let (bg, base_text_fg) = code_colors(side.style, side.conflict_kind, side.reflowed, theme);
 
     div()
@@ -93,7 +96,7 @@ fn side_content(side: &RowSide, theme: &Theme, find_query: Option<&str>) -> Div 
             side.style,
             side.reflowed,
             theme,
-            find_query,
+            matches,
         ))
 }
 

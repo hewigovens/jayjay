@@ -1,5 +1,6 @@
 use gpui::{Modifiers, TestAppContext};
 use jayjay_core::DiffEditDestination;
+use jayjay_core::diff::LinePosition;
 use jayjay_gpui::app::config;
 use jj_test::{run_git, run_jj_in};
 
@@ -32,7 +33,7 @@ fn gutter_menu_enters_mode(cx: &mut TestAppContext) {
     let (_fixture, view, cx) = open_changed_repo(cx);
     let action = view.update_in(cx, |view, _, cx| {
         let hunk = view.view_model().read(cx).selected_hunk().cloned().unwrap();
-        view.build_diff_gutter_menu(&hunk, 0, cx)
+        view.build_diff_gutter_menu(&hunk, LinePosition::START, cx)
             .into_iter()
             .find(|item| item.label == "Open Diff Edit Mode")
             .expect("menu item")
@@ -74,7 +75,7 @@ fn compare_mode_has_no_diff_edit_entry_and_cannot_enter(cx: &mut TestAppContext)
             .cloned()
             .expect("compare hunk");
         assert!(
-            view.build_diff_gutter_menu(&hunk, 0, cx)
+            view.build_diff_gutter_menu(&hunk, LinePosition::START, cx)
                 .iter()
                 .all(|item| item.label != "Open Diff Edit Mode")
         );
@@ -211,7 +212,7 @@ fn immutable_change_offers_no_diff_edit_entry(cx: &mut TestAppContext) {
             .cloned()
             .expect("immutable hunk");
         assert!(
-            view.build_diff_gutter_menu(&hunk, 0, cx)
+            view.build_diff_gutter_menu(&hunk, LinePosition::START, cx)
                 .iter()
                 .all(|item| item.label != "Open Diff Edit Mode")
         );

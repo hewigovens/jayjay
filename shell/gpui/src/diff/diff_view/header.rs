@@ -132,7 +132,7 @@ pub(super) fn file_header(
         .min_w_0()
         .child(file_path_label(
             &hunk.path,
-            path_budget_chars(state.detail_width, reserved, t),
+            path_budget_cols(state.detail_width, reserved, t),
             t,
         ))
         .child(path_copy_button(

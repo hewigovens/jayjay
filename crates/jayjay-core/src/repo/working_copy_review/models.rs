@@ -1,5 +1,6 @@
 use jayjay_primitives::{
-    ChangeInfo, DiffHunk, NoteSide, ReviewFileRollup, ReviewGroupState, ReviewMarkSource,
+    ChangeInfo, DiffHunk, LinePosition, NoteSide, ReviewFileRollup, ReviewGroupState,
+    ReviewMarkSource,
 };
 use jj_diff::ReviewFileSnapshot;
 
@@ -21,7 +22,7 @@ pub struct WorkingCopyReviewNote {
     pub expected_commit: String,
     pub path: String,
     pub side: NoteSide,
-    pub line: u32,
+    pub line: LinePosition,
     pub body: String,
     pub ignore_whitespace: bool,
 }

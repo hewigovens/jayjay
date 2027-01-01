@@ -31,10 +31,14 @@ fn expansion_highlights_lines_inside_a_construct_whose_opener_stays_hidden() {
     let mut expandable = ExpandableDiff::new(diff, old, new);
 
     let expanded = expandable
-        .expand(region.id, ContextExpansion::ShowMore { line_count: 10 })
+        .expand(
+            region.id,
+            ContextExpansion::ShowMore {
+                line_count: LineCount::new(10),
+            },
+        )
         .unwrap();
-    let inserted = &expanded.diff.lines[expanded.inserted.start as usize
-        ..(expanded.inserted.start + expanded.inserted.count) as usize];
+    let inserted = &expanded.diff.lines[expanded.inserted.indexes()];
 
     let comment_lines: Vec<_> = inserted
         .iter()
@@ -119,13 +123,22 @@ fn repeated_expansion_preserves_multiline_syntax_across_visible_chunks() {
     let mut expandable = ExpandableDiff::new(diff, old, new);
 
     expandable
-        .expand(region.id, ContextExpansion::ShowMore { line_count: 10 })
+        .expand(
+            region.id,
+            ContextExpansion::ShowMore {
+                line_count: LineCount::new(10),
+            },
+        )
         .unwrap();
     let second = expandable
-        .expand(region.id, ContextExpansion::ShowMore { line_count: 10 })
+        .expand(
+            region.id,
+            ContextExpansion::ShowMore {
+                line_count: LineCount::new(10),
+            },
+        )
         .unwrap();
-    let inserted = &second.diff.lines
-        [second.inserted.start as usize..(second.inserted.start + second.inserted.count) as usize];
+    let inserted = &second.diff.lines[second.inserted.indexes()];
 
     assert!(inserted.iter().all(|line| {
         line.spans

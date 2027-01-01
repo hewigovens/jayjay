@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use gpui::{AnyElement, App, Context, IntoElement, ParentElement, Styled, div, px};
-use jayjay_core::diff::FileDiff;
+use jayjay_core::diff::{FileDiff, LinePosition};
 use jayjay_core::{DiffHunk, FileDiffStats};
 use jayjay_review::{NoteStatus, ReviewFileRollup, ReviewNoteStatus};
 
@@ -15,6 +15,7 @@ use super::state::{DiffViewMode, ReviewDisplayState};
 use super::unified_body::{UnifiedBodyState, unified_body};
 use crate::app::fonts;
 use crate::app::theme::Theme;
+use crate::diff::FindHighlights;
 use crate::diff::wrap::wrap_cols_from_bounds;
 use crate::repo::window::{DiffWrapCacheSlot, PanelBoundsSlot, RepoWindow};
 
@@ -29,7 +30,7 @@ pub(crate) struct StackedRows<'a> {
     pub(crate) sbs_old_bounds: &'a PanelBoundsSlot,
     pub(crate) sbs_new_bounds: &'a PanelBoundsSlot,
     /// Shared by every file in the stack, which also share one set of panel bounds.
-    pub(crate) largest_line_number: u32,
+    pub(crate) largest_line_position: Option<LinePosition>,
 }
 
 impl StackedRows<'_> {
@@ -75,7 +76,7 @@ impl StackedRows<'_> {
     pub(crate) fn render(
         &self,
         active: bool,
-        query: Option<String>,
+        find: Option<FindHighlights>,
         shows_review: bool,
         review: Option<Arc<ReviewDisplayState>>,
         theme: &Theme,
@@ -87,12 +88,12 @@ impl StackedRows<'_> {
                 UnifiedBodyState {
                     file_diff: self.file_diff,
                     theme: theme.clone(),
-                    query,
+                    find,
                     placement,
                     bounds: self.unified_bounds.clone(),
                     wrap_cache: self.wrap_cache,
                     notes: self.notes,
-                    largest_line_number: self.largest_line_number,
+                    largest_line_position: self.largest_line_position,
                     shows_review,
                     review,
                 },
@@ -103,12 +104,12 @@ impl StackedRows<'_> {
                     SideBySideBodyState {
                         file_diff: self.file_diff,
                         theme: theme.clone(),
-                        query,
+                        find,
                         placement,
                         old_bounds: self.sbs_old_bounds.clone(),
                         new_bounds: self.sbs_new_bounds.clone(),
                         wrap_cache: self.wrap_cache,
-                        largest_line_number: self.largest_line_number,
+                        largest_line_position: self.largest_line_position,
                         shows_review,
                         review,
                     },

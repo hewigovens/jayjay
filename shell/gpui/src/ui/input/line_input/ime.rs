@@ -7,7 +7,6 @@ use gpui::{
 use jayjay_core::utf16::{byte_offset, utf16_offset};
 
 use super::{LineInput, LineInputSelector};
-use crate::ui::input::sanitize_single_line;
 
 pub type LineInputEdited<T> = fn(&mut T, &mut Context<T>);
 
@@ -69,6 +68,19 @@ impl<T: 'static> LineInputHandler<T> {
             .update(cx, |owner, _| select(owner).map(|input| read(input)))
     }
 
+    /// Unhandled keys such as Tab and Enter also arrive as text: control-only input is no edit, while an empty string still clears a composition.
+    fn field_text(&self, text: &str, cx: &mut App) -> Option<String> {
+        if !text.is_empty() && text.chars().all(char::is_control) {
+            return None;
+        }
+        let incoming = self.read(cx, |input| input.edit.incoming_text(text))?;
+        let kept = incoming
+            .chars()
+            .filter(|&ch| ch == '\n' || !ch.is_control())
+            .collect();
+        Some(kept)
+    }
+
     fn edit(&self, cx: &mut App, edit: impl FnOnce(&mut LineInput)) {
         let (select, on_edit) = (self.select, self.on_edit);
         self.owner.update(cx, |owner, cx| {
@@ -127,7 +139,7 @@ impl<T: 'static> InputHandler for LineInputHandler<T> {
         _: &mut Window,
         cx: &mut App,
     ) {
-        let Some(text) = field_text(text) else {
+        let Some(text) = self.field_text(text, cx) else {
             return;
         };
         self.edit(cx, |input| {
@@ -144,7 +156,7 @@ impl<T: 'static> InputHandler for LineInputHandler<T> {
         _: &mut Window,
         cx: &mut App,
     ) {
-        let Some(new_text) = field_text(new_text) else {
+        let Some(new_text) = self.field_text(new_text, cx) else {
             return;
         };
         self.edit(cx, |input| {
@@ -196,20 +208,12 @@ impl<T: 'static> InputHandler for LineInputHandler<T> {
     }
 }
 
-/// Unhandled keys such as Tab also arrive as text: control-only input is no edit, while an empty string still clears a composition.
-fn field_text(text: &str) -> Option<String> {
-    let kept: String = sanitize_single_line(text)
-        .chars()
-        .filter(|ch| !ch.is_control())
-        .collect();
-    (kept.is_empty() == text.is_empty()).then_some(kept)
-}
-
 #[cfg(test)]
 mod tests {
     use gpui::{KeyDownEvent, Keystroke, Render, TestAppContext, VisualTestContext, div};
 
     use super::*;
+    use crate::ui::input::LineBreaks;
 
     struct Owner {
         input: LineInput,
@@ -229,6 +233,22 @@ mod tests {
             on_edit: |owner, _| owner.edits += 1,
             bounds: Bounds::default(),
         }
+    }
+
+    #[gpui::test]
+    fn a_field_with_line_breaks_keeps_them_but_not_a_lone_enter(cx: &mut TestAppContext) {
+        let (owner, cx) = cx.add_window_view(|_, _| Owner {
+            input: LineInput::with_line_breaks(LineBreaks::Kept),
+            edits: 0,
+        });
+        let mut handler = handler(owner.clone());
+        cx.update(|window, cx| {
+            handler.replace_text_in_range(None, "a\r\nb\rc\u{7}", window, cx);
+            handler.replace_text_in_range(None, "\n", window, cx);
+        });
+        owner.read_with(cx, |owner, _| {
+            assert_eq!((owner.input.text(), owner.edits), ("a\nb\nc", 1));
+        });
     }
 
     #[gpui::test]

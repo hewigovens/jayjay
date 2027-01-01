@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use gpui::Context;
-use jayjay_core::diff::change_groups;
+use jayjay_core::diff::{LinePosition, change_groups};
 use jayjay_core::diff_edit::DiffEditCheckbox;
 
 use super::state::DiffEditState;
@@ -70,7 +70,7 @@ impl RepoWindow {
         self.diff_edit.session.is_selecting_all()
     }
 
-    pub fn diff_edit_selected(&self, path: &str) -> BTreeSet<u32> {
+    pub fn diff_edit_selected(&self, path: &str) -> BTreeSet<LinePosition> {
         self.diff_edit
             .session
             .selected_lines(path)
@@ -82,17 +82,17 @@ impl RepoWindow {
         self.diff_edit.session.checkbox(path)
     }
 
-    pub fn toggle_diff_edit_display_line(
+    pub fn toggle_diff_edit_line(
         &mut self,
         path: &str,
-        display_line: u32,
+        collapsed_line: LinePosition,
         cx: &mut Context<Self>,
     ) {
         let Some(full_line) = self
             .diff_edit
             .loaded_files
             .get(path)
-            .and_then(|loaded| loaded.display_to_full.get(&display_line).copied())
+            .and_then(|loaded| loaded.collapsed_to_full.get(&collapsed_line).copied())
         else {
             return;
         };
@@ -100,23 +100,25 @@ impl RepoWindow {
         cx.notify();
     }
 
-    pub fn select_diff_edit_display_group(
+    pub fn select_diff_edit_group(
         &mut self,
         path: &str,
-        display_line: u32,
+        collapsed_line: LinePosition,
         cx: &mut Context<Self>,
     ) {
         let Some(loaded) = self.diff_edit.loaded_files.get(path) else {
             return;
         };
-        let Some(group) = change_groups(&loaded.display_diff.lines)
+        let Some(group) = change_groups(&loaded.collapsed_diff.lines)
             .into_iter()
-            .find(|group| (group.start_line..=group.end_line).contains(&display_line))
+            .find(|group| group.lines.contains(collapsed_line))
         else {
             return;
         };
-        let lines: Vec<u32> = (group.start_line..=group.end_line)
-            .filter_map(|line| loaded.display_to_full.get(&line).copied())
+        let lines: Vec<_> = group
+            .lines
+            .lines()
+            .filter_map(|line| loaded.collapsed_to_full.get(&line).copied())
             .collect();
         self.diff_edit.session.select_lines(path, &lines);
         cx.notify();

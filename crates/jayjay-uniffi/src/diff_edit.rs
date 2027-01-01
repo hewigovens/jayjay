@@ -1,7 +1,8 @@
 use std::sync::{Arc, Mutex};
 
+use jayjay_core::diff::{LineCount, LinePosition};
 use jayjay_core::diff_edit::{self, DiffEditFile, DiffEditFileDiff};
-use jayjay_core::{DiffEditDestination, DiffEditFileSelection, FileDiffStats};
+use jayjay_core::{DiffEditDestination, DiffEditFileSelection, DiffStats, FileDiffStats};
 
 #[uniffi::export]
 fn compute_diff_edit_file(
@@ -64,11 +65,11 @@ impl DiffEditSession {
         self.read(|session| session.is_loaded(&path))
     }
 
-    fn selected_lines(&self, path: String) -> Vec<u32> {
+    fn selected_lines(&self, path: String) -> Vec<LinePosition> {
         self.read(|session| session.selected_lines(&path))
     }
 
-    fn toggle_line(&self, path: String, line: u32) {
+    fn toggle_line(&self, path: String, line: LinePosition) {
         self.write(|session| session.toggle_line(&path, line));
     }
 
@@ -80,7 +81,7 @@ impl DiffEditSession {
         self.write(|session| session.select_file(&path));
     }
 
-    fn toggle_lines(&self, path: String, lines: Vec<u32>) {
+    fn toggle_lines(&self, path: String, lines: Vec<LinePosition>) {
         self.write(|session| session.toggle_lines(&path, &lines));
     }
 
@@ -108,7 +109,7 @@ impl DiffEditSession {
         self.read(diff_edit::DiffEditSession::summary_text)
     }
 
-    fn discarded_lines(&self, paths: Vec<String>) -> u32 {
+    fn discarded_lines(&self, paths: Vec<String>) -> LineCount {
         self.read(|session| session.discarded_lines(&paths))
     }
 
@@ -120,8 +121,8 @@ impl DiffEditSession {
         self.read(|session| session.selections(&paths, destination))
     }
 
-    fn seed_collapse(&self, paths: Vec<String>, total_changed_lines: Option<u64>) {
-        self.write(|session| session.seed_collapse(&paths, total_changed_lines));
+    fn seed_collapse(&self, paths: Vec<String>, stats: Option<DiffStats>) {
+        self.write(|session| session.seed_collapse(&paths, stats.as_ref()));
     }
 
     fn apply_stats(&self, paths: Vec<String>, stats: Vec<FileDiffStats>) {

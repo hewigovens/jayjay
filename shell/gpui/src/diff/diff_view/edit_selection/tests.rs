@@ -1,57 +1,61 @@
-use jayjay_core::DiffEditRange;
-use jayjay_core::diff::{DiffLine, DiffSpanStyle, compute_file_diff, compute_file_diff_full};
+use jayjay_core::diff::{
+    DiffSpanStyle, LinePosition, LineSpan, compute_file_diff, compute_file_diff_full,
+};
 
 use super::*;
 
-fn range(ranges: &[DiffEditRange], ix: usize) -> (u32, u32) {
-    (ranges[ix].start_line, ranges[ix].end_line)
-}
-
 #[test]
-fn empty_selection_yields_no_ranges() {
+fn empty_selection_yields_no_spans() {
     let old = "a\nb\n";
     let new = "a\nx\n";
     let collapsed = compute_file_diff("f.txt", old, new, false);
-    let ranges =
-        display_range_to_diff_edit_range("f.txt", &collapsed.lines, old, new, false, 0..=0);
-    assert!(ranges.is_empty());
+    let spans = display_span_to_diff_edit_spans(
+        "f.txt",
+        &collapsed.lines,
+        old,
+        new,
+        false,
+        LineSpan::through(LinePosition::START, LinePosition::START),
+    );
+    assert!(spans.is_empty());
 }
 
 #[test]
-fn contiguous_added_and_removed_pair_collapses_to_one_range() {
+fn contiguous_added_and_removed_pair_collapses_to_one_span() {
     let old = "a\nb\nc\n";
     let new = "a\nx\nc\n";
     let collapsed = compute_file_diff("f.txt", old, new, false);
-    let removed_ix = collapsed
-        .lines
-        .iter()
-        .position(|l| l.style == DiffSpanStyle::Removed)
+    let (removed, _) = LinePosition::all()
+        .zip(&collapsed.lines)
+        .find(|(_, line)| line.style == DiffSpanStyle::Removed)
         .expect("removed line present");
-    let added_ix = collapsed
-        .lines
-        .iter()
-        .position(|l| l.style == DiffSpanStyle::Added)
+    let (added, _) = LinePosition::all()
+        .zip(&collapsed.lines)
+        .find(|(_, line)| line.style == DiffSpanStyle::Added)
         .expect("added line present");
-    let lo = removed_ix.min(added_ix);
-    let hi = removed_ix.max(added_ix);
 
-    let ranges =
-        display_range_to_diff_edit_range("f.txt", &collapsed.lines, old, new, false, lo..=hi);
-    assert_eq!(ranges.len(), 1);
+    let spans = display_span_to_diff_edit_spans(
+        "f.txt",
+        &collapsed.lines,
+        old,
+        new,
+        false,
+        LineSpan::through(removed, added),
+    );
+    assert_eq!(spans.len(), 1);
     let full = compute_file_diff_full("f.txt", old, new, false);
-    let expected_lo = full
-        .lines
-        .iter()
-        .position(|l| l.style == DiffSpanStyle::Removed)
-        .unwrap() as u32
-        + 1;
-    let expected_hi = full
-        .lines
-        .iter()
-        .position(|l| l.style == DiffSpanStyle::Added)
-        .unwrap() as u32
-        + 1;
-    assert_eq!(range(&ranges, 0), (expected_lo, expected_hi));
+    let (expected_removed, _) = LinePosition::all()
+        .zip(&full.lines)
+        .find(|(_, line)| line.style == DiffSpanStyle::Removed)
+        .unwrap();
+    let (expected_added, _) = LinePosition::all()
+        .zip(&full.lines)
+        .find(|(_, line)| line.style == DiffSpanStyle::Added)
+        .unwrap();
+    assert_eq!(
+        spans[0].lines,
+        LineSpan::through(expected_removed, expected_added)
+    );
 }
 
 #[test]
@@ -74,46 +78,56 @@ fn maps_collapsed_display_index_to_full_diff_line_when_context_is_hidden() {
         "the gap between the two edits must collapse for this test to be meaningful"
     );
 
-    let display_ix = collapsed
-        .lines
-        .iter()
-        .position(|l| l.style == DiffSpanStyle::Added && l.new_line_no == Some(25))
+    let (display_line, _) = LinePosition::all()
+        .zip(&collapsed.lines)
+        .find(|(_, line)| {
+            line.style == DiffSpanStyle::Added
+                && line.new_line_position == LinePosition::from_number(25)
+        })
         .expect("second edit's added line is displayed");
 
     let full = compute_file_diff_full("f.txt", &old, &new, false);
-    let expected_full_line = full
-        .lines
-        .iter()
-        .position(|l| l.style == DiffSpanStyle::Added && l.new_line_no == Some(25))
-        .unwrap() as u32
-        + 1;
+    let (expected_full_line, _) = LinePosition::all()
+        .zip(&full.lines)
+        .find(|(_, line)| {
+            line.style == DiffSpanStyle::Added
+                && line.new_line_position == LinePosition::from_number(25)
+        })
+        .unwrap();
     assert_ne!(
-        display_ix as u32 + 1,
-        expected_full_line,
+        display_line, expected_full_line,
         "display index must diverge from the full-diff line for this regression test to mean anything"
     );
 
-    let ranges = display_range_to_diff_edit_range(
+    let spans = display_span_to_diff_edit_spans(
         "f.txt",
         &collapsed.lines,
         &old,
         &new,
         false,
-        display_ix..=display_ix,
+        LineSpan::through(display_line, display_line),
     );
-    assert_eq!(range(&ranges, 0), (expected_full_line, expected_full_line));
+    assert_eq!(
+        spans[0].lines,
+        LineSpan::through(expected_full_line, expected_full_line)
+    );
 }
 
 #[test]
-fn two_selected_pairs_far_apart_yield_two_ranges() {
+fn two_selected_pairs_far_apart_yield_two_spans() {
     let old = "a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\n";
     let new = "a\nx\nc\nd\ne\nf\ng\nh\ni\ny\nk\n";
     let collapsed = compute_file_diff("f.txt", old, new, false);
-    let last_ix = collapsed.lines.len() - 1;
 
-    let ranges =
-        display_range_to_diff_edit_range("f.txt", &collapsed.lines, old, new, false, 0..=last_ix);
-    assert_eq!(ranges.len(), 2, "the two edits are not adjacent");
+    let spans = display_span_to_diff_edit_spans(
+        "f.txt",
+        &collapsed.lines,
+        old,
+        new,
+        false,
+        LineSpan::from_indexes(0..collapsed.lines.len()),
+    );
+    assert_eq!(spans.len(), 2, "the two edits are not adjacent");
 }
 
 #[test]
@@ -121,14 +135,13 @@ fn selection_covers_whole_change_group_requires_more_than_one_changed_line() {
     let old = "a\nb\nc\n";
     let new = "a\nx\nc\n";
     let collapsed = compute_file_diff("f.txt", old, new, false);
-    let removed_ix = collapsed
-        .lines
-        .iter()
-        .position(|l| l.style == DiffSpanStyle::Removed)
+    let (removed, _) = LinePosition::all()
+        .zip(&collapsed.lines)
+        .find(|(_, line)| line.style == DiffSpanStyle::Removed)
         .unwrap();
     assert!(!selection_covers_whole_change_group(
         &collapsed.lines,
-        removed_ix..=removed_ix
+        LineSpan::through(removed, removed)
     ));
 }
 
@@ -137,22 +150,21 @@ fn selection_covers_whole_change_group_true_for_exact_group_bounds() {
     let old = "a\nb\nc\ne\n";
     let new = "a\nx\ny\ne\n";
     let collapsed = compute_file_diff("f.txt", old, new, false);
-    let lo = collapsed
-        .lines
-        .iter()
-        .position(DiffLine::is_changed)
+    let (first, _) = LinePosition::all()
+        .zip(&collapsed.lines)
+        .find(|(_, line)| line.is_changed())
         .unwrap();
-    let hi = collapsed
-        .lines
-        .iter()
-        .rposition(DiffLine::is_changed)
+    let (last, _) = LinePosition::all()
+        .zip(&collapsed.lines)
+        .filter(|(_, line)| line.is_changed())
+        .last()
         .unwrap();
     assert!(selection_covers_whole_change_group(
         &collapsed.lines,
-        lo..=hi
+        LineSpan::through(first, last)
     ));
     assert!(!selection_covers_whole_change_group(
         &collapsed.lines,
-        0..=hi
+        LineSpan::through(LinePosition::START, last)
     ));
 }

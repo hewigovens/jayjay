@@ -1,6 +1,6 @@
 use jayjay_primitives::{
-    DiffHunk, JayError, JayResult, NoteAnchor, NoteEntry, NoteSide, ReviewDiffProvider,
-    ReviewFileDiff, ReviewHunk, ReviewNoteStatus,
+    DiffHunk, JayError, JayResult, LinePosition, NoteAnchor, NoteEntry, NoteSide,
+    ReviewDiffProvider, ReviewFileDiff, ReviewHunk, ReviewNoteStatus,
 };
 use jayjay_review::ReviewStore;
 use jj_lib::hex_util::encode_reverse_hex;
@@ -91,7 +91,7 @@ impl Repo {
         rev: &str,
         path: &str,
         side: NoteSide,
-        line: u32,
+        line: LinePosition,
     ) -> JayResult<NoteAnchor> {
         let change_id = self.resolve_change_id(rev)?;
         let provider = self.review_diff_provider(rev)?;

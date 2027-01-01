@@ -50,8 +50,8 @@ final class DiffTextRenderingTests: XCTestCase {
         let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
         let spans = [DiffSpan(text: "launch(state)", style: .unchanged, token: .plain)]
         let line = DiffLine(
-            oldLineNo: nil,
-            newLineNo: 1,
+            oldLineNumber: nil,
+            newLineNumber: 1,
             style: .added,
             spans: spans,
             conflictKind: .none,
@@ -92,8 +92,8 @@ final class DiffTextRenderingTests: XCTestCase {
         let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
         let spans = [DiffSpan(text: "<binary file (141080 bytes)>", style: .added, token: .plain)]
         let line = DiffLine(
-            oldLineNo: nil,
-            newLineNo: 1,
+            oldLineNumber: nil,
+            newLineNumber: 1,
             style: .added,
             spans: spans,
             conflictKind: .none,

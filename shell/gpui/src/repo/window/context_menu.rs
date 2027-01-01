@@ -11,6 +11,7 @@ use gpui::{
     canvas, deferred, div, point, px, rgb,
 };
 use jayjay_core::compare::{BookmarkDiffRequest, CompareState};
+use jayjay_core::diff::LinePosition;
 
 use crate::app::fonts::ui_text_width;
 use crate::app::theme::{Theme, ui_size};
@@ -83,7 +84,7 @@ pub enum ContextAction {
     RevealChange(SharedString),
     OpenInEditor {
         path: SharedString,
-        line: Option<u32>,
+        line: Option<LinePosition>,
     },
     ShowInFileManager(SharedString),
     OpenWorkspaceAt(SharedString),
@@ -101,7 +102,7 @@ pub enum ContextAction {
     },
     CreateWorkspace,
     OpenDiffEdit,
-    EditFileAtLine(u32),
+    EditFileAtLine(LinePosition),
     AbandonSelectedLines(Arc<AbandonSelectedLinesRequest>),
     FileBatch(Arc<FileBatchAction>),
     OpenAddReviewNote(Arc<AddNoteRequest>),

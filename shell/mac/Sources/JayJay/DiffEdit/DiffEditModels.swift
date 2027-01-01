@@ -5,8 +5,8 @@ import JayJayDiffUI
 struct DiffEditLoadedFile: Sendable {
     let file: DiffEditFile
     let supportsDiffEdit: Bool
-    let display: FileDiff
-    let displayToFull: [Int: Int]
+    let collapsedDiff: FileDiff
+    let collapsedToFull: [Int: Int]
 
     /// Selection-only callers pass highlight: false; tree-sitter setup costs tens of milliseconds per file.
     static func make(
@@ -41,10 +41,10 @@ struct DiffEditLoadedFile: Sendable {
                 && !hunk.hunkType.hasSource
                 && DiffPlaceholder.isEditableText(oldContent)
                 && DiffPlaceholder.isEditableText(newContent),
-            display: computed.display,
-            displayToFull: Dictionary(
-                uniqueKeysWithValues: computed.displayToFull.map {
-                    (Int($0.displayLine), Int($0.fullLine))
+            collapsedDiff: computed.collapsedDiff,
+            collapsedToFull: Dictionary(
+                uniqueKeysWithValues: computed.collapsedToFull.map {
+                    (Int($0.collapsedLine), Int($0.fullLine))
                 }
             )
         )

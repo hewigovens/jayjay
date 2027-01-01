@@ -8,8 +8,8 @@ fn ctx_line(text: &str) -> DiffLine {
 
 fn change_line(text: &str, style: DiffSpanStyle) -> DiffLine {
     DiffLine {
-        old_line_no: Some(1),
-        new_line_no: Some(1),
+        old_line_position: Some(LinePosition::START),
+        new_line_position: Some(LinePosition::START),
         style,
         spans: vec![DiffSpan {
             text: text.to_owned(),
@@ -92,9 +92,9 @@ fn collapse_context_with_mapping_preserves_changed_lines() {
         .iter()
         .filter(|l| l.style != DiffSpanStyle::Separator)
         .count();
-    assert_eq!(collapsed.display_to_full.len(), non_separator_count);
-    for m in &collapsed.display_to_full {
-        assert!((m.full_line as usize) <= full.lines.len());
+    assert_eq!(collapsed.collapsed_to_full.len(), non_separator_count);
+    for m in &collapsed.collapsed_to_full {
+        assert!((m.full_line.index() as usize) < full.lines.len());
     }
 }
 
@@ -173,9 +173,9 @@ fn unmatched_conflict_start_marker_does_not_pin_the_tail_visible() {
         .filter_map(|line| line.context_region)
         .map(|region| region.line_count)
         .max()
-        .unwrap_or(0);
+        .unwrap_or_default();
     assert!(
-        widest_region > 60,
+        widest_region > LineCount::new(60),
         "the tail collapses past the unmatched marker (widest hidden run: {widest_region} lines)"
     );
 }

@@ -5,6 +5,7 @@ use gpui::{
     Entity, Focusable, Modifiers, Pixels, Point, ScrollDelta, ScrollEvent, TestAppContext,
     TouchPhase, VisualTestContext, point, px, size,
 };
+use jayjay_core::diff::LineCount;
 use jayjay_gpui::repo::RepoWindow;
 use jj_test::{LinearFixture, run_jj_in};
 
@@ -54,7 +55,8 @@ fn markdown_preview_scopes_to_changes_and_expands_collapsed_sections_in_place(
 
 #[gpui::test]
 fn scrolling_a_long_markdown_preview_moves_its_content(cx: &mut TestAppContext) {
-    let (_fixture, view, cx) = open_repo_with_markdown_files(cx, &[("BIG.md", 400)]);
+    let (_fixture, view, cx) =
+        open_repo_with_markdown_files(cx, &[("BIG.md", LineCount::new(400))]);
     select_and_preview(&view, cx, "BIG.md");
 
     let pane = cx
@@ -75,7 +77,8 @@ fn scrolling_a_long_markdown_preview_moves_its_content(cx: &mut TestAppContext) 
 
 #[gpui::test]
 fn page_down_scrolls_the_markdown_preview_only_while_it_is_shown(cx: &mut TestAppContext) {
-    let (_fixture, view, cx) = open_repo_with_markdown_files(cx, &[("BIG.md", 400)]);
+    let (_fixture, view, cx) =
+        open_repo_with_markdown_files(cx, &[("BIG.md", LineCount::new(400))]);
     select_and_preview(&view, cx, "BIG.md");
     view.update_in(cx, |view, window, cx| {
         view.focus_handle(cx).focus(window, cx)
@@ -102,8 +105,13 @@ fn page_down_scrolls_the_markdown_preview_only_while_it_is_shown(cx: &mut TestAp
 
 #[gpui::test]
 fn switching_files_resets_the_markdown_preview_scroll(cx: &mut TestAppContext) {
-    let (_fixture, view, cx) =
-        open_repo_with_markdown_files(cx, &[("BIG.md", 400), ("SMALL.md", 1)]);
+    let (_fixture, view, cx) = open_repo_with_markdown_files(
+        cx,
+        &[
+            ("BIG.md", LineCount::new(400)),
+            ("SMALL.md", LineCount::ONE),
+        ],
+    );
     select_and_preview(&view, cx, "BIG.md");
 
     let pane = cx
@@ -130,7 +138,8 @@ fn switching_files_resets_the_markdown_preview_scroll(cx: &mut TestAppContext) {
 /// Regression: laid out as a flex row, the document once ignored the pane width and long paragraphs ran off the right edge.
 #[gpui::test]
 fn markdown_document_is_clamped_to_the_pane_width(cx: &mut TestAppContext) {
-    let (_fixture, view, cx) = open_repo_with_markdown_files(cx, &[("WIDE.md", 40)]);
+    let (_fixture, view, cx) =
+        open_repo_with_markdown_files(cx, &[("WIDE.md", LineCount::new(40))]);
     select_and_preview(&view, cx, "WIDE.md");
 
     let pane = cx
@@ -175,12 +184,12 @@ fn select_and_preview(view: &Entity<RepoWindow>, cx: &mut VisualTestContext, pat
 
 fn open_repo_with_markdown_files<'a>(
     cx: &'a mut TestAppContext,
-    files: &[(&str, usize)],
+    files: &[(&str, LineCount)],
 ) -> (LinearFixture, Entity<RepoWindow>, &'a mut VisualTestContext) {
     let fixture = LinearFixture::build();
     for (name, line_count) in files {
         let mut body = String::new();
-        for i in 0..*line_count {
+        for i in 0..line_count.get() {
             let sentence = format!("Line number {i} of a long markdown document. ").repeat(8);
             body.push_str(&format!("{}\n\n", sentence.trim_end()));
         }

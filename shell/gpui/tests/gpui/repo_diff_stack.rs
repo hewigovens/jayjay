@@ -3,6 +3,7 @@ use crate::harness::{
     settle_visual,
 };
 use gpui::{Entity, Focusable, Modifiers, TestAppContext, VisualTestContext, point, px};
+use jayjay_core::diff::LineCount;
 use jayjay_gpui::app::actions::ToggleIgnoreWhitespace;
 use jayjay_gpui::app::{config, menus};
 use jayjay_gpui::repo::RepoWindow;
@@ -460,12 +461,18 @@ fn stacked_image_diff_keeps_its_preview_height(cx: &mut TestAppContext) {
 #[gpui::test]
 fn folding_the_file_at_the_end_brings_the_files_above_it_into_view(cx: &mut TestAppContext) {
     let (_fixture, _view, cx) = open_stack_with(cx, |fixture| {
-        let lines =
-            |count: usize| -> String { (0..count).map(|line| format!("line {line}\n")).collect() };
-        std::fs::write(fixture.path.join("feature.txt"), lines(600)).expect("write a long file");
+        let lines = |count: LineCount| -> String {
+            (0..count.get())
+                .map(|line| format!("line {line}\n"))
+                .collect()
+        };
+        std::fs::write(fixture.path.join("feature.txt"), lines(LineCount::new(600)))
+            .expect("write a long file");
         // Taller than what the stack builds past its edges, so the file above it is only built for where the view ends up.
-        std::fs::write(fixture.path.join("wip1.txt"), lines(24)).expect("write a medium file");
-        std::fs::write(fixture.path.join("wip2.txt"), lines(600)).expect("write a long file");
+        std::fs::write(fixture.path.join("wip1.txt"), lines(LineCount::new(24)))
+            .expect("write a medium file");
+        std::fs::write(fixture.path.join("wip2.txt"), lines(LineCount::new(600)))
+            .expect("write a long file");
     });
     let stack = cx.debug_bounds("diff-stack").expect("stack");
     scroll_wheel(cx, stack.center(), px(-100_000.));

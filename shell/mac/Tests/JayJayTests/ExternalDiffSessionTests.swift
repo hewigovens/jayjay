@@ -66,11 +66,11 @@ final class ExternalDiffSessionTests: XCTestCase {
         await session.load()
 
         let added = try XCTUnwrap(session.files.first { $0.hunk.path == "added.rs" })
-        try added.toggleDisplayLine(XCTUnwrap(added.displayToFull.keys.first))
+        try added.toggleDisplayLine(XCTUnwrap(added.collapsedToFull.keys.first))
         XCTAssertFalse(added.selectedExists)
 
         let deleted = try XCTUnwrap(session.files.first { $0.hunk.path == "deleted.rs" })
-        try deleted.toggleDisplayLine(XCTUnwrap(deleted.displayToFull.keys.first))
+        try deleted.toggleDisplayLine(XCTUnwrap(deleted.collapsedToFull.keys.first))
         XCTAssertTrue(deleted.selectedExists)
         XCTAssertEqual(deleted.selection?.selectedExecutable, true)
     }
@@ -90,7 +90,7 @@ final class ExternalDiffSessionTests: XCTestCase {
         await session.load()
 
         let file = try XCTUnwrap(session.files.first)
-        let group = file.displayToFull.filter { file.changedLines.contains($0.value) }.keys.sorted()
+        let group = file.collapsedToFull.filter { file.changedLines.contains($0.value) }.keys.sorted()
         let range = try XCTUnwrap(group.first) ... XCTUnwrap(group.last)
         XCTAssertEqual(group.count, 2)
 

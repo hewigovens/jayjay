@@ -1,5 +1,6 @@
 use std::cmp::Reverse;
 
+use super::LinePosition;
 use super::change::ShortId;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -114,7 +115,8 @@ pub struct AnnotationLine {
     pub change_id: ShortId,
     pub author: String,
     pub timestamp: String,
-    pub line_number: u32,
+    #[serde(rename = "line_number")]
+    pub line_position: LinePosition,
     pub text: String,
 }
 
@@ -133,6 +135,24 @@ mod tests {
             timestamp_millis: 0,
             is_current,
         }
+    }
+
+    #[test]
+    fn an_annotated_line_is_sent_with_its_line_number() {
+        let line = AnnotationLine {
+            change_id: ShortId {
+                id: "a".to_owned(),
+                short_len: 1,
+            },
+            author: String::new(),
+            timestamp: String::new(),
+            line_position: LinePosition::START,
+            text: String::new(),
+        };
+        let sent = serde_json::to_value(&line).unwrap();
+        assert_eq!(sent["line_number"], 1);
+        let received: AnnotationLine = serde_json::from_value(sent).unwrap();
+        assert_eq!(received.line_position, line.line_position);
     }
 
     #[test]

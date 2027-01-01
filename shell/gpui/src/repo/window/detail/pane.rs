@@ -46,8 +46,9 @@ pub(crate) fn detail_pane(
     let find = FindState {
         query: view.find.query.as_ref(),
         ime_focus: view.find_ime_focus(window, cx),
-        match_count: view.find.matches.len(),
+        match_count: view.find_match_count(),
         match_current: view.find.current,
+        highlights: view.find.highlights(),
     };
     if let Some(plan) = view.diff.stack.plan.as_ref() {
         return div()

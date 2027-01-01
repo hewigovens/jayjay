@@ -14,7 +14,7 @@ let new = "fn main() {\n    println!(\"hello, world\");\n}\n";
 let diff = compute_file_diff_full("src/main.rs", old, new, false);
 assert_eq!(diff.language, "rust");
 
-// Unchanged runs fold into separator lines; `display_to_full` maps back to the full diff.
+// Unchanged runs fold into separator lines; `collapsed_to_full` maps back to the full diff.
 let collapsed = collapse_context_with_mapping(&diff);
 
 // Removed and added lines paired for a two-column view.
@@ -31,10 +31,11 @@ Each `DiffLine` carries its old and new line numbers, a `DiffSpanStyle` (added, 
 |---|---|
 | `compute_file_diff(path, old, new, ignore_whitespace)` | Diff collapsed to 3 lines of context |
 | `compute_file_diff_full` / `compute_file_diff_full_plain` | Every line, with or without syntax highlighting |
-| `collapse_context_with_mapping(&diff)` | Collapse context and keep a display → full line mapping |
+| `collapse_context_with_mapping(&diff)` | Collapse context and keep a collapsed → full line mapping |
 | `ExpandableDiff`, `ContextExpansionSession` | Reveal collapsed context incrementally |
 | `build_side_by_side_rows(&lines)` | Pair lines into `SideBySideRow`s |
 | `wrap_diff_lines`, `wrap_sbs_rows` | Soft-wrap unified or side-by-side lines to a column width |
+| `find_matches(&lines, query)` | Where a query, which may span lines, occurs in the old and new versions |
 | `highlight_file`, `highlight_file_against_base` | Syntax spans for a whole file |
 | `count_changed_lines(old, new, ignore_whitespace)` | Insertion and deletion counts |
 | `change_groups`, `canonical_review_snapshot` | Hunk grouping and stable fingerprints for review state |

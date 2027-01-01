@@ -1,7 +1,7 @@
 use std::{ops::Range, sync::Arc};
 
 use gpui::{Bounds, Font, Hsla, Pixels, ShapedLine, SharedString, TextRun, Window, hsla, px, rgb};
-use jayjay_core::diff::DiffSpanStyle;
+use jayjay_core::diff::{DiffSpanStyle, LinePosition};
 
 use super::super::{LineLayout, TextArea, TextLayout, TextLayoutKey, Tint};
 use crate::app::theme::Theme;
@@ -108,14 +108,14 @@ fn build_lines(
         input.line_ranges()
     };
     let mut lines = Vec::new();
-    for (logical_line_ix, range) in ranges.into_iter().enumerate() {
-        let line_style = input.line_style(logical_line_ix);
+    for (logical_line, range) in LinePosition::all().zip(ranges) {
+        let line_style = input.line_style(logical_line);
         let base_color = input
             .diff_text_color(line_style, theme)
             .map_or(typeset.color, |color| rgb(color).into());
         let content_color = if input
             .emphasized_line()
-            .is_some_and(|line| line != logical_line_ix)
+            .is_some_and(|line| line != logical_line)
         {
             base_color.opacity(0.6)
         } else {
@@ -124,7 +124,7 @@ fn build_lines(
         if content.is_empty() {
             let placeholder_len = input.placeholder.len();
             lines.push(line_layout(
-                logical_line_ix,
+                logical_line,
                 0..0,
                 px(lines.len() as f32 * f32::from(line_height)),
                 DiffSpanStyle::Context,
@@ -138,7 +138,7 @@ fn build_lines(
         }
         if range.is_empty() {
             lines.push(line_layout(
-                logical_line_ix,
+                logical_line,
                 range,
                 px(lines.len() as f32 * f32::from(line_height)),
                 line_style,
@@ -157,7 +157,7 @@ fn build_lines(
 
         if input.is_selectable_code() {
             let runs = highlighted_runs(
-                input.syntax_spans(logical_line_ix),
+                input.syntax_spans(logical_line),
                 0..range.len(),
                 content_color,
                 line_style,
@@ -165,7 +165,7 @@ fn build_lines(
             );
             let text = SharedString::from(content[range.clone()].to_string());
             lines.push(line_layout(
-                logical_line_ix,
+                logical_line,
                 range,
                 px(lines.len() as f32 * f32::from(line_height)),
                 line_style,
@@ -187,7 +187,7 @@ fn build_lines(
             let segment = SharedString::from(content[start..end].to_string());
             let runs = if input.tints.is_empty() {
                 highlighted_runs(
-                    input.syntax_spans(logical_line_ix),
+                    input.syntax_spans(logical_line),
                     start - line_start..end - line_start,
                     content_color,
                     line_style,
@@ -197,7 +197,7 @@ fn build_lines(
                 tinted_runs(&input.tints, start..end, content_color, theme)
             };
             lines.push(line_layout(
-                logical_line_ix,
+                logical_line,
                 start..end,
                 px(lines.len() as f32 * f32::from(line_height)),
                 line_style,
@@ -225,14 +225,14 @@ fn number_first_rows(
             continue;
         }
         numbered = Some(line.logical_line);
-        let label = (line.logical_line + 1).to_string();
+        let label = line.logical_line.to_string();
         let len = label.len();
         line.number = Some(typeset.shape(label.into(), vec![(len, color, None)], window));
     }
 }
 
 fn line_layout(
-    logical_line: usize,
+    logical_line: LinePosition,
     range: Range<usize>,
     top: Pixels,
     style: DiffSpanStyle,

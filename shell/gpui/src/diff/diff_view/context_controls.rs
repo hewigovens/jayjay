@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, px, rgb, rgba,
 };
-use jayjay_core::diff::{ContextExpansion, ContextRegion};
+use jayjay_core::diff::{ContextExpansion, ContextRegion, LineCount};
 
 use crate::app::theme::{Theme, ui_size, with_alpha};
 use crate::repo::window::RepoWindow;
@@ -42,7 +42,7 @@ pub(super) fn context_error_banner(
         .into_any_element()
 }
 
-const SHOW_MORE_LINES: u32 = 10;
+const SHOW_MORE_LINES: LineCount = LineCount::new(10);
 const SHOW_MORE_ID: &str = "show-10";
 const SHOW_ALL_ID: &str = "show-all";
 
@@ -63,7 +63,7 @@ pub(super) fn context_controls(
             scope,
             region.id,
             SHOW_MORE_ID,
-            jayjay_i18n::diff::show_more_lines(SHOW_MORE_LINES),
+            jayjay_i18n::diff::show_more_lines(SHOW_MORE_LINES.get()),
             ContextExpansion::ShowMore {
                 line_count: SHOW_MORE_LINES,
             },

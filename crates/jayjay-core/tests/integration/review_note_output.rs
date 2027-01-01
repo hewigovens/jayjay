@@ -4,7 +4,7 @@ use std::path::Path;
 use jayjay_core::{
     Repo, ReviewOutputFormat, add_review_note, resolve_review_note, review_notes_output,
 };
-use jayjay_primitives::NoteSide;
+use jayjay_primitives::{LinePosition, NoteSide};
 use jj_test::{init_jj_repo, review_store_env};
 use serde_json::json;
 
@@ -104,7 +104,7 @@ fn add_note_anchors_a_changed_line_and_rejects_unchanged_lines() {
         &repo_path,
         "@",
         HELLO_PATH,
-        2,
+        LinePosition::from_index(1),
         NoteSide::New,
         "added from the CLI",
     ));
@@ -128,7 +128,7 @@ fn add_note_anchors_a_changed_line_and_rejects_unchanged_lines() {
         &repo_path,
         "@",
         "other.txt",
-        1,
+        LinePosition::START,
         NoteSide::New,
         "second note",
     ));
@@ -140,7 +140,8 @@ fn add_note_anchors_a_changed_line_and_rejects_unchanged_lines() {
         "one blank line between notes: {text}"
     );
 
-    for (line, side) in [(99, NoteSide::New), (1, NoteSide::Old)] {
+    let [first, past_the_end] = [0, 98].map(LinePosition::from_index);
+    for (line, side) in [(past_the_end, NoteSide::New), (first, NoteSide::Old)] {
         let rejected = add_review_note(&repo_path, "@", HELLO_PATH, line, side, "should not exist");
         assert!(
             rejected.is_err(),

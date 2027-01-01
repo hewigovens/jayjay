@@ -165,8 +165,8 @@ final class NativeDiffViewContextStateTests: XCTestCase {
 
     private func contextLine(_ number: Int) -> DiffLine {
         DiffLine(
-            oldLineNo: UInt32(number),
-            newLineNo: UInt32(number),
+            oldLineNumber: UInt32(number),
+            newLineNumber: UInt32(number),
             style: .context,
             spans: [DiffSpan(
                 text: "line \(number)",
@@ -181,8 +181,8 @@ final class NativeDiffViewContextStateTests: XCTestCase {
 
     private func separatorLine(_ region: ContextRegion) -> DiffLine {
         DiffLine(
-            oldLineNo: nil,
-            newLineNo: nil,
+            oldLineNumber: nil,
+            newLineNumber: nil,
             style: .separator,
             spans: [DiffSpan(
                 text: "\(region.lineCount) unmodified lines",

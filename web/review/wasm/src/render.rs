@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use jj_diff::{DiffSide, DiffSpan, DiffSpanStyle, MovedRow, RowSide};
+use jj_diff::{DiffLine, DiffSide, DiffSpan, DiffSpanStyle, LinePosition, MovedRow, RowSide};
 use serde_json::{Value, json};
 
 pub(super) fn diff(
@@ -20,7 +20,7 @@ pub(super) fn diff(
     };
     let mut diff = compute(path, before, after, ignore_whitespace);
     // jj-diff keeps the head and tail of an unchanged file as context; the page shows its empty state instead.
-    if !show_all && !diff.lines.iter().any(jj_diff::DiffLine::is_changed) {
+    if !show_all && !diff.lines.iter().any(DiffLine::is_changed) {
         diff.lines.clear();
     }
     diff.detect_moves(before, after);
@@ -28,28 +28,27 @@ pub(super) fn diff(
     let groups = jj_diff::change_groups(&display);
     let mut group_by_line = HashMap::new();
     for group in &groups {
-        for line in &display[group.start_line as usize - 1..group.end_line as usize] {
-            if let Some(anchor) = jj_diff::anchor_side_and_number(line) {
+        for line in &display[group.lines.indexes()] {
+            if let Some(anchor) = line.anchor_side_and_position() {
                 group_by_line.insert(anchor, group.index);
             }
         }
     }
     let (added, removed) = jj_diff::count_changed_lines(before, after, ignore_whitespace);
-    let eof = |line_no: fn(&jj_diff::DiffLine) -> Option<u32>| {
+    let eof = |line_position: fn(&DiffLine) -> Option<LinePosition>| {
         diff.lines
             .iter()
             .filter(|line| line.no_eof_newline)
-            .find_map(line_no)
-            .map(|n| n.to_string())
+            .find_map(line_position)
     };
-    let old_eof = eof(|line| line.old_line_no);
-    let new_eof = eof(|line| line.new_line_no);
+    let old_eof = eof(|line| line.old_line_position);
+    let new_eof = eof(|line| line.new_line_position);
     let rows: Vec<Value> = if split {
         jj_diff::build_side_by_side_rows(&diff.lines)
             .iter()
             .map(|row| {
                 json!({
-                    "cells": [side(&row.old, old_eof.as_deref(), &group_by_line), side(&row.new, new_eof.as_deref(), &group_by_line)],
+                    "cells": [side(&row.old, old_eof, &group_by_line), side(&row.new, new_eof, &group_by_line)],
                     "fullWidth": row.full_width,
                 })
             })
@@ -58,14 +57,14 @@ pub(super) fn diff(
         display.iter()
             .map(|line| {
                 json!({"cells": [{
-                    "oldLine": line.old_line_no,
-                    "newLine": line.new_line_no,
+                    "oldLine": line.old_line_position,
+                    "newLine": line.new_line_position,
                     "style": style(line.style),
                     "spans": spans(&line.spans),
                     "noEofNewline": line.no_eof_newline,
                     "moved": moved(line.moved),
                     "reflowed": line.reflowed,
-                    "anchor": jj_diff::anchor_side_and_number(line).map(|(side, number)| anchor(side, number, &group_by_line)),
+                    "anchor": line.anchor_side_and_position().map(|(side, line)| anchor(side, line, &group_by_line)),
                 }], "fullWidth": false})
             })
             .collect()
@@ -79,7 +78,11 @@ pub(super) fn diff(
     })
 }
 
-fn side(side: &RowSide, eof_line: Option<&str>, groups: &HashMap<(DiffSide, u32), u32>) -> Value {
+fn side(
+    side: &RowSide,
+    eof_line: Option<LinePosition>,
+    groups: &HashMap<(DiffSide, LinePosition), u32>,
+) -> Value {
     // Full-width conflict rows put removed lines in the new cell, so the anchor side follows the line's style, not its cell.
     let source = match side.style {
         DiffSpanStyle::Removed => Some(DiffSide::Old),
@@ -87,14 +90,14 @@ fn side(side: &RowSide, eof_line: Option<&str>, groups: &HashMap<(DiffSide, u32)
         _ => None,
     };
     json!({
-        "oldLine": side.line_no,
+        "oldLine": side.line_position,
         "newLine": null,
         "style": style(side.style),
         "spans": spans(&side.spans),
-        "noEofNewline": eof_line == Some(side.line_no.as_str()),
+        "noEofNewline": eof_line.is_some() && eof_line == side.line_position,
         "moved": moved(side.moved),
         "reflowed": side.reflowed,
-        "anchor": source.zip(side.line_no.parse::<u32>().ok()).map(|(source, number)| anchor(source, number, groups)),
+        "anchor": source.zip(side.line_position).map(|(source, line)| anchor(source, line, groups)),
     })
 }
 
@@ -107,7 +110,11 @@ fn moved(moved: Option<MovedRow>) -> Option<Value> {
     })
 }
 
-fn anchor(side: DiffSide, line: u32, groups: &HashMap<(DiffSide, u32), u32>) -> Value {
+fn anchor(
+    side: DiffSide,
+    line: LinePosition,
+    groups: &HashMap<(DiffSide, LinePosition), u32>,
+) -> Value {
     json!({ "side": if side == DiffSide::Old { "old" } else { "new" }, "line": line, "group": groups.get(&(side, line)) })
 }
 
@@ -145,7 +152,8 @@ mod tests {
         let rows = view["rows"].as_array().unwrap();
         assert_eq!(view["added"], 2);
         assert_eq!(view["removed"], 1);
-        assert_eq!(rows[1]["cells"][0]["oldLine"], "");
+        assert_eq!(rows[0]["cells"][0]["oldLine"], 1);
+        assert!(rows[1]["cells"][0]["oldLine"].is_null());
         assert_eq!(rows[1]["cells"][1]["noEofNewline"], true);
     }
 

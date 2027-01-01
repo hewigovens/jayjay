@@ -14,6 +14,7 @@ use super::sbs_note_banner::with_sbs_note_banner;
 use super::state::{DetailMode, DiffViewMode, DiffViewState, FindState};
 use super::unified_body::{UnifiedBodyState, unified_body};
 use crate::app::theme::{Theme, theme, ui_size, with_alpha};
+use crate::diff::FindHighlights;
 use crate::diff::file_status;
 use crate::diff::line::GutterWidths;
 use crate::diff::markdown_diff::{MarkdownDiffState, MarkdownImages, markdown_diff_view};
@@ -145,12 +146,15 @@ pub fn diff_view(
         cx,
     );
 
-    let query = find
-        .query
-        .map(|q| q.text())
-        .filter(|q| !q.is_empty())
-        .map(|q| q.to_owned());
-    let body = file_body(&state, scroll, window, cx, &t, hunk, query);
+    let body = file_body(
+        &state,
+        scroll,
+        window,
+        cx,
+        &t,
+        hunk,
+        find.highlights.clone(),
+    );
 
     let find_bar = find.query.map(|q| render_find_bar(q, &find, &t, cx));
     let show_conflict_bar = state.can_resolve_conflict && state.selected_file_has_conflict;
@@ -192,7 +196,7 @@ fn file_body(
     cx: &mut Context<RepoWindow>,
     t: &Theme,
     hunk: &jayjay_core::DiffHunk,
-    query: Option<String>,
+    find: Option<FindHighlights>,
 ) -> AnyElement {
     let projection_has_markdown_preview =
         projection::has_markdown_render_kind(state.effective_projection())
@@ -280,7 +284,7 @@ fn file_body(
         )
         .into_any_element()
     } else {
-        text_diff_body(state, scroll, cx, t, hunk, query)
+        text_diff_body(state, scroll, cx, t, hunk, find)
     };
     if !shows_markdown {
         state.markdown_bounds.set(None);
@@ -294,7 +298,7 @@ fn text_diff_body(
     cx: &mut Context<RepoWindow>,
     t: &Theme,
     hunk: &jayjay_core::DiffHunk,
-    query: Option<String>,
+    find: Option<FindHighlights>,
 ) -> AnyElement {
     match (state.file_diff, state.view_mode) {
         (None, _) if hunk.projection.is_some() => diff_body_with_gutter(
@@ -313,12 +317,12 @@ fn text_diff_body(
             UnifiedBodyState {
                 file_diff: fd,
                 theme: t.clone(),
-                query: query.clone(),
+                find: find.clone(),
                 placement: RowPlacement::Scrolling(scroll.clone()),
                 bounds: state.unified_bounds.clone(),
                 wrap_cache: &state.wrap_cache,
                 notes: state.notes,
-                largest_line_number: GutterWidths::largest_line_number(&fd.lines),
+                largest_line_position: GutterWidths::largest_line_position(&fd.lines),
                 shows_review: state.shows_review,
                 review: state.review.clone(),
             },
@@ -329,12 +333,12 @@ fn text_diff_body(
                 SideBySideBodyState {
                     file_diff: fd,
                     theme: t.clone(),
-                    query: query.clone(),
+                    find: find.clone(),
                     placement: RowPlacement::Scrolling(scroll.clone()),
                     old_bounds: state.sbs_old_bounds.clone(),
                     new_bounds: state.sbs_new_bounds.clone(),
                     wrap_cache: &state.wrap_cache,
-                    largest_line_number: GutterWidths::largest_line_number(&fd.lines),
+                    largest_line_position: GutterWidths::largest_line_position(&fd.lines),
                     shows_review: state.shows_review,
                     review: state.review.clone(),
                 },

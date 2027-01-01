@@ -72,8 +72,8 @@ final class DiffMovedBadgeTests: XCTestCase {
         _ = NSApplication.shared
         func line(_ style: DiffSpanStyle, _ old: UInt32?, _ new: UInt32?, _ moved: MovedRow? = nil) -> DiffLine {
             DiffLine(
-                oldLineNo: old,
-                newLineNo: new,
+                oldLineNumber: old,
+                newLineNumber: new,
                 style: style,
                 spans: [DiffSpan(text: String(repeating: "x", count: 70), style: style, token: .plain)],
                 conflictKind: .none,
@@ -127,8 +127,8 @@ final class DiffMovedBadgeTests: XCTestCase {
         _ = NSApplication.shared
         func line(_ style: DiffSpanStyle, _ old: UInt32?, _ new: UInt32?, _ moved: MovedRow? = nil) -> DiffLine {
             DiffLine(
-                oldLineNo: old,
-                newLineNo: new,
+                oldLineNumber: old,
+                newLineNumber: new,
                 style: style,
                 spans: [DiffSpan(text: "let value = compute()", style: style, token: .plain)],
                 conflictKind: .none,

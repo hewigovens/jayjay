@@ -20,8 +20,8 @@ struct DiffEditFileSection: View, DiffGutterSelectionActions {
     let onToggleGroup: ([Int]) -> Void
     let onLoaded: (DiffEditLoadedFile) -> Void
 
-    @State private var displayDiff: FileDiff?
-    @State var displayToFullMap: [Int: Int] = [:]
+    @State private var collapsedDiff: FileDiff?
+    @State var collapsedToFullMap: [Int: Int] = [:]
     @State var changedLines: Set<Int> = []
     @State private var supportsDiffEdit = false
     @State private var isLoading = false
@@ -115,7 +115,7 @@ struct DiffEditFileSection: View, DiffGutterSelectionActions {
     }
 
     private var awaitsMeasuredHeight: Bool {
-        measuredHeight == nil && loadError == nil && (loadedKey == nil || displayDiff != nil)
+        measuredHeight == nil && loadError == nil && (loadedKey == nil || collapsedDiff != nil)
     }
 
     @ViewBuilder
@@ -125,9 +125,9 @@ struct DiffEditFileSection: View, DiffGutterSelectionActions {
                 .frame(maxWidth: .infinity, minHeight: 120)
         } else if let loadError {
             DiffLoadErrorView(message: loadError) { loadAttempt += 1 }
-        } else if let displayDiff {
+        } else if let collapsedDiff {
             NativeDiffView(
-                diff: displayDiff,
+                diff: collapsedDiff,
                 gutterActions: supportsDiffEdit
                     ? self
                     : nil,
@@ -138,7 +138,7 @@ struct DiffEditFileSection: View, DiffGutterSelectionActions {
                     }
                 }
             )
-            .frame(height: measuredHeight ?? displayDiff.estimatedCardHeight(typography: typography))
+            .frame(height: measuredHeight ?? collapsedDiff.estimatedCardHeight(typography: typography))
         } else {
             Text(Localized.Repo.noTextualPreviewAvailableForThis)
                 .jayjayFont(12)
@@ -199,7 +199,7 @@ struct DiffEditFileSection: View, DiffGutterSelectionActions {
             guard !Task.isCancelled, loadKey == key else { return }
             supportsDiffEdit = false
             changedLines = []
-            displayDiff = nil
+            collapsedDiff = nil
             loadedKey = nil
             loadError = error
             isLoading = false
@@ -215,8 +215,8 @@ struct DiffEditFileSection: View, DiffGutterSelectionActions {
         supportsDiffEdit = loaded.supportsDiffEdit
         contentGeneration &+= 1
         changedLines = Set(loaded.file.changedLines.map(Int.init))
-        displayDiff = loaded.display
-        displayToFullMap = loaded.displayToFull
+        collapsedDiff = loaded.collapsedDiff
+        collapsedToFullMap = loaded.collapsedToFull
 
         isLoading = false
         loadedKey = key

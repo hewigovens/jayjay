@@ -1,5 +1,6 @@
 use jayjay_core as core;
 use jayjay_core::bookmark_tree::BookmarkTreeRow;
+use jayjay_core::diff::LinePosition;
 use jayjay_core::{
     AnnotationLine, BookmarkFilterTarget, BookmarkInfo, ChecksStatus, CliStatus, FetchResult,
     FixSummary, FixToolFailure, InsertPosition, JjCommandResult, PrInfo, PrState,
@@ -252,6 +253,7 @@ pub struct AnnotationLine {
     pub change_id: jayjay_core::ShortId,
     pub author: String,
     pub timestamp: String,
-    pub line_number: u32,
+    #[uniffi(name = "line_number")]
+    pub line_position: LinePosition,
     pub text: String,
 }

@@ -66,7 +66,7 @@ fn rejects_a_partial_topology_transition_before_mutating_output() {
         .iter_mut()
         .find(|selection| selection.file.path == "item")
         .expect("parent selection");
-    parent.file.line_ranges.clear();
+    parent.file.line_spans.clear();
     parent.selected_exists = true;
     parent.selected_executable = Some(false);
 

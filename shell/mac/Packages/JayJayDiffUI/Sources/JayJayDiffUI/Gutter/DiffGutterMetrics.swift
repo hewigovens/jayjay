@@ -13,7 +13,7 @@ public enum DiffGutterMetrics {
         hasVisibleNoteMarker: Bool = false
     ) -> CGFloat {
         let maxLineDigits = displayLines.reduce(into: 1) { digits, line in
-            let lineNumber = max(line.oldLineNo ?? 0, line.newLineNo ?? 0)
+            let lineNumber = max(line.oldLineNumber ?? 0, line.newLineNumber ?? 0)
             digits = max(digits, String(lineNumber).count)
         }
         let noteColumn = showsNoteColumn ? (hasVisibleNoteMarker ? "● " : "  ") : ""

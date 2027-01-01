@@ -57,7 +57,7 @@ pub(crate) fn diff_side(side: NoteSide) -> DiffSide {
 
 #[cfg(test)]
 mod tests {
-    use jayjay_primitives::{HunkType, JayResult};
+    use jayjay_primitives::{HunkType, JayResult, LinePosition};
     use jj_diff::change_group_for_anchor;
 
     use super::*;
@@ -94,7 +94,7 @@ mod tests {
             .map(|group| group.index)
     }
 
-    fn note(side: NoteSide, line: u32, excerpt: &str) -> NoteEntry {
+    fn note(side: NoteSide, line: LinePosition, excerpt: &str) -> NoteEntry {
         NoteEntry {
             id: "n1".to_owned(),
             change_id: "c1".to_owned(),
@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn missing_anchor_is_stale() {
         let group = anchor_group_index(
-            &note(NoteSide::New, 2, "other"),
+            &note(NoteSide::New, LinePosition::from_index(1), "other"),
             &file_diff("a\nb\n", "a\nchanged\nb\n"),
         );
         assert_eq!(group, None);
@@ -157,7 +157,7 @@ mod tests {
         let old = "foo\nbar\n";
         let new = "foo \nfoo\nbar\n";
 
-        let mut ws_note = note(NoteSide::New, 2, "foo");
+        let mut ws_note = note(NoteSide::New, LinePosition::from_index(1), "foo");
         ws_note.ignore_whitespace = true;
         assert_eq!(anchor_group_index(&ws_note, &file_diff(old, new)), Some(0));
 

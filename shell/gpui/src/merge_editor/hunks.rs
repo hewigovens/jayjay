@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, App, Context, Div, InteractiveElement, IntoElement, ParentElement, Role,
     ScrollHandle, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px, rgb,
 };
-use jayjay_core::diff::{DiffLine, DiffSpanStyle, FileDiff};
+use jayjay_core::diff::{DiffLine, DiffSpanStyle, FileDiff, LineCount};
 use jayjay_core::{ConflictEditorData, MergeEditorHunk, MergeHunkChoice, MergeHunkSource};
 
 use super::scroll::MergeSync;
@@ -236,7 +236,7 @@ fn merge_hunk_card(
     actions: impl IntoIterator<Item = AnyElement>,
     t: &Theme,
 ) -> Stateful<Div> {
-    let diff_height = t.code_line_height() * unified.lines.len().max(1) as f32;
+    let diff_height = t.code_line_height() * unified.line_count().max(LineCount::ONE).get() as f32;
     let selector = format!("merge-hunk-{}", hunk.index);
     div()
         .id(SharedString::from(selector.clone()))
@@ -357,6 +357,6 @@ fn merge_hunk_diff_line(line: &DiffLine, t: &Theme) -> AnyElement {
                 .text_center()
                 .child(marker),
         )
-        .child(content_row(line, t, None, None, px(7.2)))
+        .child(content_row(line, t, &[], None, px(7.2)))
         .into_any_element()
 }

@@ -23,8 +23,8 @@ struct SideBySideViewportIdentityBuilder {
             return nil
         }
 
-        let rowOldLine = UInt32(row.old.lineNo)
-        let rowNewLine = UInt32(row.new.lineNo)
+        let rowOldLine = row.old.lineNumber
+        let rowNewLine = row.new.lineNumber
         if rowOldLine != nil || rowNewLine != nil {
             oldLine = rowOldLine
             newLine = rowNewLine

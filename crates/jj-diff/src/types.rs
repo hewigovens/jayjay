@@ -1,8 +1,12 @@
 use std::ops::Range;
 
+pub use jayjay_primitives::{
+    ColumnCount, ColumnPosition, ColumnSpan, FilePosition, LineCount, LinePosition, LineSpan,
+};
+
 use crate::syntax::SyntaxToken;
 
-pub const CONTEXT_LINES: usize = 3;
+pub const CONTEXT_LINES: LineCount = LineCount::new(3);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiffSpanStyle {
@@ -34,11 +38,10 @@ pub enum DiffSide {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChangeGroup {
     pub index: u32,
-    /// 1-based display line range in the rendered unified diff.
-    pub start_line: u32,
-    pub end_line: u32,
+    /// Where the group is in the rendered unified diff.
+    pub lines: LineSpan,
     pub anchor_side: DiffSide,
-    pub anchor_line: u32,
+    pub anchor_line: LinePosition,
     pub anchor_excerpt: String,
     pub anchor_context: Vec<String>,
 }
@@ -53,8 +56,8 @@ pub struct DiffSpan {
 
 #[derive(Debug, Clone)]
 pub struct DiffLine {
-    pub old_line_no: Option<u32>,
-    pub new_line_no: Option<u32>,
+    pub old_line_position: Option<LinePosition>,
+    pub new_line_position: Option<LinePosition>,
     pub style: DiffSpanStyle,
     pub spans: Vec<DiffSpan>,
     pub conflict_kind: ConflictLineKind,
@@ -71,7 +74,7 @@ pub struct DiffLine {
 /// The other copy of a moved block starts at `counterpart_line` on the opposite side.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MovedRow {
-    pub counterpart_line: u32,
+    pub counterpart_line: LinePosition,
     pub starts_block: bool,
 }
 
@@ -83,29 +86,46 @@ impl DiffLine {
     pub fn is_changed(&self) -> bool {
         matches!(self.style, DiffSpanStyle::Added | DiffSpanStyle::Removed)
     }
+
+    /// Where the line is in the `side` version of the file, if it is in it.
+    pub(crate) fn position_in(&self, side: DiffSide) -> Option<LinePosition> {
+        match side {
+            DiffSide::Old => self.old_line_position,
+            DiffSide::New => self.new_line_position,
+        }
+    }
+
+    /// Where a changed line is in its version of the file, which is what a note on it records; `None` for unchanged lines.
+    pub fn anchor_side_and_position(&self) -> Option<(DiffSide, LinePosition)> {
+        match self.style {
+            DiffSpanStyle::Removed => self.old_line_position.map(|line| (DiffSide::Old, line)),
+            DiffSpanStyle::Added => self.new_line_position.map(|line| (DiffSide::New, line)),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ContextRegion {
     /// Stable identity derived from the region's first line in the full diff.
     pub id: u32,
-    pub old_start_line: u32,
-    pub new_start_line: u32,
-    pub line_count: u32,
+    pub old_start_line: LinePosition,
+    pub new_start_line: LinePosition,
+    pub line_count: LineCount,
     /// The collapse-time size; reveals shrink `line_count` but never this, so control layouts stay stable.
-    pub initial_line_count: u32,
+    pub initial_line_count: LineCount,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ContextExpansion {
-    ShowMore { line_count: u32 },
+    ShowMore { line_count: LineCount },
     ShowAll,
 }
 
 #[derive(Debug, Clone)]
 pub struct ContextExpansionResult {
     pub diff: FileDiff,
-    /// Zero-based raw diff-line index where the newly visible lines were inserted.
+    /// Where the newly visible lines were inserted among the raw diff lines.
     pub inserted: LineSpan,
 }
 
@@ -114,7 +134,7 @@ pub enum ContextExpansionError {
     UnknownRegion { region_id: u32 },
     InvalidLineCount,
     InvalidRegion { region_id: u32 },
-    MissingSourceLine { line_no: u32 },
+    MissingSourceLine { line_position: LinePosition },
     SessionUnavailable,
 }
 
@@ -128,8 +148,8 @@ impl std::fmt::Display for ContextExpansionError {
             Self::InvalidRegion { region_id } => {
                 write!(f, "context region {region_id} has invalid source bounds")
             }
-            Self::MissingSourceLine { line_no } => {
-                write!(f, "context source line {line_no} is unavailable")
+            Self::MissingSourceLine { line_position } => {
+                write!(f, "context source line {line_position} is unavailable")
             }
             Self::SessionUnavailable => f.write_str("context expansion session is unavailable"),
         }
@@ -138,31 +158,23 @@ impl std::fmt::Display for ContextExpansionError {
 
 impl std::error::Error for ContextExpansionError {}
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LineSpan {
-    pub start: u32,
-    pub count: u32,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConflictBlockSection {
     pub label: String,
-    pub marker_line: u32,
-    pub content_start: u32,
-    pub line_end: u32,
+    pub marker_line: LinePosition,
+    pub content: LineSpan,
     pub kind: ConflictLineKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConflictBlock {
-    pub line_start: u32,
-    pub line_end: u32,
+    pub lines: LineSpan,
     pub sections: Vec<ConflictBlockSection>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DiffDisplayItem {
-    Lines { line_start: u32, line_end: u32 },
+    Lines { span: LineSpan },
     ConflictBlock { block: ConflictBlock },
 }
 
@@ -174,22 +186,28 @@ pub struct FileDiff {
     pub whitespace_only_hidden: bool,
 }
 
-#[derive(Debug, Clone)]
-pub struct CollapsedDiff {
-    pub diff: FileDiff,
-    /// Maps 1-based display line number → 1-based full diff line number; separator lines have no entry.
-    pub display_to_full: Vec<DisplayLineMapping>,
+impl FileDiff {
+    pub fn line_count(&self) -> LineCount {
+        LineCount::from_len(self.lines.len())
+    }
 }
 
 #[derive(Debug, Clone)]
-pub struct DisplayLineMapping {
-    pub display_line: u32,
-    pub full_line: u32,
+pub struct CollapsedDiff {
+    pub diff: FileDiff,
+    /// Maps each collapsed line to its line in the full diff; separator lines have no entry.
+    pub collapsed_to_full: Vec<CollapsedLineMapping>,
+}
+
+#[derive(Debug, Clone)]
+pub struct CollapsedLineMapping {
+    pub collapsed_line: LinePosition,
+    pub full_line: LinePosition,
 }
 
 #[derive(Debug)]
 pub(super) struct LineIndex {
-    /// Trimmed byte ranges indexed by zero-based line number.
+    /// Trimmed byte range of each line.
     ranges: Vec<(usize, usize)>,
 }
 
@@ -209,11 +227,10 @@ impl LineIndex {
         Self { ranges }
     }
 
-    /// Zero-based line containing byte `offset`.
-    pub(super) fn line_at(&self, offset: usize) -> usize {
-        self.ranges
-            .partition_point(|&(start, _)| start <= offset)
-            .saturating_sub(1)
+    /// The line containing byte `offset`.
+    pub(super) fn line_at(&self, offset: usize) -> LinePosition {
+        let after = self.ranges.partition_point(|&(start, _)| start <= offset);
+        LinePosition::from_index(after.saturating_sub(1) as u32)
     }
 
     /// Lines whose non-blank content, less a trailing `,` or `;` separator, lies inside `span`, when at least one does.
@@ -230,14 +247,12 @@ impl LineIndex {
             });
         let first = covered.next()?;
         let last = covered.last().unwrap_or(first);
-        Some(LineSpan {
-            start: first as u32 + 1,
-            count: (last - first) as u32 + 1,
-        })
+        let [first, last] = [first, last].map(|line| LinePosition::from_index(line as u32));
+        Some(LineSpan::through(first, last))
     }
 
-    pub(super) fn get<'a>(&self, text: &'a str, line_no_1based: u32) -> Option<(usize, &'a str)> {
-        let (start, end) = *self.ranges.get(line_no_1based.checked_sub(1)? as usize)?;
+    pub(super) fn get<'a>(&self, text: &'a str, line: LinePosition) -> Option<(usize, &'a str)> {
+        let (start, end) = *self.ranges.get(line.index() as usize)?;
         Some((start, &text[start..end]))
     }
 }

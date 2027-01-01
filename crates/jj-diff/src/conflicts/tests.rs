@@ -1,6 +1,6 @@
 use super::*;
 use crate::syntax::SyntaxToken;
-use crate::types::{DiffLine, DiffSpan, DiffSpanStyle};
+use crate::types::{DiffLine, DiffSpan, DiffSpanStyle, LinePosition, LineSpan};
 
 #[test]
 fn annotates_conflict_lines_and_builds_first_class_blocks() {
@@ -46,14 +46,13 @@ fn annotates_conflict_lines_and_builds_first_class_blocks() {
     assert_eq!(
         items[0],
         DiffDisplayItem::Lines {
-            line_start: 0,
-            line_end: 1
+            span: LineSpan::through(LinePosition::START, LinePosition::START)
         }
     );
     let DiffDisplayItem::ConflictBlock { block } = &items[1] else {
         panic!("expected conflict block");
     };
-    assert_eq!((block.line_start, block.line_end), (1, 9));
+    assert_eq!(block.lines, LineSpan::from_indexes(1..9));
     let labels = block
         .sections
         .iter()
@@ -72,8 +71,7 @@ fn annotates_conflict_lines_and_builds_first_class_blocks() {
     assert_eq!(
         items[2],
         DiffDisplayItem::Lines {
-            line_start: 9,
-            line_end: 10
+            span: LineSpan::through(LinePosition::from_index(9), LinePosition::from_index(9))
         }
     );
 }
@@ -201,8 +199,8 @@ fn names_each_side_on_its_own_row_and_leaves_code_untouched() {
         ]
     );
     assert_eq!(display[1].conflict_kind, ConflictLineKind::Start);
-    assert_eq!(display[1].old_line_no, None);
-    assert_eq!(display[1].new_line_no, None);
+    assert_eq!(display[1].old_line_position, None);
+    assert_eq!(display[1].new_line_position, None);
 }
 
 #[test]
@@ -282,8 +280,8 @@ fn removed_markers_neither_open_nor_close_the_remaining_conflict() {
 
 fn line(text: &str, style: DiffSpanStyle) -> DiffLine {
     DiffLine {
-        old_line_no: None,
-        new_line_no: Some(1),
+        old_line_position: None,
+        new_line_position: Some(LinePosition::START),
         style,
         spans: vec![DiffSpan {
             text: text.to_owned(),

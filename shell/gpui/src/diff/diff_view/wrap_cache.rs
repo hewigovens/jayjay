@@ -8,8 +8,9 @@ use gpui::{App, Pixels, WindowTextSystem, px};
 use jayjay_core::FileSizeFormatter;
 use jayjay_core::diff::side_by_side::SideBySideRow;
 use jayjay_core::diff::{
-    DiffLine, FileDiff, WrappedDiffLine, WrappedSbsRow, build_diff_display_lines,
-    build_side_by_side_rows, sbs_line_to_row, wrap_diff_lines, wrap_sbs_rows,
+    ColumnCount, DiffLine, DiffSpanStyle, FileDiff, LinePosition, WrappedDiffLine, WrappedSbsRow,
+    build_diff_display_lines, build_side_by_side_rows, sbs_line_to_row, wrap_diff_lines,
+    wrap_sbs_rows,
 };
 use jayjay_review::ReviewNoteStatus;
 
@@ -18,10 +19,13 @@ use super::review_row_map::ReviewRowMap;
 use super::row_anchor::{RowAnchor, VisibleRows};
 use super::rows::{DiffRenderRows, build_diff_render_rows, notes_fingerprint};
 use crate::app::{fonts, theme::theme};
+use crate::diff::SbsSide;
+use crate::diff::find_highlights::{FindHighlights, FindRowMatch};
 
 #[derive(Default)]
 pub(crate) struct DiffWrapCache {
     file_size_formatter: OnceCell<FileSizeFormatter>,
+    display: Option<DisplayEntry>,
     unified: Option<UnifiedEntry>,
     sbs: Option<SbsEntry>,
     rows: Option<RowsEntry>,
@@ -37,7 +41,7 @@ struct MovedLabelMeasure {
     family: String,
     size: Pixels,
     advance: Pixels,
-    cols: u32,
+    cols: ColumnCount,
 }
 
 struct ReviewEntry {
@@ -45,35 +49,76 @@ struct ReviewEntry {
     rows: Arc<ReviewRowMap>,
 }
 
+struct DisplayEntry {
+    diff: Arc<FileDiff>,
+    lines: Arc<Vec<DiffLine>>,
+}
+
 struct UnifiedEntry {
     diff: Arc<FileDiff>,
-    cols: u32,
+    cols: ColumnCount,
     lines: Arc<Vec<WrappedDiffLine>>,
-    // The display lines `lines` was wrapped from; kept alongside so `rows()` can reuse them on a `unified()` hit instead of rebuilding the whole diff.
-    display_lines: Arc<Vec<DiffLine>>,
-    label_cols: u32,
+    label_cols: ColumnCount,
 }
 
 struct SbsEntry {
     diff: Arc<FileDiff>,
     // Unwrapped rows for `diff`, kept so a width change only rewraps.
     source_rows: Arc<Vec<SideBySideRow>>,
-    old_cols: u32,
-    new_cols: u32,
+    old_cols: ColumnCount,
+    new_cols: ColumnCount,
     rows: Arc<CachedSbsRows>,
-    label_cols: u32,
+    label_cols: ColumnCount,
+}
+
+/// The display line a source row shows on each side; a padded side and a separator show none.
+#[derive(Clone, Copy, Default)]
+struct RowDisplayLines {
+    old: Option<LinePosition>,
+    new: Option<LinePosition>,
 }
 
 pub(crate) struct CachedSbsRows {
     rows: Vec<WrappedSbsRow>,
-    /// Per source row, the display line shown on the new side.
-    new_display_lines: Arc<Vec<Option<usize>>>,
+    /// Per source row.
+    display_lines: Arc<Vec<RowDisplayLines>>,
 }
 
 impl CachedSbsRows {
-    pub(crate) fn new_display_line(&self, ix: usize) -> Option<usize> {
-        let row_ix = self.rows.get(ix)?.row_ix as usize;
-        self.new_display_lines.get(row_ix).copied().flatten()
+    pub(crate) fn display_line(&self, ix: usize, side: SbsSide) -> Option<LinePosition> {
+        let row = self.rows.get(ix)?.row_position;
+        let lines = self.display_lines.get(row.index() as usize)?;
+        match side {
+            SbsSide::Old => lines.old,
+            SbsSide::New => lines.new,
+            SbsSide::Unified => None,
+        }
+    }
+
+    /// The parts of matches that one pane of a visual row shows.
+    pub(crate) fn find_matches(
+        &self,
+        ix: usize,
+        side: SbsSide,
+        find: &FindHighlights,
+    ) -> Vec<FindRowMatch> {
+        let Some(row) = self.rows.get(ix) else {
+            return Vec::new();
+        };
+        let columns = match side {
+            SbsSide::Old => row.old.columns,
+            _ => row.new.columns,
+        };
+        let (line, side) = if row.row.full_width {
+            // Both panes continue one line, which may be in only one version.
+            let line = self
+                .display_line(ix, SbsSide::New)
+                .or_else(|| self.display_line(ix, SbsSide::Old));
+            (line, SbsSide::Unified)
+        } else {
+            (self.display_line(ix, side), side)
+        };
+        line.map_or_else(Vec::new, |line| find.in_row(line, side, columns))
     }
 }
 
@@ -88,14 +133,14 @@ impl Deref for CachedSbsRows {
 /// Keyed on (diff identity, cols, notes fingerprint); the fingerprint must change on both in-process mutations and external disk reloads that flip a note's reconciled status, which a local generation counter would miss.
 struct RowsEntry {
     diff: Arc<FileDiff>,
-    cols: u32,
+    cols: ColumnCount,
     notes_fingerprint: u64,
     rows: Arc<DiffRenderRows>,
-    label_cols: u32,
+    label_cols: ColumnCount,
 }
 
 impl DiffWrapCache {
-    pub(crate) fn moved_label_cols(&mut self, fd: &Arc<FileDiff>, cx: &App) -> u32 {
+    pub(crate) fn moved_label_cols(&mut self, fd: &Arc<FileDiff>, cx: &App) -> ColumnCount {
         let family = fonts::interface();
         let size = label_font_size(theme(cx));
         let advance = fonts::mono_advance(cx, px(theme(cx).code_font_size()));
@@ -122,7 +167,7 @@ impl DiffWrapCache {
             })
             .max()
             .unwrap_or(px(0.));
-        let cols = (f32::from(width) / f32::from(advance)).ceil() as u32;
+        let cols = ColumnCount::new((f32::from(width) / f32::from(advance)).ceil() as u32);
         self.moved_label = Some(MovedLabelMeasure {
             diff: fd.clone(),
             family,
@@ -180,47 +225,54 @@ impl DiffWrapCache {
     pub(crate) fn unified(
         &mut self,
         fd: &Arc<FileDiff>,
-        cols: u32,
-        label_cols: u32,
+        cols: ColumnCount,
+        label_cols: ColumnCount,
     ) -> Arc<Vec<WrappedDiffLine>> {
-        self.unified_entry(fd, cols, label_cols).lines.clone()
+        if let Some(entry) = &self.unified
+            && Arc::ptr_eq(&entry.diff, fd)
+            && entry.cols == cols
+            && entry.label_cols == label_cols
+        {
+            return entry.lines.clone();
+        }
+        let display_lines = self.display_lines(fd);
+        let lines = Arc::new(wrap_diff_lines(&display_lines, cols, label_cols));
+        self.unified = Some(UnifiedEntry {
+            diff: fd.clone(),
+            cols,
+            lines: lines.clone(),
+            label_cols,
+        });
+        lines
     }
 
-    fn unified_entry(&mut self, fd: &Arc<FileDiff>, cols: u32, label_cols: u32) -> &UnifiedEntry {
-        let hit = self.unified.as_ref().is_some_and(|entry| {
-            Arc::ptr_eq(&entry.diff, fd) && entry.cols == cols && entry.label_cols == label_cols
-        });
-        if !hit {
-            let display_lines = match self.unified.as_ref() {
-                Some(entry) if Arc::ptr_eq(&entry.diff, fd) => entry.display_lines.clone(),
-                _ => {
-                    let mut display_lines = build_diff_display_lines(&fd.lines);
-                    for line in &mut display_lines {
-                        self.file_size_formatter()
-                            .localize_binary_spans(&mut line.spans);
-                    }
-                    Arc::new(display_lines)
-                }
-            };
-            let lines = Arc::new(wrap_diff_lines(&display_lines, cols, label_cols));
-            self.unified = Some(UnifiedEntry {
-                diff: fd.clone(),
-                cols,
-                lines,
-                display_lines,
-                label_cols,
-            });
+    /// The lines of `fd` as shown, which wrapped rows and find matches index.
+    pub(crate) fn display_lines(&mut self, fd: &Arc<FileDiff>) -> Arc<Vec<DiffLine>> {
+        if let Some(entry) = &self.display
+            && Arc::ptr_eq(&entry.diff, fd)
+        {
+            return entry.lines.clone();
         }
-        self.unified.as_ref().expect("just populated above")
+        let mut lines = build_diff_display_lines(&fd.lines);
+        for line in &mut lines {
+            self.file_size_formatter()
+                .localize_binary_spans(&mut line.spans);
+        }
+        let lines = Arc::new(lines);
+        self.display = Some(DisplayEntry {
+            diff: fd.clone(),
+            lines: lines.clone(),
+        });
+        lines
     }
 
     /// Row list for `fd`'s unified rendering at `cols`, given notes already filtered to this hunk (see `RepoWindow::notes_for_selected_hunk`); reuses the same `unified` entry so `Line` row indices match the `Arc<Vec<WrappedDiffLine>>` callers separately fetch via `unified`.
     pub(crate) fn rows(
         &mut self,
         fd: &Arc<FileDiff>,
-        cols: u32,
+        cols: ColumnCount,
         notes: &[ReviewNoteStatus],
-        label_cols: u32,
+        label_cols: ColumnCount,
     ) -> Arc<DiffRenderRows> {
         let fingerprint = notes_fingerprint(notes);
         if let Some(entry) = &self.rows
@@ -231,9 +283,8 @@ impl DiffWrapCache {
         {
             return entry.rows.clone();
         }
-        let entry = self.unified_entry(fd, cols, label_cols);
-        let wrapped = entry.lines.clone();
-        let display_lines = entry.display_lines.clone();
+        let wrapped = self.unified(fd, cols, label_cols);
+        let display_lines = self.display_lines(fd);
         let rendered = Arc::new(build_diff_render_rows(
             &wrapped,
             &display_lines,
@@ -253,9 +304,9 @@ impl DiffWrapCache {
     pub(crate) fn side_by_side(
         &mut self,
         fd: &Arc<FileDiff>,
-        old_cols: u32,
-        new_cols: u32,
-        label_cols: u32,
+        old_cols: ColumnCount,
+        new_cols: ColumnCount,
+        label_cols: ColumnCount,
     ) -> Arc<CachedSbsRows> {
         if let Some(entry) = &self.sbs
             && Arc::ptr_eq(&entry.diff, fd)
@@ -265,16 +316,15 @@ impl DiffWrapCache {
         {
             return entry.rows.clone();
         }
-        let (source_rows, new_display_lines) = match self.sbs.as_ref() {
-            Some(entry) if Arc::ptr_eq(&entry.diff, fd) => (
-                entry.source_rows.clone(),
-                entry.rows.new_display_lines.clone(),
-            ),
+        let (source_rows, display_lines) = match self.sbs.as_ref() {
+            Some(entry) if Arc::ptr_eq(&entry.diff, fd) => {
+                (entry.source_rows.clone(), entry.rows.display_lines.clone())
+            }
             _ => self.side_by_side_source(fd),
         };
         let rows = Arc::new(CachedSbsRows {
             rows: wrap_sbs_rows(&source_rows, old_cols, new_cols, label_cols),
-            new_display_lines,
+            display_lines,
         });
         self.sbs = Some(SbsEntry {
             diff: fd.clone(),
@@ -288,9 +338,9 @@ impl DiffWrapCache {
     }
 
     fn side_by_side_source(
-        &self,
-        fd: &FileDiff,
-    ) -> (Arc<Vec<SideBySideRow>>, Arc<Vec<Option<usize>>>) {
+        &mut self,
+        fd: &Arc<FileDiff>,
+    ) -> (Arc<Vec<SideBySideRow>>, Arc<Vec<RowDisplayLines>>) {
         let mut rows = build_side_by_side_rows(&fd.lines);
         for row in &mut rows {
             self.file_size_formatter()
@@ -298,14 +348,24 @@ impl DiffWrapCache {
             self.file_size_formatter()
                 .localize_binary_spans(&mut row.new.spans);
         }
-        let mut new_display_lines = vec![None; rows.len()];
-        let display_lines = build_diff_display_lines(&fd.lines);
-        for (line_ix, row_ix) in sbs_line_to_row(&fd.lines).into_iter().enumerate() {
-            if display_lines[line_ix].new_line_no.is_some() {
-                new_display_lines[row_ix as usize] = Some(line_ix);
+        let mut row_lines = vec![RowDisplayLines::default(); rows.len()];
+        let display_lines = self.display_lines(fd);
+        for ((display_line, line), row) in LinePosition::all()
+            .zip(display_lines.iter())
+            .zip(sbs_line_to_row(&fd.lines))
+        {
+            let row = &mut row_lines[row.index() as usize];
+            if !matches!(line.style, DiffSpanStyle::Added | DiffSpanStyle::Separator) {
+                row.old = Some(display_line);
+            }
+            if !matches!(
+                line.style,
+                DiffSpanStyle::Removed | DiffSpanStyle::Separator
+            ) {
+                row.new = Some(display_line);
             }
         }
-        (Arc::new(rows), Arc::new(new_display_lines))
+        (Arc::new(rows), Arc::new(row_lines))
     }
 }
 

@@ -4,7 +4,7 @@ use crate::diff_edit::DiffEditFile;
 use crate::types::{
     BookmarkInfo, ChangeInfo, ChangeVersion, CommitAuthor, DiffContent, DiffHunk, DiffProjection,
     DiffProjectionMode, DiffRenderKind, EdgeType, FileDiffStats, GraphEdge, GraphEntry, HunkType,
-    NewChangeEligibility, ShortId,
+    LineCount, LinePosition, NewChangeEligibility, ShortId,
 };
 
 pub fn change_info(change_id: &str, commit_id: &str) -> ChangeInfo {
@@ -64,7 +64,7 @@ pub fn graph_entry(commit_id: &str, parents: &[&str]) -> GraphEntry {
     }
 }
 
-pub fn diff_edit_file(path: &str, changed_lines: &[u32]) -> DiffEditFile {
+pub fn diff_edit_file(path: &str, changed_lines: &[LinePosition]) -> DiffEditFile {
     DiffEditFile {
         path: path.to_owned(),
         old_path: None,
@@ -103,11 +103,11 @@ pub fn diff_projection(plugin_id: &str, mode: DiffProjectionMode) -> DiffProject
     }
 }
 
-pub fn file_diff_stats(path: &str, insertions: u32) -> FileDiffStats {
+pub fn file_diff_stats(path: &str, insertions: LineCount) -> FileDiffStats {
     FileDiffStats {
         path: path.to_owned(),
         insertions,
-        deletions: 0,
+        deletions: LineCount::ZERO,
     }
 }
 

@@ -1,5 +1,7 @@
 use std::fs;
 
+use jayjay_core::diff::LinePosition;
+
 use crate::harness::{install_test_globals, keys, load_selected_change_files, settle_visual};
 use gpui::{
     Entity, EntityInputHandler, KeyBinding, Modifiers, TestAppContext, VisualContext,
@@ -21,7 +23,9 @@ fn add_review_note_via_menu_creates_row_dot_and_badge(cx: &mut TestAppContext) {
     let (_fixture, view, cx, hunk) = open_repo_and_select_readme(cx);
 
     // README.md's display lines are 0 context "# Sample project", 1 added "Edited in GPUI test".
-    let items = view.update_in(cx, |view, _, cx| view.build_diff_gutter_menu(&hunk, 1, cx));
+    let items = view.update_in(cx, |view, _, cx| {
+        view.build_diff_gutter_menu(&hunk, LinePosition::from_index(1), cx)
+    });
     let add_action = find_action(&items, is_add_note).expect("Add Review Note on a changed line");
 
     view.update_in(cx, |view, _, cx| {
@@ -84,7 +88,9 @@ fn add_review_note_via_menu_creates_row_dot_and_badge(cx: &mut TestAppContext) {
 #[gpui::test]
 fn review_note_composer_defers_fs_refresh_until_saved(cx: &mut TestAppContext) {
     let (fixture, view, cx, hunk) = open_repo_and_select_readme(cx);
-    let items = view.update_in(cx, |view, _, cx| view.build_diff_gutter_menu(&hunk, 1, cx));
+    let items = view.update_in(cx, |view, _, cx| {
+        view.build_diff_gutter_menu(&hunk, LinePosition::from_index(1), cx)
+    });
     let add_action = find_action(&items, is_add_note).expect("Add Review Note present");
     view.update_in(cx, |view, _, cx| {
         view.dispatch_context_action(add_action, cx)
@@ -133,7 +139,9 @@ fn review_note_composer_defers_fs_refresh_until_saved(cx: &mut TestAppContext) {
 fn save_review_note_with_empty_body_keeps_composer_open(cx: &mut TestAppContext) {
     let (_fixture, view, cx, hunk) = open_repo_and_select_readme(cx);
 
-    let items = view.update_in(cx, |view, _, cx| view.build_diff_gutter_menu(&hunk, 1, cx));
+    let items = view.update_in(cx, |view, _, cx| {
+        view.build_diff_gutter_menu(&hunk, LinePosition::from_index(1), cx)
+    });
     let add_action = find_action(&items, is_add_note).expect("Add Review Note present");
     view.update_in(cx, |view, _, cx| {
         view.dispatch_context_action(add_action, cx);
@@ -169,7 +177,9 @@ fn save_review_note_via_mod_enter_keybinding(cx: &mut TestAppContext) {
         )]);
     });
 
-    let items = view.update_in(cx, |view, _, cx| view.build_diff_gutter_menu(&hunk, 1, cx));
+    let items = view.update_in(cx, |view, _, cx| {
+        view.build_diff_gutter_menu(&hunk, LinePosition::from_index(1), cx)
+    });
     let add_action = find_action(&items, is_add_note).expect("Add Review Note present");
     view.update_in(cx, |view, _, cx| {
         view.dispatch_context_action(add_action, cx);
@@ -198,7 +208,9 @@ fn edit_review_note_via_menu_updates_body(cx: &mut TestAppContext) {
     let (_fixture, view, cx, hunk) = open_repo_and_select_readme(cx);
     add_note_and_save(&view, cx, &hunk, "original body");
 
-    let items = view.update_in(cx, |view, _, cx| view.build_diff_gutter_menu(&hunk, 1, cx));
+    let items = view.update_in(cx, |view, _, cx| {
+        view.build_diff_gutter_menu(&hunk, LinePosition::from_index(1), cx)
+    });
     assert!(
         find_action(&items, is_add_note).is_none(),
         "Add must not appear once an active note exists on the line"
@@ -237,7 +249,9 @@ fn resolve_review_note_via_menu_dims_dot_drops_row_and_badge(cx: &mut TestAppCon
     let (_fixture, view, cx, hunk) = open_repo_and_select_readme(cx);
     add_note_and_save(&view, cx, &hunk, "resolve me");
 
-    let items = view.update_in(cx, |view, _, cx| view.build_diff_gutter_menu(&hunk, 1, cx));
+    let items = view.update_in(cx, |view, _, cx| {
+        view.build_diff_gutter_menu(&hunk, LinePosition::from_index(1), cx)
+    });
     let resolve_action = find_action(&items, is_resolve_note).expect("Resolve Review Note present");
     view.update_in(cx, |view, _, cx| {
         view.dispatch_context_action(resolve_action, cx);
@@ -263,14 +277,18 @@ fn resolve_review_note_via_menu_dims_dot_drops_row_and_badge(cx: &mut TestAppCon
 fn resolved_note_dot_menu_offers_delete(cx: &mut TestAppContext) {
     let (_fixture, view, cx, hunk) = open_repo_and_select_readme(cx);
     add_note_and_save(&view, cx, &hunk, "resolved leftover");
-    let items = view.update_in(cx, |view, _, cx| view.build_diff_gutter_menu(&hunk, 1, cx));
+    let items = view.update_in(cx, |view, _, cx| {
+        view.build_diff_gutter_menu(&hunk, LinePosition::from_index(1), cx)
+    });
     let resolve_action = find_action(&items, is_resolve_note).expect("Resolve Review Note present");
     view.update_in(cx, |view, _, cx| {
         view.dispatch_context_action(resolve_action, cx);
     });
     settle_visual(cx);
 
-    let items = view.update_in(cx, |view, _, cx| view.build_diff_gutter_menu(&hunk, 1, cx));
+    let items = view.update_in(cx, |view, _, cx| {
+        view.build_diff_gutter_menu(&hunk, LinePosition::from_index(1), cx)
+    });
     assert!(
         find_action(&items, is_add_note).is_some(),
         "a resolved-only line still allows adding a fresh note"
@@ -293,7 +311,9 @@ fn delete_review_note_via_menu_clears_row_dot_and_note(cx: &mut TestAppContext) 
     let (_fixture, view, cx, hunk) = open_repo_and_select_readme(cx);
     add_note_and_save(&view, cx, &hunk, "delete me");
 
-    let items = view.update_in(cx, |view, _, cx| view.build_diff_gutter_menu(&hunk, 1, cx));
+    let items = view.update_in(cx, |view, _, cx| {
+        view.build_diff_gutter_menu(&hunk, LinePosition::from_index(1), cx)
+    });
     let delete_action = find_action(&items, is_delete_note).expect("Delete Review Note present");
     view.update_in(cx, |view, _, cx| {
         view.dispatch_context_action(delete_action, cx);
@@ -314,7 +334,9 @@ fn delete_review_note_via_menu_clears_row_dot_and_note(cx: &mut TestAppContext) 
         "a deleted note must not linger in any status"
     );
 
-    let items = view.update_in(cx, |view, _, cx| view.build_diff_gutter_menu(&hunk, 1, cx));
+    let items = view.update_in(cx, |view, _, cx| {
+        view.build_diff_gutter_menu(&hunk, LinePosition::from_index(1), cx)
+    });
     assert!(find_action(&items, is_add_note).is_some());
 }
 
@@ -327,7 +349,7 @@ fn add_review_note_absent_for_projected_compared_and_immutable_hunks(cx: &mut Te
     };
 
     let items = view.update_in(cx, |view, _, cx| {
-        view.build_diff_gutter_menu(&projected, 1, cx)
+        view.build_diff_gutter_menu(&projected, LinePosition::from_index(1), cx)
     });
     assert!(no_note_items(&items), "projected hunk");
 
@@ -338,7 +360,7 @@ fn add_review_note_absent_for_projected_compared_and_immutable_hunks(cx: &mut Te
         vm.update(cx, |vm, _| {
             vm.compare = Some(compare::CompareState::new(&change))
         });
-        let items = view.build_diff_gutter_menu(&hunk, 1, cx);
+        let items = view.build_diff_gutter_menu(&hunk, LinePosition::from_index(1), cx);
         vm.update(cx, |vm, _| vm.compare = None);
         items
     });
@@ -354,7 +376,7 @@ fn add_review_note_absent_for_projected_compared_and_immutable_hunks(cx: &mut Te
             .position(|c| c.is_immutable);
         let immutable_ix = immutable_ix.expect("fixture has an immutable change");
         vm.update(cx, |vm, cx| vm.select_change(immutable_ix, cx));
-        view.build_diff_gutter_menu(&hunk, 1, cx)
+        view.build_diff_gutter_menu(&hunk, LinePosition::from_index(1), cx)
     });
     assert!(no_note_items(&items), "immutable change");
 }
@@ -399,7 +421,9 @@ fn notes_only_filter_auto_clears_when_the_last_active_note_resolves(cx: &mut Tes
     view.update_in(cx, |view, _, cx| view.toggle_notes_only_files(cx));
     assert!(view.read_with(cx, |view, _| view.notes_only_files()));
 
-    let items = view.update_in(cx, |view, _, cx| view.build_diff_gutter_menu(&hunk, 1, cx));
+    let items = view.update_in(cx, |view, _, cx| {
+        view.build_diff_gutter_menu(&hunk, LinePosition::from_index(1), cx)
+    });
     let resolve_action = find_action(&items, is_resolve_note).expect("resolve item present");
     view.update_in(cx, |view, _, cx| {
         view.dispatch_context_action(resolve_action, cx);
@@ -568,7 +592,9 @@ fn add_note_and_save(
     hunk: &DiffHunk,
     body: &str,
 ) {
-    let items = view.update_in(cx, |view, _, cx| view.build_diff_gutter_menu(hunk, 1, cx));
+    let items = view.update_in(cx, |view, _, cx| {
+        view.build_diff_gutter_menu(hunk, LinePosition::from_index(1), cx)
+    });
     let add_action = find_action(&items, is_add_note).expect("Add Review Note present");
     view.update_in(cx, |view, _, cx| {
         view.dispatch_context_action(add_action, cx);

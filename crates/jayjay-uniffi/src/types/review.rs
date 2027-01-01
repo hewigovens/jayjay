@@ -1,8 +1,8 @@
 use jayjay_core::diff::{ReviewFileSnapshot, ReviewGroupFingerprint};
 use jayjay_primitives as primitives;
 use jayjay_primitives::{
-    NoteAnchor, NoteEntry, NoteSide, NoteStatus, ReviewFileRollup, ReviewGroupState, ReviewMode,
-    ReviewNoteStatus, ReviewStoreSummary,
+    LinePosition, NoteAnchor, NoteEntry, NoteSide, NoteStatus, ReviewFileRollup, ReviewGroupState,
+    ReviewMode, ReviewNoteStatus, ReviewStoreSummary,
 };
 use jayjay_review::ReviewFileMarks;
 
@@ -18,7 +18,7 @@ pub struct NoteAnchor {
     pub path: String,
     pub identity: String,
     pub side: primitives::NoteSide,
-    pub line: u32,
+    pub line: LinePosition,
     pub anchor_excerpt: String,
     pub anchor_context: Vec<String>,
     pub ignore_whitespace: bool,
@@ -31,7 +31,7 @@ pub struct NoteEntry {
     pub path: String,
     pub identity: String,
     pub side: primitives::NoteSide,
-    pub line: u32,
+    pub line: LinePosition,
     pub anchor_excerpt: String,
     pub anchor_context: Vec<String>,
     pub ignore_whitespace: bool,

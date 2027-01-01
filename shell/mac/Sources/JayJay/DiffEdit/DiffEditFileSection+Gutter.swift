@@ -14,17 +14,17 @@ extension DiffEditFileSection {
     }
 
     func toggleChangeGroup(_ lineRange: ClosedRange<Int>) {
-        onToggleGroup(lineRange.compactMap { displayToFullMap[$0] })
+        onToggleGroup(lineRange.compactMap { collapsedToFullMap[$0] })
     }
 
     func lineCheckboxState(for lineNumber: Int) -> DiffGutterCheckboxState? {
-        guard let fullLine = displayToFullMap[lineNumber], changedLines.contains(fullLine)
+        guard let fullLine = collapsedToFullMap[lineNumber], changedLines.contains(fullLine)
         else { return nil }
         return selectedChangedLines.contains(fullLine) ? .selected : .unselected
     }
 
     func toggleLineCheckbox(_ lineNumber: Int) {
-        guard let fullLine = displayToFullMap[lineNumber] else { return }
+        guard let fullLine = collapsedToFullMap[lineNumber] else { return }
         onToggleLine(fullLine)
     }
 }

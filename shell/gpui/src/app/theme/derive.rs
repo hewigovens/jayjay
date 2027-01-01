@@ -44,11 +44,7 @@ impl Theme {
             success_fg: diff.text_added,
             added_fg: diff.gutter_added_fg,
             removed_fg: diff.gutter_removed_fg,
-            wc_accent: if dark {
-                seed.orange
-            } else {
-                mix(seed.orange, 0x000000, 0.1)
-            },
+            wc_accent: mix(seed.orange, 0x000000, pick(0., 0.1)),
             compare_bg: seed.tint(seed.orange, pick(0.14, 0.09)),
             compare_accent: seed.orange,
             dag_line: repo.graph_line,
@@ -129,6 +125,8 @@ impl Theme {
 
             find_match_bg: diff.find_match_bg,
             find_match_fg: diff.find_match_fg,
+            find_other_match_bg: diff.find_other_match_bg(),
+            find_other_match_fg: diff.find_other_match_fg(),
 
             switch_active_bg: seed.accent,
             switch_inactive_bg: mix(bg, fg, 0.16),

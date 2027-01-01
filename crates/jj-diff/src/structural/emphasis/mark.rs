@@ -4,6 +4,7 @@ use tree_sitter::Language;
 
 use crate::structural::side::Side;
 use crate::structural::tree::{Atom, is_string_or_comment};
+use crate::types::LinePosition;
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Mark {
@@ -12,7 +13,7 @@ pub(crate) enum Mark {
     KeepWord,
 }
 
-pub(crate) type Emphasis = Vec<(usize, Vec<Mark>)>;
+pub(crate) type Emphasis = Vec<(LinePosition, Vec<Mark>)>;
 
 pub(super) struct EditMarks<'a> {
     sides: [&'a Side<'a>; 2],

@@ -51,7 +51,7 @@ struct PaneAccumulator {
         appendGutterLine(
             to: gutter,
             entries: &entries,
-            lineNo: side.lineNo,
+            lineNumber: side.lineNumber,
             style: side.style,
             attrs: gutterAttrs,
             inset: pane.gutterTextView.textContainerInset.width,

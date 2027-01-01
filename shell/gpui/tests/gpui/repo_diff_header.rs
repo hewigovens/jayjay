@@ -7,6 +7,7 @@ use crate::harness::{
     select_file, selector, settle_visual, zoom_to_max,
 };
 use gpui::{ImageSource, Modifiers, TestAppContext, VisualContext, VisualTestContext, px, size};
+use jayjay_core::diff::LineCount;
 use jayjay_core::{DiffPreview, DiffProjectionMode, HunkType};
 use jayjay_gpui::app::{
     actions::{ToggleIgnoreWhitespace, ToggleSideBySideDiff},
@@ -812,18 +813,18 @@ fn diff_header_shows_line_counts_in_the_whitespace_mode(cx: &mut TestAppContext)
             vm.stats
                 .per_file
                 .get("ws.txt")
-                .map(|stats| (stats.insertions, stats.deletions))
+                .map(|stats| [stats.insertions, stats.deletions])
         })
     };
 
-    assert_eq!(counts(&view, cx), Some((2, 1)));
+    assert_eq!(counts(&view, cx), Some([2, 1].map(LineCount::new)));
     assert!(cx.debug_bounds("diff-line-stats").is_some());
 
     cx.cx
         .update(|cx| cx.dispatch_action(&ToggleIgnoreWhitespace));
     assert_eq!(counts(&view, cx), None);
     settle_visual(cx);
-    assert_eq!(counts(&view, cx), Some((1, 0)));
+    assert_eq!(counts(&view, cx), Some([1, 0].map(LineCount::new)));
 }
 
 #[gpui::test]

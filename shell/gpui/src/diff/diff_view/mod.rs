@@ -21,7 +21,7 @@ mod unified_body;
 mod wrap_cache;
 
 pub(crate) use edit_selection::{
-    display_range_to_diff_edit_range, selection_covers_whole_change_group,
+    display_span_to_diff_edit_spans, selection_covers_whole_change_group,
 };
 pub(crate) use find_bar::render_find_bar;
 pub(crate) use header::{

@@ -118,6 +118,19 @@ impl DiffThemeColors {
         }
     }
 
+    /// Halfway to the background, so the current match stands out.
+    pub fn find_other_match_bg(&self) -> u32 {
+        mix(self.context_bg, self.find_match_bg, 0.5)
+    }
+
+    pub fn find_other_match_fg(&self) -> u32 {
+        readable_on(
+            self.find_match_fg,
+            self.text_context,
+            &[(self.find_other_match_bg(), 4.5)],
+        )
+    }
+
     /// Custom palettes are derived; the built-in defaults retain their hand-tuned colors.
     pub fn from_seed(seed: &ThemeSeed) -> Self {
         let dark = seed.is_dark();

@@ -4,12 +4,14 @@ use super::super::{
     EditHistory, HistoryStep, TextSelection, TextSnapshot, next_boundary, next_word_boundary,
     previous_boundary, previous_word_boundary,
 };
+use super::line_breaks::LineBreaks;
 
 #[derive(Debug, Default, Clone)]
 pub struct LineEdit {
     pub(super) text: String,
     selection: TextSelection,
     history: EditHistory,
+    line_breaks: LineBreaks,
 }
 
 impl LineEdit {
@@ -19,8 +21,20 @@ impl LineEdit {
         Self {
             text,
             selection: TextSelection::at(end),
-            history: EditHistory::default(),
+            ..Self::default()
         }
+    }
+
+    pub(crate) fn with_line_breaks(line_breaks: LineBreaks) -> Self {
+        Self {
+            line_breaks,
+            ..Self::default()
+        }
+    }
+
+    /// `text` from outside, with its line breaks as this field holds them.
+    pub(crate) fn incoming_text(&self, text: &str) -> String {
+        self.line_breaks.apply(text)
     }
 
     pub(crate) fn text(&self) -> &str {

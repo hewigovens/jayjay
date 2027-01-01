@@ -103,8 +103,8 @@ final class ExternalDiffFileState: Identifiable {
 
     let hunk: DiffHunk
     let topologyGroup: String?
-    let displayDiff: FileDiff
-    let displayToFull: [Int: Int]
+    let collapsedDiff: FileDiff
+    let collapsedToFull: [Int: Int]
     let changedLines: Set<Int>
     let supportsEditing: Bool
     let oldExists: Bool
@@ -127,9 +127,9 @@ final class ExternalDiffFileState: Identifiable {
     init(file: ExternalDiffFile) {
         hunk = file.hunk
         topologyGroup = file.topologyGroup
-        displayDiff = file.displayDiff
-        displayToFull = Dictionary(uniqueKeysWithValues: file.displayToFull.map {
-            (Int($0.displayLine), Int($0.fullLine))
+        collapsedDiff = file.collapsedDiff
+        collapsedToFull = Dictionary(uniqueKeysWithValues: file.collapsedToFull.map {
+            (Int($0.collapsedLine), Int($0.fullLine))
         })
         changedLines = Set(file.changedLines.map(Int.init))
         selectedLines = changedLines
@@ -160,7 +160,7 @@ final class ExternalDiffFileState: Identifiable {
                 oldContent: hunk.old.content,
                 newContent: hunk.new.content,
                 hunkType: hunk.hunkType,
-                lineRanges: diffEditRanges(lines: selectedLines.sorted().map(UInt32.init))
+                lineSpans: diffEditSpans(lines: selectedLines.sorted().map(UInt32.init))
             ),
             selectedExists: selectedExists,
             selectedExecutable: selectedExecutable == .unavailable ? nil : selectedExecutable == .enabled,
@@ -207,7 +207,7 @@ final class ExternalDiffFileState: Identifiable {
     }
 
     func toggleDisplayRange(_ range: ClosedRange<Int>) {
-        let lines = Set(range.compactMap { displayToFull[$0] })
+        let lines = Set(range.compactMap { collapsedToFull[$0] })
         if lines.isSubset(of: selectedLines) {
             selectedLines.subtract(lines)
         } else {
@@ -217,7 +217,7 @@ final class ExternalDiffFileState: Identifiable {
     }
 
     func toggleDisplayLine(_ line: Int) {
-        guard let fullLine = displayToFull[line] else { return }
+        guard let fullLine = collapsedToFull[line] else { return }
         if selectedLines.contains(fullLine) {
             selectedLines.remove(fullLine)
         } else {

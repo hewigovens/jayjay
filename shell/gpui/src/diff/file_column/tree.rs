@@ -208,12 +208,12 @@ where
     let name_opacity = file_name_opacity(show_review, review_rollup);
     let fixed_chrome = if show_review { 80.0 } else { 56.0 };
     let text_px = (column_width - theme.scaled_font_size(fixed_chrome + indent)).max(80.0);
-    let (basename_chars, path_chars) = file_text_limits(text_px, theme);
-    let name = super::flat::middle_elide(&entry.name, basename_chars);
+    let (basename_cols, path_cols) = file_text_limits(text_px, theme);
+    let name = super::flat::middle_elide(&entry.name, basename_cols);
     let content = file_text_content(
         SharedString::from(name),
         hunk,
-        path_chars,
+        path_cols,
         name_opacity,
         agent_marked.then(|| agent_badge(&hunk.path, theme)),
         theme,

@@ -1,8 +1,9 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use jayjay_primitives::{
-    DiffEditDestination, DiffEditFileSelection, FileDiffStats, diff_edit_auto_collapsed_paths,
-    diff_edit_collapses_while_stats_pending, diff_edit_ranges, diff_edit_starts_collapsed,
+    DiffEditDestination, DiffEditFileSelection, DiffStats, FileDiffStats, LineCount, LinePosition,
+    diff_edit_auto_collapsed_paths, diff_edit_collapses_while_stats_pending, diff_edit_spans,
+    diff_edit_starts_collapsed,
 };
 
 use super::file::DiffEditFile;
@@ -18,22 +19,22 @@ pub enum DiffEditCheckbox {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct DiffEditSelectionSummary {
     pub files: u32,
-    pub lines: u32,
+    pub lines: LineCount,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct DiffEditFileCounts {
-    pub selected: u32,
-    pub changed: u32,
+    pub selected: LineCount,
+    pub changed: LineCount,
 }
 
 struct LoadedFile {
     file: DiffEditFile,
-    changed: BTreeSet<u32>,
-    selected: BTreeSet<u32>,
+    changed: BTreeSet<LinePosition>,
+    selected: BTreeSet<LinePosition>,
 }
 
-/// Selection, collapse and card-focus policy for one Diff Edit session; every line number is a row of the uncollapsed diff.
+/// Selection, collapse and card-focus policy for one Diff Edit session; every line position is in the uncollapsed diff.
 #[derive(Default)]
 pub struct DiffEditSession {
     files: HashMap<String, LoadedFile>,
@@ -42,13 +43,13 @@ pub struct DiffEditSession {
     collapse_touched: bool,
     focused: Option<String>,
     skipped: HashSet<String>,
-    stat_lines: HashMap<String, u32>,
+    stat_lines: HashMap<String, LineCount>,
 }
 
 impl DiffEditSession {
     /// Registers a loaded card. An existing selection keeps only the rows that still changed, and a pending Select All claims the whole file.
     pub fn load(&mut self, file: DiffEditFile) {
-        let changed: BTreeSet<u32> = file.changed_lines.iter().copied().collect();
+        let changed: BTreeSet<LinePosition> = file.changed_lines.iter().copied().collect();
         let path = file.path.clone();
         self.skipped.remove(&path);
         let selected = if self.select_all_pending.remove(&path) {
@@ -88,20 +89,20 @@ impl DiffEditSession {
         self.files.contains_key(path)
     }
 
-    pub fn selected_lines(&self, path: &str) -> Vec<u32> {
+    pub fn selected_lines(&self, path: &str) -> Vec<LinePosition> {
         self.files
             .get(path)
             .map(|loaded| loaded.selected.iter().copied().collect())
             .unwrap_or_default()
     }
 
-    pub fn is_selected(&self, path: &str, line: u32) -> bool {
+    pub fn is_selected(&self, path: &str, line: LinePosition) -> bool {
         self.files
             .get(path)
             .is_some_and(|loaded| loaded.selected.contains(&line))
     }
 
-    pub fn toggle_line(&mut self, path: &str, line: u32) {
+    pub fn toggle_line(&mut self, path: &str, line: LinePosition) {
         let Some(loaded) = self.files.get_mut(path) else {
             return;
         };
@@ -134,7 +135,7 @@ impl DiffEditSession {
     }
 
     /// Adds a hunk's rows to the selection, ignoring the unchanged ones a display range sweeps up.
-    pub fn select_lines(&mut self, path: &str, lines: &[u32]) {
+    pub fn select_lines(&mut self, path: &str, lines: &[LinePosition]) {
         let Some(loaded) = self.files.get_mut(path) else {
             return;
         };
@@ -143,7 +144,7 @@ impl DiffEditSession {
             .extend(lines.iter().filter(|line| loaded.changed.contains(line)));
     }
 
-    pub fn toggle_lines(&mut self, path: &str, lines: &[u32]) {
+    pub fn toggle_lines(&mut self, path: &str, lines: &[LinePosition]) {
         let Some(loaded) = self.files.get_mut(path) else {
             return;
         };
@@ -217,8 +218,8 @@ impl DiffEditSession {
         self.files
             .get(path)
             .map(|loaded| DiffEditFileCounts {
-                selected: loaded.selected.len() as u32,
-                changed: loaded.changed.len() as u32,
+                selected: LineCount::from_len(loaded.selected.len()),
+                changed: LineCount::from_len(loaded.changed.len()),
             })
             .unwrap_or_default()
     }
@@ -226,10 +227,10 @@ impl DiffEditSession {
     pub fn summary(&self) -> DiffEditSelectionSummary {
         let mut summary = DiffEditSelectionSummary::default();
         for loaded in self.files.values() {
-            let lines = loaded.selected.len() as u32;
-            if lines > 0 {
+            let lines = LineCount::from_len(loaded.selected.len());
+            if !lines.is_zero() {
                 summary.files += 1;
-                summary.lines += lines;
+                summary.lines = summary.lines.saturating_add(lines);
             }
         }
         summary
@@ -237,19 +238,21 @@ impl DiffEditSession {
 
     pub fn summary_text(&self) -> String {
         let DiffEditSelectionSummary { files, lines } = self.summary();
-        if lines == 0 {
+        if lines.is_zero() {
             return jayjay_i18n::diff::edit_hint();
         }
-        jayjay_i18n::diff::edit_selection(files, lines)
+        jayjay_i18n::diff::edit_selection(files, lines.get())
     }
 
     /// Changed rows that `RemoveFromSource` would drop from `paths`: unselected rows of loaded cards, and every row of a card not loaded yet, counted from its stats.
-    pub fn discarded_lines(&self, paths: &[String]) -> u32 {
+    pub fn discarded_lines(&self, paths: &[String]) -> LineCount {
         paths
             .iter()
             .map(|path| match self.files.get(path) {
-                Some(loaded) => loaded.changed.difference(&loaded.selected).count() as u32,
-                None if self.skipped.contains(path) => 0,
+                Some(loaded) => {
+                    LineCount::from_len(loaded.changed.difference(&loaded.selected).count())
+                }
+                None if self.skipped.contains(path) => LineCount::ZERO,
                 None => self.stat_lines.get(path).copied().unwrap_or_default(),
             })
             .sum()
@@ -266,7 +269,7 @@ impl DiffEditSession {
             .iter()
             .filter_map(|path| {
                 let loaded = self.files.get(path)?;
-                let lines: Vec<u32> = if inverse {
+                let lines: Vec<LinePosition> = if inverse {
                     loaded
                         .changed
                         .difference(&loaded.selected)
@@ -281,16 +284,16 @@ impl DiffEditSession {
                     old_content: loaded.file.old_content.clone(),
                     new_content: loaded.file.new_content.clone(),
                     hunk_type: loaded.file.hunk_type,
-                    line_ranges: diff_edit_ranges(lines),
+                    line_spans: diff_edit_spans(lines),
                 })
             })
             .collect()
     }
 
     /// Seeds collapse from the whole-change stats so a large diff never renders expanded while the per-file pass runs.
-    pub fn seed_collapse(&mut self, paths: &[String], total_changed_lines: Option<u64>) {
-        let collapse_all = match total_changed_lines {
-            Some(total) => diff_edit_starts_collapsed(paths.len(), total),
+    pub fn seed_collapse(&mut self, paths: &[String], stats: Option<&DiffStats>) {
+        let collapse_all = match stats {
+            Some(stats) => diff_edit_starts_collapsed(paths.len(), stats.changed_lines()),
             None => diff_edit_collapses_while_stats_pending(paths.len()),
         };
         if collapse_all {
@@ -302,12 +305,7 @@ impl DiffEditSession {
     pub fn apply_stats(&mut self, paths: &[String], stats: &[FileDiffStats]) {
         self.stat_lines = stats
             .iter()
-            .map(|file| {
-                (
-                    file.path.clone(),
-                    file.insertions.saturating_add(file.deletions),
-                )
-            })
+            .map(|file| (file.path.clone(), file.changed_lines()))
             .collect();
         if self.collapse_touched {
             return;
@@ -317,10 +315,7 @@ impl DiffEditSession {
         } else {
             paths.to_vec()
         };
-        let total: u64 = stats
-            .iter()
-            .map(|file| u64::from(file.insertions) + u64::from(file.deletions))
-            .sum();
+        let total: LineCount = stats.iter().map(FileDiffStats::changed_lines).sum();
         self.collapsed
             .collapse_all(if diff_edit_starts_collapsed(cards.len(), total) {
                 cards

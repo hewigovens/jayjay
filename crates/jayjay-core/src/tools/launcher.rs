@@ -3,18 +3,19 @@ use std::process::{Command, Stdio};
 
 use crate::repo::{find_existing_binary, subprocess_command};
 use crate::ssh::RemoteLocation;
+use crate::types::LinePosition;
 
 use super::config::ToolsConfig;
 use super::editor::Editor;
 use super::platform;
 use super::terminal::Terminal;
 
-/// Open `file_path` (relative to `repo_path`, or absolute) in the user's editor, at the 1-based `line` when the editor supports it.
+/// Open `file_path` (relative to `repo_path`, or absolute) in the user's editor, at `line` when the editor supports it.
 /// Returns false when the binary is missing or spawn fails.
 pub fn open_in_editor(
     repo_path: &str,
     file_path: &str,
-    line: Option<u32>,
+    line: Option<LinePosition>,
     cfg: &ToolsConfig,
 ) -> bool {
     if RemoteLocation::from_path(repo_path).is_some() {

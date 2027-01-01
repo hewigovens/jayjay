@@ -142,7 +142,7 @@ final class DiffCacheTests: XCTestCase {
         let loaded = DiffSectionLoadedDiff(
             path: "b",
             displayLines: [DiffLine(
-                oldLineNo: nil, newLineNo: 1, style: .added, spans: [],
+                oldLineNumber: nil, newLineNumber: 1, style: .added, spans: [],
                 conflictKind: .none, noEofNewline: false, contextRegion: nil
             )],
             content: cached.content

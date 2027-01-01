@@ -3,18 +3,22 @@ use std::ops::Range;
 use crate::structural::alignment::Partners;
 use crate::structural::emphasis::Mark;
 use crate::structural::side::Side;
-use crate::types::DiffLine;
+use crate::types::{DiffLine, FileDiff, LinePosition};
 
 pub(super) struct Row {
-    pub(super) index: usize,
+    pub(super) diff_line_position: LinePosition,
     pub(super) side: usize,
-    pub(super) number: u32,
+    pub(super) file_line_position: LinePosition,
     pub(super) atoms: Range<usize>,
 }
 
 impl Row {
+    pub(super) fn line<'a>(&self, diff: &'a FileDiff) -> &'a DiffLine {
+        &diff.lines[self.diff_line_position.index() as usize]
+    }
+
     pub(super) fn is_followed_by(&self, next: &Self) -> bool {
-        self.index + 1 == next.index
+        self.diff_line_position.next() == Some(next.diff_line_position)
     }
 
     /// Whether this row trades places with a kept line, which only this row's color shows.
@@ -46,7 +50,7 @@ impl Row {
             return false;
         };
         let line = other.line_of(*first);
-        let atoms = other.atoms_on(line as u32 + 1);
+        let atoms = other.atoms_on(line);
         line == other.line_of(*last)
             && atoms.len() > matched.len()
             && partners[1 - self.side][atoms]
@@ -88,7 +92,7 @@ impl Row {
         let Some(&first) = matched.iter().flatten().next() else {
             return true;
         };
-        let replacement = sides[other].atoms_on(sides[other].line_of(first) as u32 + 1);
+        let replacement = sides[other].atoms_on(sides[other].line_of(first));
         let only_pair = matched
             .iter()
             .flatten()

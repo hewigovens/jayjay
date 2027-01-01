@@ -109,8 +109,8 @@ final class DiffSectionProjectionTests: XCTestCase {
     func testRichPreviewGutterUsesStablePreviewWidth() {
         let font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
         let line = DiffLine(
-            oldLineNo: nil,
-            newLineNo: 1024,
+            oldLineNumber: nil,
+            newLineNumber: 1024,
             style: .added,
             spans: [DiffSpan(text: "value", style: .added, token: .plain)],
             conflictKind: .none,

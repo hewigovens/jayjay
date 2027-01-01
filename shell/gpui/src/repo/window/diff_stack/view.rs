@@ -6,7 +6,8 @@ use gpui::{
 use super::plan::{StackBlock, StackBody, StackMessage, StackMessageAction, StackPlan};
 use crate::app::theme::Theme;
 use crate::diff::{
-    StackedFileHeader, StackedRows, image_diff_view, placeholder_row, stacked_file_header,
+    FindHighlights, StackedFileHeader, StackedRows, image_diff_view, placeholder_row,
+    stacked_file_header,
 };
 use crate::repo::window::{RepoWindow, hunk_supports_file_editor};
 use crate::ui::loading::loading_status;
@@ -23,7 +24,7 @@ pub(crate) fn diff_stack(
     let scroll = view.diff.stack.scroll.clone();
     let top = plan.layout.top(plan.first);
     let bottom = plan.layout.top(plan.first + plan.blocks.len());
-    let (shows_review, file_reviews, working_copy, has_conflict, query, selected, stats, copied) = {
+    let (shows_review, file_reviews, working_copy, has_conflict, selected, stats, copied) = {
         let vm = view.vm.read(cx);
         let hunks = plan.blocks.iter().map(|block| &plan.files[block.hunk_ix]);
         let file_reviews = vm
@@ -37,11 +38,6 @@ pub(crate) fn diff_stack(
             vm.selected_change()
                 .is_some_and(|change| change.is_working_copy),
             vm.conflicted_paths.clone(),
-            view.find
-                .query
-                .as_ref()
-                .map(|query| query.text().to_owned())
-                .filter(|query| !query.is_empty()),
             vm.selected_file_ix,
             vm.stats.per_file.clone(),
             view.feedback.recently_copied.as_ref().map(|s| s.as_ref()) == Some("path"),
@@ -94,7 +90,7 @@ pub(crate) fn diff_stack(
     let pinned = pinned_header(plan, &scroll, frame, header_of, cx);
     let display = StackDisplay {
         shows_review,
-        query,
+        find: view.find.highlights(),
         selected,
     };
     for built in &plan.blocks {
@@ -146,7 +142,7 @@ pub(crate) fn diff_stack(
 
 struct StackDisplay {
     shows_review: bool,
-    query: Option<String>,
+    find: Option<FindHighlights>,
     selected: Option<usize>,
 }
 fn block_content(
@@ -177,11 +173,11 @@ fn block_content(
                 unified_bounds: &view.diff.unified_bounds,
                 sbs_old_bounds: &view.diff.sbs_old_bounds,
                 sbs_new_bounds: &view.diff.sbs_new_bounds,
-                largest_line_number: view.diff.stack.largest_line_number,
+                largest_line_position: view.diff.stack.largest_line_position,
             }
             .render(
                 active,
-                display.query.clone().filter(|_| active),
+                display.find.clone().filter(|_| active),
                 display.shows_review,
                 review,
                 t,

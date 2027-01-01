@@ -4,6 +4,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px, rgb,
 };
+use jayjay_core::diff::ColumnCount;
 
 use crate::app::fonts::{CodeText as _, mono_advance};
 use crate::app::theme::{Theme, ui_size};
@@ -88,8 +89,8 @@ pub(super) fn repo_init_error_pane(
         };
 
     let advance = mono_advance(cx, px(t.scaled_code_font_size(PATH_FONT_SIZE)));
-    let path_cols =
-        (t.scaled_font_size(CARD_WIDTH - 2. * CARD_PADDING) / f32::from(advance)) as usize;
+    let path_width = t.scaled_font_size(CARD_WIDTH - 2. * CARD_PADDING);
+    let path_cols = ColumnCount::new((path_width / f32::from(advance)) as u32);
 
     let mut actions = div().flex().justify_center();
     if can_initialize {
@@ -167,19 +168,19 @@ fn repo_init_error_message(message: &str, repo_path: &str) -> gpui::SharedString
 }
 
 /// GPUI's middle truncation is single-line.
-fn two_line_path(path: &str, cols: usize) -> String {
+fn two_line_path(path: &str, cols: ColumnCount) -> String {
     use unicode_segmentation::UnicodeSegmentation;
     use unicode_width::UnicodeWidthStr;
-    let cols = cols.max(1);
+    let cols = cols.max(ColumnCount::ONE);
     let mut lines = vec![String::new()];
-    let mut used = 0;
-    for grapheme in middle_elide(path, cols * 2).graphemes(true) {
-        let width = grapheme.width();
-        if used + width > cols {
+    let mut used = ColumnCount::ZERO;
+    for grapheme in middle_elide(path, cols.saturating_add(cols)).graphemes(true) {
+        let width = ColumnCount::from_len(grapheme.width());
+        if used.saturating_add(width) > cols {
             lines.push(String::new());
-            used = 0;
+            used = ColumnCount::ZERO;
         }
-        used += width;
+        used = used.saturating_add(width);
         lines.last_mut().unwrap().push_str(grapheme);
     }
     lines.join("\n")
@@ -187,11 +188,16 @@ fn two_line_path(path: &str, cols: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+    use jayjay_core::diff::ColumnCount;
+
     use super::two_line_path;
 
     #[test]
     fn long_paths_elide_in_the_middle_to_two_lines() {
-        assert_eq!(two_line_path("/a/b", 10), "/a/b");
-        assert_eq!(two_line_path("/abcdefghij/klmnopqrst", 6), "/abcd…\nopqrst");
+        assert_eq!(two_line_path("/a/b", ColumnCount::new(10)), "/a/b");
+        assert_eq!(
+            two_line_path("/abcdefghij/klmnopqrst", ColumnCount::new(6)),
+            "/abcd…\nopqrst"
+        );
     }
 }

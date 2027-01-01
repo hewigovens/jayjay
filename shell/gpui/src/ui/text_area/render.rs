@@ -105,8 +105,8 @@ impl Render for TextArea {
                 Some(line_height)
             }
         } else {
-            let line_count = self.content.matches('\n').count() + 1;
-            let height = self.height + (line_height - self.line_height) * line_count as f32;
+            let height = self.height
+                + (line_height - self.line_height) * self.logical_line_count().get() as f32;
             root = root.h(px(height));
             Some(height)
         };

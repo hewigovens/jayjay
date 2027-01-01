@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use gpui::Context;
-use jayjay_core::diff::FileDiff;
+use jayjay_core::diff::{FileDiff, LineCount, LinePosition};
 use jayjay_core::{DiffHunk, HunkType};
 
 use super::state::hunk_supports_diff_edit;
@@ -32,8 +32,8 @@ pub(super) struct DiffEditCardFile {
     pub(super) old_path: Option<Arc<str>>,
     pub(super) supported: bool,
     pub(super) diff: Option<Arc<FileDiff>>,
-    pub(super) largest_line_number: u32,
-    pub(super) changed_total: u32,
+    pub(super) largest_line_position: Option<LinePosition>,
+    pub(super) changed_total: LineCount,
 }
 
 pub(super) enum DiffEditRow {
@@ -45,8 +45,8 @@ pub(super) enum DiffEditRow {
     Header(usize),
     Line {
         file: usize,
-        line_ix: u32,
-        full_line: Option<u32>,
+        position: LinePosition,
+        full_position: Option<LinePosition>,
     },
     Placeholder {
         loading: bool,
@@ -75,26 +75,27 @@ impl RepoWindow {
         model
     }
 
-    pub fn diff_edit_preview_line_count(&mut self, path: &str, cx: &Context<Self>) -> usize {
+    pub fn diff_edit_preview_line_count(&mut self, path: &str, cx: &Context<Self>) -> LineCount {
         self.diff_edit_row_model(cx)
             .files
             .iter()
             .find(|file| file.path.as_ref() == path)
             .and_then(|file| file.diff.as_ref())
-            .map(|diff| diff.lines.len())
-            .unwrap_or(0)
+            .map(|diff| diff.line_count())
+            .unwrap_or_default()
     }
 
-    pub fn diff_edit_line_rows(&mut self, path: &str, cx: &Context<Self>) -> usize {
+    pub fn diff_edit_line_rows(&mut self, path: &str, cx: &Context<Self>) -> LineCount {
         let model = self.diff_edit_row_model(cx);
         let Some(file_ix) = model.file_index(path) else {
-            return 0;
+            return LineCount::ZERO;
         };
-        model
+        let rows = model
             .rows
             .iter()
             .filter(|row| matches!(row, DiffEditRow::Line { file, .. } if *file == file_ix))
-            .count()
+            .count();
+        LineCount::from_len(rows)
     }
 
     fn build_diff_edit_rows(
@@ -116,7 +117,7 @@ impl RepoWindow {
             let supported = hunk_supports_diff_edit(hunk) && loaded.is_some();
             // The keyed lookup pins the default projection mode; a path scan can surface the wrong entry.
             let preview = loaded
-                .map(|file| file.display_diff.clone())
+                .map(|file| file.collapsed_diff.clone())
                 .or_else(|| {
                     self.diff_edit
                         .known_unsupported
@@ -134,16 +135,16 @@ impl RepoWindow {
             if !self.diff_edit.session.is_collapsed(&hunk.path) {
                 match &preview {
                     Some(diff) if !diff.lines.is_empty() => {
-                        let map = loaded.map(|file| file.display_to_full.clone());
-                        for line_ix in 0..diff.lines.len() as u32 {
-                            let full_line = map
+                        let map = loaded.map(|file| file.collapsed_to_full.clone());
+                        for position in LinePosition::all().take(diff.lines.len()) {
+                            let full_position = map
                                 .as_ref()
                                 .filter(|_| supported)
-                                .and_then(|map| map.get(&(line_ix + 1)).copied());
+                                .and_then(|map| map.get(&position).copied());
                             rows.push(DiffEditRow::Line {
                                 file: file_ix,
-                                line_ix,
-                                full_line,
+                                position,
+                                full_position,
                             });
                         }
                     }
@@ -162,9 +163,9 @@ impl RepoWindow {
                     .filter(|old_path| *old_path != hunk.path)
                     .map(Arc::from),
                 supported,
-                largest_line_number: preview
+                largest_line_position: preview
                     .as_ref()
-                    .map_or(0, |diff| GutterWidths::largest_line_number(&diff.lines)),
+                    .and_then(|diff| GutterWidths::largest_line_position(&diff.lines)),
                 diff: preview,
                 changed_total: self.diff_edit.session.file_counts(&hunk.path).changed,
             });

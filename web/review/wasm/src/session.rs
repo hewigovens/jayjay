@@ -6,7 +6,7 @@ use jayjay_primitives::{
     ReviewNoteStatus,
 };
 use jayjay_review::ReviewStore;
-use jj_diff::ReviewFileSnapshot;
+use jj_diff::{LineCount, LinePosition, ReviewFileSnapshot};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
@@ -19,13 +19,13 @@ pub struct ReviewSession {
     bundle: ReviewBundle,
     /// `None` until the file's content is loaded.
     snapshots: Vec<Option<ReviewFileSnapshot>>,
-    stats: Vec<(u32, u32)>,
+    stats: Vec<(LineCount, LineCount)>,
     filtered_labels: Vec<String>,
     description_html: String,
 }
 
 /// Counts the host supplied, else counts from loaded content, else zero until it loads.
-fn line_counts(file: &ReviewFile) -> (u32, u32) {
+fn line_counts(file: &ReviewFile) -> (LineCount, LineCount) {
     if let Some(projected) = &file.projected
         && projected.has_processed_content()
         && projected.default_view != ProjectionView::Source
@@ -37,7 +37,7 @@ fn line_counts(file: &ReviewFile) -> (u32, u32) {
     match (file.added, file.removed, file.content()) {
         (Some(added), Some(removed), _) => (added, removed),
         (_, _, Some((before, after))) => jj_diff::count_changed_lines(before, after, false),
-        _ => (0, 0),
+        _ => (LineCount::ZERO, LineCount::ZERO),
     }
 }
 
@@ -73,7 +73,7 @@ enum ReviewAction {
     AddNote {
         file: usize,
         side: NoteSide,
-        line: u32,
+        line: LinePosition,
         body: String,
         ignore_whitespace: bool,
     },

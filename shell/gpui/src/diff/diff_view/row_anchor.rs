@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use gpui::{UniformListScrollHandle, point, px};
-use jayjay_core::diff::{FileDiff, WrappedDiffLine};
+use jayjay_core::diff::{FileDiff, LinePosition, WrappedDiffLine};
 
 use super::rows::{DiffRenderRow, DiffRenderRows};
 use super::wrap_cache::CachedSbsRows;
@@ -22,7 +22,7 @@ pub(crate) enum VisibleRows {
 /// A source line and how far into its wrapped rows the view was, which survives reflow when the code font changes.
 pub(crate) struct RowAnchor {
     diff: Arc<FileDiff>,
-    source: u32,
+    source: LinePosition,
     position: f32,
 }
 
@@ -53,24 +53,24 @@ impl VisibleRows {
     }
 
     /// Note rows belong to the line above them.
-    fn sources(&self) -> Vec<u32> {
+    fn sources(&self) -> Vec<LinePosition> {
         match self {
             Self::Unified {
                 lines, rendered, ..
             } => {
-                let mut source = 0;
+                let mut source = LinePosition::START;
                 rendered
                     .rows
                     .iter()
                     .map(|row| {
                         if let DiffRenderRow::Line(ix) = row {
-                            source = lines[*ix].line_ix;
+                            source = lines[*ix].line_position;
                         }
                         source
                     })
                     .collect()
             }
-            Self::SideBySide { rows, .. } => rows.iter().map(|row| row.row_ix).collect(),
+            Self::SideBySide { rows, .. } => rows.iter().map(|row| row.row_position).collect(),
         }
     }
 
@@ -95,7 +95,7 @@ impl VisibleRows {
     }
 }
 
-fn source_rows(sources: &[u32], source: u32) -> Option<(usize, usize)> {
+fn source_rows(sources: &[LinePosition], source: LinePosition) -> Option<(usize, usize)> {
     let start = sources.iter().position(|&s| s == source)?;
     let len = sources[start..]
         .iter()

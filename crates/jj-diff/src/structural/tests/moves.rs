@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use super::{BIG, SMALL, detected, long_big, moved_rows};
 use crate::compute_file_diff;
 use crate::structural::moved_lines::MovedLines;
+use crate::types::LineCount;
 
 #[test]
 fn moved_function_rows_link_to_each_other() {
@@ -158,17 +159,23 @@ fn only_diffs_sharing_text_across_hunks_are_analyzed() {
 
 #[test]
 fn unanalyzable_inputs_return_quickly_without_moves() {
-    let line_count = 3_000_000;
-    let huge = "x\n".repeat(line_count);
+    let line_count = LineCount::new(3_000_000);
+    let huge = "x\n".repeat(line_count.to_usize());
     let huge_new = format!("{huge}tail\n");
-    let sample = "x\n".repeat(8);
+    let sample_count = LineCount::new(8);
+    let sample = "x\n".repeat(sample_count.to_usize());
+    let more = line_count.checked_sub(sample_count).unwrap();
     let mut collapsed = compute_file_diff("large.rs", &sample, &format!("{sample}tail\n"), false);
     for line in &mut collapsed.lines {
         if let Some(region) = &mut line.context_region {
-            region.line_count = line_count as u32 - 3;
+            region.line_count = region.line_count.checked_add(more).unwrap();
         } else {
-            line.old_line_no = line.old_line_no.map(|n| n + line_count as u32 - 8);
-            line.new_line_no = line.new_line_no.map(|n| n + line_count as u32 - 8);
+            line.old_line_position = line
+                .old_line_position
+                .and_then(|line| line.checked_add(more));
+            line.new_line_position = line
+                .new_line_position
+                .and_then(|line| line.checked_add(more));
         }
     }
     let nested = format!("{}0{}", "[".repeat(7_900), "]".repeat(7_900));

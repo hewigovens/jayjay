@@ -4,13 +4,13 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::Instant;
 
-use jj_diff::{DiffSpanStyle, compute_file_diff_full};
+use jj_diff::{DiffSpanStyle, LineCount, compute_file_diff_full};
 
 #[derive(Default)]
 struct Tally {
     files: usize,
-    changed_rows: usize,
-    moved_rows: usize,
+    changed_rows: LineCount,
+    moved_rows: LineCount,
     blocks: usize,
     millis: Vec<f64>,
 }
@@ -62,9 +62,9 @@ fn main() {
             tally.millis.push(start.elapsed().as_secs_f64() * 1000.);
             tally.files += 1;
             for line in diff.lines.iter().filter(|line| line.is_changed()) {
-                tally.changed_rows += 1;
+                tally.changed_rows = tally.changed_rows.saturating_add(LineCount::ONE);
                 if let Some(moved) = line.moved.filter(|_| line.style == DiffSpanStyle::Removed) {
-                    tally.moved_rows += 1;
+                    tally.moved_rows = tally.moved_rows.saturating_add(LineCount::ONE);
                     tally.blocks += usize::from(moved.starts_block);
                 }
             }
@@ -78,8 +78,8 @@ fn main() {
     for (language, tally) in &tallies {
         row(language, tally);
         total.files += tally.files;
-        total.changed_rows += tally.changed_rows;
-        total.moved_rows += tally.moved_rows;
+        total.changed_rows = total.changed_rows.saturating_add(tally.changed_rows);
+        total.moved_rows = total.moved_rows.saturating_add(tally.moved_rows);
         total.blocks += tally.blocks;
         total.millis.extend(&tally.millis);
     }

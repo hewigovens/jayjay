@@ -2,7 +2,7 @@ use crate::repo::window::UnlistedFiles;
 use std::sync::Arc;
 
 use gpui::{FocusHandle, ScrollHandle};
-use jayjay_core::diff::{ConflictLineKind, DiffSpanStyle, FileDiff};
+use jayjay_core::diff::{ConflictLineKind, DiffSpanStyle, FileDiff, LinePosition};
 use jayjay_core::{DiffHunk, DiffProjection, FileDiffStats};
 use jayjay_markdown::MarkdownDiffDocument;
 use jayjay_review::{ReviewFileRollup, ReviewGroupState, ReviewNoteStatus};
@@ -11,6 +11,7 @@ use super::review_row_map::ReviewRowMap;
 use crate::diff::Annotation;
 use crate::diff::MarkdownImageCacheSlot;
 use crate::diff::projection::ProjectionView;
+use crate::diff::{FindHighlights, FindMatchIndex};
 use crate::repo::window::{
     ConflictResolution, DiffWrapCacheSlot, FocusStop, MarkdownExpandedSections, PanelBoundsSlot,
 };
@@ -123,18 +124,18 @@ impl ReviewDisplayState {
             .unwrap_or(ReviewGroupState::Unreviewed)
     }
 
-    pub(crate) fn unified_group(&self, line_ix: usize) -> Option<u32> {
+    pub(crate) fn unified_group(&self, display_line: LinePosition) -> Option<u32> {
         self.rows
             .unified_line_groups
-            .get(line_ix)
+            .get(display_line.index() as usize)
             .copied()
             .flatten()
     }
 
-    pub(crate) fn side_by_side_group(&self, row_ix: usize) -> Option<u32> {
+    pub(crate) fn side_by_side_group(&self, row: LinePosition) -> Option<u32> {
         self.rows
             .side_by_side_row_groups
-            .get(row_ix)
+            .get(row.index() as usize)
             .copied()
             .flatten()
     }
@@ -157,12 +158,13 @@ pub struct FindState<'a> {
     pub(crate) query: Option<&'a LineInput>,
     pub(crate) ime_focus: Option<FocusHandle>,
     pub(crate) match_count: usize,
-    pub(crate) match_current: usize,
+    pub(crate) match_current: FindMatchIndex,
+    pub(crate) highlights: Option<FindHighlights>,
 }
 
 #[cfg(test)]
 mod tests {
-    use jayjay_core::diff::{DiffSpanStyle, FileDiff};
+    use jayjay_core::diff::{DiffSpanStyle, FileDiff, LinePosition};
 
     use super::*;
 
@@ -231,8 +233,8 @@ mod tests {
 
     fn line(style: DiffSpanStyle, conflict_kind: ConflictLineKind) -> jayjay_core::diff::DiffLine {
         jayjay_core::diff::DiffLine {
-            old_line_no: (style != DiffSpanStyle::Added).then_some(1),
-            new_line_no: (style != DiffSpanStyle::Removed).then_some(1),
+            old_line_position: (style != DiffSpanStyle::Added).then_some(LinePosition::START),
+            new_line_position: (style != DiffSpanStyle::Removed).then_some(LinePosition::START),
             style,
             spans: Vec::new(),
             conflict_kind,

@@ -17,12 +17,9 @@ impl RepoWindow {
             return;
         };
         let paths: Vec<String> = files.iter().map(|hunk| hunk.path.clone()).collect();
-        let total = vm
-            .stats
-            .change
-            .as_ref()
-            .map(|stats| u64::from(stats.insertions) + u64::from(stats.deletions));
-        self.diff_edit.session.seed_collapse(&paths, total);
+        self.diff_edit
+            .session
+            .seed_collapse(&paths, vm.stats.change.as_ref());
     }
 
     /// Card folds change the row list, so every collapse mutation drops the cached model.

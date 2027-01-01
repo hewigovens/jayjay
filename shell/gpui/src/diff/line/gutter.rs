@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, Div, ElementId, InteractiveElement, ParentElement, Pixels, SharedString, Stateful,
     Styled, div, px, rgb, rgba,
 };
-use jayjay_core::diff::{DiffLine, DiffSpanStyle};
+use jayjay_core::diff::{DiffLine, DiffSpanStyle, LinePosition};
 use jayjay_review::ReviewGroupState;
 
 use super::colors::line_bg_color;
@@ -22,15 +22,17 @@ pub struct GutterWidths {
 
 impl GutterWidths {
     /// Line numbers only grow down a diff, so the last numbered lines hold the largest.
-    pub fn largest_line_number(lines: &[DiffLine]) -> u32 {
-        let last = |number: fn(&DiffLine) -> Option<u32>| lines.iter().rev().find_map(number);
-        last(|line| line.old_line_no)
-            .max(last(|line| line.new_line_no))
-            .unwrap_or(0)
+    pub fn largest_line_position(lines: &[DiffLine]) -> Option<LinePosition> {
+        let last =
+            |position: fn(&DiffLine) -> Option<LinePosition>| lines.iter().rev().find_map(position);
+        last(|line| line.old_line_position).max(last(|line| line.new_line_position))
     }
 
-    pub fn new(largest_line_number: u32, advance: Pixels) -> Self {
-        let digits = largest_line_number.max(10).ilog10() + 1;
+    pub fn new(largest_line_position: Option<LinePosition>, advance: Pixels) -> Self {
+        let digits = largest_line_position
+            .map_or(10, |line| line.number().max(10))
+            .ilog10()
+            + 1;
         let advance = f32::from(advance);
         Self {
             number: (digits as f32 * advance + NUMBER_PADDING).ceil(),
@@ -49,7 +51,7 @@ impl GutterWidths {
     }
 
     // `bg` must exactly match the caller's computed line background — a mismatch paints an opaque fill over the added/removed tint.
-    pub fn number_cell(&self, text: String, theme: &Theme, bg: u32) -> Div {
+    pub fn number_cell(&self, line_position: Option<LinePosition>, theme: &Theme, bg: u32) -> Div {
         div()
             .flex()
             .items_center()
@@ -62,7 +64,7 @@ impl GutterWidths {
             .text_color(rgb(theme.diff_gutter_fg))
             .bg(rgb(bg))
             .line_height(px(theme.code_line_height()))
-            .child(SharedString::from(text))
+            .children(line_position.map(|line| SharedString::from(line.to_string())))
     }
 }
 
@@ -104,8 +106,6 @@ pub fn interactive_gutter_row(
     }
 
     let bg = line_bg_color(line.style, line.conflict_kind, theme);
-    let old_no = line.old_line_no.map(|n| n.to_string()).unwrap_or_default();
-    let new_no = line.new_line_no.map(|n| n.to_string()).unwrap_or_default();
 
     let mut row = div()
         .relative()
@@ -120,8 +120,8 @@ pub fn interactive_gutter_row(
         row = row.child(cell);
     }
     row = row
-        .child(widths.number_cell(old_no, theme, bg))
-        .child(widths.number_cell(new_no, theme, bg))
+        .child(widths.number_cell(line.old_line_position, theme, bg))
+        .child(widths.number_cell(line.new_line_position, theme, bg))
         .child(dot_cell)
         .child(hover_overlay(theme));
     if is_selected {

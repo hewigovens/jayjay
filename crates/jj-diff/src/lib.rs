@@ -9,6 +9,7 @@ mod conflicts;
 mod context;
 mod expand;
 mod expand_session;
+mod find;
 mod highlight;
 mod highlights;
 mod line_diff;
@@ -37,7 +38,7 @@ pub(crate) fn hex_sha256(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
 }
 
-pub use change_groups::{anchor_side_and_number, change_group_for_anchor, change_groups};
+pub use change_groups::{change_group_for_anchor, change_groups};
 pub use compute::{
     compute_file_diff, compute_file_diff_full, compute_file_diff_full_plain,
     compute_file_diff_full_syntax, compute_file_diff_plain, compute_file_diff_syntax,
@@ -50,6 +51,7 @@ pub use expand_session::{
     ContextExpansionRequest, ContextExpansionReveal, ContextExpansionSession,
     ContextExpansionSource,
 };
+pub use find::{FindFragment, FindMatch, find_matches};
 pub use highlight::{highlight_file, highlight_file_against_base};
 pub use placeholders::{is_git_lfs, is_git_submodule};
 pub use review_fingerprint::{
@@ -60,13 +62,13 @@ pub use side_by_side::{RowSide, SideBySideRow, build_side_by_side_rows};
 pub use stats::count_changed_lines;
 pub use syntax::SyntaxToken;
 pub use types::{
-    ChangeGroup, CollapsedDiff, ConflictBlock, ConflictBlockSection, ConflictLineKind,
-    ContextExpansion, ContextExpansionError, ContextExpansionResult, ContextRegion,
-    DiffDisplayItem, DiffLine, DiffSide, DiffSpan, DiffSpanStyle, DisplayLineMapping, FileDiff,
-    LineSpan, MovedRow,
+    ChangeGroup, CollapsedDiff, CollapsedLineMapping, ColumnCount, ColumnPosition, ColumnSpan,
+    ConflictBlock, ConflictBlockSection, ConflictLineKind, ContextExpansion, ContextExpansionError,
+    ContextExpansionResult, ContextRegion, DiffDisplayItem, DiffLine, DiffSide, DiffSpan,
+    DiffSpanStyle, FileDiff, FilePosition, LineCount, LinePosition, LineSpan, MovedRow,
 };
 pub use wrap::{
-    DEFAULT_WRAP_COLS, TAB_SPACES, WrappedDiffLine, WrappedSbsRow, WrappedSide, grapheme_cells,
+    DEFAULT_WRAP_COLS, GraphemeCell, TAB_SPACES, WrappedDiffLine, WrappedSbsRow, WrappedSide,
     sbs_line_to_row, visual_index_for_line, visual_index_for_sbs_row, wrap_cols_for_width,
     wrap_diff_lines, wrap_sbs_rows,
 };

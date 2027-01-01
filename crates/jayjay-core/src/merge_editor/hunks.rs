@@ -4,11 +4,11 @@ use jj_lib::conflicts::ConflictMaterializeOptions;
 use jj_lib::files::{MergeResult, merge_hunks};
 use jj_lib::merge::Merge;
 
-use crate::diff::{FileDiff, compute_file_diff};
+use crate::diff::{FileDiff, LineCount, compute_file_diff};
 use crate::file_display::optional_bytes_to_display;
 use crate::{JayError, JayResult, MergeEditorHunk, MergeHunkChoice, MergeHunkPick};
 
-const HUNK_CONTEXT_LINES: usize = 3;
+const HUNK_CONTEXT_LINES: LineCount = LineCount::new(3);
 
 pub(crate) fn merge_editor_hunks<T: AsRef<[u8]>>(
     contents: &Merge<T>,
@@ -176,7 +176,7 @@ fn context_before(content: &str, marker_length: usize) -> String {
             break;
         }
         lines.push(line);
-        if lines.len() == HUNK_CONTEXT_LINES {
+        if lines.len() == HUNK_CONTEXT_LINES.to_usize() {
             break;
         }
     }
@@ -190,7 +190,7 @@ fn context_after(content: &str, marker_length: usize) -> String {
             !is_conflict_marker_line(line, b'<', marker_length)
                 && !is_conflict_marker_line(line, b'>', marker_length)
         })
-        .take(HUNK_CONTEXT_LINES)
+        .take(HUNK_CONTEXT_LINES.to_usize())
         .collect()
 }
 

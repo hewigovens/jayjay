@@ -1,6 +1,7 @@
 use std::fs;
 
 use gpui::TestAppContext;
+use jayjay_core::diff::LinePosition;
 use jayjay_core::{DiffEditDestination, Repo};
 use jj_test::{find_change, run_jj_in};
 
@@ -24,7 +25,7 @@ fn new_parallel_splits_added_and_deleted_files(cx: &mut TestAppContext) {
     enter_unselected(&view, cx);
     view.update_in(cx, |view, _, cx| {
         for path in ["added.txt", "deleted.txt"] {
-            view.toggle_diff_edit_display_line(path, 1, cx);
+            view.toggle_diff_edit_line(path, LinePosition::START, cx);
         }
     });
     apply_with_message(

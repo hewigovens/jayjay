@@ -16,10 +16,10 @@ struct DiffMovedRowInfo {
 
 extension DiffMovedRowInfo {
     init(_ line: DiffLine) {
-        self.init(moved: line.moved, style: line.style, number: line.style == .removed ? line.oldLineNo : line.newLineNo)
+        self.init(moved: line.moved, style: line.style, number: line.style == .removed ? line.oldLineNumber : line.newLineNumber)
     }
 
     init(_ side: RowSide) {
-        self.init(moved: side.moved, style: side.style, number: UInt32(side.lineNo))
+        self.init(moved: side.moved, style: side.style, number: side.lineNumber)
     }
 }

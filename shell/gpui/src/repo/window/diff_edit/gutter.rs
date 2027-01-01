@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Pixels, SharedString,
     StatefulInteractiveElement, Styled, div, px, rgb, svg,
 };
-use jayjay_core::diff::DiffLine;
+use jayjay_core::diff::{DiffLine, LinePosition};
 
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::Theme;
@@ -14,7 +14,7 @@ const CHECKBOX_WIDTH: f32 = 18.;
 pub(super) struct DiffEditLineRowState<'a> {
     pub(super) path: &'a str,
     pub(super) line: &'a DiffLine,
-    pub(super) display_line: u32,
+    pub(super) collapsed_line: LinePosition,
     pub(super) editable: bool,
     pub(super) checked: bool,
     pub(super) advance: Pixels,
@@ -29,7 +29,7 @@ pub(super) fn diff_edit_line_row(
     let DiffEditLineRowState {
         path,
         line,
-        display_line,
+        collapsed_line,
         editable,
         checked,
         advance,
@@ -37,7 +37,7 @@ pub(super) fn diff_edit_line_row(
     } = state;
     let bg = line_bg_color(line.style, line.conflict_kind, t);
     let checkbox = if editable && line.is_changed() {
-        checkbox_cell(path, display_line, checked, bg, t, cx)
+        checkbox_cell(path, collapsed_line, checked, bg, t, cx)
     } else {
         div()
             .flex_none()
@@ -46,8 +46,6 @@ pub(super) fn diff_edit_line_row(
             .bg(rgb(bg))
             .into_any_element()
     };
-    let old_no = line.old_line_no.map(|n| n.to_string()).unwrap_or_default();
-    let new_no = line.new_line_no.map(|n| n.to_string()).unwrap_or_default();
     div()
         .flex()
         .w_full()
@@ -62,22 +60,22 @@ pub(super) fn diff_edit_line_row(
                 .border_r_1()
                 .border_color(rgb(t.border))
                 .child(checkbox)
-                .child(widths.number_cell(old_no, t, bg))
-                .child(widths.number_cell(new_no, t, bg)),
+                .child(widths.number_cell(line.old_line_position, t, bg))
+                .child(widths.number_cell(line.new_line_position, t, bg)),
         )
         .child(
             div()
                 .flex_1()
                 .min_w_0()
                 .pl(px(t.scaled_code_font_size(4.)))
-                .child(content_row(line, t, None, None, advance)),
+                .child(content_row(line, t, &[], None, advance)),
         )
         .into_any_element()
 }
 
 fn checkbox_cell(
     path: &str,
-    display_line: u32,
+    collapsed_line: LinePosition,
     checked: bool,
     bg: u32,
     t: &Theme,
@@ -86,7 +84,7 @@ fn checkbox_cell(
     let toggle_path = path.to_owned();
     div()
         .id(SharedString::from(format!(
-            "diff-edit-line-{path}-{display_line}"
+            "diff-edit-line-{path}-{collapsed_line}"
         )))
         .flex_none()
         .flex()
@@ -98,7 +96,7 @@ fn checkbox_cell(
         .text_color(rgb(t.fg_faint))
         .cursor_pointer()
         .on_click(cx.listener(move |view, _, _, cx| {
-            view.toggle_diff_edit_display_line(&toggle_path, display_line, cx);
+            view.toggle_diff_edit_line(&toggle_path, collapsed_line, cx);
         }))
         .child(if checked {
             svg()

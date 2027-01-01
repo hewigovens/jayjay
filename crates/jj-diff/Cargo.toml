@@ -168,6 +168,8 @@ sha2 = { workspace = true }
 similar = { workspace = true }
 unicode-width = { workspace = true }
 unicode-segmentation = { workspace = true }
+unicode-normalization = { workspace = true }
+unicase = { workspace = true }
 tree-sitter-highlight = { workspace = true }
 tree-sitter = { workspace = true }
 

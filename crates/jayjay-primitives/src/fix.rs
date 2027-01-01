@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::Abbreviate;
+use crate::{Abbreviate, LineCount};
 
-const SHOWN_STDERR_LINES: usize = 3;
+const SHOWN_STDERR_LINES: LineCount = LineCount::new(3);
 const SHOWN_LINE_CHARS: usize = 200;
 
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
@@ -40,7 +40,7 @@ impl FixSummary {
             let mut lines = first.message.lines();
             let mut reason = lines
                 .by_ref()
-                .take(SHOWN_STDERR_LINES)
+                .take(SHOWN_STDERR_LINES.to_usize())
                 .map(|line| line.abbreviated(SHOWN_LINE_CHARS))
                 .collect::<Vec<_>>()
                 .join("\n");

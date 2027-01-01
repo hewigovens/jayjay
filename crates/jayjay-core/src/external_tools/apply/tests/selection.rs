@@ -10,9 +10,8 @@ fn applies_selected_external_diff_lines_to_the_right_tree() {
         old_content: Some("a\nb\n".to_owned()),
         new_content: Some("a\nx\n".to_owned()),
         hunk_type: HunkType::Modified,
-        line_ranges: vec![DiffEditRange {
-            start_line: 3,
-            end_line: 3,
+        line_spans: vec![DiffEditSpan {
+            lines: LineSpan::through(LinePosition::from_index(2), LinePosition::from_index(2)),
         }],
     };
 
@@ -51,7 +50,7 @@ fn empty_selection_restores_the_left_file() {
         old_content: Some("before\n".to_owned()),
         new_content: Some("after\n".to_owned()),
         hunk_type: HunkType::Modified,
-        line_ranges: vec![],
+        line_spans: vec![],
     };
 
     apply_external_diff_selections(right.path(), right.path(), &[external(selection)], false)
@@ -71,7 +70,7 @@ fn rejects_parent_path_components() {
         old_content: None,
         new_content: Some("x".to_owned()),
         hunk_type: HunkType::Added,
-        line_ranges: vec![],
+        line_spans: vec![],
     };
     let error =
         apply_external_diff_selections(right.path(), right.path(), &[external(selection)], false)
@@ -95,7 +94,7 @@ fn refuses_to_write_through_a_symlink() {
         old_content: Some("before\n".to_owned()),
         new_content: Some("after\n".to_owned()),
         hunk_type: HunkType::Modified,
-        line_ranges: vec![],
+        line_spans: vec![],
     };
 
     let error =
@@ -120,7 +119,7 @@ fn applies_a_single_file_selection_to_the_supplied_output() {
         old_content: Some("before\n".to_owned()),
         new_content: Some("after\n".to_owned()),
         hunk_type: HunkType::Modified,
-        line_ranges: vec![],
+        line_spans: vec![],
     };
 
     apply_external_diff_selections(&right, &right, &[external(selection)], false).expect("apply");

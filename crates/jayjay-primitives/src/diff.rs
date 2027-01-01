@@ -1,3 +1,5 @@
+use crate::LineCount;
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct DiffHunk {
     /// Repo-relative path, always `/`-separated (jj's canonical form); do not build this from `format_file_path`, which emits `\` on Windows and breaks the `/`-based file-tree and basename logic downstream.
@@ -136,28 +138,34 @@ impl HunkType {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct DiffStats {
     pub files_changed: u32,
-    pub insertions: u32,
-    pub deletions: u32,
+    pub insertions: LineCount,
+    pub deletions: LineCount,
+}
+
+impl DiffStats {
+    pub fn changed_lines(&self) -> LineCount {
+        self.insertions.saturating_add(self.deletions)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct FileDiffStats {
     pub path: String,
-    pub insertions: u32,
-    pub deletions: u32,
+    pub insertions: LineCount,
+    pub deletions: LineCount,
 }
 
 impl FileDiffStats {
-    fn total(&self) -> u32 {
-        self.insertions + self.deletions
+    pub fn changed_lines(&self) -> LineCount {
+        self.insertions.saturating_add(self.deletions)
     }
 }
 
 const DIFF_EDIT_AUTO_EXPAND_MAX_FILES: usize = 30;
-const DIFF_EDIT_AUTO_COLLAPSE_TOTAL_LINES: u64 = 1000;
-const DIFF_EDIT_AUTO_COLLAPSE_FILE_LINES: u32 = 300;
+const DIFF_EDIT_AUTO_COLLAPSE_TOTAL_LINES: LineCount = LineCount::new(1000);
+const DIFF_EDIT_AUTO_COLLAPSE_FILE_LINES: LineCount = LineCount::new(300);
 
-pub fn diff_edit_starts_collapsed(file_count: usize, total_changed_lines: u64) -> bool {
+pub fn diff_edit_starts_collapsed(file_count: usize, total_changed_lines: LineCount) -> bool {
     file_count > DIFF_EDIT_AUTO_EXPAND_MAX_FILES
         && total_changed_lines > DIFF_EDIT_AUTO_COLLAPSE_TOTAL_LINES
 }
@@ -170,12 +178,12 @@ pub fn diff_edit_auto_collapsed_paths(stats: &[FileDiffStats]) -> Vec<String> {
     if stats.len() <= DIFF_EDIT_AUTO_EXPAND_MAX_FILES {
         return Vec::new();
     }
-    let total: u64 = stats.iter().map(|file| u64::from(file.total())).sum();
+    let total: LineCount = stats.iter().map(FileDiffStats::changed_lines).sum();
     stats
         .iter()
         .filter(|file| {
             total > DIFF_EDIT_AUTO_COLLAPSE_TOTAL_LINES
-                || file.total() > DIFF_EDIT_AUTO_COLLAPSE_FILE_LINES
+                || file.changed_lines() > DIFF_EDIT_AUTO_COLLAPSE_FILE_LINES
         })
         .map(|file| file.path.clone())
         .collect()
@@ -245,7 +253,7 @@ mod tests {
         );
     }
 
-    fn stats(path: &str, insertions: u32, deletions: u32) -> FileDiffStats {
+    fn stats(path: &str, [insertions, deletions]: [LineCount; 2]) -> FileDiffStats {
         FileDiffStats {
             path: path.to_owned(),
             insertions,
@@ -254,27 +262,29 @@ mod tests {
     }
 
     fn small_files(count: usize) -> Vec<FileDiffStats> {
-        (0..count).map(|i| stats(&i.to_string(), 5, 2)).collect()
+        (0..count)
+            .map(|i| stats(&i.to_string(), [5, 2].map(LineCount::new)))
+            .collect()
     }
 
     #[test]
     fn diffs_at_the_file_cap_stay_expanded_even_when_huge() {
         let mut files = small_files(DIFF_EDIT_AUTO_EXPAND_MAX_FILES - 1);
-        files.push(stats("huge", 5000, 5000));
+        files.push(stats("huge", [5000, 5000].map(LineCount::new)));
         assert!(diff_edit_auto_collapsed_paths(&files).is_empty());
     }
 
     #[test]
     fn medium_diff_collapses_only_oversized_files() {
         let mut files = small_files(DIFF_EDIT_AUTO_EXPAND_MAX_FILES);
-        files.push(stats("big", 400, 0));
+        files.push(stats("big", [400, 0].map(LineCount::new)));
         assert_eq!(diff_edit_auto_collapsed_paths(&files), ["big"]);
     }
 
     #[test]
     fn large_total_collapses_every_file() {
         let mut files = small_files(DIFF_EDIT_AUTO_EXPAND_MAX_FILES);
-        files.push(stats("big", 900, 200));
+        files.push(stats("big", [900, 200].map(LineCount::new)));
         let collapsed = diff_edit_auto_collapsed_paths(&files);
         assert_eq!(collapsed.len(), files.len());
     }
@@ -291,17 +301,17 @@ mod tests {
     fn entry_decision_matches_the_collapse_all_rule() {
         assert!(diff_edit_starts_collapsed(
             DIFF_EDIT_AUTO_EXPAND_MAX_FILES + 1,
-            1001
+            LineCount::new(1001)
         ));
         assert!(!diff_edit_starts_collapsed(
             DIFF_EDIT_AUTO_EXPAND_MAX_FILES + 1,
-            1000
+            LineCount::new(1000)
         ));
         assert!(!diff_edit_starts_collapsed(
             DIFF_EDIT_AUTO_EXPAND_MAX_FILES,
-            50_000
+            LineCount::new(50_000)
         ));
-        assert!(!diff_edit_starts_collapsed(0, 0));
+        assert!(!diff_edit_starts_collapsed(0, LineCount::ZERO));
     }
 
     #[test]

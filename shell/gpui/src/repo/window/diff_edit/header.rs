@@ -12,6 +12,7 @@ use crate::diff::{
 use crate::repo::window::RepoWindow;
 use crate::ui::primitives::{CheckCircleState, check_circle};
 use jayjay_core::HunkType;
+use jayjay_core::diff::ColumnCount;
 use jayjay_core::diff_edit::DiffEditCheckbox;
 
 const CARD_INSET: f32 = 14.;
@@ -98,7 +99,7 @@ pub(super) fn header_row(
                 .on_click(cx.listener(move |view, _, _, cx| {
                     view.focus_and_toggle_diff_edit_collapse(&path_toggle, cx)
                 }))
-                .child(file_path_label(card.path.as_ref(), usize::MAX, t)),
+                .child(file_path_label(card.path.as_ref(), ColumnCount::MAX, t)),
         )
         .child(path_copy_button(
             copy_id,
@@ -111,7 +112,7 @@ pub(super) fn header_row(
     if let Some(badge) = stats_badge(view, card, t) {
         row = row.child(badge);
     }
-    if card.supported && selected_count > 0 && selected_count < card.changed_total {
+    if card.supported && !selected_count.is_zero() && selected_count < card.changed_total {
         row = row.child(
             div()
                 .px(ui_size(6.))
@@ -120,8 +121,8 @@ pub(super) fn header_row(
                 .text_size(ui_size(10.))
                 .font_weight(gpui::FontWeight::SEMIBOLD)
                 .child(jayjay_i18n::repo::lines_selected(
-                    selected_count,
-                    card.changed_total,
+                    selected_count.get(),
+                    card.changed_total.get(),
                 )),
         );
     }

@@ -1,55 +1,56 @@
-use unicode_segmentation::UnicodeSegmentation;
+use std::ops::Range;
 
-use super::chunks::{
-    SpanChunk, grapheme_cells, side_chunks, side_chunks_after_first, spans_char_len,
-};
+use super::chunks::{SpanChunk, side_chunks, side_chunks_after_first, spans_columns};
 use super::cols::cols_for;
+use super::grapheme_cell::GraphemeCell;
 use super::types::{WrappedSbsRow, WrappedSide};
 use crate::conflicts::{build_diff_display_items, build_diff_display_lines};
 use crate::side_by_side::{RowSide, SideBySideRow};
-use crate::types::{DiffDisplayItem, DiffLine, DiffSpan, DiffSpanStyle};
+use crate::types::{
+    ColumnCount, ColumnPosition, ColumnSpan, ConflictLineKind, DiffDisplayItem, DiffLine, DiffSide,
+    DiffSpan, DiffSpanStyle, FilePosition, LinePosition, LineSpan,
+};
 
 /// Wrap SBS rows, padding the shorter side so both panes advance in lock-step. `moved_label_cols` reserves the shell-measured jump-label width; pass zero when no labels are rendered.
 #[cfg_attr(feature = "hotpath", hotpath::measure)]
 pub fn wrap_sbs_rows(
     rows: &[SideBySideRow],
-    old_cols: u32,
-    new_cols: u32,
-    moved_label_cols: u32,
+    old_cols: ColumnCount,
+    new_cols: ColumnCount,
+    moved_label_cols: ColumnCount,
 ) -> Vec<WrappedSbsRow> {
-    let old_cols = (old_cols.max(1)) as usize;
-    let new_cols = (new_cols.max(1)) as usize;
+    let old_cols = old_cols.max(ColumnCount::ONE);
+    let new_cols = new_cols.max(ColumnCount::ONE);
     let mut wrapped = Vec::new();
 
-    for (row_ix, row) in rows.iter().enumerate() {
+    for (row_position, row) in LinePosition::all().zip(rows) {
         if row.old.style == DiffSpanStyle::Separator {
             wrapped.push(WrappedSbsRow {
-                row_ix: row_ix as u32,
-                old: whole_side(spans_char_len(&row.old.spans)),
-                new: whole_side(spans_char_len(&row.new.spans)),
+                row_position,
+                old: WrappedSide::whole(spans_columns(&row.old.spans)),
+                new: WrappedSide::whole(spans_columns(&row.new.spans)),
                 row: row.clone(),
             });
             continue;
         }
 
         if row.full_width {
-            wrap_full_width_row(row_ix as u32, row, old_cols, new_cols, &mut wrapped);
+            wrap_full_width_row(row_position, row, old_cols, new_cols, &mut wrapped);
             continue;
         }
 
-        let label_cols = moved_label_cols as usize;
         let old_chunks = side_chunks_after_first(
             &row.old.spans,
-            cols_for(row.old.moved, old_cols, label_cols),
+            cols_for(row.old.moved, old_cols, moved_label_cols),
             old_cols,
         );
         let new_chunks = side_chunks_after_first(
             &row.new.spans,
-            cols_for(row.new.moved, new_cols, label_cols),
+            cols_for(row.new.moved, new_cols, moved_label_cols),
             new_cols,
         );
-        let old_len = old_chunks.last().map_or(0, |chunk| chunk.end);
-        let new_len = new_chunks.last().map_or(0, |chunk| chunk.end);
+        let old_line_columns = chunks_columns(&old_chunks);
+        let new_line_columns = chunks_columns(&new_chunks);
         let visual_count = old_chunks.len().max(new_chunks.len());
         let mut old_chunks = old_chunks.into_iter();
         let mut new_chunks = new_chunks.into_iter();
@@ -57,9 +58,15 @@ pub fn wrap_sbs_rows(
             let old = old_chunks.next().unwrap_or_default();
             let new = new_chunks.next().unwrap_or_default();
             wrapped.push(WrappedSbsRow {
-                row_ix: row_ix as u32,
-                old: chunk_side(old_len, &old),
-                new: chunk_side(new_len, &new),
+                row_position,
+                old: WrappedSide {
+                    line_columns: old_line_columns,
+                    columns: old.columns,
+                },
+                new: WrappedSide {
+                    line_columns: new_line_columns,
+                    columns: new.columns,
+                },
                 row: SideBySideRow {
                     old: continuation_side(&row.old, visual_ix, old.spans),
                     new: continuation_side(&row.new, visual_ix, new.spans),
@@ -73,65 +80,76 @@ pub fn wrap_sbs_rows(
     wrapped
 }
 
-/// First wrapped visual position for `row_ix`; falls back to `row_ix` if absent.
-/// O(log N) via `partition_point` — `wrap_sbs_rows` emits non-decreasing `row_ix`.
-pub fn visual_index_for_sbs_row(wrapped: &[WrappedSbsRow], row_ix: u32) -> u32 {
-    let pos = wrapped.partition_point(|row| row.row_ix < row_ix);
-    if pos < wrapped.len() && wrapped[pos].row_ix == row_ix {
-        pos as u32
-    } else {
-        row_ix
+/// The wrapped row showing `position` on `side`, whose line is the source row, or that row's own index when it has none.
+/// O(log N) to the row via `partition_point`: `wrap_sbs_rows` emits rows in order.
+pub fn visual_index_for_sbs_row(
+    wrapped: &[WrappedSbsRow],
+    position: FilePosition,
+    side: DiffSide,
+) -> usize {
+    let first = wrapped.partition_point(|row| row.row_position < position.line());
+    let continuations = wrapped[first..]
+        .iter()
+        .take_while(|row| row.row_position == position.line())
+        .skip(1)
+        .take_while(|row| {
+            let side = match side {
+                // A full-width row starts in the old pane, whichever version its line is in.
+                _ if row.row.full_width => &row.old,
+                DiffSide::Old => &row.old,
+                DiffSide::New => &row.new,
+            };
+            // Rows that only pad this side start over at column zero.
+            side.columns.start() > ColumnPosition::START
+                && side.columns.start() <= position.column()
+        });
+    match wrapped.get(first) {
+        Some(row) if row.row_position == position.line() => first + continuations.count(),
+        _ => position.line().index() as usize,
     }
 }
 
-/// Map each post-conflict-projection display-line index to the `SideBySideRow` index that consumes it; the returned vector is indexed by `build_diff_display_lines(lines)`, not the raw input slice.
-pub fn sbs_line_to_row(lines: &[DiffLine]) -> Vec<u32> {
+/// Map each post-conflict-projection display line to the `SideBySideRow` that consumes it; the returned vector is indexed by `build_diff_display_lines(lines)`, not the raw input slice.
+pub fn sbs_line_to_row(lines: &[DiffLine]) -> Vec<LinePosition> {
     let display_lines = build_diff_display_lines(lines);
     let lines = display_lines.as_slice();
-    let mut map = vec![0u32; lines.len()];
-    let mut row_ix: u32 = 0;
+    let mut map = vec![LinePosition::START; lines.len()];
+    let mut rows = LinePosition::all();
     for item in build_diff_display_items(lines) {
         match item {
-            DiffDisplayItem::Lines {
-                line_start,
-                line_end,
-            } => map_regular_lines(
-                lines,
-                line_start as usize,
-                line_end as usize,
-                &mut map,
-                &mut row_ix,
-            ),
+            DiffDisplayItem::Lines { span } => {
+                map_regular_lines(lines, span, &mut map, &mut rows);
+            }
             DiffDisplayItem::ConflictBlock { block } => {
-                for line_ix in block.line_start..block.line_end {
-                    map[line_ix as usize] = row_ix;
-                    row_ix += 1;
-                }
+                assign_rows(&mut map[block.lines.indexes()], &mut rows);
             }
         }
     }
     map
 }
 
+fn assign_rows(lines: &mut [LinePosition], rows: &mut impl Iterator<Item = LinePosition>) {
+    for (line, row) in lines.iter_mut().zip(rows) {
+        *line = row;
+    }
+}
+
 fn map_regular_lines(
     lines: &[DiffLine],
-    start: usize,
-    end: usize,
-    map: &mut [u32],
-    row_ix: &mut u32,
+    span: LineSpan,
+    map: &mut [LinePosition],
+    rows: &mut impl Iterator<Item = LinePosition>,
 ) {
-    let mut i = start;
+    let Range { start: mut i, end } = span.indexes();
     while i < end {
-        if lines[i].conflict_kind != crate::types::ConflictLineKind::None {
-            map[i] = *row_ix;
-            *row_ix += 1;
+        if lines[i].conflict_kind != ConflictLineKind::None {
+            assign_rows(&mut map[i..=i], rows);
             i += 1;
             continue;
         }
         match lines[i].style {
             DiffSpanStyle::Context | DiffSpanStyle::Separator => {
-                map[i] = *row_ix;
-                *row_ix += 1;
+                assign_rows(&mut map[i..=i], rows);
                 i += 1;
             }
             // Mirrors the wildcard skip in `build_side_by_side_rows`.
@@ -143,45 +161,33 @@ fn map_regular_lines(
                 while i < end && lines[i].style == DiffSpanStyle::Removed {
                     i += 1;
                 }
-                let rem_end = i;
+                let removed = rem_start..i;
                 let add_start = i;
                 while i < end && lines[i].style == DiffSpanStyle::Added {
                     i += 1;
                 }
-                let add_end = i;
-                let rem_count = rem_end - rem_start;
-                let add_count = add_end - add_start;
-                let pair_count = rem_count.max(add_count);
-                for j in 0..rem_count {
-                    map[rem_start + j] = *row_ix + j as u32;
-                }
-                for j in 0..add_count {
-                    map[add_start + j] = *row_ix + j as u32;
-                }
-                *row_ix += pair_count as u32;
+                let added = add_start..i;
+                let pairs: Vec<_> = rows.take(removed.len().max(added.len())).collect();
+                assign_rows(&mut map[removed], &mut pairs.iter().copied());
+                assign_rows(&mut map[added], &mut pairs.iter().copied());
             }
             DiffSpanStyle::Added => {
-                map[i] = *row_ix;
-                *row_ix += 1;
+                assign_rows(&mut map[i..=i], rows);
                 i += 1;
             }
         }
     }
 }
 
-/// Per-side payload for one visual row: keep `line_no` only on the first row;
-/// continuation rows get an empty number but the same style.
+/// Per-side payload for one visual row: keep `line_position` only on the first row;
+/// continuation rows have none but the same style.
 fn continuation_side(
     source: &RowSide,
     visual_ix: usize,
     spans: Vec<crate::types::DiffSpan>,
 ) -> RowSide {
     RowSide {
-        line_no: if visual_ix == 0 {
-            source.line_no.clone()
-        } else {
-            String::new()
-        },
+        line_position: source.line_position.filter(|_| visual_ix == 0),
         spans,
         style: source.style,
         conflict_kind: source.conflict_kind,
@@ -191,24 +197,32 @@ fn continuation_side(
 }
 
 fn wrap_full_width_row(
-    row_ix: u32,
+    row_position: LinePosition,
     row: &SideBySideRow,
-    old_cols: usize,
-    new_cols: usize,
+    old_cols: ColumnCount,
+    new_cols: ColumnCount,
     wrapped: &mut Vec<WrappedSbsRow>,
 ) {
     let source = full_width_source(row);
-    let len = spans_char_len(&source.spans);
-    let cols = old_cols.saturating_add(new_cols).max(1);
+    let line_columns = spans_columns(&source.spans);
+    let cols = old_cols.saturating_add(new_cols);
     let chunks = side_chunks(&source.spans, cols);
     for chunk in chunks {
-        let split = chunk.start.saturating_add(old_cols).min(chunk.end);
-        let old_spans = spans_range(&source.spans, chunk.start, split);
-        let new_spans = spans_range(&source.spans, split, chunk.end);
+        let (old_columns, _) = chunk.columns.split_at(old_cols);
+        let old_spans = spans_within(&source.spans, old_columns);
+        // A wide glyph across the boundary is drawn whole in the old pane, so the new one starts after it.
+        let (old_columns, new_columns) = chunk.columns.split_at(spans_columns(&old_spans));
+        let new_spans = spans_within(&source.spans, new_columns);
         wrapped.push(WrappedSbsRow {
-            row_ix,
-            old: range_side(len, chunk.start, split),
-            new: range_side(len, split, chunk.end),
+            row_position,
+            old: WrappedSide {
+                line_columns,
+                columns: old_columns,
+            },
+            new: WrappedSide {
+                line_columns,
+                columns: new_columns,
+            },
             row: SideBySideRow {
                 old: full_width_side(source, old_spans),
                 new: full_width_side(source, new_spans),
@@ -220,7 +234,7 @@ fn wrap_full_width_row(
 }
 
 fn full_width_source(row: &SideBySideRow) -> &RowSide {
-    if row.new.conflict_kind != crate::types::ConflictLineKind::None || !row.new.spans.is_empty() {
+    if row.new.conflict_kind != ConflictLineKind::None || !row.new.spans.is_empty() {
         &row.new
     } else {
         &row.old
@@ -229,7 +243,7 @@ fn full_width_source(row: &SideBySideRow) -> &RowSide {
 
 fn full_width_side(source: &RowSide, spans: Vec<DiffSpan>) -> RowSide {
     RowSide {
-        line_no: String::new(),
+        line_position: None,
         spans,
         style: source.style,
         conflict_kind: source.conflict_kind,
@@ -238,23 +252,22 @@ fn full_width_side(source: &RowSide, spans: Vec<DiffSpan>) -> RowSide {
     }
 }
 
-/// Slice `spans` to display-cell range `[start, end)`, keeping clusters whole: a
+/// Slice `spans` to the text in `columns`, keeping clusters whole: a
 /// straddling glyph is assigned by its first cell so the two sides never split it.
-fn spans_range(spans: &[DiffSpan], start: usize, end: usize) -> Vec<DiffSpan> {
-    if start >= end {
+fn spans_within(spans: &[DiffSpan], columns: ColumnSpan) -> Vec<DiffSpan> {
+    if columns.is_empty() {
         return Vec::new();
     }
 
     let mut out = Vec::new();
-    let mut pos = 0usize;
+    let mut column = ColumnPosition::START;
     for span in spans {
         let mut text = String::new();
-        for g in span.text.graphemes(true) {
-            let w = grapheme_cells(g);
-            if pos >= start && pos < end {
-                text.push_str(g);
+        for cell in GraphemeCell::all_in(&span.text, column) {
+            if columns.contains(cell.columns.start()) {
+                text.push_str(cell.text);
             }
-            pos += w;
+            column = cell.columns.end();
         }
         if !text.is_empty() {
             out.push(DiffSpan {
@@ -268,26 +281,6 @@ fn spans_range(spans: &[DiffSpan], start: usize, end: usize) -> Vec<DiffSpan> {
     out
 }
 
-fn whole_side(len: usize) -> WrappedSide {
-    WrappedSide {
-        line_len: len as u32,
-        col_start: 0,
-        col_end: len as u32,
-    }
-}
-
-fn range_side(len: usize, start: usize, end: usize) -> WrappedSide {
-    WrappedSide {
-        line_len: len as u32,
-        col_start: start as u32,
-        col_end: end as u32,
-    }
-}
-
-fn chunk_side(len: usize, chunk: &SpanChunk) -> WrappedSide {
-    WrappedSide {
-        line_len: len as u32,
-        col_start: chunk.start as u32,
-        col_end: chunk.end as u32,
-    }
+fn chunks_columns(chunks: &[SpanChunk]) -> ColumnCount {
+    chunks.iter().map(|chunk| chunk.columns.count()).sum()
 }

@@ -2,6 +2,7 @@ use std::fs;
 
 use crate::harness::{open_fixture, select_file, settle_visual};
 use gpui::{Modifiers, TestAppContext, px};
+use jayjay_core::diff::LinePosition;
 use jayjay_gpui::app::fs_watcher::FsEvent;
 use jayjay_gpui::repo::window::context_menu::ContextAction;
 use jj_test::LinearFixture;
@@ -79,7 +80,10 @@ fn file_editor_opened_at_a_line_scrolls_to_it_with_the_caret_there(cx: &mut Test
     select_file(&view, "long.txt", cx);
 
     view.update_in(cx, |view, _, cx| {
-        view.dispatch_context_action(ContextAction::EditFileAtLine(150), cx);
+        view.dispatch_context_action(
+            ContextAction::EditFileAtLine(LinePosition::from_index(149)),
+            cx,
+        );
     });
     settle_visual(cx);
 
