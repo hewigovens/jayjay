@@ -5,7 +5,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseUpEvent, ParentElement,
     Pixels, Styled, div, px, rgb,
 };
-use jayjay_core::diff::FileDiff;
+use jayjay_core::diff::{FileDiff, FilePosition, LinePosition};
 
 use super::context_controls::context_controls;
 use super::gutter_mouse::with_right_click_menu;
@@ -21,7 +21,7 @@ use crate::app::theme::Theme;
 use crate::diff::SbsSide;
 use crate::diff::line::{GutterWidths, REVIEW_STRIPE_WIDTH};
 use crate::diff::side_by_side::{sbs_new_content, sbs_new_gutter, sbs_old_content, sbs_old_gutter};
-use crate::diff::wrap::{selection_cols_in_fragment, wrap_cols_from_bounds};
+use crate::diff::wrap::wrap_cols_from_bounds;
 use crate::repo::window::{DiffWrapCacheSlot, PanelBoundsSlot, RepoWindow};
 use crate::ui::scrollbar::{SCROLLBAR_WIDTH, vertical_uniform_scrollbar};
 
@@ -33,7 +33,7 @@ pub(super) struct SideBySideBodyState<'a> {
     pub(super) old_bounds: PanelBoundsSlot,
     pub(super) new_bounds: PanelBoundsSlot,
     pub(super) wrap_cache: &'a DiffWrapCacheSlot,
-    pub(super) largest_line_number: u32,
+    pub(super) largest_line_position: Option<LinePosition>,
     pub(super) shows_review: bool,
     pub(super) review: Option<Arc<ReviewDisplayState>>,
 }
@@ -50,7 +50,7 @@ pub(super) fn side_by_side_body(
         old_bounds,
         new_bounds,
         wrap_cache,
-        largest_line_number,
+        largest_line_position,
         shows_review,
         review,
     } = state;
@@ -59,7 +59,7 @@ pub(super) fn side_by_side_body(
     let advance = fonts::mono_advance(cx, px(theme.code_font_size()));
     let old_cols = wrap_cols_from_bounds(old_bounds.get(), advance);
     let new_cols = wrap_cols_from_bounds(new_bounds.get(), advance);
-    let widths = GutterWidths::new(largest_line_number, advance);
+    let widths = GutterWidths::new(largest_line_position, advance);
     let label_cols = wrap_cache.borrow_mut().moved_label_cols(file_diff, cx);
     let rows = wrap_cache
         .borrow_mut()
@@ -158,7 +158,7 @@ fn old_gutter_list(
                             ("review-hunk-sbs", ix),
                             review.as_ref(),
                             review.as_ref().and_then(|review| {
-                                review.side_by_side_group(rows[ix].row_ix as usize)
+                                review.side_by_side_group(rows[ix].row_position)
                             }),
                             &theme,
                             cx,
@@ -202,7 +202,7 @@ fn new_gutter_list(
                     let gutter = sbs_new_gutter(&rows[ix].row, &theme, widths)
                         .debug_selector(move || format!("sbs-new-gutter-row-{ix}"));
                     match rows.new_display_line(ix) {
-                        Some(line_ix) => with_right_click_menu(gutter, path.clone(), line_ix, cx),
+                        Some(line) => with_right_click_menu(gutter, path.clone(), line, cx),
                         None => gutter,
                     }
                     .into_any_element()
@@ -317,20 +317,15 @@ fn sbs_content_list(state: SbsContentState, cx: &mut Context<RepoWindow>) -> Any
             range
                 .map(|ix| {
                     let row = &rows[ix];
-                    // Shared wrap records use u32; GPUI selection geometry is usize.
                     let view = if matches!(side, SbsSide::Old) {
                         &row.old
                     } else {
                         &row.new
                     };
-                    let line_len = view.line_len as usize;
-                    let (col_start, col_end) = (view.col_start as usize, view.col_end as usize);
-                    let row_ix = row.row_ix as usize;
                     let selection_cols = sel.and_then(|s| {
                         if s.side == side {
-                            s.col_range_for(row_ix, line_len).and_then(|cols| {
-                                selection_cols_in_fragment(cols, col_start, col_end)
-                            })
+                            s.col_span_for(row.row_position, view.line_columns)
+                                .and_then(|cols| cols.within(view.columns))
                         } else {
                             None
                         }
@@ -365,7 +360,7 @@ fn sbs_content_list(state: SbsContentState, cx: &mut Context<RepoWindow>) -> Any
                             (marker_id, ix),
                             moved,
                             row_side.style,
-                            !row_side.line_no.is_empty(),
+                            row_side.line_position.is_some(),
                             &theme,
                             cx,
                         ));
@@ -373,10 +368,9 @@ fn sbs_content_list(state: SbsContentState, cx: &mut Context<RepoWindow>) -> Any
                     attach_selection_handlers(
                         cell,
                         SelectionCell {
-                            ix: row_ix,
+                            start: FilePosition::new(row.row_position, view.columns.start()),
                             side,
                             advance,
-                            col_offset: col_start,
                             bounds: bounds.clone(),
                             extends: shows_selection,
                         },

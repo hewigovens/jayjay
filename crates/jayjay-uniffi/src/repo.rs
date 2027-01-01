@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use jayjay_core::diff::LinePosition;
 use jayjay_core::overview::OverviewSnapshot;
 use jayjay_core::repositories::FetchTimeStore;
 use jayjay_core::{
@@ -325,7 +326,7 @@ fn login_shell() -> String {
 fn open_in_editor(
     repo_path: String,
     file_path: String,
-    line: Option<u32>,
+    line: Option<LinePosition>,
     external_editor: String,
     custom_editor_command: String,
     terminal: String,

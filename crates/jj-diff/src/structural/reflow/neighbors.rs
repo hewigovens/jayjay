@@ -1,14 +1,19 @@
 use super::row::Row;
-use crate::types::FileDiff;
+use crate::types::{FileDiff, LineCount};
 
 impl FileDiff {
     /// A blank row or one like `});` says nothing on its own, so it follows the code around it.
     pub(super) fn follow_neighbors(&self, rows: &[Row], reflowed: &mut [bool]) {
         let words: Vec<bool> = rows
             .iter()
-            .map(|row| self.lines[row.index].text().contains(char::is_alphanumeric))
+            .map(|row| row.line(self).text().contains(char::is_alphanumeric))
             .collect();
-        let joined = |a: usize, b: usize| rows[b].index - rows[a].index == b - a;
+        let joined = |a: usize, b: usize| {
+            rows[a]
+                .diff_line_position
+                .checked_add(LineCount::from_len(b - a))
+                == Some(rows[b].diff_line_position)
+        };
         for r in 0..rows.len() {
             if !reflowed[r] || words[r] {
                 continue;

@@ -353,9 +353,9 @@ fn base_relative_highlights_follow_the_displayed_source_lines() {
     assert_eq!(
         lines
             .iter()
-            .map(|line| line.new_line_no)
+            .map(|line| line.new_line_position)
             .collect::<Vec<_>>(),
-        vec![Some(1), Some(2), Some(3), Some(4),]
+        LinePosition::all().take(4).map(Some).collect::<Vec<_>>()
     );
     assert_eq!(
         lines.iter().map(|line| line.style).collect::<Vec<_>>(),
@@ -421,13 +421,13 @@ fn plain_full_diff_matches_highlighted_line_structure() {
     for (plain_line, highlighted_line) in plain.lines.iter().zip(&highlighted.lines) {
         assert_eq!(
             (
-                plain_line.old_line_no,
-                plain_line.new_line_no,
+                plain_line.old_line_position,
+                plain_line.new_line_position,
                 plain_line.style
             ),
             (
-                highlighted_line.old_line_no,
-                highlighted_line.new_line_no,
+                highlighted_line.old_line_position,
+                highlighted_line.new_line_position,
                 highlighted_line.style
             )
         );
@@ -2085,17 +2085,18 @@ fn percent_literal_brackets_do_not_regroup_moves() {
     let moves: Vec<_> = diff
         .lines
         .iter()
-        .filter(|l| l.old_line_no.is_some_and(|n| n <= 4))
-        .map(|l| l.moved.map(|m| (m.counterpart_line, m.starts_block)))
+        .filter(|l| {
+            l.old_line_position
+                .is_some_and(|line| line <= LinePosition::from_index(3))
+        })
+        .map(|l| l.moved)
         .collect();
     assert_eq!(
         moves,
-        [
-            Some((8, true)),
-            Some((8, false)),
-            Some((8, false)),
-            Some((8, false))
-        ]
+        [true, false, false, false].map(|starts_block| Some(MovedRow {
+            counterpart_line: LinePosition::from_index(7),
+            starts_block,
+        }))
     );
 }
 

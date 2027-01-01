@@ -57,15 +57,25 @@ fn large_context_show_more_is_bounded() {
 
     let mut expandable = ExpandableDiff::new(diff, old, new);
     let first = expandable
-        .expand(region.id, ContextExpansion::ShowMore { line_count: 10 })
+        .expand(
+            region.id,
+            ContextExpansion::ShowMore {
+                line_count: LineCount::new(10),
+            },
+        )
         .unwrap();
     assert_eq!(first.diff.lines.len(), initial_len + 10);
-    assert_eq!(first.inserted.count, 10);
+    assert_eq!(first.inserted.count(), LineCount::new(10));
 
     // Repeated reveals retain their highlights even if the shared render cache evicts this source.
     let start = std::time::Instant::now();
     let second = expandable
-        .expand(region.id, ContextExpansion::ShowMore { line_count: 10 })
+        .expand(
+            region.id,
+            ContextExpansion::ShowMore {
+                line_count: LineCount::new(10),
+            },
+        )
         .unwrap();
     let elapsed = start.elapsed();
 

@@ -1,14 +1,14 @@
 use std::sync::Arc;
 
 use gpui::{Context, Pixels, Point};
-use jayjay_core::diff::{ConflictLineKind, build_diff_display_lines};
+use jayjay_core::diff::{ConflictLineKind, LinePosition, build_diff_display_lines};
 use jayjay_core::placeholder::is_editable_text;
 use jayjay_core::{DiffEditFileSelection, DiffHunk, HunkType, JayError};
 
 use super::RepoWindow;
 use crate::app::tools;
 use crate::diff::{
-    GutterLineSelection, display_range_to_diff_edit_range, selection_covers_whole_change_group,
+    GutterLineSelection, display_span_to_diff_edit_spans, selection_covers_whole_change_group,
 };
 use crate::repo::window::context_menu::{ContextAction, ContextMenuItem};
 use crate::ui::icons::glyph;
@@ -26,7 +26,7 @@ impl RepoWindow {
     pub fn open_gutter_context_menu(
         &mut self,
         path: String,
-        line_ix: usize,
+        display_line: LinePosition,
         anchor: Point<Pixels>,
         cx: &mut Context<Self>,
     ) {
@@ -34,26 +34,26 @@ impl RepoWindow {
             .diff
             .gutter_selection
             .as_ref()
-            .is_some_and(|sel| sel.covers(&path, line_ix));
+            .is_some_and(|sel| sel.covers(&path, display_line));
         if !covered {
-            self.start_gutter_selection(path, line_ix, cx);
+            self.start_gutter_selection(path, display_line, cx);
         }
         let hunk = self.vm.read(cx).selected_hunk().cloned();
         let items = hunk
-            .map(|hunk| self.build_diff_gutter_menu(&hunk, line_ix, cx))
+            .map(|hunk| self.build_diff_gutter_menu(&hunk, display_line, cx))
             .unwrap_or_default();
         self.open_context_menu(anchor, items, cx);
     }
 
-    /// `line_ix` is the exact clicked line (gutter row or note dot), not necessarily the active selection's anchor.
+    /// `display_line` is the exact clicked line (gutter row or note dot), not necessarily the active selection's anchor.
     pub fn build_diff_gutter_menu(
         &self,
         hunk: &DiffHunk,
-        line_ix: usize,
+        display_line: LinePosition,
         cx: &Context<Self>,
     ) -> Vec<ContextMenuItem> {
-        let mut items = self.note_menu_items(hunk, line_ix, cx);
-        if let Some(line) = self.editable_new_line(line_ix, cx) {
+        let mut items = self.note_menu_items(hunk, display_line, cx);
+        if let Some(line) = self.editable_new_line(display_line, cx) {
             items.push(ContextMenuItem::new(
                 jayjay_i18n::menu::edit_file_at_line(&line.to_string()),
                 glyph::PENCIL,
@@ -86,14 +86,18 @@ impl RepoWindow {
         items
     }
 
-    fn editable_new_line(&self, line_ix: usize, cx: &Context<Self>) -> Option<u32> {
+    fn editable_new_line(
+        &self,
+        display_line: LinePosition,
+        cx: &Context<Self>,
+    ) -> Option<LinePosition> {
         if !self.can_edit_selected_working_copy_file(cx) {
             return None;
         }
         let raw_lines = &self.vm.read(cx).shown.diff()?.lines;
         build_diff_display_lines(raw_lines)
-            .get(line_ix)?
-            .new_line_no
+            .get(display_line.index() as usize)?
+            .new_line_position
     }
 
     /// A conflict's materialized marker text passes `is_editable_text`, so conflicts need their own rejection.
@@ -129,20 +133,20 @@ impl RepoWindow {
         // Indexes the display basis (post conflict-block collapse), never raw `FileDiff.lines`.
         let display_lines = build_diff_display_lines(raw_lines);
         let rev = vm.selected_revision()?;
-        let line_range = selection.line_range();
+        let line_span = selection.line_span();
 
-        let line_ranges = display_range_to_diff_edit_range(
+        let edit_spans = display_span_to_diff_edit_spans(
             &hunk.path,
             &display_lines,
             old_content,
             new_content,
             vm.ignore_whitespace,
-            line_range.clone(),
+            line_span,
         );
-        if line_ranges.is_empty() {
+        if edit_spans.is_empty() {
             return None;
         }
-        let is_whole_group = selection_covers_whole_change_group(&display_lines, line_range);
+        let is_whole_group = selection_covers_whole_change_group(&display_lines, line_span);
 
         let request = Arc::new(AbandonSelectedLinesRequest {
             rev,
@@ -153,7 +157,7 @@ impl RepoWindow {
                 old_content: (hunk.hunk_type != HunkType::Added).then(|| old_content.to_owned()),
                 new_content: (hunk.hunk_type != HunkType::Removed).then(|| new_content.to_owned()),
                 hunk_type: hunk.hunk_type,
-                line_ranges,
+                line_spans: edit_spans,
             },
             ignore_whitespace: vm.ignore_whitespace,
             source_selection: selection.clone(),

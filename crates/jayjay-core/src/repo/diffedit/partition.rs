@@ -15,7 +15,7 @@ pub(crate) struct PartitionedSelection {
     pub(crate) selected_exists: bool,
     pub(super) remaining_text: String,
     pub(super) remaining_exists: bool,
-    pub(super) selected_changed_lines: usize,
+    pub(super) selected_changed_lines: LineCount,
 }
 
 /// Split a file's diff into its selected and remaining sides for the tree-rewrite flows.
@@ -68,49 +68,53 @@ fn partition_file_selection_impl(
     let old_lines = split_raw_lines(old_text);
     let new_lines = split_raw_lines(new_text);
     let diff = compute_file_diff_full(&selection.path, old_text, new_text, ignore_whitespace);
-    let selected_indices = selected_line_indices(&selection.line_ranges);
+    let selected_lines = selected_lines(&selection.line_spans);
 
     let mut selected_result = Vec::new();
     let mut remaining_result = Vec::new();
-    let mut selected_changed_lines = 0usize;
-    let mut total_changed_lines = 0usize;
+    let mut selected_changed_lines = LineCount::ZERO;
+    let mut total_changed_lines = LineCount::ZERO;
 
-    for (index, line) in diff.lines.iter().enumerate() {
-        let is_selected = selected_indices.contains(&(index + 1));
+    for (position, line) in LinePosition::all().zip(&diff.lines) {
+        let is_selected = selected_lines.contains(&position);
         match line.style {
             crate::diff::DiffSpanStyle::Context | crate::diff::DiffSpanStyle::Unchanged => {
                 // Ignore Whitespace can pair differing lines, so the selected tree keeps the parent's text to leave hidden changes unselected.
                 let selected_line = match output {
-                    Output::Trees => line.old_line_no.map(|no| clone_line(&old_lines, no)),
-                    Output::ExternalTool => line.new_line_no.map(|no| clone_line(&new_lines, no)),
+                    Output::Trees => line
+                        .old_line_position
+                        .map(|line| clone_line(&old_lines, line)),
+                    Output::ExternalTool => line
+                        .new_line_position
+                        .map(|line| clone_line(&new_lines, line)),
                 };
                 if let Some(selected_line) = selected_line {
                     selected_result.push(selected_line?);
                 }
-                if let Some(new_line_no) = line.new_line_no {
-                    remaining_result.push(clone_line(&new_lines, new_line_no)?);
+                if let Some(new_line_position) = line.new_line_position {
+                    remaining_result.push(clone_line(&new_lines, new_line_position)?);
                 }
             }
             crate::diff::DiffSpanStyle::Removed => {
-                total_changed_lines += 1;
+                total_changed_lines = total_changed_lines.saturating_add(LineCount::ONE);
                 if is_selected {
-                    selected_changed_lines += 1;
-                    if let Some(old_line_no) = line.old_line_no {
-                        remaining_result.push(clone_line(&old_lines, old_line_no)?);
+                    selected_changed_lines = selected_changed_lines.saturating_add(LineCount::ONE);
+                    if let Some(old_line_position) = line.old_line_position {
+                        remaining_result.push(clone_line(&old_lines, old_line_position)?);
                     }
-                } else if let Some(old_line_no) = line.old_line_no {
-                    selected_result.push(clone_line(&old_lines, old_line_no)?);
+                } else if let Some(old_line_position) = line.old_line_position {
+                    selected_result.push(clone_line(&old_lines, old_line_position)?);
                 }
             }
             crate::diff::DiffSpanStyle::Added => {
-                total_changed_lines += 1;
+                total_changed_lines = total_changed_lines.saturating_add(LineCount::ONE);
                 if is_selected {
-                    selected_changed_lines += 1;
-                    if let Some(new_line_no) = line.new_line_no {
-                        selected_result.push(clone_line(&new_lines, new_line_no)?);
+                    selected_changed_lines = selected_changed_lines.saturating_add(LineCount::ONE);
+                    if let Some(new_line_position) = line.new_line_position {
+                        selected_result.push(clone_line(&new_lines, new_line_position)?);
                     }
-                } else if let Some(new_line_no) = line.new_line_no {
-                    remaining_result.push(clone_line(&new_lines, new_line_no)?);
+                } else if let Some(new_line_position) = line.new_line_position {
+                    remaining_result.push(clone_line(&new_lines, new_line_position)?);
                 }
             }
             crate::diff::DiffSpanStyle::Separator => {}
@@ -118,14 +122,14 @@ fn partition_file_selection_impl(
     }
 
     let selected_exists = match selection.hunk_type {
-        HunkType::Added => selected_changed_lines > 0,
+        HunkType::Added => !selected_changed_lines.is_zero(),
         HunkType::Removed => selected_changed_lines < total_changed_lines,
         HunkType::Modified => selection.old_content.is_some(),
         HunkType::Renamed | HunkType::Copied => false,
     };
     let remaining_exists = match selection.hunk_type {
         HunkType::Added => selected_changed_lines < total_changed_lines,
-        HunkType::Removed => selected_changed_lines > 0,
+        HunkType::Removed => !selected_changed_lines.is_zero(),
         HunkType::Modified => selection.old_content.is_some(),
         HunkType::Renamed | HunkType::Copied => false,
     };
@@ -168,25 +172,17 @@ fn join_raw_lines(lines: &[RawLine]) -> String {
     result
 }
 
-fn clone_line(lines: &[RawLine], line_no: u32) -> JayResult<RawLine> {
+fn clone_line(lines: &[RawLine], line_position: LinePosition) -> JayResult<RawLine> {
     lines
-        .get((line_no.saturating_sub(1)) as usize)
+        .get(line_position.index() as usize)
         .cloned()
         .ok_or_else(|| JayError::Internal {
-            message: format!("missing line {line_no} in diff selection"),
+            message: format!("missing line {line_position} in diff selection"),
         })
 }
 
-fn selected_line_indices(ranges: &[DiffEditRange]) -> BTreeSet<usize> {
-    let mut indices = BTreeSet::new();
-    for range in ranges {
-        let start = range.start_line.min(range.end_line) as usize;
-        let end = range.start_line.max(range.end_line) as usize;
-        for index in start..=end {
-            indices.insert(index);
-        }
-    }
-    indices
+fn selected_lines(spans: &[DiffEditSpan]) -> BTreeSet<LinePosition> {
+    spans.iter().flat_map(|span| span.lines.lines()).collect()
 }
 
 #[cfg(test)]
@@ -197,11 +193,11 @@ mod tests {
         hunk_type: HunkType,
         old_content: Option<&str>,
         new_content: Option<&str>,
-        ranges: &[(u32, u32)],
+        spans: &[LineSpan],
         ignore_whitespace: bool,
     ) -> PartitionedSelection {
         partition_file_selection(
-            &selection(hunk_type, old_content, new_content, ranges),
+            &selection(hunk_type, old_content, new_content, spans),
             ignore_whitespace,
         )
         .expect("partition selection")
@@ -211,7 +207,7 @@ mod tests {
         hunk_type: HunkType,
         old_content: Option<&str>,
         new_content: Option<&str>,
-        ranges: &[(u32, u32)],
+        spans: &[LineSpan],
     ) -> DiffEditFileSelection {
         DiffEditFileSelection {
             path: "test.txt".to_owned(),
@@ -219,13 +215,7 @@ mod tests {
             old_content: old_content.map(str::to_owned),
             new_content: new_content.map(str::to_owned),
             hunk_type,
-            line_ranges: ranges
-                .iter()
-                .map(|(start, end)| DiffEditRange {
-                    start_line: *start,
-                    end_line: *end,
-                })
-                .collect(),
+            line_spans: spans.iter().map(|&lines| DiffEditSpan { lines }).collect(),
         }
     }
 
@@ -235,12 +225,15 @@ mod tests {
             HunkType::Modified,
             Some("a\nb\n"),
             Some("a\nx\n"),
-            &[(3, 3)],
+            &[LineSpan::through(
+                LinePosition::from_index(2),
+                LinePosition::from_index(2),
+            )],
             false,
         );
         assert_eq!(selection.selected_text, "a\nb\nx\n");
         assert!(selection.selected_exists);
-        assert_eq!(selection.selected_changed_lines, 1);
+        assert_eq!(selection.selected_changed_lines, LineCount::ONE);
     }
 
     #[test]
@@ -249,17 +242,26 @@ mod tests {
             HunkType::Modified,
             Some("a\nb\n"),
             Some("a\nx\n"),
-            &[(2, 3)],
+            &[LineSpan::through(
+                LinePosition::from_index(1),
+                LinePosition::from_index(2),
+            )],
             false,
         );
         assert_eq!(selection.selected_text, "a\nx\n");
         assert!(selection.selected_exists);
-        assert_eq!(selection.selected_changed_lines, 2);
+        assert_eq!(selection.selected_changed_lines, LineCount::new(2));
     }
 
     #[test]
     fn selecting_removed_line_on_deleted_file_produces_absent_selected_tree() {
-        let selection = partition(HunkType::Removed, Some("a\n"), None, &[(1, 1)], false);
+        let selection = partition(
+            HunkType::Removed,
+            Some("a\n"),
+            None,
+            &[LineSpan::through(LinePosition::START, LinePosition::START)],
+            false,
+        );
         assert_eq!(selection.selected_text, "");
         assert!(!selection.selected_exists);
         assert_eq!(selection.remaining_text, "a\n");
@@ -268,14 +270,22 @@ mod tests {
 
     #[test]
     fn added_and_removed_files_exist_on_the_side_that_keeps_any_of_their_lines() {
-        let exists = |hunk_type, old, new, ranges: &[(u32, u32)]| {
-            let selection = partition(hunk_type, old, new, ranges, false);
+        let exists = |hunk_type, old, new, spans: &[LineSpan]| {
+            let selection = partition(hunk_type, old, new, spans, false);
             (selection.selected_exists, selection.remaining_exists)
         };
         let two_lines = Some("a\nb\n");
         assert_eq!(exists(HunkType::Added, None, two_lines, &[]), (false, true));
         assert_eq!(
-            exists(HunkType::Added, None, two_lines, &[(1, 2)]),
+            exists(
+                HunkType::Added,
+                None,
+                two_lines,
+                &[LineSpan::through(
+                    LinePosition::START,
+                    LinePosition::from_index(1)
+                )]
+            ),
             (true, false)
         );
         assert_eq!(
@@ -283,14 +293,25 @@ mod tests {
             (true, false)
         );
         assert_eq!(
-            exists(HunkType::Removed, two_lines, None, &[(1, 1)]),
+            exists(
+                HunkType::Removed,
+                two_lines,
+                None,
+                &[LineSpan::through(LinePosition::START, LinePosition::START)]
+            ),
             (true, true)
         );
     }
 
     #[test]
     fn selecting_part_of_added_file_keeps_partial_file() {
-        let selection = partition(HunkType::Added, None, Some("a\nb\n"), &[(1, 1)], false);
+        let selection = partition(
+            HunkType::Added,
+            None,
+            Some("a\nb\n"),
+            &[LineSpan::through(LinePosition::START, LinePosition::START)],
+            false,
+        );
         assert_eq!(selection.selected_text, "a\n");
         assert!(selection.selected_exists);
         assert_eq!(selection.remaining_text, "b\n");
@@ -300,13 +321,30 @@ mod tests {
     #[test]
     fn hidden_whitespace_change_stays_out_of_the_selected_tree_but_in_external_tool_output() {
         let (old, new) = (Some("{\nbody\n}"), Some("{\n    body\n    added\n}"));
-        let trees = partition(HunkType::Modified, old, new, &[(3, 3)], true);
+        let trees = partition(
+            HunkType::Modified,
+            old,
+            new,
+            &[LineSpan::through(
+                LinePosition::from_index(2),
+                LinePosition::from_index(2),
+            )],
+            true,
+        );
         assert_eq!(trees.selected_text, "{\nbody\n    added\n}");
         assert_eq!(trees.remaining_text, "{\n    body\n}");
-        assert_eq!(trees.selected_changed_lines, 1);
+        assert_eq!(trees.selected_changed_lines, LineCount::ONE);
 
         let external = partition_validated_text_selection(
-            &selection(HunkType::Modified, old, new, &[(3, 3)]),
+            &selection(
+                HunkType::Modified,
+                old,
+                new,
+                &[LineSpan::through(
+                    LinePosition::from_index(2),
+                    LinePosition::from_index(2),
+                )],
+            ),
             true,
         )
         .expect("partition selection");

@@ -1,6 +1,8 @@
 use std::fs;
 use std::sync::Arc;
 
+use jayjay_core::diff::FilePosition;
+
 use crate::harness::*;
 use gpui::{
     AppContext, Focusable, Modifiers, ScrollStrategy, TestAppContext, VisualTestContext, px, size,
@@ -98,7 +100,10 @@ fn reselecting_current_file_does_not_reset_diff_panel(cx: &mut TestAppContext) {
             vm.selected_file_ix = Some(0);
         });
         view.set_active_pane(ActivePane::Sidebar);
-        view.set_diff_selection(Some(DiffSelection::start(2, 3, SbsSide::Unified)));
+        view.set_diff_selection(Some(DiffSelection::start(
+            FilePosition::from_indexes(2, 3),
+            SbsSide::Unified,
+        )));
 
         view.select_file(0, cx);
 
@@ -119,7 +124,10 @@ fn selecting_new_file_resets_diff_scroll_to_top(cx: &mut TestAppContext) {
         view.view_model().update(cx, |vm, _| {
             vm.selected_file_ix = Some(0);
         });
-        view.set_diff_selection(Some(DiffSelection::start(2, 3, SbsSide::Unified)));
+        view.set_diff_selection(Some(DiffSelection::start(
+            FilePosition::from_indexes(2, 3),
+            SbsSide::Unified,
+        )));
         view.set_diff_scroll_offset_y(px(-240.));
 
         view.select_file(1, cx);

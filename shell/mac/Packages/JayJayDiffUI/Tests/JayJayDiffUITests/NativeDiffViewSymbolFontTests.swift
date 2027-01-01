@@ -12,8 +12,8 @@ final class NativeDiffViewSymbolFontTests: XCTestCase {
             path: "file.swift",
             language: "swift",
             lines: [DiffLine(
-                oldLineNo: nil,
-                newLineNo: 1,
+                oldLineNumber: nil,
+                newLineNumber: 1,
                 style: .added,
                 spans: [DiffSpan(text: code, style: .added, token: .plain)],
                 conflictKind: .none,

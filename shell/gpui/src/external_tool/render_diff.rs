@@ -4,6 +4,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, div, px, rgb, uniform_list,
 };
+use jayjay_core::diff::{FileDiff, LinePosition};
 
 use crate::app::fonts::{self, CodeText as _};
 use crate::app::theme::{Theme, ui_size};
@@ -96,7 +97,7 @@ impl ExternalToolWindow {
             editable,
             file.hunk.path.clone(),
             file.supports_editing,
-            file.display.clone(),
+            file.collapsed_diff.clone(),
         );
 
         div()
@@ -192,11 +193,11 @@ fn diff_rows(
     editable: bool,
     path: String,
     supports_editing: bool,
-    display: Arc<jayjay_core::diff::FileDiff>,
+    collapsed_diff: Arc<FileDiff>,
 ) -> gpui::UniformList {
-    let row_count = display.lines.len();
+    let row_count = collapsed_diff.lines.len();
     let widths = GutterWidths::new(
-        GutterWidths::largest_line_number(&display.lines),
+        GutterWidths::largest_line_position(&collapsed_diff.lines),
         fonts::mono_advance(cx, px(t.code_font_size())),
     );
     let row_theme = Arc::new(t.clone());
@@ -209,18 +210,21 @@ fn diff_rows(
         cx.processor(move |view, range: std::ops::Range<usize>, _, cx| {
             range
                 .map(|index| {
-                    let line = &display.lines[index];
+                    let line = &collapsed_diff.lines[index];
+                    let collapsed_line = LinePosition::from_index(index as u32);
                     let file = match &view.state {
                         ExternalToolState::Diff(session) => session.selected(),
                         _ => None,
                     };
                     let current_file = file.is_some_and(|file| file.hunk.path == row_path);
                     let changed = current_file
-                        && file.is_some_and(|file| file.display_to_full.contains_key(&index));
+                        && file.is_some_and(|file| {
+                            file.collapsed_to_full.contains_key(&collapsed_line)
+                        });
                     let checked = current_file
-                        && file.is_some_and(|file| file.is_display_line_selected(index));
+                        && file.is_some_and(|file| file.is_line_selected(collapsed_line));
                     external_diff_row(
-                        index,
+                        collapsed_line,
                         line,
                         editable && supports_editing && changed,
                         checked,
@@ -237,7 +241,7 @@ fn diff_rows(
 }
 
 fn external_diff_row(
-    index: usize,
+    collapsed_line: LinePosition,
     line: &jayjay_core::diff::DiffLine,
     selectable: bool,
     checked: bool,
@@ -246,14 +250,6 @@ fn external_diff_row(
     cx: &mut Context<ExternalToolWindow>,
 ) -> AnyElement {
     let bg = line_bg_color(line.style, line.conflict_kind, t);
-    let old_no = line
-        .old_line_no
-        .map(|number| number.to_string())
-        .unwrap_or_default();
-    let new_no = line
-        .new_line_no
-        .map(|number| number.to_string())
-        .unwrap_or_default();
     let mark = if !selectable {
         ""
     } else if checked {
@@ -262,7 +258,9 @@ fn external_diff_row(
         "○"
     };
     let row = div()
-        .id(SharedString::from(format!("external-line-{index}")))
+        .id(SharedString::from(format!(
+            "external-line-{collapsed_line}"
+        )))
         .flex()
         .flex_row()
         .h(px(t.code_line_height()))
@@ -279,8 +277,8 @@ fn external_diff_row(
                 .text_color(rgb(t.selected_accent))
                 .child(mark),
         )
-        .child(widths.number_cell(old_no, t, bg))
-        .child(widths.number_cell(new_no, t, bg))
+        .child(widths.number_cell(line.old_line_position, t, bg))
+        .child(widths.number_cell(line.new_line_position, t, bg))
         .child(content_row(line, t, None, None, px(7.2)));
     if selectable {
         row.cursor_pointer()
@@ -288,7 +286,7 @@ fn external_diff_row(
                 if let ExternalToolState::Diff(session) = &mut view.state
                     && let Some(file) = session.selected_mut()
                 {
-                    file.toggle_line(index);
+                    file.toggle_line(collapsed_line);
                     cx.notify();
                 }
             }))

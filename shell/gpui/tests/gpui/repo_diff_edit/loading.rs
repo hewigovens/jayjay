@@ -1,7 +1,7 @@
 use std::fs;
 
 use gpui::TestAppContext;
-use jayjay_core::diff::compute_file_diff;
+use jayjay_core::diff::{LineCount, compute_file_diff};
 use jayjay_core::diff_edit::DiffEditCheckbox;
 use jayjay_gpui::repo::view_model::LoadedDiff;
 use jj_test::{LinearFixture, run_jj_in};
@@ -138,7 +138,7 @@ fn unsupported_preview_replaces_cached_placeholder_when_cache_grows(cx: &mut Tes
         view.enter_diff_edit(cx);
         assert_eq!(
             view.diff_edit_preview_line_count("analysis.ipynb", cx),
-            0,
+            LineCount::ZERO,
             "the row model must begin with a placeholder"
         );
     });
@@ -148,7 +148,7 @@ fn unsupported_preview_replaces_cached_placeholder_when_cache_grows(cx: &mut Tes
         view.diff_edit_preview_line_count("analysis.ipynb", cx)
     });
     assert!(
-        preview_lines > 0,
+        !preview_lines.is_zero(),
         "the preload's arrival must replace the cached placeholder"
     );
 }

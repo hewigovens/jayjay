@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use gpui::ScrollHandle;
 use jayjay_core::FileCollapse;
-use jayjay_core::diff::FileDiff;
+use jayjay_core::diff::{FileDiff, LinePosition};
 
 use super::plan::StackPlan;
 use crate::diff::DiffShape;
@@ -20,7 +20,7 @@ pub(crate) struct DiffStackState {
     pub(super) shapes: HashMap<String, (Arc<FileDiff>, DiffShape)>,
     /// Body heights by path, exact for files that have been on screen.
     pub(super) heights: HashMap<String, f32>,
-    pub(super) largest_line_number: u32,
+    pub(super) largest_line_position: Option<LinePosition>,
     pub(super) revision: Option<String>,
     pub(crate) plan: Option<StackPlan>,
 }

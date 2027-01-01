@@ -48,7 +48,9 @@ impl Repo {
         let lines = on_worker_stack(|| {
             let mut cache: HashMap<CommitId, AnnotationMeta> = HashMap::new();
             let mut lines = Vec::new();
-            for (line_idx, (commit_result, raw_line)) in annotation.lines().enumerate() {
+            for (line_position, (commit_result, raw_line)) in
+                LinePosition::all().zip(annotation.lines())
+            {
                 let (Ok(commit) | Err(commit)) = commit_result;
                 let meta = cache
                     .entry(commit.id().clone())
@@ -60,7 +62,7 @@ impl Repo {
                     change_id: meta.change_id,
                     author: meta.author,
                     timestamp: meta.timestamp,
-                    line_number: (line_idx + 1) as u32,
+                    line_position,
                     text,
                 });
             }

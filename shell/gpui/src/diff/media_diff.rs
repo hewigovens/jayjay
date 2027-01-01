@@ -120,7 +120,7 @@ pub(crate) fn diff_body_with_gutter(
     shows_review: bool,
     cx: &App,
 ) -> AnyElement {
-    let widths = GutterWidths::new(0, fonts::mono_advance(cx, px(t.code_font_size())));
+    let widths = GutterWidths::new(None, fonts::mono_advance(cx, px(t.code_font_size())));
     div()
         .flex()
         .flex_row()

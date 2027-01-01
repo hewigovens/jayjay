@@ -2,7 +2,7 @@ use super::conflicts::annotate_conflict_lines;
 use super::context::collapse_context;
 use super::line_diff::{LineOp, line_diff};
 use super::render_highlights::{SideHighlights, apply_side_highlights, plain_spans};
-use super::types::{ConflictLineKind, DiffLine, DiffSpanStyle, FileDiff, LineIndex};
+use super::types::{ConflictLineKind, DiffLine, DiffSpanStyle, FileDiff, LineIndex, LinePosition};
 use crate::syntax;
 
 pub fn compute_file_diff(path: &str, old: &str, new: &str, ignore_whitespace: bool) -> FileDiff {
@@ -89,17 +89,20 @@ fn compute_file_diff_impl(
     let line_ops = line_diff(old, new, ignore_whitespace);
 
     let mut result_lines = Vec::new();
-    let mut old_idx: u32 = 1;
-    let mut new_idx: u32 = 1;
+    let mut old_lines = LinePosition::all();
+    let mut new_lines = LinePosition::all();
 
     let mut op_pos = 0;
     while op_pos < line_ops.len() {
         match line_ops[op_pos] {
             LineOp::Equal => {
-                if let Some((_byte_start, text)) = new_line_index.get(new, new_idx) {
+                let (Some(old_line), Some(new_line)) = (old_lines.next(), new_lines.next()) else {
+                    break;
+                };
+                if let Some((_byte_start, text)) = new_line_index.get(new, new_line) {
                     result_lines.push(DiffLine {
-                        old_line_no: Some(old_idx),
-                        new_line_no: Some(new_idx),
+                        old_line_position: Some(old_line),
+                        new_line_position: Some(new_line),
                         style: DiffSpanStyle::Context,
                         spans: plain_spans(text, DiffSpanStyle::Context),
                         conflict_kind: ConflictLineKind::None,
@@ -109,32 +112,28 @@ fn compute_file_diff_impl(
                         reflowed: false,
                     });
                 }
-                old_idx += 1;
-                new_idx += 1;
                 op_pos += 1;
             }
             LineOp::Remove => {
-                let mut removed_indices = Vec::new();
+                let mut removed_lines = Vec::new();
                 while op_pos < line_ops.len() && line_ops[op_pos] == LineOp::Remove {
-                    removed_indices.push(old_idx);
-                    old_idx += 1;
+                    removed_lines.extend(old_lines.next());
                     op_pos += 1;
                 }
-                let mut added_indices = Vec::new();
+                let mut added_lines = Vec::new();
                 while op_pos < line_ops.len() && line_ops[op_pos] == LineOp::Add {
-                    added_indices.push(new_idx);
-                    new_idx += 1;
+                    added_lines.extend(new_lines.next());
                     op_pos += 1;
                 }
 
-                let paired_count = removed_indices.len().min(added_indices.len());
+                let paired_count = removed_lines.len().min(added_lines.len());
 
                 for i in 0..paired_count {
-                    let old_ln = removed_indices[i];
-                    let new_ln = added_indices[i];
+                    let old_line = removed_lines[i];
+                    let new_line = added_lines[i];
                     if let (Some((old_byte, old_text)), Some((new_byte, new_text))) = (
-                        old_line_index.get(old, old_ln),
-                        new_line_index.get(new, new_ln),
+                        old_line_index.get(old, old_line),
+                        new_line_index.get(new, new_line),
                     ) {
                         // Rows that differ only in trailing whitespace keep it, so the word diff can mark what changed.
                         let (old_text, new_text) = if old_text == new_text {
@@ -143,8 +142,8 @@ fn compute_file_diff_impl(
                             (old_text, new_text)
                         };
                         result_lines.push(DiffLine {
-                            old_line_no: Some(old_ln),
-                            new_line_no: None,
+                            old_line_position: Some(old_line),
+                            new_line_position: None,
                             style: DiffSpanStyle::Removed,
                             spans: plain_spans(old_text, DiffSpanStyle::Removed),
                             conflict_kind: ConflictLineKind::None,
@@ -154,8 +153,8 @@ fn compute_file_diff_impl(
                             reflowed: false,
                         });
                         result_lines.push(DiffLine {
-                            old_line_no: None,
-                            new_line_no: Some(new_ln),
+                            old_line_position: None,
+                            new_line_position: Some(new_line),
                             style: DiffSpanStyle::Added,
                             spans: plain_spans(new_text, DiffSpanStyle::Added),
                             conflict_kind: ConflictLineKind::None,
@@ -167,11 +166,11 @@ fn compute_file_diff_impl(
                     }
                 }
 
-                for &old_ln in &removed_indices[paired_count..] {
-                    if let Some((_byte_start, text)) = old_line_index.get(old, old_ln) {
+                for &old_line in &removed_lines[paired_count..] {
+                    if let Some((_byte_start, text)) = old_line_index.get(old, old_line) {
                         result_lines.push(DiffLine {
-                            old_line_no: Some(old_ln),
-                            new_line_no: None,
+                            old_line_position: Some(old_line),
+                            new_line_position: None,
                             style: DiffSpanStyle::Removed,
                             spans: plain_spans(text, DiffSpanStyle::Unchanged),
                             conflict_kind: ConflictLineKind::None,
@@ -183,11 +182,11 @@ fn compute_file_diff_impl(
                     }
                 }
 
-                for &new_ln in &added_indices[paired_count..] {
-                    if let Some((_byte_start, text)) = new_line_index.get(new, new_ln) {
+                for &new_line in &added_lines[paired_count..] {
+                    if let Some((_byte_start, text)) = new_line_index.get(new, new_line) {
                         result_lines.push(DiffLine {
-                            old_line_no: None,
-                            new_line_no: Some(new_ln),
+                            old_line_position: None,
+                            new_line_position: Some(new_line),
                             style: DiffSpanStyle::Added,
                             spans: plain_spans(text, DiffSpanStyle::Unchanged),
                             conflict_kind: ConflictLineKind::None,
@@ -200,10 +199,13 @@ fn compute_file_diff_impl(
                 }
             }
             LineOp::Add => {
-                if let Some((_byte_start, text)) = new_line_index.get(new, new_idx) {
+                let Some(new_line) = new_lines.next() else {
+                    break;
+                };
+                if let Some((_byte_start, text)) = new_line_index.get(new, new_line) {
                     result_lines.push(DiffLine {
-                        old_line_no: None,
-                        new_line_no: Some(new_idx),
+                        old_line_position: None,
+                        new_line_position: Some(new_line),
                         style: DiffSpanStyle::Added,
                         spans: plain_spans(text, DiffSpanStyle::Unchanged),
                         conflict_kind: ConflictLineKind::None,
@@ -213,7 +215,6 @@ fn compute_file_diff_impl(
                         reflowed: false,
                     });
                 }
-                new_idx += 1;
                 op_pos += 1;
             }
         }
@@ -262,10 +263,10 @@ fn compute_file_diff_impl(
 
 /// Mark each side's last line with `no_eof_newline`; `line_diff` never matches an unterminated last line, so the two sides' last lines are always distinct rows here.
 fn apply_eof_markers(lines: &mut [DiffLine], no_eof_old: bool, no_eof_new: bool) {
-    if no_eof_old && let Some(idx) = lines.iter().rposition(|l| l.old_line_no.is_some()) {
+    if no_eof_old && let Some(idx) = lines.iter().rposition(|l| l.old_line_position.is_some()) {
         lines[idx].no_eof_newline = true;
     }
-    if no_eof_new && let Some(idx) = lines.iter().rposition(|l| l.new_line_no.is_some()) {
+    if no_eof_new && let Some(idx) = lines.iter().rposition(|l| l.new_line_position.is_some()) {
         lines[idx].no_eof_newline = true;
     }
 }

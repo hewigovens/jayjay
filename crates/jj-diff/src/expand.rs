@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::render_highlights::{SideHighlights, apply_side_highlights, plain_spans};
 use crate::types::{
     ConflictLineKind, ContextExpansion, ContextExpansionError, ContextExpansionResult,
-    ContextRegion, DiffLine, DiffSpanStyle, FileDiff, LineIndex, LineSpan,
+    ContextRegion, DiffLine, DiffSpanStyle, FileDiff, LineCount, LineIndex, LinePosition, LineSpan,
 };
 
 /// Selected-file-only state for expanding collapsed context without retaining or rebuilding a full diff.
@@ -72,22 +72,24 @@ impl ExpandableDiff {
             .ok_or(ContextExpansionError::UnknownRegion { region_id })?;
 
         let reveal_count = match expansion {
-            ContextExpansion::ShowMore { line_count: 0 } => {
+            ContextExpansion::ShowMore {
+                line_count: LineCount::ZERO,
+            } => {
                 return Err(ContextExpansionError::InvalidLineCount);
             }
             ContextExpansion::ShowMore { line_count } => line_count.min(region.line_count),
             ContextExpansion::ShowAll => region.line_count,
         };
-        if reveal_count == 0 {
+        if reveal_count.is_zero() {
             return Err(ContextExpansionError::InvalidRegion { region_id });
         }
 
-        let remaining_count = region.line_count - reveal_count;
+        let remaining_count = region.line_count.saturating_sub(reveal_count);
         // A trailing region has no visible content below it, so revealing its suffix would show file-end lines detached from the hunk above; reveal its prefix and move the separator below.
         let is_trailing = separator_index == self.diff.lines.len() - 1;
         let reveal_offset = match expansion {
             ContextExpansion::ShowMore { .. } if !is_trailing => remaining_count,
-            _ => 0,
+            _ => LineCount::ZERO,
         };
         let old_start_line = region
             .old_start_line
@@ -100,7 +102,7 @@ impl ExpandableDiff {
         let revealed =
             self.context_lines(region_id, old_start_line, new_start_line, reveal_count)?;
 
-        let inserted_line_start = if remaining_count == 0 {
+        let inserted_line_start = if remaining_count.is_zero() {
             self.diff
                 .lines
                 .splice(separator_index..=separator_index, revealed);
@@ -131,12 +133,13 @@ impl ExpandableDiff {
                 .splice(separator_index + 1..separator_index + 1, revealed);
             separator_index + 1
         };
-        self.highlight_inserted(inserted_line_start..inserted_line_start + reveal_count as usize);
-
-        Ok(LineSpan {
-            start: inserted_line_start as u32,
-            count: reveal_count,
-        })
+        let inserted = LineSpan::new(
+            LinePosition::from_index(inserted_line_start as u32),
+            reveal_count,
+        )
+        .ok_or(ContextExpansionError::InvalidRegion { region_id })?;
+        self.highlight_inserted(inserted);
+        Ok(inserted)
     }
 
     /// Reveals every remaining region; the palette drives this so keyboard-only review can expand context without per-region targeting.
@@ -145,7 +148,7 @@ impl ExpandableDiff {
             let Some(region) = self.diff.lines.iter().find_map(|line| line.context_region) else {
                 return Ok(ContextExpansionResult {
                     diff: self.diff.clone(),
-                    inserted: LineSpan { start: 0, count: 0 },
+                    inserted: LineSpan::default(),
                 });
             };
             self.expand_in_place(region.id, ContextExpansion::ShowAll)?;
@@ -155,29 +158,28 @@ impl ExpandableDiff {
     fn context_lines(
         &self,
         region_id: u32,
-        old_start_line: u32,
-        new_start_line: u32,
-        line_count: u32,
+        old_start_line: LinePosition,
+        new_start_line: LinePosition,
+        line_count: LineCount,
     ) -> Result<Vec<DiffLine>, ContextExpansionError> {
-        let mut lines = Vec::with_capacity(line_count as usize);
+        let old_lines = LineSpan::new(old_start_line, line_count)
+            .ok_or(ContextExpansionError::InvalidRegion { region_id })?;
+        let new_lines = LineSpan::new(new_start_line, line_count)
+            .ok_or(ContextExpansionError::InvalidRegion { region_id })?;
+        let mut lines = Vec::with_capacity(line_count.to_usize());
 
-        for offset in 0..line_count {
-            let old_line_no = old_start_line
-                .checked_add(offset)
-                .ok_or(ContextExpansionError::InvalidRegion { region_id })?;
-            let new_line_no = new_start_line
-                .checked_add(offset)
-                .ok_or(ContextExpansionError::InvalidRegion { region_id })?;
-            let Some((_source_offset, text)) =
-                self.new_line_index.get(&self.new_content, new_line_no)
+        for (old_line_position, new_line_position) in old_lines.lines().zip(new_lines.lines()) {
+            let Some((_source_offset, text)) = self
+                .new_line_index
+                .get(&self.new_content, new_line_position)
             else {
                 return Err(ContextExpansionError::MissingSourceLine {
-                    line_no: new_line_no,
+                    line_position: new_line_position,
                 });
             };
             lines.push(DiffLine {
-                old_line_no: Some(old_line_no),
-                new_line_no: Some(new_line_no),
+                old_line_position: Some(old_line_position),
+                new_line_position: Some(new_line_position),
                 style: DiffSpanStyle::Context,
                 spans: plain_spans(text, DiffSpanStyle::Context),
                 conflict_kind: ConflictLineKind::None,
@@ -191,7 +193,7 @@ impl ExpandableDiff {
     }
 
     // Reuse the initial render when it is still cached; retain the highlights for subsequent reveals even if the shared cache evicts them.
-    fn highlight_inserted(&mut self, inserted: std::ops::Range<usize>) {
+    fn highlight_inserted(&mut self, inserted: LineSpan) {
         let (old_highlights, new_highlights) = self.highlights.get_or_insert_with(|| {
             (
                 SideHighlights::full(&self.old_content, &self.old_line_index, &self.diff.language),
@@ -199,7 +201,7 @@ impl ExpandableDiff {
             )
         });
         apply_side_highlights(
-            &mut self.diff.lines[inserted],
+            &mut self.diff.lines[inserted.indexes()],
             old_highlights,
             new_highlights,
         );

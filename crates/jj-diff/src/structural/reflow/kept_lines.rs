@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::structural::alignment::Partners;
 use crate::structural::side::Side;
-use crate::types::FileDiff;
+use crate::types::{FileDiff, LinePosition};
 
 impl FileDiff {
     /// The atoms at the start of each kept line that the alignment sees as removed and added again.
@@ -13,16 +13,15 @@ impl FileDiff {
     ) -> Vec<[usize; 2]> {
         let old = sides[0];
         let lines: Vec<_> = self
-            .kept_rows(old.lines.line_at(old.text.len()) + 1)
+            .kept_rows(old.line_count())
             .into_iter()
-            .enumerate()
-            .filter(|(_, kept)| *kept != usize::MAX)
-            .map(|(line, kept)| [line, kept])
+            .zip(LinePosition::all())
+            .filter_map(|(kept, line)| Some([line, kept?]))
             .collect();
         let hidden = hidden_edits(sides, &lines, partners);
         lines
             .into_iter()
-            .map(|lines| [0, 1].map(|s| sides[s].atoms_on(lines[s] as u32 + 1)))
+            .map(|lines| [0, 1].map(|s| sides[s].atoms_on(lines[s])))
             .filter(|atoms| {
                 let unmatched = (0..2).any(|s| partners[s][atoms[s].clone()].contains(&None));
                 let words = old
@@ -38,13 +37,13 @@ impl FileDiff {
 /// Old atoms of kept lines that were removed and added again without a changed row showing it, as when code leaves a block past its `}`.
 fn hidden_edits(
     sides: [&Side<'_>; 2],
-    lines: &[[usize; 2]],
+    lines: &[[LinePosition; 2]],
     partners: &Partners,
 ) -> HashSet<usize> {
     // A block comment is on many lines; counting it only where it starts keeps these pairs one-to-one, so a chain cannot loop.
-    let starting = |s: usize, line: usize| {
+    let starting = |s: usize, line: LinePosition| {
         let side = sides[s];
-        side.atoms_on(line as u32 + 1)
+        side.atoms_on(line)
             .skip_while(move |&atom| side.line_of(atom) < line)
     };
     let kept: HashMap<usize, usize> = lines

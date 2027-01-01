@@ -5,7 +5,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent,
     MouseUpEvent, ParentElement, Pixels, Styled, div, px, rgb, rgba,
 };
-use jayjay_core::diff::{FileDiff, WrappedDiffLine};
+use jayjay_core::diff::{ColumnPosition, FileDiff, LinePosition, WrappedDiffLine};
 use jayjay_review::ReviewNoteStatus;
 
 use super::context_controls::context_controls;
@@ -23,7 +23,7 @@ use crate::diff::line::{
     CODE_INSET, GutterWidths, content_row, content_row_tint, gutter_column, interactive_gutter_row,
     line_bg_color, note_content_row, note_dot_cell, note_gutter_row, review_stripe_spacer,
 };
-use crate::diff::wrap::{selection_cols_in_fragment, wrap_cols_from_bounds};
+use crate::diff::wrap::wrap_cols_from_bounds;
 use crate::diff::{DiffSelection, GutterLineSelection, SbsSide};
 use crate::repo::window::{DiffWrapCacheSlot, PanelBoundsSlot, RepoWindow};
 use crate::ui::scrollbar::{SCROLLBAR_WIDTH, vertical_uniform_scrollbar};
@@ -36,7 +36,7 @@ pub(super) struct UnifiedBodyState<'a> {
     pub(super) bounds: PanelBoundsSlot,
     pub(super) wrap_cache: &'a DiffWrapCacheSlot,
     pub(super) notes: &'a [ReviewNoteStatus],
-    pub(super) largest_line_number: u32,
+    pub(super) largest_line_position: Option<LinePosition>,
     pub(super) shows_review: bool,
     pub(super) review: Option<Arc<ReviewDisplayState>>,
 }
@@ -53,7 +53,7 @@ pub(super) fn unified_body(
         bounds,
         wrap_cache,
         notes,
-        largest_line_number,
+        largest_line_position,
         shows_review,
         review,
     } = state;
@@ -61,7 +61,7 @@ pub(super) fn unified_body(
     let query = Arc::new(query);
     let advance = fonts::mono_advance(cx, px(theme.code_font_size()));
     let wrap_cols = wrap_cols_from_bounds(bounds.get(), advance);
-    let widths = GutterWidths::new(largest_line_number, advance);
+    let widths = GutterWidths::new(largest_line_position, advance);
     let label_cols = wrap_cache.borrow_mut().moved_label_cols(file_diff, cx);
     let lines = wrap_cache
         .borrow_mut()
@@ -238,15 +238,15 @@ fn gutter_row_at(state: GutterRowState<'_>, cx: &mut Context<RepoWindow>) -> Any
         )
         .into_any_element();
     }
-    let line_ix = line.line_ix as usize;
-    let is_selected = selection.is_some_and(|sel| sel.covers(path, line_ix));
+    let display_line = line.line_position;
+    let is_selected = selection.is_some_and(|sel| sel.covers(path, display_line));
     let dot = rendered.dots.get(&w_ix).copied();
     let line_bg = line_bg_color(line.line.style, line.line.conflict_kind, theme);
     let review_cell = shows_review.then(|| {
         review_stripe_cell(
             ("review-hunk-unified", ix),
             review,
-            review.and_then(|review| review.unified_group(line_ix)),
+            review.and_then(|review| review.unified_group(display_line)),
             theme,
             cx,
         )
@@ -263,7 +263,7 @@ fn gutter_row_at(state: GutterRowState<'_>, cx: &mut Context<RepoWindow>) -> Any
                 // stop_propagation keeps the row's own left-click handler from also firing when the dot is clicked.
                 cx.listener(move |v, ev: &MouseDownEvent, _, cx| {
                     cx.stop_propagation();
-                    v.open_gutter_context_menu(dot_path.clone(), line_ix, ev.position, cx);
+                    v.open_gutter_context_menu(dot_path.clone(), display_line, ev.position, cx);
                 }),
             );
     }
@@ -275,7 +275,7 @@ fn gutter_row_at(state: GutterRowState<'_>, cx: &mut Context<RepoWindow>) -> Any
         review_cell,
         dot_cell.into_any_element(),
     );
-    attach_gutter_selection_handlers(row, path.to_owned(), line_ix, cx).into_any_element()
+    attach_gutter_selection_handlers(row, path.to_owned(), display_line, cx).into_any_element()
 }
 
 struct ContentRowState<'a> {
@@ -315,22 +315,17 @@ fn content_row_at(state: ContentRowState<'_>, cx: &mut Context<RepoWindow>) -> A
                     .child(context_controls("unified", region, theme, cx))
                     .into_any_element();
             }
-            // Shared wrap records use u32; GPUI selection geometry is usize.
-            let line_ix = line.line_ix as usize;
-            let line_len = line.line_len as usize;
-            let col_start = line.col_start as usize;
-            let col_end = line.col_end as usize;
             let selection_cols = selection.and_then(|s| {
                 if s.side == SbsSide::Unified {
-                    s.col_range_for(line_ix, line_len)
-                        .and_then(|cols| selection_cols_in_fragment(cols, col_start, col_end))
+                    s.col_span_for(line.line_position, line.line_columns)
+                        .and_then(|cols| cols.within(line.columns))
                 } else {
                     None
                 }
             });
             let mut row = content_row(&line.line, theme, query, selection_cols, advance)
                 .debug_selector(move || format!("diff-content-row-{ix}"));
-            if gutter_selection.is_some_and(|s| s.covers(path, line_ix)) {
+            if gutter_selection.is_some_and(|s| s.covers(path, line.line_position)) {
                 row = row.child(content_row_tint(theme));
             }
             if let Some(moved) = line.line.moved {
@@ -338,7 +333,7 @@ fn content_row_at(state: ContentRowState<'_>, cx: &mut Context<RepoWindow>) -> A
                     ("moved-unified", ix),
                     moved,
                     line.line.style,
-                    col_start == 0,
+                    line.columns.start() == ColumnPosition::START,
                     theme,
                     cx,
                 ));
@@ -346,10 +341,9 @@ fn content_row_at(state: ContentRowState<'_>, cx: &mut Context<RepoWindow>) -> A
             attach_selection_handlers(
                 row,
                 SelectionCell {
-                    ix: line_ix,
+                    start: line.start(),
                     side: SbsSide::Unified,
                     advance,
-                    col_offset: col_start,
                     bounds: bounds.clone(),
                     extends: extends_selection,
                 },
@@ -363,8 +357,8 @@ fn content_row_at(state: ContentRowState<'_>, cx: &mut Context<RepoWindow>) -> A
             is_last,
             ..
         } => {
-            let indent_cols = rendered.note_indents.get(&ix).copied().unwrap_or(0);
-            let indent = px(CODE_INSET + indent_cols as f32 * f32::from(advance));
+            let indent_cols = rendered.note_indents.get(&ix).copied().unwrap_or_default();
+            let indent = px(CODE_INSET + indent_cols.get() as f32 * f32::from(advance));
             note_content_row(text.clone(), theme, *is_first, *is_last, indent).into_any_element()
         }
     }

@@ -1,4 +1,6 @@
-use jayjay_primitives::{DiffEditDestination, FileDiffStats};
+use jayjay_primitives::{
+    DiffEditDestination, DiffEditSpan, FileDiffStats, LineCount, LinePosition, LineSpan,
+};
 
 use crate::mock::{diff_edit_file, file_diff_stats, strings};
 
@@ -7,25 +9,41 @@ use super::*;
 #[test]
 fn line_hunk_and_file_toggles_only_move_changed_rows() {
     let mut session = DiffEditSession::default();
-    session.load(diff_edit_file("a", &[2, 3, 7]));
+    session.load(diff_edit_file(
+        "a",
+        &[2, 3, 7].map(LinePosition::from_index),
+    ));
 
-    session.toggle_line("a", 2);
-    session.toggle_line("a", 4);
-    assert_eq!(session.selected_lines("a"), [2], "row 4 never changed");
-    assert!(session.is_selected("a", 2) && !session.is_selected("a", 3));
+    session.toggle_line("a", LinePosition::from_index(2));
+    session.toggle_line("a", LinePosition::from_index(4));
+    assert_eq!(
+        session.selected_lines("a"),
+        [2].map(LinePosition::from_index),
+        "row 4 never changed"
+    );
+    assert!(
+        session.is_selected("a", LinePosition::from_index(2))
+            && !session.is_selected("a", LinePosition::from_index(3))
+    );
     assert_eq!(session.checkbox("a"), DiffEditCheckbox::Some);
 
-    session.select_lines("a", &[3, 4, 5]);
-    assert_eq!(session.selected_lines("a"), [2, 3]);
+    session.select_lines("a", &[3, 4, 5].map(LinePosition::from_index));
+    assert_eq!(
+        session.selected_lines("a"),
+        [2, 3].map(LinePosition::from_index)
+    );
 
     session.toggle_file("a");
-    assert_eq!(session.selected_lines("a"), [2, 3, 7]);
+    assert_eq!(
+        session.selected_lines("a"),
+        [2, 3, 7].map(LinePosition::from_index)
+    );
     assert_eq!(session.checkbox("a"), DiffEditCheckbox::All);
     assert_eq!(
         session.file_counts("a"),
         DiffEditFileCounts {
-            selected: 3,
-            changed: 3
+            selected: LineCount::new(3),
+            changed: LineCount::new(3)
         }
     );
 
@@ -41,30 +59,45 @@ fn line_hunk_and_file_toggles_only_move_changed_rows() {
 #[test]
 fn toggling_a_group_completes_then_clears_only_its_changed_rows() {
     let mut session = DiffEditSession::default();
-    session.load(diff_edit_file("a", &[2, 3, 7]));
-    session.toggle_line("a", 7);
-    session.toggle_line("a", 2);
+    session.load(diff_edit_file(
+        "a",
+        &[2, 3, 7].map(LinePosition::from_index),
+    ));
+    session.toggle_line("a", LinePosition::from_index(7));
+    session.toggle_line("a", LinePosition::from_index(2));
 
-    let group = &[2, 3, 4];
+    let group = &[2, 3, 4].map(LinePosition::from_index);
     session.toggle_lines("a", group);
-    assert_eq!(session.selected_lines("a"), [2, 3, 7]);
+    assert_eq!(
+        session.selected_lines("a"),
+        [2, 3, 7].map(LinePosition::from_index)
+    );
     session.toggle_lines("a", group);
-    assert_eq!(session.selected_lines("a"), [7]);
+    assert_eq!(
+        session.selected_lines("a"),
+        [7].map(LinePosition::from_index)
+    );
     session.toggle_lines("a", group);
-    assert_eq!(session.selected_lines("a"), [2, 3, 7]);
+    assert_eq!(
+        session.selected_lines("a"),
+        [2, 3, 7].map(LinePosition::from_index)
+    );
 }
 
 #[test]
 fn reloading_a_file_keeps_only_the_rows_that_still_changed() {
     let mut session = DiffEditSession::default();
-    session.load(diff_edit_file("a", &[2, 3, 7]));
+    session.load(diff_edit_file(
+        "a",
+        &[2, 3, 7].map(LinePosition::from_index),
+    ));
     session.select_file("a");
 
-    session.load(diff_edit_file("a", &[3, 9]));
+    session.load(diff_edit_file("a", &[3, 9].map(LinePosition::from_index)));
 
     assert_eq!(
         session.selected_lines("a"),
-        [3],
+        [3].map(LinePosition::from_index),
         "rows the reload dropped must not reach apply"
     );
 }
@@ -72,23 +105,30 @@ fn reloading_a_file_keeps_only_the_rows_that_still_changed() {
 #[test]
 fn select_all_claims_files_as_they_load_until_deselected() {
     let mut session = DiffEditSession::default();
-    session.load(diff_edit_file("a", &[1]));
+    session.load(diff_edit_file("a", &[1].map(LinePosition::from_index)));
 
     let pending = session.toggle_all(&strings(&["a", "b", "c"]));
 
     assert_eq!(pending, strings(&["b", "c"]));
     assert!(session.is_selecting_all());
-    assert_eq!(session.selected_lines("a"), [1], "loaded files select now");
+    assert_eq!(
+        session.selected_lines("a"),
+        [1].map(LinePosition::from_index),
+        "loaded files select now"
+    );
 
-    session.load(diff_edit_file("b", &[4, 5]));
-    assert_eq!(session.selected_lines("b"), [4, 5]);
+    session.load(diff_edit_file("b", &[4, 5].map(LinePosition::from_index)));
+    assert_eq!(
+        session.selected_lines("b"),
+        [4, 5].map(LinePosition::from_index)
+    );
     assert!(
         !session.has_deselected_lines(),
         "a card still loading is not a deselection"
     );
-    session.toggle_line("b", 4);
+    session.toggle_line("b", LinePosition::from_index(4));
     assert!(session.has_deselected_lines());
-    session.toggle_line("b", 4);
+    session.toggle_line("b", LinePosition::from_index(4));
     session.skip("c");
     assert!(
         !session.is_selecting_all(),
@@ -103,35 +143,44 @@ fn select_all_claims_files_as_they_load_until_deselected() {
 #[test]
 fn summary_counts_only_files_with_selected_rows() {
     let mut session = DiffEditSession::default();
-    session.load(diff_edit_file("a", &[2, 3]));
-    session.load(diff_edit_file("b", &[5]));
+    session.load(diff_edit_file("a", &[2, 3].map(LinePosition::from_index)));
+    session.load(diff_edit_file("b", &[5].map(LinePosition::from_index)));
     assert_eq!(
         session.summary_text(),
         "Select files, hunks, or lines, then choose where they go"
     );
 
-    session.toggle_line("a", 2);
+    session.toggle_line("a", LinePosition::from_index(2));
     assert_eq!(
         session.summary(),
-        DiffEditSelectionSummary { files: 1, lines: 1 }
+        DiffEditSelectionSummary {
+            files: 1,
+            lines: LineCount::ONE
+        }
     );
     assert_eq!(session.summary_text(), "1 file, 1 line selected");
 
     session.select_file("b");
-    session.toggle_line("a", 3);
+    session.toggle_line("a", LinePosition::from_index(3));
     assert_eq!(
         session.summary(),
-        DiffEditSelectionSummary { files: 2, lines: 3 }
+        DiffEditSelectionSummary {
+            files: 2,
+            lines: LineCount::new(3)
+        }
     );
     assert_eq!(session.summary_text(), "2 files, 3 lines selected");
 }
 
 #[test]
-fn apply_builds_card_ordered_ranges_and_inverts_for_remove_from_source() {
+fn apply_builds_card_ordered_spans_and_inverts_for_remove_from_source() {
     let mut session = DiffEditSession::default();
-    session.load(diff_edit_file("a", &[2, 3, 4, 9]));
-    session.load(diff_edit_file("b", &[6]));
-    session.select_lines("a", &[2, 3, 4]);
+    session.load(diff_edit_file(
+        "a",
+        &[2, 3, 4, 9].map(LinePosition::from_index),
+    ));
+    session.load(diff_edit_file("b", &[6].map(LinePosition::from_index)));
+    session.select_lines("a", &[2, 3, 4].map(LinePosition::from_index));
 
     let ordered = strings(&["b", "a"]);
     let selections = session.selections(&ordered, DiffEditDestination::NewChild);
@@ -144,12 +193,10 @@ fn apply_builds_card_ordered_ranges_and_inverts_for_remove_from_source() {
         "a file with nothing selected is left out"
     );
     assert_eq!(
-        selections[0]
-            .line_ranges
-            .iter()
-            .map(|range| (range.start_line, range.end_line))
-            .collect::<Vec<_>>(),
-        [(2, 4)]
+        selections[0].line_spans,
+        [DiffEditSpan {
+            lines: LineSpan::through(LinePosition::from_index(2), LinePosition::from_index(4))
+        }]
     );
 
     let inverse = session.selections(&ordered, DiffEditDestination::RemoveFromSource);
@@ -159,12 +206,10 @@ fn apply_builds_card_ordered_ranges_and_inverts_for_remove_from_source() {
         "keeping the unselected rows makes every loaded file a target"
     );
     assert_eq!(
-        inverse[1]
-            .line_ranges
-            .iter()
-            .map(|range| (range.start_line, range.end_line))
-            .collect::<Vec<_>>(),
-        [(9, 9)]
+        inverse[1].line_spans,
+        [DiffEditSpan {
+            lines: LineSpan::through(LinePosition::from_index(9), LinePosition::from_index(9))
+        }]
     );
 }
 
@@ -175,29 +220,35 @@ fn discard_count_covers_unselected_rows_and_unopened_cards_but_not_skipped_ones(
     session.apply_stats(
         &cards,
         &[
-            file_diff_stats("a", 4),
-            file_diff_stats("b", 5),
-            file_diff_stats("bin", 2),
+            file_diff_stats("a", LineCount::new(4)),
+            file_diff_stats("b", LineCount::new(5)),
+            file_diff_stats("bin", LineCount::new(2)),
         ],
     );
-    session.load(diff_edit_file("a", &[2, 3, 4, 9]));
-    session.select_lines("a", &[2, 3]);
+    session.load(diff_edit_file(
+        "a",
+        &[2, 3, 4, 9].map(LinePosition::from_index),
+    ));
+    session.select_lines("a", &[2, 3].map(LinePosition::from_index));
     session.skip("bin");
 
     assert_eq!(
         session.discarded_lines(&cards),
-        2 + 5,
+        LineCount::new(2 + 5),
         "b is not loaded yet, so all of its rows go"
     );
 
-    session.load(diff_edit_file("b", &[1, 2, 3, 4, 5]));
+    session.load(diff_edit_file(
+        "b",
+        &[1, 2, 3, 4, 5].map(LinePosition::from_index),
+    ));
     session.select_file("b");
-    assert_eq!(session.discarded_lines(&cards), 2);
+    assert_eq!(session.discarded_lines(&cards), LineCount::new(2));
 
     session.unload();
     assert_eq!(
         session.discarded_lines(&cards),
-        0,
+        LineCount::ZERO,
         "old-mode stats must not outlive a reset"
     );
 }
@@ -222,7 +273,7 @@ fn collapse_seeds_from_the_aggregate_then_the_per_file_pass_replaces_it() {
 
     let stats: Vec<FileDiffStats> = cards
         .iter()
-        .map(|path| file_diff_stats(path, if path == "f1" { 400 } else { 1 }))
+        .map(|path| file_diff_stats(path, LineCount::new(if path == "f1" { 400 } else { 1 })))
         .collect();
     session.apply_stats(&cards, &stats);
     assert!(
@@ -238,10 +289,14 @@ fn reapplying_stats_keeps_manual_collapse_choices() {
         let mut cards = strings(&["a"]);
         cards.extend((1..count).map(|ix| format!("f{ix}")));
         let mut stats = vec![FileDiffStats {
-            deletions: 1000,
-            ..file_diff_stats("a", 1)
+            deletions: LineCount::new(1000),
+            ..file_diff_stats("a", LineCount::ONE)
         }];
-        stats.extend(cards[1..].iter().map(|path| file_diff_stats(path, 0)));
+        stats.extend(
+            cards[1..]
+                .iter()
+                .map(|path| file_diff_stats(path, LineCount::ZERO)),
+        );
         let mut session = DiffEditSession::default();
 
         session.apply_stats(&cards, &stats);
@@ -303,20 +358,23 @@ fn computing_a_card_reports_changed_rows_of_the_uncollapsed_diff() {
 
     let computed = DiffEditFileDiff::compute("sample.txt", &old, &new, false, false);
 
-    assert_eq!(computed.changed_lines, [30, 31]);
+    assert_eq!(
+        computed.changed_lines,
+        [29, 30].map(LinePosition::from_index)
+    );
     assert!(
-        computed.display.lines.len() < 60,
+        computed.collapsed_diff.lines.len() < 60,
         "the rendered diff is collapsed"
     );
-    let changed_display: Vec<u32> = computed
-        .display_to_full
+    let changed_display: Vec<_> = computed
+        .collapsed_to_full
         .iter()
         .filter(|mapping| computed.changed_lines.contains(&mapping.full_line))
-        .map(|mapping| mapping.display_line)
+        .map(|mapping| mapping.collapsed_line)
         .collect();
     assert_eq!(
         changed_display.len(),
         2,
-        "every changed row stays reachable from a display row"
+        "every changed row stays reachable from a collapsed line"
     );
 }

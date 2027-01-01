@@ -1,4 +1,5 @@
 use gpui::{EntityInputHandler, TestAppContext, VisualContext, VisualTestContext};
+use jayjay_core::diff::LinePosition;
 use jayjay_gpui::app::theme::Theme;
 use jayjay_gpui::ui::text_area::{self, TextArea};
 
@@ -291,8 +292,8 @@ fn line_numbers_skip_wrapped_continuations(cx: &mut TestAppContext) {
     let rows = input.read_with(cx, |input, _| input.line_number_rows());
     assert_eq!(rows[2], None, "the wrapped continuation carries no number");
     assert_eq!(
-        rows.iter().flatten().copied().collect::<Vec<_>>(),
-        vec![1, 2, 3, 4]
+        rows.iter().copied().flatten().collect::<Vec<_>>(),
+        LinePosition::all().take(4).collect::<Vec<_>>()
     );
 }
 

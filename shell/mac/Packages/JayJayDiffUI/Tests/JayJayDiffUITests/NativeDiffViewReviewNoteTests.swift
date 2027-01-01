@@ -165,8 +165,8 @@ final class NativeDiffViewReviewNoteTests: XCTestCase {
         text: String
     ) -> DiffLine {
         DiffLine(
-            oldLineNo: old,
-            newLineNo: new,
+            oldLineNumber: old,
+            newLineNumber: new,
             style: style,
             spans: [DiffSpan(text: text, style: style, token: .plain)],
             conflictKind: .none,

@@ -14,10 +14,10 @@ struct DiffViewportLineIdentity: Hashable {
             return contextRegion(region)
         }
         // Conflict summaries all project as (nil, nil); anchoring one would restore to the first match.
-        if line.oldLineNo == nil, line.newLineNo == nil {
+        if line.oldLineNumber == nil, line.newLineNumber == nil {
             return nil
         }
-        return regular(oldLine: line.oldLineNo, newLine: line.newLineNo)
+        return regular(oldLine: line.oldLineNumber, newLine: line.newLineNumber)
     }
 
     static func regular(

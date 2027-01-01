@@ -24,17 +24,16 @@ fn specimen_diff_rows<'a>(
     cx: &App,
 ) -> impl Iterator<Item = Div> + 'a {
     let advance = fonts::mono_advance(cx, px(t.code_font_size()));
-    let widths = GutterWidths::new(GutterWidths::largest_line_number(lines), advance);
+    let widths = GutterWidths::new(GutterWidths::largest_line_position(lines), advance);
     lines.iter().map(move |line| {
         let bg = line_bg_color(line.style, line.conflict_kind, t);
-        let number = |n: Option<u32>| n.map(|n| n.to_string()).unwrap_or_default();
         div()
             .flex()
             .flex_row()
             .w_full()
             .code_text(12., t)
-            .child(widths.number_cell(number(line.old_line_no), t, bg))
-            .child(widths.number_cell(number(line.new_line_no), t, bg))
+            .child(widths.number_cell(line.old_line_position, t, bg))
+            .child(widths.number_cell(line.new_line_position, t, bg))
             .child(content_row(line, t, None, None, advance).flex_1())
     })
 }

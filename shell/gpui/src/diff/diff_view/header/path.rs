@@ -3,6 +3,7 @@ use gpui::{
     ParentElement, SharedString, Styled, StyledText, div, px, rgb,
 };
 use jayjay_core::SetiGlyph;
+use jayjay_core::diff::ColumnCount;
 use jayjay_core::image_diff::ImageDiffMode;
 use unicode_width::UnicodeWidthStr;
 
@@ -49,8 +50,8 @@ pub(crate) fn file_icon(path: &str, t: &Theme) -> impl IntoElement {
         )
 }
 
-pub(crate) fn file_path_label(path: &str, max_chars: usize, t: &Theme) -> impl IntoElement {
-    let display = SharedString::from(head_elide(path, max_chars));
+pub(crate) fn file_path_label(path: &str, max_cols: ColumnCount, t: &Theme) -> impl IntoElement {
+    let display = SharedString::from(head_elide(path, max_cols));
     let dir_len = display.rfind('/').map(|ix| ix + 1).unwrap_or(0);
     let text = div()
         .id("diff-file-path")
@@ -114,26 +115,17 @@ pub(super) fn header_reserved_width(
     has_old_path: bool,
     t: &Theme,
 ) -> f32 {
-    let text = |chars: usize, size: f32| chars as f32 * t.scaled_font_size(size) * 0.55;
+    let text_width = |text: &str, size: f32| text.width() as f32 * t.scaled_font_size(size) * 0.55;
     let compact = state.detail_width < COMPACT_HEADER_WIDTH;
-    let action = |label: &str| {
-        t.scaled_font_size(28.)
-            + if compact {
-                0.
-            } else {
-                text(label.width(), 11.)
-            }
-    };
+    let action =
+        |label: &str| t.scaled_font_size(28.) + if compact { 0. } else { text_width(label, 11.) };
     let mut reserved = t.scaled_font_size(2. * DETAIL_INSET + 40. + 20.); // padding, inter-child gaps, file icon
     if state.collapsed.is_some() {
         reserved += t.scaled_font_size(16.);
     }
-    reserved += t.scaled_font_size(20. + 16.) + text(status.width(), 10.); // copy button, status pill
+    reserved += t.scaled_font_size(20. + 16.) + text_width(status, 10.); // copy button, status pill
     if let Some(stats) = state.line_stats {
-        reserved += text(
-            format!("+{} -{}", stats.insertions, stats.deletions).len(),
-            11.,
-        );
+        reserved += text_width(&format!("+{} -{}", stats.insertions, stats.deletions), 11.);
     }
     if state.file_review.is_some() {
         reserved += action(&jayjay_i18n::repo::reviewed());
@@ -165,8 +157,8 @@ pub(super) fn header_reserved_width(
     reserved
 }
 
-pub(super) fn path_budget_chars(detail_width: f32, reserved: f32, t: &Theme) -> usize {
-    (((detail_width - reserved).max(0.)) / (t.scaled_font_size(13.) * 0.52)) as usize
+pub(super) fn path_budget_cols(detail_width: f32, reserved: f32, t: &Theme) -> ColumnCount {
+    ColumnCount::new(((detail_width - reserved).max(0.) / (t.scaled_font_size(13.) * 0.52)) as u32)
 }
 
 fn mono_text_width(

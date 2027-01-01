@@ -6,10 +6,11 @@ use super::row_mask::RowMask;
 use crate::structural::alignment::Alignment;
 use crate::structural::anchors::Match;
 use crate::structural::side::{Instant, Side};
-use crate::types::{ConflictLineKind, DiffLine, DiffSpanStyle};
+use crate::types::{ConflictLineKind, DiffLine, DiffSpanStyle, LinePosition, LineSpan};
 
 pub(super) struct ChangedRun<'a> {
     rows: &'a [DiffLine],
+    span: LineSpan,
     sides: [&'a Side<'a>; 2],
     alignment: Alignment<'a>,
     keeps_word_diff: Vec<bool>,
@@ -27,6 +28,7 @@ impl<'a> ChangedRun<'a> {
 
     pub(super) fn new(
         rows: &'a [DiffLine],
+        span: LineSpan,
         sides: [&'a Side<'a>; 2],
         anchors: &[Match],
         deadline: Instant,
@@ -49,6 +51,7 @@ impl<'a> ChangedRun<'a> {
         }
         Some(Self {
             rows,
+            span,
             sides,
             alignment,
             keeps_word_diff,
@@ -57,20 +60,25 @@ impl<'a> ChangedRun<'a> {
 
     pub(super) fn emphasis(&self, marks: &mut EditMarks<'_>) -> Option<Emphasis> {
         let [old, new] = self.sides;
-        let old_start = self.rows.iter().find_map(|line| line.old_line_no)? as usize;
-        let new_start = self.rows.iter().find_map(|line| line.new_line_no)? as usize;
+        let old_start = self.rows.iter().find_map(|line| line.old_line_position)?;
+        let new_start = self.rows.iter().find_map(|line| line.new_line_position)?;
         for edit in self.alignment.edits() {
             marks.mark_edit(edit, |a, b| {
-                old.lines.line_at(a) + new_start == new.lines.line_at(b) + old_start
+                old.lines.line_at(a).index() + new_start.index()
+                    == new.lines.line_at(b).index() + old_start.index()
             });
         }
-        let mut masks = self.row_masks(marks)?.into_iter().enumerate();
+        let mut masks = self.span.lines().zip(self.row_masks(marks)?);
+        let mut rest = self.rows;
         let mut emphasis = Vec::new();
         for chunk in self.keeps_word_diff.chunk_by(|a, b| a == b) {
-            let (rows, masks): (Vec<_>, Vec<_>) = masks.by_ref().take(chunk.len()).unzip();
-            if !chunk[0] && !RowMask::are_rewritten(&masks, &self.rows[rows[0]..][..rows.len()]) {
+            let (rows, after) = rest.split_at(chunk.len());
+            rest = after;
+            let (positions, masks): (Vec<_>, Vec<_>) = masks.by_ref().take(chunk.len()).unzip();
+            if !chunk[0] && !RowMask::are_rewritten(&masks, rows) {
                 emphasis.extend(
-                    rows.into_iter()
+                    positions
+                        .into_iter()
                         .zip(masks.into_iter().map(RowMask::into_marks)),
                 );
             }
@@ -97,7 +105,7 @@ impl<'a> ChangedRun<'a> {
     }
 
     /// Lines that keep nothing themselves but replace part of a line that does.
-    fn replaced_lines(&self) -> [HashSet<usize>; 2] {
+    fn replaced_lines(&self) -> [HashSet<LinePosition>; 2] {
         let kept = [0, 1].map(|s| self.alignment.kept_lines(s));
         let mut replaced = [HashSet::new(), HashSet::new()];
         for edit in self.alignment.edits() {

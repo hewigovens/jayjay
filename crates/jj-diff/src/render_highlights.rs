@@ -4,7 +4,7 @@ use crate::source_cache::{RetainedSize, SourceCache};
 use crate::syntax::{self, HighlightSpan, SyntaxToken};
 
 use super::highlights::apply_highlights;
-use super::types::{DiffLine, DiffSide, DiffSpan, DiffSpanStyle, LineIndex};
+use super::types::{DiffLine, DiffSide, DiffSpan, DiffSpanStyle, LineIndex, LinePosition};
 use super::word_diff::word_diff_paired_line;
 
 type HighlightCache = SourceCache<SideHighlights>;
@@ -33,17 +33,19 @@ pub(crate) fn apply_side_highlights(
         if lines[index].style == DiffSpanStyle::Removed
             && index + 1 < lines.len()
             && lines[index + 1].style == DiffSpanStyle::Added
-            && let (Some(old_ln), Some(new_ln)) =
-                (lines[index].old_line_no, lines[index + 1].new_line_no)
+            && let (Some(old_line), Some(new_line)) = (
+                lines[index].old_line_position,
+                lines[index + 1].new_line_position,
+            )
         {
             let old_text = lines[index].text();
             let new_text = lines[index + 1].text();
             let (removed_spans, added_spans) = word_diff_paired_line(
                 &old_text,
-                old_highlights.offset(old_ln),
+                old_highlights.offset(old_line),
                 old_highlights.spans(),
                 &new_text,
-                new_highlights.offset(new_ln),
+                new_highlights.offset(new_line),
                 new_highlights.spans(),
             );
             lines[index].spans = removed_spans;
@@ -52,34 +54,38 @@ pub(crate) fn apply_side_highlights(
             continue;
         }
 
-        if let Some((side, line_no, style)) = highlight_side_for_line(&lines[index]) {
+        if let Some((side, line_position, style)) = highlight_side_for_line(&lines[index]) {
             let text = lines[index].text();
             let highlights = match side {
                 DiffSide::Old => &old_highlights,
                 DiffSide::New => &new_highlights,
             };
-            lines[index].spans =
-                apply_highlights(&text, highlights.offset(line_no), highlights.spans(), style);
+            lines[index].spans = apply_highlights(
+                &text,
+                highlights.offset(line_position),
+                highlights.spans(),
+                style,
+            );
         }
         index += 1;
     }
 }
 
-fn highlight_side_for_line(line: &DiffLine) -> Option<(DiffSide, u32, DiffSpanStyle)> {
+fn highlight_side_for_line(line: &DiffLine) -> Option<(DiffSide, LinePosition, DiffSpanStyle)> {
     match line.style {
         DiffSpanStyle::Context => line
-            .new_line_no
-            .map(|line_no| (DiffSide::New, line_no, DiffSpanStyle::Context))
+            .new_line_position
+            .map(|line_position| (DiffSide::New, line_position, DiffSpanStyle::Context))
             .or_else(|| {
-                line.old_line_no
-                    .map(|line_no| (DiffSide::Old, line_no, DiffSpanStyle::Context))
+                line.old_line_position
+                    .map(|line_position| (DiffSide::Old, line_position, DiffSpanStyle::Context))
             }),
         DiffSpanStyle::Removed => line
-            .old_line_no
-            .map(|line_no| (DiffSide::Old, line_no, DiffSpanStyle::Unchanged)),
+            .old_line_position
+            .map(|line_position| (DiffSide::Old, line_position, DiffSpanStyle::Unchanged)),
         DiffSpanStyle::Added => line
-            .new_line_no
-            .map(|line_no| (DiffSide::New, line_no, DiffSpanStyle::Unchanged)),
+            .new_line_position
+            .map(|line_position| (DiffSide::New, line_position, DiffSpanStyle::Unchanged)),
         DiffSpanStyle::Unchanged | DiffSpanStyle::Separator => None,
     }
 }
@@ -122,8 +128,8 @@ impl SideHighlights {
         let offsets = if spans.is_empty() {
             Vec::new()
         } else {
-            (1..)
-                .map_while(|line_no| line_index.get(source, line_no).map(|(offset, _)| offset))
+            LinePosition::all()
+                .map_while(|line| line_index.get(source, line).map(|(offset, _)| offset))
                 .collect()
         };
         Self { spans, offsets }
@@ -133,10 +139,9 @@ impl SideHighlights {
         &self.spans
     }
 
-    fn offset(&self, line_no: u32) -> usize {
-        line_no
-            .checked_sub(1)
-            .and_then(|index| self.offsets.get(index as usize))
+    fn offset(&self, line: LinePosition) -> usize {
+        self.offsets
+            .get(line.index() as usize)
             .copied()
             .unwrap_or(0)
     }

@@ -1,4 +1,5 @@
 use gpui::{App, Context};
+use jayjay_core::diff::LineCount;
 use jayjay_core::{ChangeInfo, DiffEditDestination};
 
 use super::state::hunk_supports_diff_edit;
@@ -43,7 +44,7 @@ impl RepoWindow {
             description: self.diff_edit.message.clone(),
             destinations,
             selected_files: summary.files as usize,
-            selected_lines: summary.lines as usize,
+            selected_lines: summary.lines,
         }
     }
 
@@ -133,8 +134,8 @@ impl RepoWindow {
             .read(cx)
             .selected_change_for_file_ops()
             .filter(|change| !change.is_immutable)?;
-        let line_count = self.diff_edit.session.summary().lines as usize;
-        (line_count > 0).then(|| DagDrag::DiffSelection {
+        let line_count = self.diff_edit.session.summary().lines;
+        (!line_count.is_zero()).then(|| DagDrag::DiffSelection {
             source_commit_id: change.commit_id.id.clone(),
             line_count,
         })
@@ -164,14 +165,14 @@ impl RepoWindow {
     pub(crate) fn move_diff_edit_selection_into(
         &mut self,
         source_commit_id: &str,
-        line_count: usize,
+        line_count: LineCount,
         destination: &ChangeInfo,
         cx: &mut Context<Self>,
     ) {
         if !self.diff_edit_ready_to_move(cx) {
             return;
         }
-        let selection_unchanged = self.diff_edit.session.summary().lines as usize == line_count
+        let selection_unchanged = self.diff_edit.session.summary().lines == line_count
             && self
                 .vm
                 .read(cx)
@@ -192,7 +193,7 @@ impl RepoWindow {
         };
         let dest_label = DagDrag::label_for_change(destination);
         let into = destination.selection_revision().to_owned();
-        let message = jayjay_i18n::repo::moved_lines_into(line_count, &dest_label);
+        let message = jayjay_i18n::repo::moved_lines_into(line_count.get(), &dest_label);
         let task = self.vm.update(cx, |vm, cx| {
             vm.move_diff_selection(
                 request.rev,

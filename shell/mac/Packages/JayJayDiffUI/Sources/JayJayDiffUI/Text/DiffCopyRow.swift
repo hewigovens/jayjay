@@ -12,10 +12,10 @@ enum DiffCopyRow {
             let row = wrapped[ix]
             guard !row.row.fullWidth else { return .line }
             let rowSide = row.row[keyPath: side]
-            if rowSide.lineNo.isEmpty, rowSide.spans.isEmpty {
+            if rowSide.lineNumber == nil, rowSide.spans.isEmpty {
                 return .padding
             }
-            if ix + 1 < wrapped.count, wrapped[ix + 1].rowIx == row.rowIx, !wrapped[ix + 1].row[keyPath: side].spans.isEmpty {
+            if ix + 1 < wrapped.count, wrapped[ix + 1].rowNumber == row.rowNumber, !wrapped[ix + 1].row[keyPath: side].spans.isEmpty {
                 return .wrapped
             }
             return .line

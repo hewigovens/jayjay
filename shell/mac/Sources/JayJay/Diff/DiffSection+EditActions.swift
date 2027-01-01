@@ -70,8 +70,8 @@ extension DiffSection: DiffGutterEditActions {
             let fullLineIndices = fullDiff.lines.enumerated().compactMap { index, line in
                 selectedKeys.contains(diffEditLineKey(line)) ? index + 1 : nil
             }
-            let ranges = diffEditCollapsedRanges(fullLineIndices)
-            guard !ranges.isEmpty else { return }
+            let spans = diffEditCollapsedSpans(fullLineIndices)
+            guard !spans.isEmpty else { return }
 
             await MainActor.run {
                 actions.applyDiffSelection(
@@ -84,7 +84,7 @@ extension DiffSection: DiffGutterEditActions {
                             oldContent: oldContent,
                             newContent: newContent,
                             hunkType: hunkType,
-                            lineRanges: ranges
+                            lineSpans: spans
                         )
                     ],
                     message: "",
@@ -113,13 +113,13 @@ private func diffEditLineKey(_ line: DiffLine) -> String {
         case .separator: "separator"
         case .unchanged: "unchanged"
     }
-    return "\(style)|\(line.oldLineNo.map(String.init) ?? "-")|\(line.newLineNo.map(String.init) ?? "-")"
+    return "\(style)|\(line.oldLineNumber.map(String.init) ?? "-")|\(line.newLineNumber.map(String.init) ?? "-")"
 }
 
-private func diffEditCollapsedRanges(_ indices: [Int]) -> [DiffEditRange] {
+private func diffEditCollapsedSpans(_ indices: [Int]) -> [DiffEditSpan] {
     guard let first = indices.first else { return [] }
 
-    var ranges: [DiffEditRange] = []
+    var spans: [DiffEditSpan] = []
     var start = first
     var previous = first
 
@@ -128,11 +128,11 @@ private func diffEditCollapsedRanges(_ indices: [Int]) -> [DiffEditRange] {
             previous = index
             continue
         }
-        ranges.append(DiffEditRange(startLine: UInt32(start), endLine: UInt32(previous)))
+        spans.append(DiffEditSpan(lines: LineSpan(start: UInt32(start), count: UInt32(previous - start + 1))))
         start = index
         previous = index
     }
 
-    ranges.append(DiffEditRange(startLine: UInt32(start), endLine: UInt32(previous)))
-    return ranges
+    spans.append(DiffEditSpan(lines: LineSpan(start: UInt32(start), count: UInt32(previous - start + 1))))
+    return spans
 }

@@ -1,7 +1,7 @@
 use jayjay_primitives::HunkType;
 
 use crate::diff::{
-    DiffSpanStyle, DisplayLineMapping, FileDiff, collapse_context_with_mapping,
+    CollapsedLineMapping, DiffSpanStyle, FileDiff, LinePosition, collapse_context_with_mapping,
     compute_file_diff_full, compute_file_diff_full_plain,
 };
 
@@ -12,15 +12,15 @@ pub struct DiffEditFile {
     pub hunk_type: HunkType,
     pub old_content: Option<String>,
     pub new_content: Option<String>,
-    /// 1-based rows of the uncollapsed diff, which is what selections and the tree rewrite are keyed by.
-    pub changed_lines: Vec<u32>,
+    /// Rows of the uncollapsed diff, which is what selections and the tree rewrite are keyed by.
+    pub changed_lines: Vec<LinePosition>,
 }
 
 #[derive(Debug, Clone)]
 pub struct DiffEditFileDiff {
-    pub display: FileDiff,
-    pub display_to_full: Vec<DisplayLineMapping>,
-    pub changed_lines: Vec<u32>,
+    pub collapsed_diff: FileDiff,
+    pub collapsed_to_full: Vec<CollapsedLineMapping>,
+    pub changed_lines: Vec<LinePosition>,
 }
 
 impl DiffEditFileDiff {
@@ -36,17 +36,15 @@ impl DiffEditFileDiff {
         } else {
             compute_file_diff_full_plain(path, old_content, new_content, ignore_whitespace)
         };
-        let changed_lines = full
-            .lines
-            .iter()
-            .enumerate()
+        let changed_lines = LinePosition::all()
+            .zip(&full.lines)
             .filter(|(_, line)| matches!(line.style, DiffSpanStyle::Added | DiffSpanStyle::Removed))
-            .map(|(ix, _)| ix as u32 + 1)
+            .map(|(position, _)| position)
             .collect();
         let collapsed = collapse_context_with_mapping(&full);
         Self {
-            display: collapsed.diff,
-            display_to_full: collapsed.display_to_full,
+            collapsed_diff: collapsed.diff,
+            collapsed_to_full: collapsed.collapsed_to_full,
             changed_lines,
         }
     }

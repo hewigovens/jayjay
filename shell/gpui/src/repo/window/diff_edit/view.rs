@@ -3,6 +3,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, div, px, rgb,
 };
 use jayjay_core::DiffEditDestination;
+use jayjay_core::diff::LineCount;
 
 use super::cards::diff_edit_body;
 use crate::app::fonts::CodeText as _;
@@ -19,7 +20,7 @@ pub struct DiffEditSnapshot {
     pub description: String,
     pub destinations: Vec<DiffEditDestination>,
     pub(crate) selected_files: usize,
-    pub(crate) selected_lines: usize,
+    pub(crate) selected_lines: LineCount,
 }
 
 pub(crate) fn diff_edit_view(

@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::NoteSide;
+use crate::{LinePosition, NoteSide};
 
 fn trunk() -> String {
     "trunk()".to_owned()
@@ -58,7 +58,7 @@ pub(super) struct ReviewAddNoteArgs {
     #[serde(default = "working_copy")]
     pub(super) revision: String,
     pub(super) file: String,
-    pub(super) line: u32,
+    pub(super) line: LinePosition,
     #[serde(default)]
     pub(super) side: SideArg,
     pub(super) message: String,
@@ -81,7 +81,7 @@ pub(super) struct ReviewMarkArgs {
     pub(super) revision: String,
     pub(super) file: String,
     pub(super) expected_commit: String,
-    pub(super) line: Option<u32>,
+    pub(super) line: Option<LinePosition>,
     #[serde(default)]
     pub(super) side: SideArg,
 }

@@ -70,28 +70,28 @@ fn row_at(
         DiffEditRow::Header(file) => header_row(view, &model.files[*file], t, cx),
         DiffEditRow::Line {
             file,
-            line_ix,
-            full_line,
+            position: collapsed_line,
+            full_position,
         } => {
             let card = &model.files[*file];
             let Some(line) = card
                 .diff
                 .as_ref()
-                .and_then(|diff| diff.lines.get(*line_ix as usize))
+                .and_then(|diff| diff.lines.get(collapsed_line.index() as usize))
             else {
                 return div().h(px(t.code_line_height())).into_any_element();
             };
-            let checked = full_line
+            let checked = full_position
                 .is_some_and(|full| view.diff_edit.session.is_selected(card.path.as_ref(), full));
             diff_edit_line_row(
                 DiffEditLineRowState {
                     path: &card.path,
                     line,
-                    display_line: *line_ix + 1,
-                    editable: full_line.is_some(),
+                    collapsed_line: *collapsed_line,
+                    editable: full_position.is_some(),
                     checked,
                     advance,
-                    widths: GutterWidths::new(card.largest_line_number, advance),
+                    widths: GutterWidths::new(card.largest_line_position, advance),
                 },
                 t,
                 cx,

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use gpui::{App, Context, SharedString, point, px};
 use jayjay_core::DiffHunk;
-use jayjay_core::diff::FileDiff;
+use jayjay_core::diff::{FileDiff, LineCount};
 use jayjay_review::ReviewNoteStatus;
 
 use super::layout::StackLayout;
@@ -20,7 +20,7 @@ use crate::ui::icons::glyph;
 const DIVIDER: f32 = 1.;
 const MESSAGE_HEIGHT: f32 = 44.;
 const DETAILED_MESSAGE_HEIGHT: f32 = 76.;
-const STACKED_LINE_LIMIT: usize = 3000;
+const STACKED_LINE_LIMIT: LineCount = LineCount::new(3000);
 const IMAGE_HEIGHT: f32 = 320.;
 /// Built past both edges of the view, so a short scroll shows rows that are already laid out.
 const OVERDRAW: f32 = 400.;
@@ -85,7 +85,7 @@ impl RepoWindow {
             stack.solo = false;
             stack.collapsed.expand_all();
             stack.heights.clear();
-            stack.largest_line_number = 0;
+            stack.largest_line_position = None;
             stack.wraps.clear();
             stack.shapes.clear();
             stack.plan = None;
@@ -344,10 +344,10 @@ impl RepoWindow {
                 None,
             );
         }
-        if diff.lines.len() > STACKED_LINE_LIMIT {
+        if diff.line_count() > STACKED_LINE_LIMIT {
             return message(
                 glyph::UNFOLD_VERTICAL,
-                jayjay_i18n::diff::large_diff_folded(diff.lines.len()),
+                jayjay_i18n::diff::large_diff_folded(diff.line_count().get()),
                 None,
                 Some(StackMessageAction::ShowDiff {
                     supports_file_editor,
@@ -370,9 +370,9 @@ impl RepoWindow {
             Some((scanned, shape)) if Arc::ptr_eq(scanned, &diff) => *shape,
             _ => {
                 let shape = DiffShape::of(&diff);
-                stack.largest_line_number = stack
-                    .largest_line_number
-                    .max(GutterWidths::largest_line_number(&diff.lines));
+                stack.largest_line_position = stack
+                    .largest_line_position
+                    .max(GutterWidths::largest_line_position(&diff.lines));
                 stack
                     .shapes
                     .insert(hunk.path.clone(), (diff.clone(), shape));
@@ -390,7 +390,7 @@ impl RepoWindow {
             unified_bounds: &self.diff.unified_bounds,
             sbs_old_bounds: &self.diff.sbs_old_bounds,
             sbs_new_bounds: &self.diff.sbs_new_bounds,
-            largest_line_number: stack.largest_line_number,
+            largest_line_position: stack.largest_line_position,
         };
         let banner_height = rows.banner_height(theme(cx));
         let body_height = banner_height + rows.rows_height(theme(cx), cx);
@@ -415,7 +415,7 @@ impl RepoWindow {
             && (vm
                 .shown
                 .diff()
-                .is_some_and(|diff| diff.lines.len() > STACKED_LINE_LIMIT)
+                .is_some_and(|diff| diff.line_count() > STACKED_LINE_LIMIT)
                 || vm
                     .selected_hunk()
                     .is_some_and(|hunk| self.diff.stack.collapsed.contains(&hunk.path)))
@@ -448,6 +448,8 @@ fn estimated_body_height(vm: &RepoViewModel, hunk: &DiffHunk, line_height: f32) 
         .stats
         .per_file
         .get(&hunk.path)
-        .map_or(3, |stats| stats.insertions + stats.deletions + 6);
-    lines as f32 * line_height
+        .map_or(LineCount::new(3), |stats| {
+            stats.changed_lines().saturating_add(LineCount::new(6))
+        });
+    lines.get() as f32 * line_height
 }

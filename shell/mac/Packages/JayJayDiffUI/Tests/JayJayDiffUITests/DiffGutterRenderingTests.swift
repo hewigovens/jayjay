@@ -13,8 +13,8 @@ final class DiffGutterRenderingTests: XCTestCase {
             whitespaceOnlyHidden: false
         ))
         let changedLine = DiffLine(
-            oldLineNo: 1,
-            newLineNo: nil,
+            oldLineNumber: 1,
+            newLineNumber: nil,
             style: .removed,
             spans: [],
             conflictKind: .none,
@@ -31,8 +31,8 @@ final class DiffGutterRenderingTests: XCTestCase {
     func test_reviewedStateUsesStripeWhileNoteMarkerRendersAsGlyph() {
         let lines = [
             DiffLine(
-                oldLineNo: nil,
-                newLineNo: 1,
+                oldLineNumber: nil,
+                newLineNumber: 1,
                 style: .added,
                 spans: [DiffSpan(text: "added", style: .added, token: .plain)],
                 conflictKind: .none,
@@ -101,8 +101,8 @@ final class DiffGutterRenderingTests: XCTestCase {
     func test_changedSinceReviewUsesOrangeStripe() {
         let lines = [
             DiffLine(
-                oldLineNo: nil,
-                newLineNo: 1,
+                oldLineNumber: nil,
+                newLineNumber: 1,
                 style: .added,
                 spans: [DiffSpan(text: "added", style: .added, token: .plain)],
                 conflictKind: .none,
@@ -168,8 +168,8 @@ final class DiffGutterRenderingTests: XCTestCase {
             whitespaceOnlyHidden: false
         ))
         let changedLine = DiffLine(
-            oldLineNo: 1,
-            newLineNo: nil,
+            oldLineNumber: 1,
+            newLineNumber: nil,
             style: .removed,
             spans: [],
             conflictKind: .none,

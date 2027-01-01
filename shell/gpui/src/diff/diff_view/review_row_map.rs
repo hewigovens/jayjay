@@ -12,20 +12,18 @@ impl ReviewRowMap {
         let groups = change_groups(&display_lines);
         let mut unified_line_groups = vec![None; display_lines.len()];
         for group in &groups {
-            for line in group.start_line..=group.end_line {
-                unified_line_groups[line as usize - 1] = Some(group.index);
-            }
+            unified_line_groups[group.lines.indexes()].fill(Some(group.index));
         }
         let display_to_sbs = sbs_line_to_row(&diff.lines);
         let row_count = display_to_sbs
             .iter()
-            .map(|row| *row as usize + 1)
+            .map(|row| row.index() as usize + 1)
             .max()
             .unwrap_or(0);
         let mut side_by_side_row_groups = vec![None; row_count];
         for (line, group) in unified_line_groups.iter().enumerate() {
             if let (Some(group), Some(row)) = (group, display_to_sbs.get(line)) {
-                side_by_side_row_groups[*row as usize] = Some(*group);
+                side_by_side_row_groups[row.index() as usize] = Some(*group);
             }
         }
         Self {

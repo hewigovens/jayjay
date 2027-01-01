@@ -61,7 +61,10 @@ impl FileSizeFormatter {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diff::{build_side_by_side_rows, compute_file_diff, wrap_diff_lines, wrap_sbs_rows};
+    use crate::diff::{
+        ColumnCount, LinePosition, build_side_by_side_rows, compute_file_diff, wrap_diff_lines,
+        wrap_sbs_rows,
+    };
 
     #[test]
     fn compact_units_round_and_promote_without_losing_exact_bytes() {
@@ -118,9 +121,9 @@ mod tests {
         assert_eq!(original.lines[0].text(), "<binary file (141080 bytes)>");
         assert_eq!(display.lines[0].text(), "<binary file (141,1 KB)>");
         assert_eq!(display.lines[1].text(), "<binary file (141,1 KB)>");
-        let unified = wrap_diff_lines(&display.lines, 8, 0);
+        let unified = wrap_diff_lines(&display.lines, ColumnCount::new(8), ColumnCount::ZERO);
         for row in &unified {
-            let expected = if row.line_ix == 0 {
+            let expected = if row.line_position == LinePosition::START {
                 "141.080 bytes"
             } else {
                 "141.081 bytes"
@@ -132,7 +135,12 @@ mod tests {
                     .all(|span| span.tooltip.as_deref() == Some(expected))
             );
         }
-        let sbs = wrap_sbs_rows(&build_side_by_side_rows(&display.lines), 8, 8, 0);
+        let sbs = wrap_sbs_rows(
+            &build_side_by_side_rows(&display.lines),
+            ColumnCount::new(8),
+            ColumnCount::new(8),
+            ColumnCount::ZERO,
+        );
         for row in &sbs {
             assert!(
                 row.row

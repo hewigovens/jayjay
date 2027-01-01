@@ -2,7 +2,7 @@ use std::env;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use jayjay_primitives::{ChangeInfo, NoteSide, ReviewNoteStatus};
+use jayjay_primitives::{ChangeInfo, LinePosition, NoteSide, ReviewNoteStatus};
 use jayjay_review::ReviewStore;
 use serde::Serialize;
 
@@ -28,7 +28,7 @@ pub fn add_review_note(
     repo: &Path,
     revision: &str,
     file: &str,
-    line: u32,
+    line: LinePosition,
     side: NoteSide,
     message: &str,
 ) -> JayResult<String> {

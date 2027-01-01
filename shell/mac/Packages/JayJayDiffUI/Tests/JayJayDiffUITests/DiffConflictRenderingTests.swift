@@ -28,11 +28,11 @@ final class DiffConflictRenderingTests: XCTestCase {
     /// Conflict-block structure is asserted in Rust (jj-diff builds_first_class_conflict_blocks); this covers the production display pipeline the gutter/SBS views actually call through FFI.
     func test_conflictDisplayLinesCollapseToProductionRendering() {
         let lines = [
-            line("<<<<<<< conflict 1 of 1", kind: .start, newLineNo: 1),
-            line("base", kind: .removed, style: .removed, newLineNo: 2),
-            line("+++++++ side #1", kind: .section, newLineNo: 3),
-            line("ours", kind: .added, newLineNo: 4),
-            line(">>>>>>> conflict 1 of 1 ends", kind: .end, newLineNo: 5)
+            line("<<<<<<< conflict 1 of 1", kind: .start, newLineNumber: 1),
+            line("base", kind: .removed, style: .removed, newLineNumber: 2),
+            line("+++++++ side #1", kind: .section, newLineNumber: 3),
+            line("ours", kind: .added, newLineNumber: 4),
+            line(">>>>>>> conflict 1 of 1 ends", kind: .end, newLineNumber: 5)
         ]
 
         let displayLines = diffDisplayLines(lines: lines)
@@ -45,11 +45,11 @@ final class DiffConflictRenderingTests: XCTestCase {
         _ text: String,
         kind: ConflictLineKind,
         style: DiffSpanStyle = .added,
-        newLineNo: UInt32 = 1
+        newLineNumber: UInt32 = 1
     ) -> DiffLine {
         DiffLine(
-            oldLineNo: nil,
-            newLineNo: newLineNo,
+            oldLineNumber: nil,
+            newLineNumber: newLineNumber,
             style: style,
             spans: [
                 DiffSpan(text: text, style: style, token: .plain)

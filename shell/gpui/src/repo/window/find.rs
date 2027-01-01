@@ -1,7 +1,7 @@
 use gpui::{App, Context};
 
 use super::RepoWindow;
-use jayjay_core::diff::build_diff_display_lines;
+use jayjay_core::diff::{LinePosition, build_diff_display_lines};
 
 use crate::ui::input::LineInput;
 
@@ -50,18 +50,18 @@ impl RepoWindow {
         for (ix, line) in display_lines.iter().enumerate() {
             let line_text: String = line.spans.iter().map(|s| s.text.as_str()).collect();
             if line_text.to_lowercase().contains(&q) {
-                self.find.matches.push(ix);
+                self.find.matches.push(LinePosition::from_index(ix as u32));
             }
         }
     }
 
     fn jump_to_current_match(&mut self, cx: &mut Context<Self>) {
-        if let Some(&line_ix) = self.find.matches.get(self.find.current) {
+        if let Some(&display_line) = self.find.matches.get(self.find.current) {
             if self.folds_selected_file(cx) {
                 self.diff.stack.solo = true;
                 cx.notify();
             }
-            self.scroll_diff_to_line(line_ix, cx);
+            self.scroll_diff_to_line(display_line, cx);
         }
     }
 

@@ -204,12 +204,12 @@ extension NativeDiffView {
             ))
         }
         gutterLine.append(NSAttributedString(
-            string: pad(line.oldLineNo.map(String.init) ?? "", toWidth: context.style.maxLineDigits),
+            string: pad(line.oldLineNumber.map(String.init) ?? "", toWidth: context.style.maxLineDigits),
             attributes: context.style.gutterAttrs
         ))
         gutterLine.append(NSAttributedString(string: " ", attributes: context.style.gutterAttrs))
         gutterLine.append(NSAttributedString(
-            string: pad(line.newLineNo.map(String.init) ?? "", toWidth: context.style.maxLineDigits),
+            string: pad(line.newLineNumber.map(String.init) ?? "", toWidth: context.style.maxLineDigits),
             attributes: context.style.gutterAttrs
         ))
         gutterLine.append(NSAttributedString(string: "\n", attributes: context.style.gutterAttrs))

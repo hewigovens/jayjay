@@ -1,3 +1,4 @@
+use jayjay_core::diff::LinePosition;
 use jayjay_review::{NoteSide, NoteStatus};
 
 use super::super::notes_fingerprint;
@@ -8,7 +9,7 @@ fn notes_fingerprint_changes_when_a_note_updates_and_is_stable_otherwise() {
     let base = vec![note(
         "n1",
         NoteSide::New,
-        2,
+        LinePosition::from_index(1),
         "body",
         NoteStatus::Current,
         false,
@@ -16,7 +17,7 @@ fn notes_fingerprint_changes_when_a_note_updates_and_is_stable_otherwise() {
     let same = vec![note(
         "n1",
         NoteSide::New,
-        2,
+        LinePosition::from_index(1),
         "body",
         NoteStatus::Current,
         false,

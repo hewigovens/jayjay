@@ -6,6 +6,7 @@ use similar::{DiffOp, capture_diff_slices_deadline};
 use super::anchors::Match;
 use super::side::{Instant, Side};
 use crate::DIFF_ALGORITHM;
+use crate::types::LinePosition;
 
 /// For each atom of a side, the atom it matches on the other side.
 pub(super) type Partners = [Vec<Option<usize>>; 2];
@@ -55,7 +56,7 @@ impl<'a> Alignment<'a> {
             .filter(|gap| gap.iter().any(|atoms| !atoms.is_empty()))
     }
 
-    pub(super) fn kept_lines(&self, side: usize) -> Vec<usize> {
+    pub(super) fn kept_lines(&self, side: usize) -> Vec<LinePosition> {
         let mut lines: Vec<_> = self
             .pairs
             .iter()

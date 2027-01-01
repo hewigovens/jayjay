@@ -358,7 +358,7 @@ fn fetch_result(
     Ok(result)
 }
 
-const FETCH_BOOKMARK_LINES: usize = 8;
+const FETCH_BOOKMARK_LINES: LineCount = LineCount::new(8);
 
 /// A remote with hundreds of bookmarks reports every one, so keep a few, tracked first, and count the rest; other lines stay.
 fn summarize_fetch_output(output: String) -> String {
@@ -368,11 +368,12 @@ fn summarize_fetch_output(output: String) -> String {
         .filter(is_report)
         .partition(|line| line.ends_with(" untracked"));
     reports.extend(untracked);
-    if reports.len() <= FETCH_BOOKMARK_LINES {
+    let hidden = LineCount::from_len(reports.len()).saturating_sub(FETCH_BOOKMARK_LINES);
+    if hidden.is_zero() {
         return output;
     }
-    let hidden = (reports.len() - FETCH_BOOKMARK_LINES).to_string();
-    reports.truncate(FETCH_BOOKMARK_LINES);
+    let hidden = hidden.to_string();
+    reports.truncate(FETCH_BOOKMARK_LINES.to_usize());
     let more = jayjay_i18n::repo::fetch_more_lines(&hidden);
     reports.push(&more);
     let mut lines = Vec::new();

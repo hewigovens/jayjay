@@ -311,7 +311,7 @@ impl Repo {
         for selection in selections {
             let repo_path = self.parse_repo_path(&selection.path)?;
             let partition = partition_file_selection(selection, ignore_whitespace)?;
-            if partition.selected_changed_lines > 0 {
+            if !partition.selected_changed_lines.is_zero() {
                 partitions.push((repo_path, partition));
             }
         }

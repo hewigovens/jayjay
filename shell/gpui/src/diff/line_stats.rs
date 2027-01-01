@@ -12,7 +12,7 @@ pub(crate) fn line_stats(
     removed: u32,
     theme: &Theme,
 ) -> Option<Div> {
-    if stats.insertions == 0 && stats.deletions == 0 {
+    if stats.changed_lines().is_zero() {
         return None;
     }
     let mut label = div()
@@ -23,14 +23,14 @@ pub(crate) fn line_stats(
         .gap(ui_size(4.))
         .code_text(size, theme)
         .font_weight(gpui::FontWeight::SEMIBOLD);
-    if stats.insertions > 0 {
+    if !stats.insertions.is_zero() {
         label = label.child(
             div()
                 .text_color(rgb(added))
                 .child(format!("+{}", stats.insertions)),
         );
     }
-    if stats.deletions > 0 {
+    if !stats.deletions.is_zero() {
         label = label.child(
             div()
                 .text_color(rgb(removed))

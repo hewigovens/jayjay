@@ -1,6 +1,6 @@
 use gpui::{Div, ParentElement, SharedString, Styled, div, px, rgb};
 use jayjay_core::diff::side_by_side::{RowSide, SideBySideRow};
-use jayjay_core::diff::{ConflictLineKind, DiffSpanStyle};
+use jayjay_core::diff::{ConflictLineKind, DiffSpanStyle, LinePosition};
 
 use crate::app::fonts::CodeText as _;
 use crate::app::theme::Theme;
@@ -26,7 +26,7 @@ pub fn sbs_old_gutter(row: &SideBySideRow, theme: &Theme, widths: GutterWidths) 
         return separator_gutter(theme, widths);
     }
     side_gutter(
-        row.old.line_no.clone(),
+        row.old.line_position,
         row.old.style,
         row.old.conflict_kind,
         theme,
@@ -39,7 +39,7 @@ pub fn sbs_new_gutter(row: &SideBySideRow, theme: &Theme, widths: GutterWidths) 
         return separator_gutter(theme, widths);
     }
     side_gutter(
-        row.new.line_no.clone(),
+        row.new.line_position,
         row.new.style,
         row.new.conflict_kind,
         theme,
@@ -62,14 +62,16 @@ pub fn sbs_new_content(row: &SideBySideRow, theme: &Theme, find_query: Option<&s
 }
 
 fn side_gutter(
-    line_no: String,
+    line_position: Option<LinePosition>,
     style: DiffSpanStyle,
     conflict_kind: ConflictLineKind,
     theme: &Theme,
     widths: GutterWidths,
 ) -> Div {
     let bg = line_bg_color(style, conflict_kind, theme);
-    widths.number_cell(line_no, theme, bg).code_text(12., theme)
+    widths
+        .number_cell(line_position, theme, bg)
+        .code_text(12., theme)
 }
 
 fn side_content(side: &RowSide, theme: &Theme, find_query: Option<&str>) -> Div {

@@ -1,5 +1,7 @@
 use jayjay_primitives::ReviewFileDiff;
-use jayjay_primitives::{JayError, JayResult, NoteAnchor, NoteSide, ReviewDiffProvider};
+use jayjay_primitives::{
+    JayError, JayResult, LinePosition, NoteAnchor, NoteSide, ReviewDiffProvider,
+};
 use jj_diff::{ChangeGroup, DiffLine, DiffSide, DiffSpanStyle, change_group_for_anchor};
 
 use crate::replay::{diff_side, render_display_lines};
@@ -10,7 +12,7 @@ pub fn build_note_anchor(
     change_id: &str,
     path: &str,
     side: NoteSide,
-    line: u32,
+    line: LinePosition,
 ) -> JayResult<Option<NoteAnchor>> {
     let Some(hunk) = provider
         .review_hunks()?
@@ -38,7 +40,7 @@ pub fn note_anchor(
     identity: &str,
     file_diff: &ReviewFileDiff,
     side: NoteSide,
-    line: u32,
+    line: LinePosition,
     ignore_whitespace: bool,
 ) -> Option<NoteAnchor> {
     let lines = render_display_lines(path, file_diff, ignore_whitespace);
@@ -68,7 +70,7 @@ pub fn change_group_index(
     path: &str,
     file_diff: &ReviewFileDiff,
     side: NoteSide,
-    line: u32,
+    line: LinePosition,
 ) -> Option<u32> {
     let lines = render_display_lines(path, file_diff, false);
     changed_line_group(&lines, side, line).map(|(_, group)| group.index)
@@ -77,15 +79,15 @@ pub fn change_group_index(
 fn changed_line_group(
     lines: &[DiffLine],
     side: NoteSide,
-    line: u32,
+    line: LinePosition,
 ) -> Option<(String, ChangeGroup)> {
     let anchor_side = diff_side(side);
     let display_line = lines.iter().find(|candidate| match anchor_side {
         DiffSide::New => {
-            candidate.style == DiffSpanStyle::Added && candidate.new_line_no == Some(line)
+            candidate.style == DiffSpanStyle::Added && candidate.new_line_position == Some(line)
         }
         DiffSide::Old => {
-            candidate.style == DiffSpanStyle::Removed && candidate.old_line_no == Some(line)
+            candidate.style == DiffSpanStyle::Removed && candidate.old_line_position == Some(line)
         }
     })?;
     let excerpt: String = display_line
@@ -125,9 +127,15 @@ mod tests {
 
     #[test]
     fn builds_anchor_that_reconciles_current() {
-        let anchor = build_note_anchor(&OneFile, "c1", "a.txt", NoteSide::New, 2)
-            .unwrap()
-            .expect("changed line must anchor");
+        let anchor = build_note_anchor(
+            &OneFile,
+            "c1",
+            "a.txt",
+            NoteSide::New,
+            LinePosition::from_index(1),
+        )
+        .unwrap()
+        .expect("changed line must anchor");
         assert_eq!(anchor.identity, "id-v1");
         assert_eq!(anchor.anchor_excerpt, "changed");
         assert!(!anchor.anchor_context.is_empty());
@@ -151,15 +159,30 @@ mod tests {
             new_content: Some("a\nX\nc\nd\ne\nf\ng\nh\nY\nj\n".to_owned()),
         };
         assert_eq!(
-            change_group_index("a.txt", &file_diff, NoteSide::New, 2),
+            change_group_index(
+                "a.txt",
+                &file_diff,
+                NoteSide::New,
+                LinePosition::from_index(1)
+            ),
             Some(0)
         );
         assert_eq!(
-            change_group_index("a.txt", &file_diff, NoteSide::Old, 9),
+            change_group_index(
+                "a.txt",
+                &file_diff,
+                NoteSide::Old,
+                LinePosition::from_index(8)
+            ),
             Some(1)
         );
         assert_eq!(
-            change_group_index("a.txt", &file_diff, NoteSide::New, 3),
+            change_group_index(
+                "a.txt",
+                &file_diff,
+                NoteSide::New,
+                LinePosition::from_index(2)
+            ),
             None
         );
     }
@@ -167,19 +190,25 @@ mod tests {
     #[test]
     fn unchanged_line_and_unknown_file_yield_none() {
         assert!(
-            build_note_anchor(&OneFile, "c1", "a.txt", NoteSide::New, 1)
+            build_note_anchor(&OneFile, "c1", "a.txt", NoteSide::New, LinePosition::START)
                 .unwrap()
                 .is_none()
         );
         assert!(
-            build_note_anchor(&OneFile, "c1", "a.txt", NoteSide::Old, 1)
+            build_note_anchor(&OneFile, "c1", "a.txt", NoteSide::Old, LinePosition::START)
                 .unwrap()
                 .is_none()
         );
         assert!(
-            build_note_anchor(&OneFile, "c1", "missing.txt", NoteSide::New, 1)
-                .unwrap()
-                .is_none()
+            build_note_anchor(
+                &OneFile,
+                "c1",
+                "missing.txt",
+                NoteSide::New,
+                LinePosition::START
+            )
+            .unwrap()
+            .is_none()
         );
     }
 }

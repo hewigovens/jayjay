@@ -2,7 +2,8 @@ use std::time::Duration;
 
 use gpui::{AppContext as _, Context, SharedString};
 use jayjay_core::diff::{
-    DiffLine, DiffSpan, DiffSpanStyle, highlight_file, highlight_file_against_base,
+    DiffLine, DiffSpan, DiffSpanStyle, LineCount, LinePosition, highlight_file,
+    highlight_file_against_base,
 };
 
 use super::{TextArea, TextAreaUpdated};
@@ -136,23 +137,23 @@ impl TextArea {
         cx: &mut Context<Self>,
     ) -> Self {
         let content = content.into();
-        let line_count = content.matches('\n').count() + 1;
+        let line_count = LineCount::from_len(content.matches('\n').count() + 1);
         let mut view = Self::selectable_code_block(content, line_count, None, cx);
         view.syntax = Some(syntax);
         view
     }
 
-    pub(crate) fn syntax_spans(&self, line: usize) -> Option<&[DiffSpan]> {
+    pub(crate) fn syntax_spans(&self, line: LinePosition) -> Option<&[DiffSpan]> {
         self.syntax
             .as_ref()
-            .and_then(|syntax| syntax.lines.get(line))
+            .and_then(|syntax| syntax.lines.get(line.index() as usize))
             .map(Vec::as_slice)
     }
 
-    pub(crate) fn line_style(&self, line: usize) -> DiffSpanStyle {
+    pub(crate) fn line_style(&self, line: LinePosition) -> DiffSpanStyle {
         self.syntax
             .as_ref()
-            .and_then(|syntax| syntax.line_styles.get(line))
+            .and_then(|syntax| syntax.line_styles.get(line.index() as usize))
             .copied()
             .unwrap_or(DiffSpanStyle::Context)
     }

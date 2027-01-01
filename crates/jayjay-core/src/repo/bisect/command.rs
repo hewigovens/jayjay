@@ -8,6 +8,8 @@ use super::session::Session;
 use crate::repo::Repo;
 use crate::types::*;
 
+const OUTPUT_TAIL_LINES: LineCount = LineCount::new(20);
+
 impl Repo {
     pub fn bisect_run_step(
         &self,
@@ -160,7 +162,7 @@ fn output_tail(output: &Output) -> String {
     let lines: Vec<&str> = text.lines().collect();
     lines
         .iter()
-        .skip(lines.len().saturating_sub(20))
+        .skip(lines.len().saturating_sub(OUTPUT_TAIL_LINES.to_usize()))
         .copied()
         .collect::<Vec<_>>()
         .join("\n")

@@ -3,7 +3,8 @@ use std::path::{Path, PathBuf};
 
 use jayjay_core::{WorkingCopyReview, WorkingCopyReviewMark, WorkingCopyReviewNote};
 use jayjay_primitives::{
-    JayResult, NoteSide, NoteStatus, ReviewFileRollup, ReviewGroupState, ReviewMarkSource,
+    JayResult, LinePosition, NoteSide, NoteStatus, ReviewFileRollup, ReviewGroupState,
+    ReviewMarkSource,
 };
 use jayjay_review::ReviewStore;
 use jj_test::{add_two_group_edit, init_jj_repo, run_jj_in};
@@ -169,7 +170,7 @@ fn notes_anchor_to_the_displayed_line_and_reject_stale_commits() {
         expected_commit: review.commit_id().into(),
         path: path.into(),
         side: NoteSide::New,
-        line: 7,
+        line: LinePosition::from_index(6),
         body: "  Why seven?  ".into(),
         ignore_whitespace: false,
     };
@@ -184,7 +185,7 @@ fn notes_anchor_to_the_displayed_line_and_reject_stale_commits() {
     assert_eq!(notes.len(), 1);
     assert_eq!(notes[0].status, NoteStatus::Current);
 
-    note.line = 2;
+    note.line = LinePosition::from_index(1);
     assert!(
         review.add_note(&mut store, &note).is_err(),
         "line 2 is unchanged context"
@@ -198,7 +199,7 @@ fn notes_anchor_to_the_displayed_line_and_reject_stale_commits() {
         &root,
         &["--ignore-working-copy", "describe", "-m", "new metadata"],
     );
-    note.line = 7;
+    note.line = LinePosition::from_index(6);
     assert!(error(review.add_note(&mut store, &note)).contains("changed since inspection"));
 }
 

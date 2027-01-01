@@ -143,8 +143,8 @@ final class NativeDiffViewSelectionRefreshTests: XCTestCase {
 
     private func addedLine(_ number: Int, emphasis: DiffSpanStyle = .added) -> DiffLine {
         DiffLine(
-            oldLineNo: nil,
-            newLineNo: UInt32(number),
+            oldLineNumber: nil,
+            newLineNumber: UInt32(number),
             style: .added,
             spans: [DiffSpan(text: "line \(number)", style: emphasis, token: .plain)],
             conflictKind: .none,

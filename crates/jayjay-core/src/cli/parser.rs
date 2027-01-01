@@ -1,7 +1,7 @@
 use clap::error::ErrorKind;
 use clap::{Args, Parser, Subcommand};
 
-use crate::{NoteSide, ReviewOutputFormat};
+use crate::{LinePosition, NoteSide, ReviewOutputFormat};
 
 use super::review::ReviewCommand;
 
@@ -171,9 +171,9 @@ struct AddNoteArgs {
     #[arg(long, allow_hyphen_values = true)]
     file: String,
 
-    /// 1-based line number in the file
+    /// Line number in the file
     #[arg(long, allow_hyphen_values = true)]
-    line: u32,
+    line: LinePosition,
 
     /// Diff side the note applies to
     #[arg(long, default_value = "new", allow_hyphen_values = true)]
@@ -213,9 +213,9 @@ struct MarkArgs {
     #[arg(long, allow_hyphen_values = true)]
     file: String,
 
-    /// 1-based changed line whose change group to mark; omit to mark the whole file
+    /// Changed line whose change group to mark; omit to mark the whole file
     #[arg(long, allow_hyphen_values = true)]
-    line: Option<u32>,
+    line: Option<LinePosition>,
 
     /// Diff side the line is on
     #[arg(long, default_value = "new", allow_hyphen_values = true)]
@@ -310,6 +310,10 @@ mod tests {
             parse_err(&["add-note", "--file", "a.txt", "--line", "nope", "-m", "x"])
                 .contains("--line")
         );
+        assert!(
+            parse_err(&["add-note", "--file", "a.txt", "--line", "0", "-m", "x"])
+                .contains("line numbers start at 1")
+        );
         assert!(parse_err(&["add-note", "--file", "a.txt", "--line"]).contains("--line"));
         assert!(parse_err(&["add-note", "--file", "a.txt", "--line", "3"]).contains("--message"));
 
@@ -327,7 +331,7 @@ mod tests {
                 repo: ".".to_owned(),
                 revision: "@".to_owned(),
                 file: "a.txt".to_owned(),
-                line: 3,
+                line: LinePosition::from_index(2),
                 side: NoteSide::New,
                 message: "check this".to_owned(),
             }
@@ -373,7 +377,7 @@ mod tests {
                 repo: "/tmp/repo".to_owned(),
                 revision: "@".to_owned(),
                 file: "a.txt".to_owned(),
-                line: Some(4),
+                line: LinePosition::from_number(4),
                 side: NoteSide::Old,
                 expected_commit: "abc".to_owned(),
             }
@@ -457,7 +461,7 @@ mod tests {
                 repo: "-x".to_owned(),
                 revision: "@".to_owned(),
                 file: "a.txt".to_owned(),
-                line: 3,
+                line: LinePosition::from_index(2),
                 side: NoteSide::New,
                 message: "- rename this".to_owned(),
             }
@@ -482,7 +486,7 @@ mod tests {
                 repo: ".".to_owned(),
                 revision: "@".to_owned(),
                 file: "a.txt".to_owned(),
-                line: 3,
+                line: LinePosition::from_index(2),
                 side: NoteSide::New,
                 message: "hello".to_owned(),
             }

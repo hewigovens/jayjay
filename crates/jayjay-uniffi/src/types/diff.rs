@@ -1,14 +1,14 @@
 use jayjay_core as core;
 use jayjay_core::diff::{
-    ChangeGroup, ConflictLineKind, ContextExpansion, ContextExpansionFinish,
-    ContextExpansionRequest, ContextExpansionReveal, ContextRegion, DiffLine, DiffSide, DiffSpan,
-    DiffSpanStyle, DisplayLineMapping, FileDiff, LineSpan, MovedRow, RowSide, SideBySideRow,
-    WrappedDiffLine, WrappedSbsRow, WrappedSide,
+    ChangeGroup, CollapsedLineMapping, ColumnCount, ColumnSpan, ConflictLineKind, ContextExpansion,
+    ContextExpansionFinish, ContextExpansionRequest, ContextExpansionReveal, ContextRegion,
+    DiffLine, DiffSide, DiffSpan, DiffSpanStyle, FileDiff, LineCount, LinePosition, LineSpan,
+    MovedRow, RowSide, SideBySideRow, WrappedDiffLine, WrappedSbsRow, WrappedSide,
 };
 use jayjay_core::diff_edit::{DiffEditFile, DiffEditFileDiff};
 use jayjay_core::syntax::SyntaxToken;
 use jayjay_core::{
-    DiffContent, DiffEditDestination, DiffEditFileSelection, DiffEditRange, DiffHunk, DiffPreview,
+    DiffContent, DiffEditDestination, DiffEditFileSelection, DiffEditSpan, DiffHunk, DiffPreview,
     DiffProjection, DiffProjectionMode, DiffRenderKind, DiffStats, FileDiffStats, HunkType,
 };
 
@@ -31,9 +31,8 @@ pub enum DiffEditDestination {
 }
 
 #[uniffi::remote(Record)]
-pub struct DiffEditRange {
-    pub start_line: u32,
-    pub end_line: u32,
+pub struct DiffEditSpan {
+    pub lines: LineSpan,
 }
 
 #[uniffi::remote(Record)]
@@ -43,14 +42,14 @@ pub struct DiffEditFile {
     pub hunk_type: core::HunkType,
     pub old_content: Option<String>,
     pub new_content: Option<String>,
-    pub changed_lines: Vec<u32>,
+    pub changed_lines: Vec<LinePosition>,
 }
 
 #[uniffi::remote(Record)]
 pub struct DiffEditFileDiff {
-    pub display: core::diff::FileDiff,
-    pub display_to_full: Vec<core::diff::DisplayLineMapping>,
-    pub changed_lines: Vec<u32>,
+    pub collapsed_diff: FileDiff,
+    pub collapsed_to_full: Vec<CollapsedLineMapping>,
+    pub changed_lines: Vec<LinePosition>,
 }
 
 #[uniffi::remote(Record)]
@@ -60,7 +59,7 @@ pub struct DiffEditFileSelection {
     pub old_content: Option<String>,
     pub new_content: Option<String>,
     pub hunk_type: core::HunkType,
-    pub line_ranges: Vec<core::DiffEditRange>,
+    pub line_spans: Vec<core::DiffEditSpan>,
 }
 
 #[uniffi::remote(Record)]
@@ -142,25 +141,24 @@ pub enum DiffSide {
 #[uniffi::remote(Record)]
 pub struct ContextRegion {
     pub id: u32,
-    pub old_start_line: u32,
-    pub new_start_line: u32,
-    pub line_count: u32,
-    pub initial_line_count: u32,
+    pub old_start_line: LinePosition,
+    pub new_start_line: LinePosition,
+    pub line_count: LineCount,
+    pub initial_line_count: LineCount,
 }
 
 #[uniffi::remote(Enum)]
 pub enum ContextExpansion {
-    ShowMore { line_count: u32 },
+    ShowMore { line_count: LineCount },
     ShowAll,
 }
 
 #[uniffi::remote(Record)]
 pub struct ChangeGroup {
     pub index: u32,
-    pub start_line: u32,
-    pub end_line: u32,
+    pub lines: LineSpan,
     pub anchor_side: core::diff::DiffSide,
-    pub anchor_line: u32,
+    pub anchor_line: LinePosition,
     pub anchor_excerpt: String,
     pub anchor_context: Vec<String>,
 }
@@ -196,8 +194,10 @@ pub struct DiffSpan {
 
 #[uniffi::remote(Record)]
 pub struct DiffLine {
-    pub old_line_no: Option<u32>,
-    pub new_line_no: Option<u32>,
+    #[uniffi(name = "old_line_number")]
+    pub old_line_position: Option<LinePosition>,
+    #[uniffi(name = "new_line_number")]
+    pub new_line_position: Option<LinePosition>,
     pub style: core::diff::DiffSpanStyle,
     pub spans: Vec<core::diff::DiffSpan>,
     pub conflict_kind: core::diff::ConflictLineKind,
@@ -211,7 +211,7 @@ pub struct DiffLine {
 
 #[uniffi::remote(Record)]
 pub struct MovedRow {
-    pub counterpart_line: u32,
+    pub counterpart_line: LinePosition,
     pub starts_block: bool,
 }
 
@@ -221,12 +221,6 @@ pub struct FileDiff {
     pub language: String,
     pub lines: Vec<core::diff::DiffLine>,
     pub whitespace_only_hidden: bool,
-}
-
-#[uniffi::remote(Record)]
-pub struct LineSpan {
-    pub start: u32,
-    pub count: u32,
 }
 
 #[uniffi::remote(Enum)]
@@ -241,7 +235,7 @@ pub enum ContextExpansionRequest {
 #[uniffi::remote(Record)]
 pub struct ContextExpansionReveal {
     pub generation: u64,
-    pub new_lines: core::diff::LineSpan,
+    pub new_lines: LineSpan,
 }
 
 #[uniffi::remote(Enum)]
@@ -259,14 +253,15 @@ pub enum ContextExpansionFinish {
 }
 
 #[uniffi::remote(Record)]
-pub struct DisplayLineMapping {
-    pub display_line: u32,
-    pub full_line: u32,
+pub struct CollapsedLineMapping {
+    pub collapsed_line: LinePosition,
+    pub full_line: LinePosition,
 }
 
 #[uniffi::remote(Record)]
 pub struct RowSide {
-    pub line_no: String,
+    #[uniffi(name = "line_number")]
+    pub line_position: Option<LinePosition>,
     pub spans: Vec<core::diff::DiffSpan>,
     pub style: core::diff::DiffSpanStyle,
     pub conflict_kind: core::diff::ConflictLineKind,
@@ -286,23 +281,23 @@ pub struct SideBySideRow {
 
 #[uniffi::remote(Record)]
 pub struct WrappedDiffLine {
-    pub line_ix: u32,
-    pub line_len: u32,
-    pub col_start: u32,
-    pub col_end: u32,
+    #[uniffi(name = "line_number")]
+    pub line_position: LinePosition,
+    pub line_columns: ColumnCount,
+    pub columns: ColumnSpan,
     pub line: core::diff::DiffLine,
 }
 
 #[uniffi::remote(Record)]
 pub struct WrappedSide {
-    pub line_len: u32,
-    pub col_start: u32,
-    pub col_end: u32,
+    pub line_columns: ColumnCount,
+    pub columns: ColumnSpan,
 }
 
 #[uniffi::remote(Record)]
 pub struct WrappedSbsRow {
-    pub row_ix: u32,
+    #[uniffi(name = "row_number")]
+    pub row_position: LinePosition,
     pub old: core::diff::WrappedSide,
     pub new: core::diff::WrappedSide,
     pub row: core::diff::SideBySideRow,
@@ -311,13 +306,13 @@ pub struct WrappedSbsRow {
 #[uniffi::remote(Record)]
 pub struct DiffStats {
     pub files_changed: u32,
-    pub insertions: u32,
-    pub deletions: u32,
+    pub insertions: LineCount,
+    pub deletions: LineCount,
 }
 
 #[uniffi::remote(Record)]
 pub struct FileDiffStats {
     pub path: String,
-    pub insertions: u32,
-    pub deletions: u32,
+    pub insertions: LineCount,
+    pub deletions: LineCount,
 }

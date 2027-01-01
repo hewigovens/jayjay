@@ -14,8 +14,8 @@ final class NativeDiffViewContentHeightTests: XCTestCase {
         let longLine = String(repeating: "wrapping words ", count: 12)
         let lines = (0 ..< Self.lineCount).map { index in
             DiffLine(
-                oldLineNo: nil,
-                newLineNo: UInt32(index + 1),
+                oldLineNumber: nil,
+                newLineNumber: UInt32(index + 1),
                 style: .added,
                 spans: [DiffSpan(text: longLine, style: .added, token: .plain)],
                 conflictKind: .none,

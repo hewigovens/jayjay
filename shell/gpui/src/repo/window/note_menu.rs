@@ -5,7 +5,7 @@ use std::sync::Arc;
 use gpui::Context;
 use jayjay_core::DiffHunk;
 use jayjay_core::diff::{
-    DiffLine, DiffSide, anchor_side_and_number, build_diff_display_lines, change_group_for_anchor,
+    DiffLine, DiffSide, LinePosition, build_diff_display_lines, change_group_for_anchor,
 };
 use jayjay_review::{NoteSide, NoteStatus};
 
@@ -19,18 +19,18 @@ pub struct AddNoteRequest {
     pub(crate) path: String,
     pub(crate) identity: String,
     pub(crate) side: NoteSide,
-    pub(crate) line: u32,
+    pub(crate) line: LinePosition,
     pub(crate) anchor_excerpt: String,
     pub(crate) anchor_context: Vec<String>,
     pub(crate) ignore_whitespace: bool,
 }
 
 impl RepoWindow {
-    /// `line_ix` is the exact right- or dot-clicked line, not necessarily the active selection's anchor.
+    /// `display_line` is the exact right- or dot-clicked line, not necessarily the active selection's anchor.
     pub(super) fn note_menu_items(
         &self,
         hunk: &DiffHunk,
-        line_ix: usize,
+        display_line: LinePosition,
         cx: &Context<Self>,
     ) -> Vec<ContextMenuItem> {
         let Some(change_id) = self.review_notes_context(hunk, cx) else {
@@ -42,7 +42,8 @@ impl RepoWindow {
                 return Vec::new();
             };
             let display_lines = build_diff_display_lines(&fd.lines);
-            let Some((side, line, anchor_excerpt)) = line_anchor(&display_lines, line_ix) else {
+            let Some((side, line, anchor_excerpt)) = line_anchor(&display_lines, display_line)
+            else {
                 return Vec::new();
             };
             let diff_side = match side {
@@ -123,28 +124,32 @@ impl RepoWindow {
 }
 
 /// `None` on a context or separator line, which can't anchor a note.
-fn line_anchor(display_lines: &[DiffLine], line_ix: usize) -> Option<(NoteSide, u32, String)> {
-    let line = display_lines.get(line_ix)?;
-    let (side, line_no) = anchor_side_and_number(line)?;
+fn line_anchor(
+    display_lines: &[DiffLine],
+    display_line: LinePosition,
+) -> Option<(NoteSide, LinePosition, String)> {
+    let line = display_lines.get(display_line.index() as usize)?;
+    let (side, line_position) = line.anchor_side_and_position()?;
     let side = match side {
         DiffSide::New => NoteSide::New,
         DiffSide::Old => NoteSide::Old,
     };
-    Some((side, line_no, line.text()))
+    Some((side, line_position, line.text()))
 }
 
-pub(super) fn display_line_index_for(
+pub(super) fn display_line_for(
     display_lines: &[DiffLine],
     side: NoteSide,
-    line: u32,
-) -> Option<usize> {
+    line: LinePosition,
+) -> Option<LinePosition> {
     let target = match side {
         NoteSide::New => DiffSide::New,
         NoteSide::Old => DiffSide::Old,
     };
-    display_lines
-        .iter()
-        .position(|l| anchor_side_and_number(l) == Some((target, line)))
+    LinePosition::all()
+        .zip(display_lines)
+        .find(|(_, l)| l.anchor_side_and_position() == Some((target, line)))
+        .map(|(position, _)| position)
 }
 
 #[cfg(test)]
@@ -152,10 +157,15 @@ mod tests {
     use super::*;
     use jayjay_core::diff::{ConflictLineKind, DiffSpanStyle};
 
-    fn line(style: DiffSpanStyle, old: Option<u32>, new: Option<u32>, text: &str) -> DiffLine {
+    fn line(
+        style: DiffSpanStyle,
+        old_line_position: Option<LinePosition>,
+        new_line_position: Option<LinePosition>,
+        text: &str,
+    ) -> DiffLine {
         DiffLine {
-            old_line_no: old,
-            new_line_no: new,
+            old_line_position,
+            new_line_position,
             style,
             spans: vec![jayjay_core::diff::DiffSpan {
                 text: text.to_owned(),
@@ -173,34 +183,67 @@ mod tests {
 
     #[test]
     fn line_anchor_uses_new_side_for_added_lines() {
-        let lines = vec![line(DiffSpanStyle::Added, None, Some(3), "hello")];
-        let (side, ln, excerpt) = line_anchor(&lines, 0).expect("anchor for added line");
+        let lines = vec![line(
+            DiffSpanStyle::Added,
+            None,
+            LinePosition::from_number(3),
+            "hello",
+        )];
+        let (side, ln, excerpt) =
+            line_anchor(&lines, LinePosition::START).expect("anchor for added line");
         assert_eq!(side, NoteSide::New);
-        assert_eq!(ln, 3);
+        assert_eq!(ln, LinePosition::from_index(2));
         assert_eq!(excerpt, "hello");
     }
 
     #[test]
     fn line_anchor_uses_old_side_for_removed_lines() {
-        let lines = vec![line(DiffSpanStyle::Removed, Some(4), None, "bye")];
-        let (side, ln, _) = line_anchor(&lines, 0).expect("anchor for removed line");
+        let lines = vec![line(
+            DiffSpanStyle::Removed,
+            LinePosition::from_number(4),
+            None,
+            "bye",
+        )];
+        let (side, ln, _) =
+            line_anchor(&lines, LinePosition::START).expect("anchor for removed line");
         assert_eq!(side, NoteSide::Old);
-        assert_eq!(ln, 4);
+        assert_eq!(ln, LinePosition::from_index(3));
     }
 
     #[test]
     fn line_anchor_is_none_for_context_lines() {
-        let lines = vec![line(DiffSpanStyle::Context, Some(1), Some(1), "same")];
-        assert!(line_anchor(&lines, 0).is_none());
+        let lines = vec![line(
+            DiffSpanStyle::Context,
+            LinePosition::from_number(1),
+            LinePosition::from_number(1),
+            "same",
+        )];
+        assert!(line_anchor(&lines, LinePosition::START).is_none());
     }
 
     #[test]
-    fn display_line_index_for_finds_matching_added_line() {
+    fn display_line_for_finds_matching_added_line() {
         let lines = vec![
-            line(DiffSpanStyle::Context, Some(1), Some(1), "a"),
-            line(DiffSpanStyle::Added, None, Some(2), "b"),
+            line(
+                DiffSpanStyle::Context,
+                LinePosition::from_number(1),
+                LinePosition::from_number(1),
+                "a",
+            ),
+            line(
+                DiffSpanStyle::Added,
+                None,
+                LinePosition::from_number(2),
+                "b",
+            ),
         ];
-        assert_eq!(display_line_index_for(&lines, NoteSide::New, 2), Some(1));
-        assert_eq!(display_line_index_for(&lines, NoteSide::Old, 2), None);
+        assert_eq!(
+            display_line_for(&lines, NoteSide::New, LinePosition::from_index(1)),
+            Some(LinePosition::from_index(1))
+        );
+        assert_eq!(
+            display_line_for(&lines, NoteSide::Old, LinePosition::from_index(1)),
+            None
+        );
     }
 }

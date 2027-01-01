@@ -1,6 +1,7 @@
 use std::fs;
 
 use gpui::TestAppContext;
+use jayjay_core::diff::LineCount;
 use jayjay_gpui::app::{actions::ToggleIgnoreWhitespace, menus};
 use jj_test::{FormatFixture, LinearFixture, run_jj_in};
 
@@ -8,11 +9,11 @@ use super::fixtures::*;
 use super::harness::*;
 use crate::harness::keys;
 
-fn big_file_contents(lines: usize) -> String {
-    (0..lines).map(|i| format!("line {i}\n")).collect()
+fn big_file_contents(lines: LineCount) -> String {
+    (0..lines.get()).map(|i| format!("line {i}\n")).collect()
 }
 
-fn one_big_working_copy_fixture(lines: usize, extra_small_files: usize) -> LinearFixture {
+fn one_big_working_copy_fixture(lines: LineCount, extra_small_files: usize) -> LinearFixture {
     let fixture = LinearFixture::build();
     run_jj_in(&fixture.path, &["new"]);
     fs::write(fixture.path.join("big.txt"), big_file_contents(lines)).unwrap();
@@ -37,7 +38,10 @@ fn toggling_collapse_hides_and_restores_line_rows_preserving_selection(cx: &mut 
             view.diff_edit_selected("edit.txt"),
         )
     });
-    assert!(rows_before > 0, "an expanded file lists its line rows");
+    assert!(
+        !rows_before.is_zero(),
+        "an expanded file lists its line rows"
+    );
     assert!(!selected.is_empty(), "the whole-file selection is recorded");
 
     view.update_in(cx, |view, _, cx| {
@@ -46,7 +50,7 @@ fn toggling_collapse_hides_and_restores_line_rows_preserving_selection(cx: &mut 
     view.update_in(cx, |view, _, cx| {
         assert_eq!(
             view.diff_edit_line_rows("edit.txt", cx),
-            0,
+            LineCount::ZERO,
             "a collapsed file drops its line rows"
         );
         assert_eq!(
@@ -87,14 +91,17 @@ fn collapse_all_and_expand_all_toggle_every_file(cx: &mut TestAppContext) {
         )
     });
     assert!(
-        expanded.0 > 0 && expanded.1 > 0,
+        !expanded.0.is_zero() && !expanded.1.is_zero(),
         "both files start expanded"
     );
 
     view.update_in(cx, |view, _, cx| view.collapse_all_diff_edit(cx));
     view.update_in(cx, |view, _, cx| {
-        assert_eq!(view.diff_edit_line_rows("edit.txt", cx), 0);
-        assert_eq!(view.diff_edit_line_rows("untouched.txt", cx), 0);
+        assert_eq!(view.diff_edit_line_rows("edit.txt", cx), LineCount::ZERO);
+        assert_eq!(
+            view.diff_edit_line_rows("untouched.txt", cx),
+            LineCount::ZERO
+        );
         assert!(view.diff_edit_collapsed("edit.txt"));
         assert!(view.diff_edit_collapsed("untouched.txt"));
     });
@@ -124,7 +131,7 @@ fn collapse_all_keystroke_collapses_every_file(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn large_diff_seeds_collapse_before_per_file_stats_arrive(cx: &mut TestAppContext) {
-    let fixture = one_big_working_copy_fixture(1100, 30);
+    let fixture = one_big_working_copy_fixture(LineCount::new(1100), 30);
     let (view, cx) = open_fixture(&fixture, cx);
     settle_visual(cx);
 
@@ -169,23 +176,20 @@ fn cached_rich_preview_does_not_replace_the_raw_card(cx: &mut TestAppContext) {
             view.diff_edit_preview_line_count(FormatFixture::PLIST, cx),
         )
     });
-    let raw_lines = fs::read_to_string(fixture.path.join(FormatFixture::CSV))
-        .unwrap()
-        .lines()
-        .count();
+    let raw = fs::read_to_string(fixture.path.join(FormatFixture::CSV)).unwrap();
+    let raw_lines = LineCount::from_len(raw.lines().count());
     assert_eq!(
         csv_lines, raw_lines,
         "the card shows the raw source rows its stats describe, not the cached processed preview"
     );
-    let xml_lines = jayjay_core::Repo::open(&fixture.path)
+    let xml = jayjay_core::Repo::open(&fixture.path)
         .expect("open repo")
         .show_file("@", FormatFixture::PLIST)
         .expect("projected plist")
         .new
         .content
-        .expect("projected content")
-        .lines()
-        .count();
+        .expect("projected content");
+    let xml_lines = LineCount::from_len(xml.lines().count());
     assert_eq!(
         plist_lines, xml_lines,
         "the auto-open plist card resolves its processed rows; the cache stores them under the virtual path a path scan can never match"
@@ -229,7 +233,7 @@ fn whitespace_toggle_reloads_diff_edit_files(cx: &mut TestAppContext) {
             "old-mode row indices are cleared with the loaded diffs"
         );
         assert!(
-            view.diff_edit_line_rows("ws.txt", cx) > 0,
+            !view.diff_edit_line_rows("ws.txt", cx).is_zero(),
             "the reload preloads every card instead of leaving it loading"
         );
     });
@@ -279,7 +283,7 @@ fn whitespace_toggle_replaces_stale_folds_with_fresh_stats(cx: &mut TestAppConte
 
 #[gpui::test]
 fn stats_pending_entry_collapses_provisionally_then_refines(cx: &mut TestAppContext) {
-    let fixture = one_big_working_copy_fixture(400, 30);
+    let fixture = one_big_working_copy_fixture(LineCount::new(400), 30);
     let (view, cx) = open_fixture(&fixture, cx);
     settle_visual(cx);
 
@@ -308,7 +312,7 @@ fn stats_pending_entry_collapses_provisionally_then_refines(cx: &mut TestAppCont
 
 #[gpui::test]
 fn queued_stats_read_the_captured_commit_not_an_amended_replacement(cx: &mut TestAppContext) {
-    let fixture = one_big_working_copy_fixture(400, 30);
+    let fixture = one_big_working_copy_fixture(LineCount::new(400), 30);
     let (view, cx) = open_fixture(&fixture, cx);
     view.update_in(cx, |view, _, cx| view.enter_diff_edit(cx));
 
@@ -331,7 +335,7 @@ fn queued_stats_read_the_captured_commit_not_an_amended_replacement(cx: &mut Tes
 
 #[gpui::test]
 fn refined_stats_reopen_folds_seeded_by_an_inflated_aggregate(cx: &mut TestAppContext) {
-    let fixture = one_big_working_copy_fixture(2, 30);
+    let fixture = one_big_working_copy_fixture(LineCount::new(2), 30);
     let (view, cx) = open_fixture(&fixture, cx);
     settle_visual(cx);
 
@@ -340,8 +344,8 @@ fn refined_stats_reopen_folds_seeded_by_an_inflated_aggregate(cx: &mut TestAppCo
         view.view_model().update(cx, |vm, _| {
             vm.stats.change = Some(jayjay_core::DiffStats {
                 files_changed: 31,
-                insertions: 5000,
-                deletions: 5000,
+                insertions: LineCount::new(5000),
+                deletions: LineCount::new(5000),
             });
         });
         view.enter_diff_edit(cx);
@@ -363,7 +367,7 @@ fn refined_stats_reopen_folds_seeded_by_an_inflated_aggregate(cx: &mut TestAppCo
 
 #[gpui::test]
 fn manual_toggle_before_stats_suppresses_auto_collapse(cx: &mut TestAppContext) {
-    let fixture = one_big_working_copy_fixture(400, 30);
+    let fixture = one_big_working_copy_fixture(LineCount::new(400), 30);
     let (view, cx) = open_fixture(&fixture, cx);
     view.update_in(cx, |view, _, cx| {
         view.enter_diff_edit(cx);

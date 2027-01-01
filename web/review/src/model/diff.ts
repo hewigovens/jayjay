@@ -13,7 +13,7 @@ export interface MovedRow {
 }
 
 export interface DiffCell {
-  oldLine: number | string | null;
+  oldLine: number | null;
   newLine: number | null;
   style: string;
   spans: DiffSpan[];

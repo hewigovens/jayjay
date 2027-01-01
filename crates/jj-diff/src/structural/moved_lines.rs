@@ -1,6 +1,6 @@
 use super::anchors::Match;
 use super::side::{Instant, Side, analysis_deadline};
-use crate::types::{DiffLine, DiffSpanStyle, FileDiff, LineSpan, MovedRow};
+use crate::types::{DiffLine, DiffSpanStyle, FileDiff, LineCount, LineSpan, MovedRow};
 
 pub(super) struct MovedLines {
     pub(super) atoms: Match,
@@ -46,8 +46,11 @@ impl MovedLines {
                             .is_some_and(|(_, text)| text == "}");
                     (grammar.is_some()
                         || record
-                        || block.old_lines.count > 1 && block.new_lines.count > 1)
-                        .then_some(block)
+                        || block
+                            .lines()
+                            .iter()
+                            .all(|span| span.count() > LineCount::ONE))
+                    .then_some(block)
                 })
                 .collect(),
         )
@@ -64,16 +67,14 @@ impl MovedLines {
 
 impl MovedRow {
     pub(super) fn of(line: &DiffLine, [old, new]: [LineSpan; 2]) -> Option<Self> {
-        let (number, own, other) = match line.style {
-            DiffSpanStyle::Removed => (line.old_line_no?, old, new),
-            DiffSpanStyle::Added => (line.new_line_no?, new, old),
+        let (position, own, other) = match line.style {
+            DiffSpanStyle::Removed => (line.old_line_position?, old, new),
+            DiffSpanStyle::Added => (line.new_line_position?, new, old),
             _ => return None,
         };
-        (own.start..own.start + own.count)
-            .contains(&number)
-            .then_some(Self {
-                counterpart_line: other.start,
-                starts_block: number == own.start,
-            })
+        own.contains(position).then_some(Self {
+            counterpart_line: other.start(),
+            starts_block: position == own.start(),
+        })
     }
 }

@@ -106,7 +106,7 @@ pub(super) fn separator(t: &Theme) -> AnyElement {
 }
 
 pub(super) fn diff_stats(stats: &DiffStats, spelled_out: bool, t: &Theme) -> Option<AnyElement> {
-    if stats.insertions == 0 && stats.deletions == 0 {
+    if stats.changed_lines().is_zero() {
         return None;
     }
     let mut row = div()
@@ -114,18 +114,18 @@ pub(super) fn diff_stats(stats: &DiffStats, spelled_out: bool, t: &Theme) -> Opt
         .flex_row()
         .items_baseline()
         .gap(ui_size(if spelled_out { 8. } else { 4. }));
-    if stats.insertions > 0 {
+    if !stats.insertions.is_zero() {
         row = row.child(diff_stat(
             format!("+{}", stats.insertions),
-            spelled_out.then(|| jayjay_i18n::repo::added_lines(stats.insertions)),
+            spelled_out.then(|| jayjay_i18n::repo::added_lines(stats.insertions.get())),
             t.added_fg,
             t,
         ));
     }
-    if stats.deletions > 0 {
+    if !stats.deletions.is_zero() {
         row = row.child(diff_stat(
             format!("-{}", stats.deletions),
-            spelled_out.then(|| jayjay_i18n::repo::removed_lines(stats.deletions)),
+            spelled_out.then(|| jayjay_i18n::repo::removed_lines(stats.deletions.get())),
             t.removed_fg,
             t,
         ));

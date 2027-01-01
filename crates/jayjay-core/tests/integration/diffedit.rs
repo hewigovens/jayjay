@@ -1,6 +1,6 @@
 use std::fs;
 
-use jayjay_core::{DiffEditDestination, Repo};
+use jayjay_core::{DiffEditDestination, LinePosition, LineSpan, Repo};
 use jj_test::{
     DestinationPlacement, MoveFixture, changed_paths, current_op_id, find_change, init_jj_repo,
     run_jj, run_jj_in, selection_for_lines, setup_source_change_with_child, whole_file_selection,
@@ -69,7 +69,15 @@ fn diffedit_remove_selected_lines_updates_working_copy_on_disk() {
     repo.refresh_working_copy()
         .expect("snapshot working copy changes");
 
-    let selection = selection_for_lines(&repo, "@", "notes.md", &[(2, 2)]);
+    let selection = selection_for_lines(
+        &repo,
+        "@",
+        "notes.md",
+        &[LineSpan::through(
+            LinePosition::from_index(1),
+            LinePosition::from_index(1),
+        )],
+    );
     repo.apply_diff_selection(
         "@",
         DiffEditDestination::RemoveFromSource,
@@ -114,7 +122,15 @@ fn diffedit_new_parent_commits_selected_lines_below_the_working_copy() {
         .expect("snapshot working copy changes");
 
     let source = repo.show("@").expect("show working copy");
-    let selection = selection_for_lines(&repo, "@", "notes.md", &[(2, 2)]);
+    let selection = selection_for_lines(
+        &repo,
+        "@",
+        "notes.md",
+        &[LineSpan::through(
+            LinePosition::from_index(1),
+            LinePosition::from_index(1),
+        )],
+    );
     fs::write(repo_path.join("unrelated.md"), "added after selection\n")
         .expect("write unrelated file");
     repo.apply_diff_selection(
@@ -160,7 +176,12 @@ fn diffedit_new_parent_rejects_a_former_working_copy() {
     repo.refresh_working_copy().expect("snapshot working copy");
 
     let source = repo.show("@").expect("show working copy");
-    let selection = selection_for_lines(&repo, "@", "notes.md", &[(1, 1)]);
+    let selection = selection_for_lines(
+        &repo,
+        "@",
+        "notes.md",
+        &[LineSpan::through(LinePosition::START, LinePosition::START)],
+    );
     run_jj_in(&repo_path, &["new", "-m", "new working copy"]);
     let before = current_op_id(&repo_path);
 
@@ -435,7 +456,12 @@ fn move_diff_selection_into_an_ancestor_descendant_or_unrelated_change() {
                 .map(str::to_owned)
                 .collect::<Vec<_>>()
         };
-        let first_line = selection_for_lines(repo, source, "hello.txt", &[(1, 1)]);
+        let first_line = selection_for_lines(
+            repo,
+            source,
+            "hello.txt",
+            &[LineSpan::through(LinePosition::START, LinePosition::START)],
+        );
 
         repo.move_diff_selection(source, dest, &[first_line], false)
             .expect("move selection");

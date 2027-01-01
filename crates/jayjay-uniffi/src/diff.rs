@@ -2,14 +2,16 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+#[cfg(feature = "desktop")]
+use jayjay_core::diff::LinePosition;
 use jayjay_core::diff::{
-    self, ChangeGroup, ConflictLineKind, DiffLine, DiffSpan, FileDiff, SideBySideRow,
+    self, ChangeGroup, ColumnCount, ConflictLineKind, DiffLine, DiffSpan, FileDiff, SideBySideRow,
     WrappedDiffLine, WrappedSbsRow,
 };
 use jayjay_core::image_diff::ImageDiffMode;
 #[cfg(feature = "desktop")]
 use jayjay_core::{
-    ConflictEditorData, DiffEditRange, MergeEditorHunk, MergeEditorHunkExt, MergeHunkPick,
+    ConflictEditorData, DiffEditSpan, MergeEditorHunk, MergeEditorHunkExt, MergeHunkPick,
     external_tools::{
         ExternalDiffFile, ExternalDiffSelection, ExternalMerge, ExternalToolInvocation,
     },
@@ -113,8 +115,8 @@ fn load_external_merge(
 
 #[cfg(feature = "desktop")]
 #[uniffi::export]
-fn diff_edit_ranges(lines: Vec<u32>) -> Vec<DiffEditRange> {
-    jayjay_core::diff_edit_ranges(lines)
+fn diff_edit_spans(lines: Vec<LinePosition>) -> Vec<DiffEditSpan> {
+    jayjay_core::diff_edit_spans(lines)
 }
 
 #[cfg(feature = "desktop")]
@@ -282,21 +284,25 @@ fn build_side_by_side_rows(lines: Vec<DiffLine>) -> Vec<SideBySideRow> {
 }
 
 #[uniffi::export]
-fn wrap_cols_for_width(width: f32, advance: f32) -> u32 {
+fn wrap_cols_for_width(width: f32, advance: f32) -> ColumnCount {
     diff::wrap_cols_for_width(width, advance)
 }
 
 #[uniffi::export]
-fn wrap_diff_lines(lines: Vec<DiffLine>, cols: u32, moved_label_cols: u32) -> Vec<WrappedDiffLine> {
+fn wrap_diff_lines(
+    lines: Vec<DiffLine>,
+    cols: ColumnCount,
+    moved_label_cols: ColumnCount,
+) -> Vec<WrappedDiffLine> {
     diff::wrap_diff_lines(&lines, cols, moved_label_cols)
 }
 
 #[uniffi::export]
 fn wrap_sbs_rows(
     rows: Vec<SideBySideRow>,
-    old_cols: u32,
-    new_cols: u32,
-    moved_label_cols: u32,
+    old_cols: ColumnCount,
+    new_cols: ColumnCount,
+    moved_label_cols: ColumnCount,
 ) -> Vec<WrappedSbsRow> {
     diff::wrap_sbs_rows(&rows, old_cols, new_cols, moved_label_cols)
 }
@@ -362,12 +368,12 @@ mod tests {
         assert!(
             diff.lines
                 .iter()
-                .any(|line| line.old_line_no.is_some() && line.new_line_no.is_none())
+                .any(|line| line.old_line_position.is_some() && line.new_line_position.is_none())
         );
         assert!(
             diff.lines
                 .iter()
-                .any(|line| line.old_line_no.is_none() && line.new_line_no.is_some())
+                .any(|line| line.old_line_position.is_none() && line.new_line_position.is_some())
         );
     }
 }

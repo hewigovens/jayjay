@@ -5,8 +5,8 @@ use std::{
 
 use super::*;
 use crate::external_tools::load_external_diff;
-use crate::{DiffEditFileSelection, DiffEditRange, HunkType};
-use jayjay_primitives::diff_edit_ranges;
+use crate::{DiffEditFileSelection, DiffEditSpan, HunkType, LinePosition, LineSpan};
+use jayjay_primitives::diff_edit_spans;
 
 mod entries;
 mod selection;
@@ -34,7 +34,7 @@ fn all_loaded_selections(left: &Path, right: &Path) -> Vec<ExternalDiffSelection
                 old_content: file.hunk.old.content,
                 new_content: file.hunk.new.content,
                 hunk_type: file.hunk.hunk_type,
-                line_ranges: diff_edit_ranges(file.changed_lines),
+                line_spans: diff_edit_spans(file.changed_lines),
             },
             selected_exists: file.new_exists,
             selected_executable: file.new_executable,
@@ -54,7 +54,7 @@ fn discarded_loaded_selections(left: &Path, right: &Path) -> Vec<ExternalDiffSel
                 old_content: file.hunk.old.content,
                 new_content: file.hunk.new.content,
                 hunk_type: file.hunk.hunk_type,
-                line_ranges: Vec::new(),
+                line_spans: Vec::new(),
             },
             selected_exists: file.old_exists,
             selected_executable: file.old_executable,

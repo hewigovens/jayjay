@@ -1,4 +1,6 @@
-use std::ops::{Range, RangeInclusive};
+use jayjay_core::diff::{
+    ColumnCount, ColumnPosition, ColumnSpan, FilePosition, GraphemeCell, LinePosition, LineSpan,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SbsSide {
@@ -10,92 +12,81 @@ pub enum SbsSide {
 // `side` gates highlight rendering; old/new clicks are mutually exclusive.
 #[derive(Debug, Clone, Copy)]
 pub struct DiffSelection {
-    anchor_line: usize,
-    anchor_col: usize,
-    pub(crate) focus_line: usize,
-    pub(crate) focus_col: usize,
+    anchor: FilePosition,
+    pub(crate) focus: FilePosition,
     pub(crate) side: SbsSide,
     pub(crate) dragging: bool,
 }
 
 impl DiffSelection {
-    pub fn start(line: usize, col: usize, side: SbsSide) -> Self {
+    pub fn start(position: FilePosition, side: SbsSide) -> Self {
         Self {
-            anchor_line: line,
-            anchor_col: col,
-            focus_line: line,
-            focus_col: col,
+            anchor: position,
+            focus: position,
             side,
             dragging: true,
         }
     }
 
-    pub(crate) fn extend(&mut self, line: usize, col: usize) {
-        self.focus_line = line;
-        self.focus_col = col;
+    pub(crate) fn extend(&mut self, position: FilePosition) {
+        self.focus = position;
     }
 
-    pub(crate) fn extend_to_word(&mut self, line: usize, word: Range<usize>) {
-        self.anchor_line = line;
-        self.focus_line = line;
-        self.anchor_col = word.start;
-        self.focus_col = word.end;
-        self.dragging = false;
+    /// The finished selection of `columns` on one line.
+    pub(crate) fn word(line: LinePosition, columns: ColumnSpan, side: SbsSide) -> Self {
+        Self {
+            anchor: FilePosition::new(line, columns.start()),
+            focus: FilePosition::new(line, columns.end()),
+            side,
+            dragging: false,
+        }
     }
 
-    pub(crate) fn line_range(&self) -> RangeInclusive<usize> {
-        ordered_range(self.anchor_line, self.focus_line)
+    pub(crate) fn line_span(&self) -> LineSpan {
+        LineSpan::through(self.anchor.line(), self.focus.line())
     }
 
     #[cfg(test)]
-    fn covers(&self, line_ix: usize, side: SbsSide) -> bool {
-        self.side == side && self.line_range().contains(&line_ix)
+    fn covers(&self, line: LinePosition, side: SbsSide) -> bool {
+        self.side == side && self.line_span().contains(line)
     }
 
-    // None when line is outside selection; line_len clamps drags past EOL.
-    pub(crate) fn col_range_for(&self, line_ix: usize, line_len: usize) -> Option<Range<usize>> {
-        if !self.line_range().contains(&line_ix) {
+    // None when line is outside selection; line_columns clamps drags past EOL.
+    pub(crate) fn col_span_for(
+        &self,
+        line: LinePosition,
+        line_columns: ColumnCount,
+    ) -> Option<ColumnSpan> {
+        if !self.line_span().contains(line) {
             return None;
         }
-        let (lo_line, lo_col, hi_line, hi_col) =
-            if (self.anchor_line, self.anchor_col) <= (self.focus_line, self.focus_col) {
-                (
-                    self.anchor_line,
-                    self.anchor_col,
-                    self.focus_line,
-                    self.focus_col,
-                )
-            } else {
-                (
-                    self.focus_line,
-                    self.focus_col,
-                    self.anchor_line,
-                    self.anchor_col,
-                )
-            };
-        let start = if line_ix == lo_line { lo_col } else { 0 };
-        let end = if line_ix == hi_line { hi_col } else { line_len };
-        let start = start.min(line_len);
-        let end = end.min(line_len);
-        if start >= end {
-            Some(start..start)
+        let first = self.anchor.min(self.focus);
+        let last = self.anchor.max(self.focus);
+        let line_end = ColumnPosition::START.checked_add(line_columns)?;
+        let start = if first.line() == line {
+            first.column().min(line_end)
         } else {
-            Some(start..end)
-        }
+            ColumnPosition::START
+        };
+        let end = if last.line() == line {
+            last.column().min(line_end)
+        } else {
+            line_end
+        };
+        Some(ColumnSpan::between(start, end))
     }
 
-    // Slices by display cells, the unit of the highlight and mouse geometry; a wide glyph the range only partly covers is included.
-    pub(crate) fn selected_text(&self, line_ix: usize, text: &str) -> Option<String> {
-        let cells = grapheme_cells(text);
-        let line_len = cells.last().map_or(0, |cell| cell.cell_end);
-        let cols = self.col_range_for(line_ix, line_len)?;
+    pub(crate) fn selected_text(&self, line: LinePosition, text: &str) -> Option<String> {
+        let cells: Vec<_> = GraphemeCell::all_in(text, ColumnPosition::START).collect();
+        let line_columns = cells.iter().map(|cell| cell.columns.count()).sum();
+        let cols = self.col_span_for(line, line_columns)?;
         if cols.is_empty() {
             return Some(String::new());
         }
         Some(
             cells
                 .iter()
-                .filter(|cell| cell.cell_start < cols.end && cols.start < cell.cell_end)
+                .filter(|cell| cell.columns.overlaps(cols))
                 .map(|cell| cell.text)
                 .collect(),
         )
@@ -105,49 +96,46 @@ impl DiffSelection {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GutterLineSelection {
     pub path: String,
-    pub anchor_line_ix: usize,
-    pub focus_line_ix: usize,
+    pub anchor: LinePosition,
+    pub focus: LinePosition,
 }
 
 impl GutterLineSelection {
-    pub(crate) fn start(path: String, line_ix: usize) -> Self {
+    pub(crate) fn start(path: String, line: LinePosition) -> Self {
         Self {
             path,
-            anchor_line_ix: line_ix,
-            focus_line_ix: line_ix,
+            anchor: line,
+            focus: line,
         }
     }
 
-    pub(crate) fn extend(&mut self, line_ix: usize) {
-        self.focus_line_ix = line_ix;
+    pub(crate) fn extend(&mut self, line: LinePosition) {
+        self.focus = line;
     }
 
-    pub(crate) fn line_range(&self) -> RangeInclusive<usize> {
-        ordered_range(self.anchor_line_ix, self.focus_line_ix)
+    pub(crate) fn line_span(&self) -> LineSpan {
+        LineSpan::through(self.anchor, self.focus)
     }
 
-    pub(crate) fn covers(&self, path: &str, line_ix: usize) -> bool {
-        self.path == path && self.line_range().contains(&line_ix)
+    pub(crate) fn covers(&self, path: &str, line: LinePosition) -> bool {
+        self.path == path && self.line_span().contains(line)
     }
 }
 
-fn ordered_range(a: usize, b: usize) -> RangeInclusive<usize> {
-    a.min(b)..=a.max(b)
-}
-
-// `col` and the result are measured in display cells (wide CJK/emoji glyphs span two), matching the wrap geometry and pixel-to-cell mouse mapping; a non-word click returns an empty range.
-pub fn word_at(text: &str, col: usize) -> Range<usize> {
-    let cells = grapheme_cells(text);
+// `column` and the result are measured in display cells (wide CJK/emoji glyphs span two), matching the wrap geometry and pixel-to-cell mouse mapping; a non-word click returns an empty span.
+pub fn word_at(text: &str, column: ColumnPosition) -> ColumnSpan {
+    let cells: Vec<_> = GraphemeCell::all_in(text, ColumnPosition::START).collect();
     if cells.is_empty() {
-        return 0..0;
+        return ColumnSpan::default();
     }
     let ix = cells
         .iter()
-        .position(|c| col < c.cell_end)
+        .position(|c| column < c.columns.end())
         .unwrap_or(cells.len() - 1);
     let is_word = |g: &str| g.chars().all(|c| c.is_alphanumeric() || c == '_') && !g.is_empty();
     if !is_word(cells[ix].text) {
-        return cells[ix].cell_start..cells[ix].cell_start;
+        let start = cells[ix].columns.start();
+        return ColumnSpan::between(start, start);
     }
     let mut start = ix;
     while start > 0 && is_word(cells[start - 1].text) {
@@ -157,30 +145,7 @@ pub fn word_at(text: &str, col: usize) -> Range<usize> {
     while end < cells.len() && is_word(cells[end].text) {
         end += 1;
     }
-    cells[start].cell_start..cells[end - 1].cell_end
-}
-
-struct GraphemeCell<'a> {
-    text: &'a str,
-    cell_start: usize,
-    cell_end: usize,
-}
-
-fn grapheme_cells(text: &str) -> Vec<GraphemeCell<'_>> {
-    use unicode_segmentation::UnicodeSegmentation;
-    let mut cell = 0usize;
-    text.graphemes(true)
-        .map(|g| {
-            let w = jayjay_core::diff::grapheme_cells(g);
-            let start = cell;
-            cell += w;
-            GraphemeCell {
-                text: g,
-                cell_start: start,
-                cell_end: cell,
-            }
-        })
-        .collect()
+    ColumnSpan::between(cells[start].columns.start(), cells[end - 1].columns.end())
 }
 
 #[cfg(test)]
@@ -188,91 +153,150 @@ mod tests {
     use super::*;
 
     #[test]
-    fn line_range_orders_endpoints_low_to_high() {
-        let mut sel = DiffSelection::start(5, 0, SbsSide::Unified);
-        sel.extend(2, 0);
-        assert_eq!(*sel.line_range().start(), 2);
-        assert_eq!(*sel.line_range().end(), 5);
+    fn line_span_orders_endpoints_low_to_high() {
+        let mut sel = DiffSelection::start(FilePosition::from_indexes(5, 0), SbsSide::Unified);
+        sel.extend(FilePosition::from_indexes(2, 0));
+        assert_eq!(sel.line_span(), LineSpan::from_indexes(2..6));
     }
 
     #[test]
     fn covers_respects_side() {
-        let sel = DiffSelection::start(2, 0, SbsSide::Old);
-        assert!(sel.covers(2, SbsSide::Old));
-        assert!(!sel.covers(2, SbsSide::New));
-        assert!(!sel.covers(2, SbsSide::Unified));
+        let sel = DiffSelection::start(FilePosition::from_indexes(2, 0), SbsSide::Old);
+        assert!(sel.covers(LinePosition::from_index(2), SbsSide::Old));
+        assert!(!sel.covers(LinePosition::from_index(2), SbsSide::New));
+        assert!(!sel.covers(LinePosition::from_index(2), SbsSide::Unified));
     }
 
     #[test]
-    fn col_range_full_for_middle_lines_partial_for_edges() {
-        let mut sel = DiffSelection::start(2, 5, SbsSide::Unified);
-        sel.extend(4, 7);
-        assert_eq!(sel.col_range_for(2, 20), Some(5..20));
-        assert_eq!(sel.col_range_for(3, 20), Some(0..20));
-        assert_eq!(sel.col_range_for(4, 20), Some(0..7));
-        assert_eq!(sel.col_range_for(5, 20), None);
+    fn col_span_full_for_middle_lines_partial_for_edges() {
+        let mut sel = DiffSelection::start(FilePosition::from_indexes(2, 5), SbsSide::Unified);
+        sel.extend(FilePosition::from_indexes(4, 7));
+        assert_eq!(
+            sel.col_span_for(LinePosition::from_index(2), ColumnCount::new(20)),
+            Some(ColumnSpan::between(
+                ColumnPosition::from_index(5),
+                ColumnPosition::from_index(20)
+            ))
+        );
+        assert_eq!(
+            sel.col_span_for(LinePosition::from_index(3), ColumnCount::new(20)),
+            Some(ColumnSpan::between(
+                ColumnPosition::START,
+                ColumnPosition::from_index(20)
+            ))
+        );
+        assert_eq!(
+            sel.col_span_for(LinePosition::from_index(4), ColumnCount::new(20)),
+            Some(ColumnSpan::between(
+                ColumnPosition::START,
+                ColumnPosition::from_index(7)
+            ))
+        );
+        assert_eq!(
+            sel.col_span_for(LinePosition::from_index(5), ColumnCount::new(20)),
+            None
+        );
     }
 
     #[test]
-    fn col_range_clamps_to_line_length() {
-        let mut sel = DiffSelection::start(2, 100, SbsSide::Unified);
-        sel.extend(2, 200);
-        assert_eq!(sel.col_range_for(2, 10), Some(10..10));
+    fn col_span_clamps_to_line_length() {
+        let mut sel = DiffSelection::start(FilePosition::from_indexes(2, 100), SbsSide::Unified);
+        sel.extend(FilePosition::from_indexes(2, 200));
+        assert_eq!(
+            sel.col_span_for(LinePosition::from_index(2), ColumnCount::new(10)),
+            Some(ColumnSpan::between(
+                ColumnPosition::from_index(10),
+                ColumnPosition::from_index(10)
+            ))
+        );
     }
 
     #[test]
     fn selected_text_slices_wide_glyphs_by_display_cells() {
-        let mut sel = DiffSelection::start(0, 4, SbsSide::Unified);
-        sel.extend(0, 7);
-        assert_eq!(sel.selected_text(0, "中文abc").as_deref(), Some("abc"));
-        sel.extend(0, 1);
-        assert_eq!(sel.selected_text(0, "中文abc").as_deref(), Some("中文"));
-        let mut multi = DiffSelection::start(0, 2, SbsSide::Unified);
-        multi.extend(1, 2);
-        assert_eq!(multi.selected_text(0, "中文abc").as_deref(), Some("文abc"));
-        assert_eq!(multi.selected_text(1, "日本語").as_deref(), Some("日"));
-        assert_eq!(multi.selected_text(2, "日本語"), None);
+        let mut sel = DiffSelection::start(FilePosition::from_indexes(0, 4), SbsSide::Unified);
+        sel.extend(FilePosition::from_indexes(0, 7));
+        assert_eq!(
+            sel.selected_text(LinePosition::START, "中文abc").as_deref(),
+            Some("abc")
+        );
+        sel.extend(FilePosition::from_indexes(0, 1));
+        assert_eq!(
+            sel.selected_text(LinePosition::START, "中文abc").as_deref(),
+            Some("中文")
+        );
+        let mut multi = DiffSelection::start(FilePosition::from_indexes(0, 2), SbsSide::Unified);
+        multi.extend(FilePosition::from_indexes(1, 2));
+        assert_eq!(
+            multi
+                .selected_text(LinePosition::START, "中文abc")
+                .as_deref(),
+            Some("文abc")
+        );
+        assert_eq!(
+            multi
+                .selected_text(LinePosition::from_index(1), "日本語")
+                .as_deref(),
+            Some("日")
+        );
+        assert_eq!(
+            multi.selected_text(LinePosition::from_index(2), "日本語"),
+            None
+        );
     }
 
     #[test]
     fn word_at_finds_alphanumeric_run() {
-        let r = word_at("foo bar baz", 5);
-        assert_eq!(r, 4..7);
+        let r = word_at("foo bar baz", ColumnPosition::from_index(5));
+        assert_eq!(
+            r,
+            ColumnSpan::between(ColumnPosition::from_index(4), ColumnPosition::from_index(7))
+        );
     }
 
     #[test]
     fn word_at_includes_underscore() {
-        let r = word_at("foo_bar baz", 4);
-        assert_eq!(r, 0..7);
+        let r = word_at("foo_bar baz", ColumnPosition::from_index(4));
+        assert_eq!(
+            r,
+            ColumnSpan::between(ColumnPosition::START, ColumnPosition::from_index(7))
+        );
     }
 
     #[test]
     fn word_at_returns_empty_on_whitespace() {
-        let r = word_at("foo bar", 3);
-        assert_eq!(r, 3..3);
+        let r = word_at("foo bar", ColumnPosition::from_index(3));
+        assert_eq!(
+            r,
+            ColumnSpan::between(ColumnPosition::from_index(3), ColumnPosition::from_index(3))
+        );
     }
 
     #[test]
-    fn gutter_selection_line_range_orders_endpoints_low_to_high() {
-        let mut sel = GutterLineSelection::start("a.txt".to_owned(), 5);
-        sel.extend(2);
-        assert_eq!(*sel.line_range().start(), 2);
-        assert_eq!(*sel.line_range().end(), 5);
+    fn gutter_selection_line_span_orders_endpoints_low_to_high() {
+        let mut sel = GutterLineSelection::start("a.txt".to_owned(), LinePosition::from_index(5));
+        sel.extend(LinePosition::from_index(2));
+        assert_eq!(sel.line_span(), LineSpan::from_indexes(2..6));
     }
 
     #[test]
     fn gutter_selection_covers_respects_path() {
-        let sel = GutterLineSelection::start("a.txt".to_owned(), 2);
-        assert!(sel.covers("a.txt", 2));
-        assert!(!sel.covers("b.txt", 2));
-        assert!(!sel.covers("a.txt", 3));
+        let sel = GutterLineSelection::start("a.txt".to_owned(), LinePosition::from_index(2));
+        assert!(sel.covers("a.txt", LinePosition::from_index(2)));
+        assert!(!sel.covers("b.txt", LinePosition::from_index(2)));
+        assert!(!sel.covers("a.txt", LinePosition::from_index(3)));
     }
 
     #[test]
     fn word_at_uses_display_cells_for_wide_glyphs() {
         // CJK glyphs are 2 display cells wide; cell math must not drift from the accumulated wide-glyph width.
         let text = "你好 abc";
-        assert_eq!(word_at(text, 6), 5..8);
-        assert_eq!(word_at(text, 1), 0..4);
+        assert_eq!(
+            word_at(text, ColumnPosition::from_index(6)),
+            ColumnSpan::between(ColumnPosition::from_index(5), ColumnPosition::from_index(8))
+        );
+        assert_eq!(
+            word_at(text, ColumnPosition::from_index(1)),
+            ColumnSpan::between(ColumnPosition::START, ColumnPosition::from_index(4))
+        );
     }
 }

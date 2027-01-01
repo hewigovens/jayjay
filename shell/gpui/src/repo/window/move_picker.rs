@@ -4,6 +4,7 @@ use gpui::{
     AnyElement, App, Context, Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
     MouseButton, MouseDownEvent, ParentElement, SharedString, Styled, div, rgb,
 };
+use jayjay_core::diff::LineCount;
 use jayjay_core::{BookmarkInfo, ChangeInfo};
 
 use super::dag_drag::{DagDrag, MoveFilesPayload};
@@ -24,7 +25,7 @@ pub(crate) enum MovePickerSource {
     Files(Arc<MoveFilesPayload>),
     DiffSelection {
         source_commit_id: String,
-        line_count: usize,
+        line_count: LineCount,
     },
 }
 

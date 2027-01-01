@@ -5,6 +5,7 @@ use gpui::{
 };
 use jayjay_core::ConvergeVersion;
 use jayjay_core::converge::{ConvergeItem, ConvergeItemStatus, ConvergeReview};
+use jayjay_core::diff::LineCount;
 
 use super::body::ConvergeBody;
 use super::render::{caption, card_frame, link, loaded};
@@ -16,7 +17,7 @@ use crate::diff::{file_status, read_only_diff};
 use crate::repo::window::{RepoWindow, first_line, format_when};
 use crate::ui::icons::{glyph, icon};
 
-const MAX_DIFF_LINES: usize = 16;
+const MAX_DIFF_LINES: LineCount = LineCount::new(16);
 
 impl ConvergeBody<'_> {
     pub(super) fn choice_card(
@@ -265,10 +266,10 @@ impl ConvergeBody<'_> {
         });
         let diff = contents.selected_path.as_ref().map(|_| {
             loaded(&contents.diff, t, |diff| {
-                let lines = diff.lines.len().clamp(1, MAX_DIFF_LINES);
+                let lines = diff.line_count().clamp(LineCount::ONE, MAX_DIFF_LINES);
                 div()
                     .flex()
-                    .h(px(t.code_line_height() * lines as f32))
+                    .h(px(t.code_line_height() * lines.get() as f32))
                     .border_t_1()
                     .border_color(rgb(t.row_border))
                     .child(read_only_diff("converge-diff", diff.clone(), t, cx))

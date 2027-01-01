@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use jayjay_core::diff::compute_file_diff_full;
-use jayjay_core::{BookmarkInfo, ChangeInfo, DiffEditFileSelection, DiffEditRange, Repo};
+use jayjay_core::{BookmarkInfo, ChangeInfo, DiffEditFileSelection, DiffEditSpan, LineSpan, Repo};
 use tempfile::TempDir;
 
 use crate::template::copy_of;
@@ -162,18 +162,15 @@ pub fn whole_file_selection(repo: &Repo, rev: &str, path: &str) -> DiffEditFileS
     let hunk = hunk_for_path(repo, rev, path);
     let old_text = hunk.old.content.as_deref().unwrap_or_default();
     let new_text = hunk.new.content.as_deref().unwrap_or_default();
-    let line_count = compute_file_diff_full(path, old_text, new_text, false)
-        .lines
-        .len() as u32;
+    let diff = compute_file_diff_full(path, old_text, new_text, false);
     DiffEditFileSelection {
         path: hunk.path,
         old_path: hunk.old_path,
         old_content: hunk.old.content,
         new_content: hunk.new.content,
         hunk_type: hunk.hunk_type,
-        line_ranges: vec![DiffEditRange {
-            start_line: 1,
-            end_line: line_count.max(1),
+        line_spans: vec![DiffEditSpan {
+            lines: LineSpan::from_indexes(0..diff.lines.len()),
         }],
     }
 }
@@ -182,7 +179,7 @@ pub fn selection_for_lines(
     repo: &Repo,
     rev: &str,
     path: &str,
-    line_ranges: &[(u32, u32)],
+    spans: &[LineSpan],
 ) -> DiffEditFileSelection {
     let hunk = hunk_for_path(repo, rev, path);
     DiffEditFileSelection {
@@ -191,12 +188,9 @@ pub fn selection_for_lines(
         old_content: hunk.old.content,
         new_content: hunk.new.content,
         hunk_type: hunk.hunk_type,
-        line_ranges: line_ranges
+        line_spans: spans
             .iter()
-            .map(|(start_line, end_line)| DiffEditRange {
-                start_line: *start_line,
-                end_line: *end_line,
-            })
+            .map(|lines| DiffEditSpan { lines: *lines })
             .collect(),
     }
 }
